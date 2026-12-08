@@ -8,6 +8,14 @@ use rgb_vm::{native::NativeRuntime, Pass, Vm};
 #[link_section = ".text.rrt0"]
 static NATIVE_PROGRAM: [u8; 256] = [0; 256];
 #[no_mangle]
+static mut NATIVE_WORLD_MAP: [u16; 3] = [0; 3];
+#[no_mangle]
+static mut NATIVE_ACTOR_HEADS: u16 = 0;
+#[no_mangle]
+static mut NATIVE_SCENES: u16 = 0;
+#[no_mangle]
+static mut NATIVE_EXCEPTION: [u8; 5] = [0; 5];
+#[no_mangle]
 static mut NATIVE_RAM_BANK: u8 = 0;
 #[no_mangle]
 static mut NATIVE_UI: u16 = 0;
@@ -122,7 +130,19 @@ fn main() -> ! {
         );
         write_volatile(addr_of_mut!(NATIVE_UI), vm.ui() as *const _ as u16);
         vm.set_save_layout(rgb_vm::save::SaveLayout::new(*b"SAVE", 5325).unwrap());
+        write_volatile(addr_of_mut!(NATIVE_SCENES), vm.scenes() as *const _ as u16);
+        write_volatile(
+            addr_of_mut!(NATIVE_ACTOR_HEADS),
+            vm.actor_list_heads().as_ptr() as u16,
+        );
         engine_ready();
+        let [address, w, h] = read_volatile(core::ptr::addr_of!(NATIVE_WORLD_MAP));
+        vm.world_mut().collision = rgb_vm::motion::CollisionMap {
+            bank: 0,
+            address,
+            width: w as u8,
+            height: h as u8,
+        };
         let seed = read_volatile(core::ptr::addr_of!(NATIVE_MUSIC));
         for &event in &seed[1..=usize::from(seed[0])] {
             vm.events_mut().queue_music(event);
@@ -181,12 +201,24 @@ fn main() -> ! {
                 Ok(Pass::Done) => 0,
                 Ok(Pass::Idle) => 1,
                 Ok(Pass::Busy) => 2,
+                Ok(Pass::Exception {
+                    code,
+                    parameters,
+                    len,
+                }) => {
+                    let [lo, hi] = parameters.to_le_bytes();
+                    write_volatile(
+                        addr_of_mut!(NATIVE_EXCEPTION),
+                        [code, vm.exception_bank(), len, lo, hi],
+                    );
+                    3
+                }
                 _ => fail(),
             };
             write_volatile(addr_of_mut!(NATIVE_PASS), code);
             native_pass_end();
             match result {
-                Ok(Pass::Done) => break,
+                Ok(Pass::Done | Pass::Exception { .. }) => break,
                 Ok(Pass::Idle) => {
                     rom.frame = rom.frame.wrapping_add(1);
                     pass += 1;

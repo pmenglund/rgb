@@ -23,7 +23,7 @@ def word(mem, addr):
     return mem[addr] | mem[addr + 1] << 8
 
 
-def run_target(path, symbols, program, targets, actor=None, observe_events=False, inputs=(0,), ui=False, rtc=False, music=(), save=False):
+def run_target(path, symbols, program, targets, actor=None, observe_events=False, inputs=(0,), ui=False, rtc=False, music=(), save=False, scene=False, update_tail=None, collision=None):
     machine = PyBoy(ORACLE["mapper_image"](path, rtc, save), window="null", sound_emulated=ui, sound_volume=0, cgb=False, log_level="ERROR")
     machine.set_emulation_speed(0)
     mem = machine.memory
@@ -37,10 +37,20 @@ def run_target(path, symbols, program, targets, actor=None, observe_events=False
         machine.hook_register(int(address >= 0x4000), address, callback, None)
 
     def actor_address():
-        return word(mem, symbols["_NATIVE_ACTORS"]) + 38 * actor
+        return word(mem, symbols["_NATIVE_ACTORS"]) + 56 * actor
 
     frame = 0
     def setup(_):
+        if update_tail is not None:
+            addr=actor_address()
+            mem[addr+44:addr+49]=[1,*(origin+len(program)-update_tail).to_bytes(2,"little"),0,128]
+        if collision:
+            w,h=collision
+            ptr=symbols["_NATIVE_WORLD_MAP"]
+            mem[ptr:ptr+6]=[*(origin+len(program)-w*h).to_bytes(2,"little"),w,0,h,0]
+        if scene:
+            ptr = word(mem, symbols["_NATIVE_SCENES"])+64
+            mem[ptr:ptr+3] = [7,0x34,0x56]
         if music:
             addr = symbols["_NATIVE_MUSIC"]
             mem[addr:addr + 1 + len(music)] = [len(music), *music]
@@ -77,6 +87,15 @@ def run_target(path, symbols, program, targets, actor=None, observe_events=False
             addr = actor_address()
             state["actor"] = list(mem[addr:addr+38])
 
+        if update_tail is not None:
+            addr=actor_address()
+            base=word(mem,symbols["_NATIVE_ACTORS"])
+            heads=word(mem,symbols["_NATIVE_ACTOR_HEADS"])
+            links=[word(mem,a) for a in (addr+54,addr+52,heads,heads+2)]
+            state["links"]=list(mem[addr+47:addr+51])+[1+(v-base)//56 if v else 0 for v in links]
+        if scene:
+            ptr=word(mem,symbols["_NATIVE_SCENES"])
+            state["scene"] = list(mem[ptr:ptr+68])
         if rtc:
             state["ram_bank"] = mem[symbols["_NATIVE_RAM_BANK"]]
         return state
@@ -96,7 +115,14 @@ def run_target(path, symbols, program, targets, actor=None, observe_events=False
             if mem[symbols["_NATIVE_PASS"]] == 1:
                 frame += 1
                 mem[symbols["_NATIVE_INPUT"]] = inputs[min(frame, len(inputs) - 1)]
-            passes.append(dict(result=("done", "idle", "busy")[mem[symbols["_NATIVE_PASS"]]], globals=snapshot()["globals"]))
+            observed = snapshot()
+            observed["result"] = ("done","idle","busy","exception")[mem[symbols["_NATIVE_PASS"]]]
+            if observed["result"] == "exception":
+                ptr = symbols["_NATIVE_EXCEPTION"]
+                observed["exception"] = mem[ptr]
+                addr = word(mem,ptr+3)
+                observed["payload"] = [mem[ptr+1], *mem[addr:addr+mem[ptr+2]]]
+            passes.append(observed)
         hook_resident("_native_pass_end", pass_end)
         for bank, addr in targets:
             machine.hook_register(bank, addr, calls.append, [bank, addr])
@@ -117,7 +143,7 @@ def compare_steps(rust, passes, c_events, c_origin, rust_origin, programs=None):
     expected_passes = [e["result"] for e in c_events if e["kind"] == "scheduler"]
     if [p["result"] for p in passes] != expected_passes:
         raise ValueError(f"scheduler mismatch: Rust {passes}, C {expected_passes}")
-    if len(c_steps) != len(rust) or not rust or c_events[-1].get("result") != "done":
+    if len(c_steps) != len(rust) or not rust or c_events[-1].get("result") not in ("done","exception"):
         raise ValueError("dispatch count or completion differs")
     globals_ = [0]*768
     # A near or far call pushes the linked return address. Map only the
@@ -139,6 +165,10 @@ def compare_steps(rust, passes, c_events, c_origin, rust_origin, programs=None):
         for slot, value in event["globals_changed"]:
             globals_[slot] = returns.get(value, value)
         if event["kind"] == "scheduler":
+            scheduler = passes[event["scheduler_pass"]]
+            for key in ("exception","payload","scene","actor","ui","event_slots","links"):
+                if key in event and scheduler.get(key,0) != event[key]:
+                    raise ValueError(f"{key} mismatch at pass {event['scheduler_pass']}")
             if "registers" in event and rust[index-1]["registers"] != event["registers"]:
                 raise ValueError(f"peripheral register mismatch at pass {event['scheduler_pass']}")
             if passes[event["scheduler_pass"]]["globals"] != globals_:
@@ -148,7 +178,7 @@ def compare_steps(rust, passes, c_events, c_origin, rust_origin, programs=None):
         if (actual["pc"], actual["opcode"], actual["scheduler_pass"]) != (event["pc"], event["opcode"], event["scheduler_pass"]):
             raise ValueError(f"dispatch mismatch at instruction {index}")
         entry = actual["entry"]
-        for key in ("actor", "event_slots", "ui", "ram_bank"):
+        for key in ("actor", "event_slots", "ui", "ram_bank", "scene","links"):
             if key in event and entry[key] != event[key]:
                 raise ValueError(f"{key} mismatch before instruction {index}")
         stack = [returns.get(value, value) for value in event["stack"]]
@@ -222,12 +252,14 @@ def main():
     for case in json.loads((TOOLS.parent / "compatibility/programs/core.json").read_text()):
         c_program = CORE["assemble"](case["code"], c_symbols["_rgb_program"])
         r_program = CORE["assemble"](case["code"], symbols["_NATIVE_PROGRAM"])
-        c_trace = ORACLE["trace"](c_rom, c_symbols, c_program, [], case.get("inputs", [0]), logical_clock=case.get("logical_clock", False), actor=case.get("actor"), observe_events=case.get("events", False), ui=case.get("ui", False), rtc=case.get("rtc", False), music=case.get("music", []), save=case.get("save", False))
-        events, _, schedule = run_target(args.target / "rgb-native-rom.gb", symbols, r_program, [], actor=case.get("actor"), observe_events=case.get("events", False), inputs=case.get("inputs", [0]), ui=case.get("ui", False), rtc=case.get("rtc", False), music=case.get("music", []), save=case.get("save", False))
+        c_trace = ORACLE["trace"](c_rom, c_symbols, c_program, [], case.get("inputs", [0]), logical_clock=case.get("logical_clock", False), actor=case.get("actor"), observe_events=case.get("events", False), ui=case.get("ui", False), rtc=case.get("rtc", False), music=case.get("music", []), save=case.get("save", False), scene=case.get("scene", False), update_tail=case.get("update_tail"), collision=case.get("collision"))
+        events, _, schedule = run_target(args.target / "rgb-native-rom.gb", symbols, r_program, [], actor=case.get("actor"), observe_events=case.get("events", False), inputs=case.get("inputs", [0]), ui=case.get("ui", False), rtc=case.get("rtc", False), music=case.get("music", []), save=case.get("save", False), scene=case.get("scene", False), update_tail=case.get("update_tail"), collision=case.get("collision"))
         try:
             compare_steps(events, schedule, c_trace, c_symbols["_rgb_program"], symbols["_NATIVE_PROGRAM"], (c_program, r_program))
         except ValueError as exc:
             raise ValueError(f"{case['name']}: {exc}") from exc
+        if schedule[-1]["result"] != case.get("result","done"):
+            raise ValueError(f"incomplete target execution in {case['name']}")
         executed = sorted({e["opcode"] for e in events})
         if not set(case["expect"]) <= set(executed):
             raise ValueError(f"target missed opcode in {case['name']}")

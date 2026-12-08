@@ -17,6 +17,8 @@ def replay(binary, fixture, origin=0):
             initial.append("--ui-rtl" if fixture["ui"] == "rtl" else "--ui")
         if fixture.get("music"):
             initial.append("--music=" + ",".join(map(str, fixture["music"])))
+        if fixture.get("scene"):
+            initial.append("--scene")
         if fixture.get("save"):
             initial.append("--save")
         if fixture.get("rtc"):
@@ -25,6 +27,10 @@ def replay(binary, fixture, origin=0):
             initial.append("--events")
         if "actor" in fixture:
             initial.append(f"--actor={fixture['actor']}")
+        if "update_tail" in fixture:
+            initial.append(f"--update-tail={fixture['update_tail']}")
+        if fixture.get("collision"):
+            initial.append("--collision="+",".join(map(str,fixture["collision"])))
         result = subprocess.run([binary, program, str(origin), samples, *initial],
                                 capture_output=True, text=True, timeout=15)
         if result.returncode:

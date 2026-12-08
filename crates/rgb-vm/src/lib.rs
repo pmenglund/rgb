@@ -19,9 +19,13 @@ mod instructions;
 #[cfg(feature = "extended")]
 mod mapper;
 #[cfg(feature = "extended")]
+pub mod motion;
+#[cfg(feature = "extended")]
 mod rpn;
 #[cfg(feature = "extended")]
 pub mod save;
+#[cfg(feature = "extended")]
+pub mod scene;
 #[cfg(feature = "extended")]
 mod text;
 #[cfg(feature = "extended")]
@@ -51,6 +55,10 @@ pub enum Error {
     UnavailableMapper,
     #[cfg(feature = "extended")]
     MissingSaveLayout,
+    #[cfg(feature = "extended")]
+    SceneStackFull,
+    #[cfg(feature = "extended")]
+    SceneStackEmpty,
     #[cfg(feature = "extended")]
     UnmappedAddress(u16),
     #[cfg(feature = "extended")]
@@ -134,6 +142,12 @@ pub struct Vm {
     ram_bank: u8,
     #[cfg(feature = "extended")]
     save: save::SaveLayout,
+    #[cfg(feature = "extended")]
+    scenes: scene::Scenes,
+    #[cfg(feature = "extended")]
+    world: motion::World,
+    #[cfg(feature = "extended")]
+    exception_bank: u8,
 }
 
 impl Vm {
@@ -167,6 +181,12 @@ impl Vm {
             ram_bank: 0,
             #[cfg(feature = "extended")]
             save: save::SaveLayout::UNCONFIGURED,
+            #[cfg(feature = "extended")]
+            scenes: scene::Scenes::EMPTY,
+            #[cfg(feature = "extended")]
+            world: motion::World::EMPTY,
+            #[cfg(feature = "extended")]
+            exception_bank: 0,
         }
     }
 
@@ -209,6 +229,9 @@ impl Vm {
             self.ui = ui::Ui::EMPTY;
             self.last_joy = 0;
             self.ram_bank = 0;
+            self.scenes = scene::Scenes::EMPTY;
+            self.world = motion::World::EMPTY;
+            self.exception_bank = 0;
         }
     }
 
@@ -221,6 +244,11 @@ impl Vm {
     #[cfg(feature = "extended")]
     pub fn mark_loaded(&mut self) {
         self.loaded = true;
+    }
+
+    #[cfg(feature = "extended")]
+    pub fn exception_bank(&self) -> u8 {
+        self.exception_bank
     }
 
     pub fn pc(&self) -> u16 {
@@ -388,6 +416,21 @@ impl Vm {
     /// inline program in order, including writes before a malformed operand.
     /// Cartridge reads remain visible through the HAL.
     pub fn step(&mut self, cart: &mut impl Cartridge, joy0: u8) -> Result<Step, Error> {
+        #[cfg(all(feature = "native-sm83", target_arch = "sm83"))]
+        {
+            let banks = cart.code_banks().ok_or(Error::UnavailableMapper)?;
+            unsafe { banks.run(1, || self.dispatch(cart, joy0)) }
+        }
+        #[cfg(not(all(feature = "native-sm83", target_arch = "sm83")))]
+        self.dispatch(cart, joy0)
+    }
+
+    #[cfg_attr(all(feature = "native-sm83", target_arch = "sm83"), inline(never))]
+    #[cfg_attr(
+        all(feature = "native-sm83", target_arch = "sm83"),
+        link_section = ".rgb.dispatch"
+    )]
+    fn dispatch(&mut self, cart: &mut impl Cartridge, joy0: u8) -> Result<Step, Error> {
         if self.finished {
             return Err(Error::Finished);
         }
@@ -437,6 +480,10 @@ impl Vm {
                 let code = stream.byte()?;
                 let parameters = stream.address;
                 stream.address = stream.address.wrapping_add(u16::from(len));
+                #[cfg(feature = "extended")]
+                {
+                    self.exception_bank = self.bank;
+                }
                 if code != 0 {
                     outcome = Outcome::Exception {
                         code,
@@ -445,6 +492,15 @@ impl Vm {
                     };
                 }
             }
+            #[cfg(feature = "extended")]
+            0x30 | 0x88 | 0x8f..=0x92 => {
+                if self.move_actor(opcode, &mut stream)? {
+                    stream.address = start;
+                }
+                outcome = Outcome::Idle;
+            }
+            #[cfg(feature = "extended")]
+            0x68..=0x6b => outcome = self.scene_step(opcode)?,
             #[cfg(feature = "extended")]
             0x5c => {
                 let mask = stream.byte()?;

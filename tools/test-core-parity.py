@@ -37,7 +37,7 @@ def compare(actual, expected):
     if len(actual) != len(expected):
         raise ValueError("event count differs")
     for index, (rust, c) in enumerate(zip(actual, expected)):
-        for key in ("actor", "event_slots", "ui", "registers", "ram_bank"):
+        for key in ("actor", "event_slots", "ui", "registers", "ram_bank", "scene", "payload", "links"):
             if key in c:
                 if rust.get(key) != c[key]:
                     raise ValueError(f"event {index} {key}: Rust {rust.get(key)}, C {c[key]}")
@@ -66,19 +66,22 @@ def main():
         fixture = {"bytecode": code.hex(), "joy0_by_frame": spec.get("inputs", [0])}
         fixture["ui"] = spec.get("ui", False)
         fixture["music"] = spec.get("music", [])
+        fixture["scene"] = spec.get("scene", False)
         fixture["save"] = spec.get("save", False)
         fixture["rtc"] = spec.get("rtc", False)
         fixture["events"] = spec.get("events", False)
         if "actor" in spec:
             fixture["actor"] = spec["actor"]
-        c = ORACLE["trace"](rom, symbols, code, [], fixture["joy0_by_frame"], logical_clock=spec.get("logical_clock", False), actor=spec.get("actor"), observe_events=fixture["events"], ui=fixture["ui"], rtc=fixture["rtc"], music=fixture["music"], save=fixture["save"])
+        for key in ("update_tail","collision"):
+            if key in spec: fixture[key]=spec[key]
+        c = ORACLE["trace"](rom, symbols, code, [], fixture["joy0_by_frame"], logical_clock=spec.get("logical_clock", False), actor=spec.get("actor"), observe_events=fixture["events"], ui=fixture["ui"], rtc=fixture["rtc"], music=fixture["music"], save=fixture["save"], scene=fixture["scene"], update_tail=spec.get("update_tail"), collision=spec.get("collision"))
         rust = HOST["replay"](args.rust_binary.resolve(), fixture, origin)
         try:
             compare(rust, c)
         except ValueError as exc:
             raise ValueError(f"{spec['name']}: {exc}") from exc
         executed = {e["opcode"] for e in c if e["kind"] == "instruction"}
-        if not set(spec["expect"]) <= executed or c[-1].get("result") != "done":
+        if not set(spec["expect"]) <= executed or c[-1].get("result") != spec.get("result","done"):
             raise ValueError(f"incomplete execution: {spec['name']}")
         cases.append({"name":spec["name"], "bytecode":code.hex(), "executed":sorted(executed),
                       "events":len(c), "trace_sha256":hashlib.sha256(json.dumps(c, sort_keys=True).encode()).hexdigest()})

@@ -34,7 +34,7 @@ def mapper_image(rom, rtc, save=False):
     return BytesIO(image)
 
 
-def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=None, observe_events=False, ui=False, rtc=False, music=(), save=False):
+def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=None, observe_events=False, ui=False, rtc=False, music=(), save=False, scene=False, update_tail=None, collision=None):
     if not 1 <= len(program) <= 256:
         raise ValueError("program must occupy 1 to 256 bytes")
     if version("pyboy") != json.loads((ROOT / "reference/rust-target.json").read_text())["emulator"]["version"]:
@@ -76,6 +76,19 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
                  ("_text_scroll_addr", 5), ("_text_sound_mask", 4), ("_hide_sprites", 1),
                  ("_vwf_direction", 1), ("_ui_text_data", 256))
     def observe_engine():
+        if update_tail is not None:
+            start=symbols["_actors"]
+            def link(ptr): return 1+(ptr-start)//56 if ptr else 0
+            events[-1]["links"] = list(mem[actor_address+47:actor_address+51]) + [link(word(addr)) for addr in (actor_address+54,actor_address+52,symbols["_actors_active_head"],symbols["_actors_inactive_head"])]
+        if scene:
+            addr = symbols["_scene_stack"]
+            current = symbols["_current_scene"]
+            depth = (word(symbols["_scene_stack_ptr"]) - addr) // 8
+            events[-1]["scene"] = list(mem[addr:addr+64]) + list(mem[current:current+3]) + [depth]
+            if events[-1].get("result") == "exception":
+                a = word(symbols["_vm_exception_params_offset"])
+                n = mem[symbols["_vm_exception_params_length"]]
+                events[-1]["payload"] = [mem[symbols["_vm_exception_params_bank"]],*mem[a:a+n]]
         if rtc:
             events[-1]["ram_bank"] = mem[symbols["__current_ram_bank"]]
         if ui:
@@ -94,6 +107,18 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
     def step(_):
         nonlocal sampled_frame, stack_base
         if not events:
+            if update_tail is not None:
+                mem[actor_address+44:actor_address+49]=[1,*(base+len(program)-update_tail).to_bytes(2,"little"),0,128]
+            if collision:
+                w,h=collision
+                ptr=symbols["_collision_ptr"]
+                mem[ptr:ptr+2]=list((base+len(program)-w*h).to_bytes(2,"little"))
+                mem[symbols["_image_tile_width"]],mem[symbols["_image_tile_height"]],mem[symbols["_collision_bank"]]=w,h,0
+            if scene:
+                ptr = symbols["_scene_stack_ptr"]
+                mem[ptr:ptr+2] = list(symbols["_scene_stack"].to_bytes(2,"little"))
+                ptr = symbols["_current_scene"]
+                mem[ptr:ptr+3] = [7,0x34,0x56]
             if save:
                 ptr = symbols["_save_signature"]
                 if bytes(mem[ptr:ptr+4]) != b"SAVE":

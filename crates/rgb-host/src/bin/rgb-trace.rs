@@ -27,6 +27,8 @@ fn run() -> Result<(), String> {
     let mut host = Host::new(&rom, &samples);
     let mut vm = Vm::new(0, origin);
     let mut observe_ui = false;
+    let mut observe_links = false;
+    let mut observe_scene = false;
     let mut observe_mapper = false;
     let mut observe_events = false;
     let mut observed_actor = None;
@@ -44,6 +46,34 @@ fn run() -> Result<(), String> {
                 vm.events_mut()
                     .queue_music(byte.parse::<u8>().map_err(|e| e.to_string())?);
             }
+            continue;
+        }
+        if let Some(tail) = arg.strip_prefix("--update-tail=") {
+            let tail: usize = tail.parse().map_err(|_| "invalid update offset")?;
+            let [lo, hi] = ((limit - tail) as u16).to_le_bytes();
+            let id = observed_actor.ok_or("update fixture requires actor")?;
+            let actor: &mut rgb_vm::actors::Actor = &mut vm.actors_mut()[id];
+            actor.update = [1, lo, hi];
+            actor.update_handle = 0x8000;
+            observe_links = true;
+            continue;
+        }
+        if let Some(spec) = arg.strip_prefix("--collision=") {
+            let (w, h) = spec.split_once(',').ok_or("expected map dimensions")?;
+            let width: u8 = w.parse().map_err(|_| "invalid width")?;
+            let height: u8 = h.parse().map_err(|_| "invalid height")?;
+            let address = (limit - usize::from(width) * usize::from(height)) as u16;
+            vm.world_mut().collision = rgb_vm::motion::CollisionMap {
+                bank: 0,
+                address,
+                width,
+                height,
+            };
+            continue;
+        }
+        if arg == "--scene" {
+            vm.scenes_mut().current = [7, 0x34, 0x56];
+            observe_scene = true;
             continue;
         }
         if arg == "--save" {
@@ -77,10 +107,29 @@ fn run() -> Result<(), String> {
     }
     let engine_fields = |vm: &Vm| {
         let mut fields = String::new();
+        if observe_scene {
+            let scene = vm.scenes();
+            let bytes: Vec<u8> = scene
+                .entries()
+                .iter()
+                .flatten()
+                .copied()
+                .chain(scene.current)
+                .chain([scene.depth()])
+                .collect();
+            fields.push_str(&format!(r#","scene":{bytes:?}"#));
+        }
         if observe_mapper {
             fields.push_str(&format!(r#","ram_bank":{}"#, vm.ram_bank()));
         }
         if let Some(i) = observed_actor {
+            if observe_links {
+                let a = &vm.actors()[i];
+                let mut state = a.update_handle.to_le_bytes().to_vec();
+                state.extend(a.hit_handle.to_le_bytes());
+                state.extend(vm.actor_links(i));
+                fields.push_str(&format!(r#","links":{state:?}"#));
+            }
             fields.push_str(&format!(r#","actor":{:?}"#, vm.actors()[i].state_bytes()));
         }
         if observe_ui {
@@ -136,6 +185,17 @@ fn run() -> Result<(), String> {
         };
         let mut engine = engine_fields(&vm);
         let changes = changed(&vm);
+        if observe_scene {
+            if let Pass::Exception {
+                parameters, len, ..
+            } = result
+            {
+                let e = vm.scenes().entries()[usize::from(parameters) / 8];
+                let mut payload = vec![vm.exception_bank()];
+                payload.extend_from_slice(&e[..usize::from(len)]);
+                engine.push_str(&format!(r#","payload":{payload:?}"#));
+            }
+        }
         if observe_ui {
             let lcd = host.read_register(Register::LcdControl).unwrap();
             let volume = host.read_register(Register::MasterVolume).unwrap();

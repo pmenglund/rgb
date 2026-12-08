@@ -22,6 +22,14 @@ pub struct Actor {
     pub animation: u8,
     pub reserve_tiles: u8,
     pub animations: [[u8; 2]; 8],
+    pub sprite: [u8; 3],
+    pub script: [u8; 3],
+    pub update: [u8; 3],
+    pub update_handle: u16,
+    pub hit_handle: u16,
+    pub collision_group: u8,
+    next: u16,
+    prev: u16,
 }
 
 impl Actor {
@@ -40,6 +48,14 @@ impl Actor {
         animation: 0,
         reserve_tiles: 0,
         animations: [[0; 2]; 8],
+        sprite: [0; 3],
+        script: [0; 3],
+        update: [0; 3],
+        update_handle: 0,
+        hit_handle: 0,
+        collision_group: 0,
+        next: 0,
+        prev: 0,
     };
 
     /// Little-endian actor state for save and trace consumers.
@@ -68,7 +84,7 @@ impl Actor {
         out
     }
 
-    fn animate(&mut self, animation: u8) -> Result<(), Error> {
+    pub(super) fn animate(&mut self, animation: u8) -> Result<(), Error> {
         let &[start, last] = self
             .animations
             .get(usize::from(animation))
@@ -83,7 +99,7 @@ impl Actor {
         Ok(())
     }
 
-    fn face(&mut self, direction: u8, moving: bool) -> Result<(), Error> {
+    pub(super) fn face(&mut self, direction: u8, moving: bool) -> Result<(), Error> {
         self.animate(direction.wrapping_add(if moving { 4 } else { 0 }))?;
         self.direction = direction;
         Ok(())
@@ -98,7 +114,140 @@ impl Vm {
         &mut self.actors
     }
 
-    fn actor_id(&self, params: Word) -> Result<usize, Error> {
+    fn actor_base(&self) -> u16 {
+        #[cfg(target_arch = "sm83")]
+        {
+            self.actors.as_ptr() as u16
+        }
+        #[cfg(not(target_arch = "sm83"))]
+        {
+            0xc000
+        }
+    }
+
+    fn actor_ptr(&self, id: usize) -> u16 {
+        self.actor_base() + (id * core::mem::size_of::<Actor>()) as u16
+    }
+    fn actor_at(&self, addr: u16) -> Option<usize> {
+        let offset = usize::from(addr.checked_sub(self.actor_base())?);
+        let stride = core::mem::size_of::<Actor>();
+        (offset % stride == 0 && offset / stride < MAX_ACTORS).then_some(offset / stride)
+    }
+    pub(super) fn previous_actor(&self, id: usize) -> Option<usize> {
+        self.actor_at(self.actors[id].prev)
+    }
+
+    fn move_list(&mut self, id: usize, dest: usize) {
+        let (p, n) = (self.actors[id].prev, self.actors[id].next);
+        if let Some(i) = self.actor_at(p) {
+            self.actors[i].next = n;
+        } else {
+            self.world.heads[dest ^ 1] = n;
+        }
+        if let Some(i) = self.actor_at(n) {
+            self.actors[i].prev = p;
+        }
+        let head = self.world.heads[dest];
+        let ptr = self.actor_ptr(id);
+        if let Some(i) = self.actor_at(head) {
+            self.actors[i].prev = ptr;
+        }
+        self.actors[id].next = head;
+        self.actors[id].prev = 0;
+        self.world.heads[dest] = ptr;
+    }
+
+    pub fn actor_list_heads(&self) -> &[u16; 2] {
+        &self.world.heads
+    }
+
+    pub fn actor_links(&self, id: usize) -> [u8; 4] {
+        let link = |v| self.actor_at(v).map_or(0, |i| i as u8 + 1);
+        [
+            link(self.actors[id].prev),
+            link(self.actors[id].next),
+            link(self.world.heads[0]),
+            link(self.world.heads[1]),
+        ]
+    }
+
+    #[cfg_attr(
+        all(feature = "native-sm83", target_arch = "sm83"),
+        link_section = ".rgb.engine"
+    )]
+    fn actor_lifecycle(&mut self, id: usize, op: u8) -> Result<(), Error> {
+        let start = |vm: &mut Self| {
+            let [bank, lo, hi] = vm.actors[id].update;
+            if bank != 0 {
+                vm.spawn_context(
+                    u16::from_le_bytes([lo, hi]),
+                    bank,
+                    super::threads::Handle::Actor(id as u8),
+                    &[],
+                );
+            }
+        };
+        let stop = |vm: &mut Self| {
+            let h = vm.actors[id].update_handle;
+            if h & 0x8000 == 0 {
+                vm.terminate_thread(h as u8);
+            }
+        };
+        match op {
+            0x74 => stop(self),
+            0x8e => {
+                if self.actors[id].update_handle & 0x8000 != 0 {
+                    start(self);
+                }
+            }
+            0x31 if id == 0 => self.actors[0].flags &= !2,
+            0x33 if id == 0 => self.actors[0].flags |= 2,
+            0x31 => {
+                let a = &mut self.actors[id];
+                a.flags &= !64;
+                if a.flags & 32 != 0 {
+                    return Ok(());
+                }
+                if a.flags & 1 == 0 {
+                    let onscreen = |p: u16, scroll: i16, span: u8| {
+                        let tile = ((p >> 9) as u8).wrapping_add(67);
+                        let from = ((scroll >> 4) as u8).wrapping_add(64);
+                        tile >= from && tile <= from.wrapping_add(6 + span)
+                    };
+                    if !onscreen(a.x, self.world.scroll[0], 10)
+                        || !onscreen(a.y, self.world.scroll[1], 9)
+                    {
+                        if a.flags & 16 == 0 {
+                            return Ok(());
+                        }
+                        a.flags |= 64;
+                    }
+                }
+                a.flags |= 32;
+                a.animate(a.direction)?;
+                a.update_handle = 0x8000;
+                a.hit_handle = 0x8000;
+                self.move_list(id, 0);
+                start(self);
+            }
+            _ => {
+                let a = &mut self.actors[id];
+                a.flags |= 64;
+                if a.flags & 32 != 0 {
+                    a.flags &= !32;
+                    let hit = a.hit_handle;
+                    self.move_list(id, 1);
+                    stop(self);
+                    if hit & 0x8000 == 0 {
+                        self.detach_thread(hit as u8);
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn actor_id(&self, params: Word) -> Result<usize, Error> {
         let id = self.read_word(params) as u8;
         if usize::from(id) < MAX_ACTORS {
             Ok(usize::from(id))
@@ -129,6 +278,10 @@ impl Vm {
                     0x3e => actor.move_speed = value,
                     _ => actor.flags = (actor.flags & !value) | (flags & value),
                 }
+            }
+            0x31 | 0x33 | 0x74 | 0x8e => {
+                let id = self.actor_id(self.variable(stream.word()? as i16)?)?;
+                self.actor_lifecycle(id, opcode)?;
             }
             0x34 => {
                 let animation = self.read_word(self.variable(stream.word()? as i16)?) as u8;

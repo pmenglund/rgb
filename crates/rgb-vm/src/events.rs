@@ -148,3 +148,76 @@ impl Vm {
         Ok(())
     }
 }
+
+impl Vm {
+    /// Process an engine input frame. Bindings with bit seven set consume
+    /// the button before the game receives the returned sample.
+    pub fn update_input_events(&mut self, mut joy: u8, previous: u8) -> u8 {
+        for i in 0..8 {
+            let bit = 1 << i;
+            if joy & bit == 0 {
+                continue;
+            }
+            let binding = self.events.input_slots[i];
+            let id = (binding & 15).wrapping_sub(1);
+            let Some(event) = self.events.inputs.get(usize::from(id)).copied() else {
+                continue;
+            };
+            if event.address == 0 {
+                continue;
+            }
+            if binding & 128 != 0 {
+                joy &= !bit;
+            }
+            if previous & bit == 0 && (event.handle == 0 || event.handle & 0x8000 != 0) {
+                self.spawn_context(
+                    event.address,
+                    event.bank,
+                    super::threads::Handle::Input(id),
+                    &[u16::from(bit)],
+                );
+            }
+        }
+        joy
+    }
+    /// Tick the engine timer clock (the game chooses when this clock ticks).
+    pub fn update_timers(&mut self) {
+        for i in 0..4 {
+            let timer = &mut self.events.timer_values[i];
+            if timer.interval == 0 {
+                continue;
+            }
+            timer.remaining = timer.remaining.wrapping_sub(1);
+            if timer.remaining != 0 {
+                continue;
+            }
+            timer.remaining = timer.interval;
+            let e = self.events.timers[i];
+            if e.address != 0 && (e.handle == 0 || e.handle & 0x8000 != 0) {
+                self.spawn_context(
+                    e.address,
+                    e.bank,
+                    super::threads::Handle::Timer(i as u8),
+                    &[],
+                );
+            }
+        }
+    }
+    pub fn update_music_events(&mut self) {
+        while let Some(data) = self.events.next_music() {
+            let i = data & 3;
+            let e = self.events.music[usize::from(i)];
+            if e.address == 0 {
+                break;
+            }
+            if e.handle == 0 || e.handle & 0x8000 != 0 {
+                self.spawn_context(
+                    e.address,
+                    e.bank,
+                    super::threads::Handle::Music(i),
+                    &[u16::from(data >> 4)],
+                );
+            }
+        }
+    }
+}

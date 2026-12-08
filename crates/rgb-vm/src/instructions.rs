@@ -54,26 +54,12 @@ impl Vm {
         Ok(start)
     }
 
-    pub(super) fn extended_step(
-        &mut self,
-        opcode: u8,
-        stream: &mut Stream<'_, impl Cartridge>,
-    ) -> Result<Option<(Word, u16)>, Error> {
-        #[cfg(all(feature = "native-sm83", target_arch = "sm83"))]
-        {
-            let banks = stream.cart.code_banks().ok_or(Error::UnavailableMapper)?;
-            unsafe { banks.run(1, || self.dispatch_extended(opcode, stream)) }
-        }
-        #[cfg(not(all(feature = "native-sm83", target_arch = "sm83")))]
-        self.dispatch_extended(opcode, stream)
-    }
-
     #[cfg_attr(
         all(feature = "native-sm83", target_arch = "sm83"),
         link_section = ".rgb.dispatch"
     )]
     #[cfg_attr(all(feature = "native-sm83", target_arch = "sm83"), inline(never))]
-    fn dispatch_extended(
+    pub(super) fn extended_step(
         &mut self,
         opcode: u8,
         stream: &mut Stream<'_, impl Cartridge>,
@@ -242,7 +228,6 @@ impl Vm {
                 let value = self.random_word() % limit;
                 write = Some((dest, min.wrapping_add(value)));
             }
-            0x15 => self.rpn(stream)?,
             0x0e => self.begin_thread(stream)?,
             0x25 => {
                 self.lock_count = self.lock_count.wrapping_add(1);
@@ -331,8 +316,19 @@ impl Vm {
     ) -> Result<Option<(Word, u16)>, Error> {
         let mut write = None;
         match opcode {
+            0x15 => self.rpn(stream)?,
             0x2e | 0x2f => write = self.save_step(opcode, stream)?,
-            0x32 | 0x34 | 0x35 | 0x37 | 0x3a | 0x3c..=0x3f | 0x75 | 0x83 | 0x86 | 0x93..=0x95 => {
+            0x31..=0x34
+            | 0x74
+            | 0x8e
+            | 0x35
+            | 0x37
+            | 0x3a
+            | 0x3c..=0x3f
+            | 0x75
+            | 0x83
+            | 0x86
+            | 0x93..=0x95 => {
                 write = self.actor_step(opcode, stream)?;
             }
             0x53 | 0x55 | 0x58 | 0x59 | 0x5f | 0x65 | 0x72 | 0x73 => {

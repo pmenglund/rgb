@@ -3,6 +3,103 @@
   "origin": 1235,
   "cases": [
     {
+      "name": "actor activation starts an update, termination publishes its handle and restart reuses it",
+      "bytecode": "140001000031000018740000188e0000183300001831000018180018141234000400",
+      "executed": [
+        0,
+        20,
+        24,
+        49,
+        51,
+        116,
+        142
+      ],
+      "events": 25,
+      "trace_sha256": "9497cd91a3c963a06eb1ff1e3b14447352317013cd5227c2011e481c2646c121"
+    },
+    {
+      "name": "actor movement clamps against horizontal and vertical tile faces",
+      "bytecode": "140001000014010000011401000002350000140300000114020000028f03000000000000000000040000010000",
+      "executed": [
+        0,
+        20,
+        53,
+        143
+      ],
+      "events": 10,
+      "trace_sha256": "c2f068a4dcc15d9c1e68af48cde570ed2c72af65ac5ad89cb3849c8b1a234515"
+    },
+    {
+      "name": "axis movement overshoots, snaps and cancels in subpixels",
+      "bytecode": "1400010000140137000114020100023500003e60000014fff0000114008200028f08000090000000910000001400ef00011403900002920000008800009200000000",
+      "executed": [
+        0,
+        20,
+        53,
+        62,
+        136,
+        143,
+        144,
+        145,
+        146
+      ],
+      "events": 31,
+      "trace_sha256": "d1321b1e0e16b85a9230bf32278e64cce16584b42ae0ab48847c02f42cc538a8"
+    },
+    {
+      "name": "legacy diagonal motion advances to a snapped relative destination",
+      "bytecode": "1400010000140200000114038000023500003e400000140080000114ff20000214000c000330000000",
+      "executed": [
+        0,
+        20,
+        48,
+        53,
+        62
+      ],
+      "events": 20,
+      "trace_sha256": "de4ba0cd2cb9490f8557133a175fe281cdbefb586b7140b5a403828f6570cc82"
+    },
+    {
+      "name": "axis move collides with the player and adjusts its other destination",
+      "bytecode": "140080000114002000023500003f0808000014000100001400a000013500003e20000014004000011400a000029020000000",
+      "executed": [
+        0,
+        20,
+        53,
+        62,
+        63,
+        144
+      ],
+      "events": 14,
+      "trace_sha256": "9d2337c772982488e351cb4c840f4992d2b0c2c4e50f05f6cd6794b6097de7e9"
+    },
+    {
+      "name": "scene stack restores last player position and raises a far-pointer payload",
+      "bytecode": "1400ca000114fe340002350000681405a000013500003201000068147411000135000069",
+      "executed": [
+        20,
+        50,
+        53,
+        104,
+        105
+      ],
+      "events": 12,
+      "trace_sha256": "2d5b5ea46e2930eb55a2d0b33bb465ceb54acc1b58e14849dd442d2aa2a36a93"
+    },
+    {
+      "name": "scene reset reuses the first slot and pop-all restores it",
+      "bytecode": "68686b1487120002350000681432450002350000686a",
+      "executed": [
+        20,
+        53,
+        104,
+        106,
+        107
+      ],
+      "events": 11,
+      "trace_sha256": "727e29e5cb5816b05f84fc0730a6ab013838faf58d0f73ee3a60ff57a3c91cfa"
+    },
+    {
       "name": "save banks, signature, first-block offset, negative source and invalid slots",
       "bytecode": "2f012e01000000000000000115fe5341f84900a0fe5645f84902a0feaddef84909a0feefbef8490ba0002e010002ffff000500012e0100010001000900022e0000010000000800032f092e0900010000000800042f012e01000100000009000a00",
       "executed": [

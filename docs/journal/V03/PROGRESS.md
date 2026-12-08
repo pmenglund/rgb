@@ -4,7 +4,7 @@ Work began at 18:47:26 UTC on 2026-12-08 from `33f71157d9109ea63645d009ee110355e
 
 ## Current coverage
 
-C comparisons cover **85 of 134** instructions on the emulated target and 82 on the host. The emulator also exercises original cartridge-native code. The per-platform [coverage report](coverage.json) lists all 49 remaining instructions.
+C comparisons cover **99 of 134** instructions on the emulated target and 96 on the host. The emulator also exercises original cartridge-native code. The per-platform [coverage report](coverage.json) lists all 35 remaining instructions.
 
 ## Initial coverage
 
@@ -65,3 +65,6 @@ The RPN implementation covers all 27 operators and all nine operand forms from p
 Save peek and clear implement the MIT handlers in `src/core/vm_load_save.c` and slot and block rules in `src/core/load_save.c`. The fixture derives the state size from the oracle's 23 save blocks, seeds SRAM through the script, and verifies successful reads, signature invalidation, and slot isolation. The linked game provides its signature and state size to the Rust VM.
 
 The native build now uses a 128 KiB ROM with a fixed trampoline, dispatch in bank 1 and engine code in bank 4. Banks 2 and 3 are available to the cartridge-native fixtures. Linker assertions enforce capacity. In-place WRAM initialization avoids a 5 KiB ROM initializer and a temporary larger than the available SM83 stack.
+
+
+Scene stack push, pop, pop-all and reset follow pinned MIT `src/core/vm_scene.c`. Popping restores player coordinates and direction and raises the original change-scene exception. Both targets compare the three payload bytes and parameter bank with C. Movement, activation, cancellation and update scripts follow `src/core/vm_actor.c`, `src/core/actor.c`, `src/core/collision.c` and `include/linked_list.h`. The fixtures inspect actor state, active/inactive list links, thread handles and scheduler waits. Collision cases include actual nonzero map tiles and a collidable player. The Rust cartridge executes movement in bank 5. Separate engine input, timer and music update entry points dispatch cooperative scripts with the handle lifecycle specified by `src/core/events.c` and `src/core/music_manager.c`.

@@ -1,15 +1,15 @@
 {
   "c_rom_sha256": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
-  "rust_base_sha256": "6fd972dd739b09f74c92cb26220aaa10e165fc8eee43e9be66c5d84ab0068a07",
+  "rust_base_sha256": "78107ea1455d2a2eff6b23835dfcbb13b717134693f3c30111cf734cb77cd2da",
   "wait_frames_sha256": "3dc6f9f572c5108e26ff6167c735f7f10e39322216dab669161e3f27b72c2b8d",
   "native_entry_hits": [
     [
       0,
-      1391
+      1302
     ],
     [
       0,
-      1449
+      1360
     ],
     [
       2,
@@ -41,6 +41,89 @@
     "done"
   ],
   "core_cases": [
+    {
+      "name": "actor activation starts an update, termination publishes its handle and restart reuses it",
+      "dispatches": 18,
+      "executed": [
+        0,
+        20,
+        24,
+        49,
+        51,
+        116,
+        142
+      ]
+    },
+    {
+      "name": "actor movement clamps against horizontal and vertical tile faces",
+      "dispatches": 8,
+      "executed": [
+        0,
+        20,
+        53,
+        143
+      ]
+    },
+    {
+      "name": "axis movement overshoots, snaps and cancels in subpixels",
+      "dispatches": 20,
+      "executed": [
+        0,
+        20,
+        53,
+        62,
+        136,
+        143,
+        144,
+        145,
+        146
+      ]
+    },
+    {
+      "name": "legacy diagonal motion advances to a snapped relative destination",
+      "dispatches": 14,
+      "executed": [
+        0,
+        20,
+        48,
+        53,
+        62
+      ]
+    },
+    {
+      "name": "axis move collides with the player and adjusts its other destination",
+      "dispatches": 12,
+      "executed": [
+        0,
+        20,
+        53,
+        62,
+        63,
+        144
+      ]
+    },
+    {
+      "name": "scene stack restores last player position and raises a far-pointer payload",
+      "dispatches": 11,
+      "executed": [
+        20,
+        50,
+        53,
+        104,
+        105
+      ]
+    },
+    {
+      "name": "scene reset reuses the first slot and pop-all restores it",
+      "dispatches": 10,
+      "executed": [
+        20,
+        53,
+        104,
+        106,
+        107
+      ]
+    },
     {
       "name": "save banks, signature, first-block offset, negative source and invalid slots",
       "dispatches": 11,
@@ -521,5 +604,5 @@
   ],
   "rejected_corrupted_inline": true,
   "c_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d05110113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9",
-  "rust_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d05a90113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9"
+  "rust_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d05500113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9"
 }

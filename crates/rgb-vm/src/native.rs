@@ -132,7 +132,7 @@ impl NativeRuntime {
         joy0: u8,
     ) -> Result<Step, Error> {
         let pc = vm.pc;
-        let opcode = match vm.step(cart, joy0) {
+        let opcode = match vm.dispatch(cart, joy0) {
             Err(Error::UnsupportedOpcode(opcode @ (0x0d | 0x1b | 0x2d))) => opcode,
             result => return result,
         };
@@ -167,12 +167,7 @@ impl NativeRuntime {
             self.contexts[usize::from(next - 1)].as_mut_ptr() as u16
         };
         self.set_word(3, next_ptr);
-        self.set_word(
-            13,
-            handle
-                .map(|idx| vm.absolute_mut(idx) as *mut u16 as u16)
-                .unwrap_or(0),
-        );
+        self.set_word(13, handle.map(|idx| vm.handle_address(idx)).unwrap_or(0));
         let base = vm.active_stack_mut().as_mut_ptr() as u16;
         self.set_word(0, stream.address);
         self.contexts[self.current][2] = vm.bank;
@@ -180,6 +175,7 @@ impl NativeRuntime {
         self.set_word(10, base);
         self.contexts[self.current][12] = vm.context_id();
         self.contexts[self.current][16] = 0;
+        self.contexts[self.current][18] = vm.thread_flags();
         self.contexts[self.current][17] = vm.lock_count;
         let start = self.word(5) != function || self.contexts[self.current][7] != bank;
         if opcode == 0x0d {
@@ -201,6 +197,7 @@ impl NativeRuntime {
             return Err(Error::StackOverflow);
         }
         vm.depth = (delta / 2) as u8;
+        vm.set_thread_flags(self.contexts[self.current][18]);
         vm.pc = self.word(0);
         vm.bank = self.contexts[self.current][2];
         vm.threads.locks = vm

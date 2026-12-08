@@ -1,6 +1,10 @@
 //! GBVM postfix expressions. Relative references remain anchored at entry SP.
 use super::{Cartridge, Error, RomAddress, Stream, Vm, Word, STACK_WORDS};
 
+#[cfg_attr(
+    all(feature = "native-sm83", target_arch = "sm83"),
+    link_section = ".rgb.math"
+)]
 fn sqrt(mut value: u16) -> u16 {
     let mut result = 0;
     let mut bit = 0x4000;
@@ -16,6 +20,10 @@ fn sqrt(mut value: u16) -> u16 {
     result
 }
 
+#[cfg_attr(
+    all(feature = "native-sm83", target_arch = "sm83"),
+    link_section = ".rgb.math"
+)]
 fn angle(y: i16, x: i16) -> u16 {
     let x = x.clamp(-19, 19);
     let y = y.clamp(-17, 17);
@@ -28,6 +36,10 @@ fn angle(y: i16, x: i16) -> u16 {
     })
 }
 
+#[cfg_attr(
+    all(feature = "native-sm83", target_arch = "sm83"),
+    link_section = ".rgb.math"
+)]
 fn binary(op: u8, a: i16, b: i16) -> u16 {
     match op {
         1 => u16::from(a == b),
@@ -69,24 +81,12 @@ impl Vm {
         self.rng.swap_bytes()
     }
 
-    pub(super) fn rpn(&mut self, stream: &mut Stream<'_, impl Cartridge>) -> Result<(), Error> {
-        #[cfg(all(feature = "native-sm83", target_arch = "sm83"))]
-        {
-            let banks = stream.cart.code_banks().ok_or(Error::UnavailableMapper)?;
-            // eval is linked into the math bank. Its helpers and the mapper
-            // trampoline can be reached from every switchable bank.
-            unsafe { banks.run(4, || self.eval(stream)) }
-        }
-        #[cfg(not(all(feature = "native-sm83", target_arch = "sm83")))]
-        self.eval(stream)
-    }
-
     #[cfg_attr(all(feature = "native-sm83", target_arch = "sm83"), inline(never))]
     #[cfg_attr(
         all(feature = "native-sm83", target_arch = "sm83"),
         link_section = ".rgb.math"
     )]
-    fn eval(&mut self, stream: &mut Stream<'_, impl Cartridge>) -> Result<(), Error> {
+    pub(super) fn rpn(&mut self, stream: &mut Stream<'_, impl Cartridge>) -> Result<(), Error> {
         let entry = self.depth;
         loop {
             let op = stream.byte()?;
@@ -179,7 +179,11 @@ impl Vm {
 }
 
 // Pinned GBVM src/core/math_atan2.c, atan2_table (MIT).
-const ATAN: [[u8; 18]; 20] = [
+#[cfg_attr(
+    all(feature = "native-sm83", target_arch = "sm83"),
+    link_section = ".rgb.math"
+)]
+static ATAN: [[u8; 18]; 20] = [
     [
         64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64,
     ],

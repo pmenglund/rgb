@@ -7,14 +7,23 @@ use super::{
 pub const CONTEXTS: usize = 16;
 
 #[derive(Clone, Copy)]
+pub(super) enum Handle {
+    Word(u16),
+    Actor(u8),
+    Input(u8),
+    Timer(u8),
+    Music(u8),
+}
+#[derive(Clone, Copy)]
 struct Context {
     pc: u16,
     bank: u8,
     depth: u8,
     locks: u8,
     next: u8,
-    handle: Option<u16>,
+    handle: Option<Handle>,
     terminated: bool,
+    flags: u8,
     #[cfg(all(feature = "native-sm83", target_arch = "sm83"))]
     native_fresh: bool,
 }
@@ -28,6 +37,7 @@ impl Context {
         next: 0,
         handle: None,
         terminated: false,
+        flags: 0,
         #[cfg(all(feature = "native-sm83", target_arch = "sm83"))]
         native_fresh: true,
     };
@@ -64,6 +74,13 @@ impl Threads {
 }
 
 impl Vm {
+    pub(super) fn thread_flags(&self) -> u8 {
+        self.threads.contexts[usize::from(self.context_id() - 1)].flags
+    }
+    pub(super) fn set_thread_flags(&mut self, flags: u8) {
+        self.threads.contexts[usize::from(self.context_id() - 1)].flags = flags;
+    }
+
     pub fn context_id(&self) -> u8 {
         self.threads.current
     }
@@ -126,11 +143,14 @@ impl Vm {
                 self.read_word(source)
             };
         }
-        self.spawn_context(pc, bank, handle, &args[..usize::from(count)]);
+        self.spawn_context(pc, bank, Handle::Word(handle), &args[..usize::from(count)]);
         Ok(())
     }
 
-    fn spawn_context(&mut self, pc: u16, bank: u8, handle: u16, args: &[u16]) {
+    pub(super) fn spawn_context(&mut self, pc: u16, bank: u8, handle: Handle, args: &[u16]) {
+        if self.threads.free == 0 {
+            return;
+        }
         let id = self.threads.free;
         let slot = usize::from(id - 1);
         self.threads.free = self.threads.contexts[slot].next;
@@ -141,12 +161,63 @@ impl Vm {
             handle: Some(handle),
             ..Context::EMPTY
         };
-        self.threads.contexts[usize::from(self.threads.tail - 1)].next = id;
+        if self.threads.tail == 0 {
+            self.threads.first = id;
+            self.threads.current = id;
+            self.finished = false;
+            self.bank = bank;
+            self.pc = pc;
+            self.depth = args.len() as u8;
+            self.lock_count = 0;
+        } else {
+            self.threads.contexts[usize::from(self.threads.tail - 1)].next = id;
+        }
         self.threads.tail = id;
-        *self.absolute_mut(handle) = u16::from(id);
+        self.set_handle(handle, u16::from(id));
         self.stack_for_mut(id)[..args.len()].copy_from_slice(args);
     }
 
+    pub(super) fn handle_value(&self, h: Handle) -> u16 {
+        match h {
+            Handle::Word(i) => self.read_word(Word::Global(i)),
+            Handle::Actor(i) => self.actors[usize::from(i)].update_handle,
+            Handle::Input(i) => self.events.inputs[usize::from(i)].handle,
+            Handle::Timer(i) => self.events.timers[usize::from(i)].handle,
+            Handle::Music(i) => self.events.music[usize::from(i)].handle,
+        }
+    }
+    fn set_handle(&mut self, h: Handle, v: u16) {
+        match h {
+            Handle::Word(i) => *self.absolute_mut(i) = v,
+            Handle::Actor(i) => self.actors[usize::from(i)].update_handle = v,
+            Handle::Input(i) => self.events.inputs[usize::from(i)].handle = v,
+            Handle::Timer(i) => self.events.timers[usize::from(i)].handle = v,
+            Handle::Music(i) => self.events.music[usize::from(i)].handle = v,
+        }
+    }
+    #[cfg(all(feature = "native-sm83", target_arch = "sm83"))]
+    pub(super) fn handle_address(&mut self, h: Handle) -> u16 {
+        use core::ptr::addr_of_mut;
+        let address = match h {
+            Handle::Word(i) => self.absolute_mut(i) as *mut u16,
+            Handle::Actor(i) => addr_of_mut!(self.actors[usize::from(i)].update_handle),
+            Handle::Input(i) => addr_of_mut!(self.events.inputs[usize::from(i)].handle),
+            Handle::Timer(i) => addr_of_mut!(self.events.timers[usize::from(i)].handle),
+            Handle::Music(i) => addr_of_mut!(self.events.music[usize::from(i)].handle),
+        };
+        address as u16
+    }
+    pub(super) fn detach_thread(&mut self, id: u8) {
+        let mut c = self.threads.first;
+        while c != 0 {
+            let ctx = &mut self.threads.contexts[usize::from(c - 1)];
+            if c == id {
+                ctx.handle = None;
+                break;
+            }
+            c = ctx.next;
+        }
+    }
     pub(super) fn terminate_thread(&mut self, id: u8) {
         let mut cursor = self.threads.first;
         while cursor != 0 {
@@ -154,7 +225,8 @@ impl Vm {
             if cursor == id {
                 ctx.terminated = true;
                 if let Some(handle) = ctx.handle.take() {
-                    *self.absolute_mut(handle) |= 0x8000;
+                    let val = self.handle_value(handle);
+                    self.set_handle(handle, val | 0x8000);
                 }
                 break;
             }
@@ -170,7 +242,7 @@ impl Vm {
     }
 
     #[cfg(all(feature = "native-sm83", target_arch = "sm83"))]
-    pub(super) fn native_links(&self) -> (u8, Option<u16>) {
+    pub(super) fn native_links(&self) -> (u8, Option<Handle>) {
         let ctx = &self.threads.contexts[usize::from(self.context_id() - 1)];
         (ctx.next, ctx.handle)
     }
@@ -200,7 +272,8 @@ impl Vm {
         self.threads.free = id;
         let handle = ctx.handle.take();
         if let Some(handle) = handle {
-            *self.absolute_mut(handle) |= 0x8000;
+            let val = self.handle_value(handle);
+            self.set_handle(handle, val | 0x8000);
         }
         if previous == 0 {
             self.threads.first = next;
