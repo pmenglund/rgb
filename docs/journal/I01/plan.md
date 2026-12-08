@@ -7,3 +7,5 @@ Started 2026-12-08 04:50:27 UTC from `4e340c3`. P01 supplies the original game, 
 3. Verify the package from one entry point with pinned tools, run independent review, commit, then reproduce from a clean clone. Save the I01 token subtotal, rebuild the final package and commit the closeout.
 
 Local playability and parity, the failed performance budget, and pending Cloud, hosted CI, Chromatic and original hardware each retain their own status. The local branch is the integration candidate.
+
+The package review changed delivery of the cartridge. Generate it beside the ZIP for local play. Keep the ROM out of the evidence archive because redistribution rights for the startup’s Nintendo header logo are unresolved.

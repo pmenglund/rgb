@@ -29,7 +29,7 @@ Defer all physical Chromatic checks until the owner has the device available. Th
 | P01 | [Demonstrator and regression replay](docs/journal/P01/PROGRESS.md) | V02 | equivalent C/Rust demo, frame/state comparisons | [15,832,647 partial](docs/journal/P01/token-usage.json) |
 | B02 | [Compare performance and assess viability](docs/journal/B02/PROGRESS.md) | B01,V02 | ROM/RAM/stack/cycles/frame report with limits | [10,044,417 partial](docs/journal/B02/token-usage.json) |
 | D03 | HIL reliability and comparison | D02,V02 | target 100 consecutive infrastructure-success runs, deliberate failure detected, no manual step in measured run | — |
-| I01 | Integration and publication package | P01,B02 | independent review, evidence-backed dashboard and reproducible demo; record the device verdicts as evidence becomes available | — |
+| I01 | [Integration and publication package](docs/journal/I01/PROGRESS.md) | P01,B02 | independent review, evidence-backed dashboard and reproducible demo; record the device verdicts as evidence becomes available | — |
 
 ## Token usage
 
@@ -38,6 +38,6 @@ For each run, record the task ID, run ID, reported token total, and usage source
 At integration, update **Total tokens** from the journals for each ID. Count each run once, including failed attempts, retries, and reviews. Use `—` until the first run. If any run lacks a count, label the measured subtotal as partial (for example, `12,400 (2 of 3 runs measured)`). Use `null` when all counts are unavailable.
 
 ## Gate rules
-Proposed pilot thresholds: all in-scope opcode cases and deterministic fixtures pass; zero unexplained divergence; all defined performance budgets pass or explicitly report no-go; device automation goal above is proposed, not yet demonstrated. Distinguish infrastructure unavailable from failed and passed. No complete feature claims based solely on code presence. Use a single entry command (e.g. `make verify`) to run build/test/report; define `make verify-hardware` separately for trusted runner. No scripts are implemented in this planning bundle.
+Proposed pilot thresholds: all in-scope opcode cases and deterministic fixtures pass; zero unexplained divergence; all defined performance budgets pass or explicitly report no-go; device automation goal above is proposed, not yet demonstrated. Distinguish infrastructure unavailable from failed and passed. No complete feature claims based solely on code presence. Use a single entry command (e.g. `make verify`) to run build/test/report; define `make verify-hardware` separately for trusted runner. Run `make verify-pilot` to reproduce the local candidate and its recorded performance failure.
 
 Parallel workstreams: toolchain, VM core, HAL, oracle/testing, benchmarks, hardware, licensing/provenance (foundation and ongoing), documentation/publication, integration. If compiler fails, keep host and oracle work moving while investigating alternatives; report feasibility decision before building a custom compiler.

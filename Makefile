@@ -50,3 +50,7 @@ verify-demo:
 .PHONY: verify-viability
 verify-viability:
 	sh tools/verify-viability.sh
+
+.PHONY: verify-pilot
+verify-pilot:
+	sh tools/verify-pilot.sh

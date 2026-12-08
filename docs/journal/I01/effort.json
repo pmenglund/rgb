@@ -1,0 +1,439 @@
+{
+  "ids": [
+    {
+      "id": "F01",
+      "measured_tokens": 10658038,
+      "elapsed_seconds": 1023,
+      "status": "partial",
+      "result_commit": "8abbcef4df8a082b5abbce5bfe671997b3a5a91e",
+      "started_at_utc": "2026-12-08T01:35:14Z",
+      "ended_at_utc": "2026-12-08T01:52:17Z",
+      "usage_source": "docs/journal/F01/token-usage.json",
+      "breakdown": [
+        {
+          "run": "main",
+          "events": 79,
+          "input_tokens": 9506978,
+          "cached_input_tokens": 9451520,
+          "output_tokens": 26172,
+          "total_tokens": 9533150
+        },
+        {
+          "run": "qa",
+          "events": 4,
+          "input_tokens": 550330,
+          "cached_input_tokens": 409088,
+          "output_tokens": 3017,
+          "total_tokens": 553347
+        },
+        {
+          "run": "security",
+          "events": 3,
+          "input_tokens": 402009,
+          "cached_input_tokens": 379008,
+          "output_tokens": 2311,
+          "total_tokens": 404320
+        },
+        {
+          "run": "foundation-planning",
+          "events": 2,
+          "input_tokens": 163600,
+          "cached_input_tokens": 79104,
+          "output_tokens": 3621,
+          "total_tokens": 167221
+        }
+      ]
+    },
+    {
+      "id": "T01",
+      "measured_tokens": 19147422,
+      "elapsed_seconds": 1483,
+      "status": "partial",
+      "result_commit": "76d8015a9ffe633bbbc00f3478f4f0cec2442d8b",
+      "started_at_utc": "2026-12-08T01:58:16Z",
+      "ended_at_utc": "2026-12-08T02:22:59Z",
+      "usage_source": "docs/journal/T01/token-usage.json",
+      "breakdown": [
+        {
+          "run": "main",
+          "events": 106,
+          "input_tokens": 17334563,
+          "cached_input_tokens": 17210496,
+          "output_tokens": 37358,
+          "total_tokens": 17371921
+        },
+        {
+          "run": "qa",
+          "events": 8,
+          "input_tokens": 1314922,
+          "cached_input_tokens": 1288448,
+          "output_tokens": 6223,
+          "total_tokens": 1321145
+        },
+        {
+          "run": "security",
+          "events": 3,
+          "input_tokens": 451259,
+          "cached_input_tokens": 430976,
+          "output_tokens": 3097,
+          "total_tokens": 454356
+        }
+      ]
+    },
+    {
+      "id": "T02",
+      "measured_tokens": 5853123,
+      "elapsed_seconds": 462,
+      "status": "partial",
+      "result_commit": "b8d19f70a17642aff46fee3a7c119aa49a481fd2",
+      "started_at_utc": "2026-12-08T03:43:06Z",
+      "ended_at_utc": "2026-12-08T03:50:48Z",
+      "usage_source": "docs/journal/T02/token-usage.json",
+      "breakdown": [
+        {
+          "run": "main",
+          "events": 36,
+          "input_tokens": 4303480,
+          "cached_input_tokens": 4275584,
+          "output_tokens": 11333,
+          "total_tokens": 4314813
+        },
+        {
+          "run": "qa",
+          "events": 8,
+          "input_tokens": 1530924,
+          "cached_input_tokens": 1502720,
+          "output_tokens": 7386,
+          "total_tokens": 1538310
+        }
+      ]
+    },
+    {
+      "id": "R01",
+      "measured_tokens": 5813326,
+      "elapsed_seconds": 801,
+      "status": "partial",
+      "result_commit": "1e62fb98413a706ffa8b772a91983a3a027abf48",
+      "started_at_utc": "2026-12-08T02:23:17Z",
+      "ended_at_utc": "2026-12-08T02:36:38Z",
+      "usage_source": "docs/journal/R01/token-usage.json",
+      "breakdown": [
+        {
+          "run": "main",
+          "events": 39,
+          "input_tokens": 3830452,
+          "cached_input_tokens": 3802368,
+          "output_tokens": 15599,
+          "total_tokens": 3846051
+        },
+        {
+          "run": "qa",
+          "events": 10,
+          "input_tokens": 1960461,
+          "cached_input_tokens": 1935360,
+          "output_tokens": 6814,
+          "total_tokens": 1967275
+        }
+      ]
+    },
+    {
+      "id": "R02",
+      "measured_tokens": 6934550,
+      "elapsed_seconds": 559,
+      "status": "partial",
+      "result_commit": "6737735656d1049692125c5fb3f1855b7c339cb4",
+      "started_at_utc": "2026-12-08T02:36:52Z",
+      "ended_at_utc": "2026-12-08T02:46:11Z",
+      "usage_source": "docs/journal/R02/token-usage.json",
+      "breakdown": [
+        {
+          "run": "main",
+          "events": 36,
+          "input_tokens": 5314383,
+          "cached_input_tokens": 5292544,
+          "output_tokens": 16904,
+          "total_tokens": 5331287
+        },
+        {
+          "run": "qa",
+          "events": 7,
+          "input_tokens": 1597249,
+          "cached_input_tokens": 1565184,
+          "output_tokens": 6014,
+          "total_tokens": 1603263
+        }
+      ]
+    },
+    {
+      "id": "V01",
+      "measured_tokens": 7901169,
+      "elapsed_seconds": 608,
+      "status": "partial",
+      "result_commit": "764d5bbb0735955cc9289dd35f887708ea3f6cf1",
+      "started_at_utc": "2026-12-08T02:52:13Z",
+      "ended_at_utc": "2026-12-08T03:02:21Z",
+      "usage_source": "docs/journal/V01/token-usage.json",
+      "breakdown": [
+        {
+          "run": "main",
+          "events": 34,
+          "input_tokens": 6785541,
+          "cached_input_tokens": 6771712,
+          "output_tokens": 16428,
+          "total_tokens": 6801969
+        },
+        {
+          "run": "qa",
+          "events": 14,
+          "input_tokens": 1091914,
+          "cached_input_tokens": 1016960,
+          "output_tokens": 7286,
+          "total_tokens": 1099200
+        }
+      ]
+    },
+    {
+      "id": "H01",
+      "measured_tokens": 4414323,
+      "elapsed_seconds": 332,
+      "status": "partial",
+      "result_commit": "8378ee8f0ca12bef5d166b3247bab9dd80a1414a",
+      "started_at_utc": "2026-12-08T02:46:21Z",
+      "ended_at_utc": "2026-12-08T02:51:53Z",
+      "usage_source": "docs/journal/H01/token-usage.json",
+      "breakdown": [
+        {
+          "run": "main",
+          "events": 21,
+          "input_tokens": 3670168,
+          "cached_input_tokens": 3661952,
+          "output_tokens": 9327,
+          "total_tokens": 3679495
+        },
+        {
+          "run": "architecture",
+          "events": 4,
+          "input_tokens": 731076,
+          "cached_input_tokens": 557056,
+          "output_tokens": 3752,
+          "total_tokens": 734828
+        }
+      ]
+    },
+    {
+      "id": "Q01",
+      "measured_tokens": 9300704,
+      "elapsed_seconds": 556,
+      "status": "partial",
+      "result_commit": "da604e724979a20fb11b2b739b1614743ab9a7d6",
+      "started_at_utc": "2026-12-08T03:02:33Z",
+      "ended_at_utc": "2026-12-08T03:11:49Z",
+      "usage_source": "docs/journal/Q01/token-usage.json",
+      "breakdown": [
+        {
+          "run": "main",
+          "events": 34,
+          "input_tokens": 7677585,
+          "cached_input_tokens": 7664640,
+          "output_tokens": 16332,
+          "total_tokens": 7693917
+        },
+        {
+          "run": "qa",
+          "events": 14,
+          "input_tokens": 1598717,
+          "cached_input_tokens": 1563264,
+          "output_tokens": 8070,
+          "total_tokens": 1606787
+        }
+      ]
+    },
+    {
+      "id": "B01",
+      "measured_tokens": 7216998,
+      "elapsed_seconds": 836,
+      "status": "partial",
+      "result_commit": "4a3988d9c2302dc13388d4d6ac3d842467bb8d85",
+      "started_at_utc": "2026-12-08T03:12:01Z",
+      "ended_at_utc": "2026-12-08T03:25:57Z",
+      "usage_source": "docs/journal/B01/token-usage.json",
+      "breakdown": [
+        {
+          "run": "main",
+          "events": 62,
+          "input_tokens": 5046985,
+          "cached_input_tokens": 4992512,
+          "output_tokens": 15689,
+          "total_tokens": 5062674
+        },
+        {
+          "run": "qa",
+          "events": 14,
+          "input_tokens": 2143006,
+          "cached_input_tokens": 2110080,
+          "output_tokens": 11318,
+          "total_tokens": 2154324
+        }
+      ]
+    },
+    {
+      "id": "D01",
+      "measured_tokens": null,
+      "elapsed_seconds": null,
+      "status": "deferred"
+    },
+    {
+      "id": "D02",
+      "measured_tokens": null,
+      "elapsed_seconds": null,
+      "status": "deferred"
+    },
+    {
+      "id": "V02",
+      "measured_tokens": 18094370,
+      "elapsed_seconds": 1254,
+      "status": "partial",
+      "result_commit": "524de8a806667343e4acc98b94b699c860ce986c",
+      "started_at_utc": "2026-12-08T03:51:34Z",
+      "ended_at_utc": "2026-12-08T04:12:28Z",
+      "usage_source": "docs/journal/V02/token-usage.json",
+      "breakdown": [
+        {
+          "run": "main",
+          "events": 74,
+          "input_tokens": 12895980,
+          "cached_input_tokens": 12854016,
+          "output_tokens": 29362,
+          "total_tokens": 12925342
+        },
+        {
+          "run": "planner",
+          "events": 4,
+          "input_tokens": 666008,
+          "cached_input_tokens": 636416,
+          "output_tokens": 12178,
+          "total_tokens": 678186
+        },
+        {
+          "run": "qa",
+          "events": 21,
+          "input_tokens": 2523374,
+          "cached_input_tokens": 2461824,
+          "output_tokens": 9132,
+          "total_tokens": 2532506
+        },
+        {
+          "run": "architecture",
+          "events": 9,
+          "input_tokens": 1950861,
+          "cached_input_tokens": 1915264,
+          "output_tokens": 7475,
+          "total_tokens": 1958336
+        }
+      ]
+    },
+    {
+      "id": "P01",
+      "measured_tokens": 15832647,
+      "elapsed_seconds": 1410,
+      "status": "partial",
+      "result_commit": "530afd7736fab9d63d63d02dbb4adffd859f83c7",
+      "started_at_utc": "2026-12-08T04:13:08Z",
+      "ended_at_utc": "2026-12-08T04:36:38Z",
+      "usage_source": "docs/journal/P01/token-usage.json",
+      "breakdown": [
+        {
+          "run": "main",
+          "events": 77,
+          "input_tokens": 11782553,
+          "cached_input_tokens": 11698816,
+          "output_tokens": 33653,
+          "total_tokens": 11816206
+        },
+        {
+          "run": "planner",
+          "events": 5,
+          "input_tokens": 1130676,
+          "cached_input_tokens": 1104768,
+          "output_tokens": 12805,
+          "total_tokens": 1143481
+        },
+        {
+          "run": "qa",
+          "events": 17,
+          "input_tokens": 1270322,
+          "cached_input_tokens": 1234816,
+          "output_tokens": 7989,
+          "total_tokens": 1278311
+        },
+        {
+          "run": "architecture",
+          "events": 17,
+          "input_tokens": 1585795,
+          "cached_input_tokens": 1497856,
+          "output_tokens": 8854,
+          "total_tokens": 1594649
+        }
+      ]
+    },
+    {
+      "id": "B02",
+      "measured_tokens": 10044417,
+      "elapsed_seconds": 805,
+      "status": "partial",
+      "result_commit": "fd5b077884b794a87f8a4eb1eb7f8531468384a6",
+      "started_at_utc": "2026-12-08T04:36:43Z",
+      "ended_at_utc": "2026-12-08T04:50:08Z",
+      "usage_source": "docs/journal/B02/token-usage.json",
+      "breakdown": [
+        {
+          "run": "main",
+          "events": 56,
+          "input_tokens": 5983837,
+          "cached_input_tokens": 5949440,
+          "output_tokens": 18263,
+          "total_tokens": 6002100
+        },
+        {
+          "run": "planner",
+          "events": 11,
+          "input_tokens": 1271102,
+          "cached_input_tokens": 1158272,
+          "output_tokens": 9096,
+          "total_tokens": 1280198
+        },
+        {
+          "run": "qa",
+          "events": 16,
+          "input_tokens": 1866370,
+          "cached_input_tokens": 1826176,
+          "output_tokens": 8016,
+          "total_tokens": 1874386
+        },
+        {
+          "run": "architecture",
+          "events": 7,
+          "input_tokens": 881143,
+          "cached_input_tokens": 846976,
+          "output_tokens": 6590,
+          "total_tokens": 887733
+        }
+      ]
+    },
+    {
+      "id": "D03",
+      "measured_tokens": null,
+      "elapsed_seconds": null,
+      "status": "deferred"
+    },
+    {
+      "id": "I01",
+      "measured_tokens": null,
+      "elapsed_seconds": null,
+      "status": "open"
+    }
+  ],
+  "partial_measured_tokens": 121211087,
+  "summed_elapsed_seconds": 10129,
+  "union_elapsed_seconds": 10129
+}

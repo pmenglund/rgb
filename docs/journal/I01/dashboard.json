@@ -1,0 +1,4416 @@
+{
+  "gbvm_commit": "bd6f41cc5e05cbe6601dcc7f8e2db89bed527fe3",
+  "opcode_count": 134,
+  "subsystem_count": 9,
+  "counts": {
+    "opcode": {
+      "c_reference": 9,
+      "implemented": 9,
+      "host_differential": 9,
+      "target_emulator": 8,
+      "chromatic": 0,
+      "original_hardware": 0
+    },
+    "subsystem": {
+      "c_reference": 0,
+      "implemented": 0,
+      "host_differential": 0,
+      "target_emulator": 0,
+      "chromatic": 0,
+      "original_hardware": 0
+    }
+  },
+  "verdicts": {
+    "emulator_gameplay": "pass",
+    "local_performance": "fail",
+    "chromatic_runtime": "pending",
+    "unattended_hardware": "pending",
+    "original_hardware": "pending",
+    "hosted_ci": "pending",
+    "cloud": "pending"
+  },
+  "verdict_evidence": [
+    "docs/journal/P01/comparison.json",
+    "docs/journal/B02/report.json"
+  ],
+  "sources_sha256": {
+    "docs/journal/Q01/seeded-results.json": "f5159aa96eb24e7a75f28d3a5069f98dac94f3543f07f42bc475fe73bc6e3daa",
+    "docs/journal/R01/stack-and-wait-trace.json": "9d9980720300ff17e19ae60b83229f08c63a9a0598d74eff229a4d021c4c0d92",
+    "crates/rgb-vm/src/lib.rs": "a9570d3b8838e0a48cb21fd69e98ff59898b60a28d61119066a94a1f54015963",
+    "crates/rgb-vm/tests/core.rs": "52b519d3047cb74c55df8983e6c298a02f5a91e4dbbbd041e7042ed588681ee1",
+    "docs/journal/V02/target-traces.json": "d82df21f66d57cd5f4c266a8b35c3b1323e98e5ec5272324480e8b258157f692",
+    "docs/journal/P01/comparison.json": "ed50489720cfa9bcdce9ec9633bf42c22365e5467644a2176789570cfd3d2c65",
+    "docs/journal/R01/input-and-exception-trace.json": "b72f1fae4f06dfdaa35342b71a55673bcb3e628622b537b358a4fc0c55f0b4b2",
+    "docs/journal/B02/report.json": "ca1946c7a9c0f8c6b266b29d223ff02b218a3451dec139f3e4b99e2cf65439ec"
+  },
+  "features": [
+    {
+      "id": "GBVM-00",
+      "name": "OP_VM_STOP",
+      "kind": "opcode",
+      "opcode": 0,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        548
+      ],
+      "symbol": "VM_STEP",
+      "scope": "single-context pilot subset",
+      "qualification": "Q01 single-context seeded fixtures",
+      "evidence": {
+        "c_reference": [
+          "docs/journal/Q01/seeded-results.json",
+          "docs/journal/R01/stack-and-wait-trace.json"
+        ],
+        "implemented": [
+          "crates/rgb-vm/src/lib.rs",
+          "crates/rgb-vm/tests/core.rs"
+        ],
+        "host_differential": [
+          "docs/journal/Q01/seeded-results.json"
+        ],
+        "target_emulator": [
+          "docs/journal/V02/target-traces.json"
+        ],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pass",
+        "implemented": "pass",
+        "host_differential": "pass",
+        "target_emulator": "pass",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-01",
+      "name": "OP_VM_PUSH_CONST",
+      "kind": "opcode",
+      "opcode": 1,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        74
+      ],
+      "symbol": "vm_push",
+      "scope": "single-context pilot subset",
+      "qualification": "Q01 single-context seeded fixtures",
+      "evidence": {
+        "c_reference": [
+          "docs/journal/Q01/seeded-results.json",
+          "docs/journal/R01/stack-and-wait-trace.json"
+        ],
+        "implemented": [
+          "crates/rgb-vm/src/lib.rs",
+          "crates/rgb-vm/tests/core.rs"
+        ],
+        "host_differential": [
+          "docs/journal/Q01/seeded-results.json"
+        ],
+        "target_emulator": [
+          "docs/journal/V02/target-traces.json"
+        ],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pass",
+        "implemented": "pass",
+        "host_differential": "pass",
+        "target_emulator": "pass",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-02",
+      "name": "OP_VM_POP",
+      "kind": "opcode",
+      "opcode": 2,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        78
+      ],
+      "symbol": "vm_pop",
+      "scope": "single-context pilot subset",
+      "qualification": "Q01 single-context seeded fixtures",
+      "evidence": {
+        "c_reference": [
+          "docs/journal/Q01/seeded-results.json",
+          "docs/journal/R01/stack-and-wait-trace.json"
+        ],
+        "implemented": [
+          "crates/rgb-vm/src/lib.rs",
+          "crates/rgb-vm/tests/core.rs"
+        ],
+        "host_differential": [
+          "docs/journal/Q01/seeded-results.json"
+        ],
+        "target_emulator": [
+          "docs/journal/V02/target-traces.json"
+        ],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pass",
+        "implemented": "pass",
+        "host_differential": "pass",
+        "target_emulator": "pass",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-04",
+      "name": "OP_VM_CALL",
+      "kind": "opcode",
+      "opcode": 4,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        43
+      ],
+      "symbol": "vm_call",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-05",
+      "name": "OP_VM_RET",
+      "kind": "opcode",
+      "opcode": 5,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        48
+      ],
+      "symbol": "vm_ret",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-06",
+      "name": "OP_VM_GET_FAR",
+      "kind": "opcode",
+      "opcode": 6,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        399
+      ],
+      "symbol": "vm_get_far",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-07",
+      "name": "OP_VM_LOOP",
+      "kind": "opcode",
+      "opcode": 7,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        84
+      ],
+      "symbol": "vm_loop",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-08",
+      "name": "OP_VM_SWITCH",
+      "kind": "opcode",
+      "opcode": 8,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        95
+      ],
+      "symbol": "vm_switch",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-09",
+      "name": "OP_VM_JUMP",
+      "kind": "opcode",
+      "opcode": 9,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        117
+      ],
+      "symbol": "vm_jump",
+      "scope": "single-context pilot subset",
+      "qualification": "Q01 single-context seeded fixtures",
+      "evidence": {
+        "c_reference": [
+          "docs/journal/Q01/seeded-results.json"
+        ],
+        "implemented": [
+          "crates/rgb-vm/src/lib.rs",
+          "crates/rgb-vm/tests/core.rs"
+        ],
+        "host_differential": [
+          "docs/journal/Q01/seeded-results.json"
+        ],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pass",
+        "implemented": "pass",
+        "host_differential": "pass",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-0A",
+      "name": "OP_VM_CALL_FAR",
+      "kind": "opcode",
+      "opcode": 10,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        56
+      ],
+      "symbol": "vm_call_far",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-0B",
+      "name": "OP_VM_RET_FAR",
+      "kind": "opcode",
+      "opcode": 11,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        63
+      ],
+      "symbol": "vm_ret_far",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-0D",
+      "name": "OP_VM_INVOKE",
+      "kind": "opcode",
+      "opcode": 13,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        128
+      ],
+      "symbol": "vm_invoke",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-0E",
+      "name": "OP_VM_BEGINTHREAD",
+      "kind": "opcode",
+      "opcode": 14,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        143
+      ],
+      "symbol": "vm_beginthread",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-0F",
+      "name": "OP_VM_IF",
+      "kind": "opcode",
+      "opcode": 15,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        176
+      ],
+      "symbol": "vm_if",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-10",
+      "name": "OP_VM_PUSH_VALUE_IND",
+      "kind": "opcode",
+      "opcode": 16,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        217
+      ],
+      "symbol": "vm_push_value_ind",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-11",
+      "name": "OP_VM_PUSH_VALUE",
+      "kind": "opcode",
+      "opcode": 17,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        212
+      ],
+      "symbol": "vm_push_value",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-12",
+      "name": "OP_VM_RESERVE",
+      "kind": "opcode",
+      "opcode": 18,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        229
+      ],
+      "symbol": "vm_reserve",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-13",
+      "name": "OP_VM_SET",
+      "kind": "opcode",
+      "opcode": 19,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        233
+      ],
+      "symbol": "vm_set",
+      "scope": "single-context pilot subset",
+      "qualification": "Q01 single-context seeded fixtures",
+      "evidence": {
+        "c_reference": [
+          "docs/journal/Q01/seeded-results.json",
+          "docs/journal/R01/stack-and-wait-trace.json"
+        ],
+        "implemented": [
+          "crates/rgb-vm/src/lib.rs",
+          "crates/rgb-vm/tests/core.rs"
+        ],
+        "host_differential": [
+          "docs/journal/Q01/seeded-results.json"
+        ],
+        "target_emulator": [
+          "docs/journal/V02/target-traces.json"
+        ],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pass",
+        "implemented": "pass",
+        "host_differential": "pass",
+        "target_emulator": "pass",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-14",
+      "name": "OP_VM_SET_CONST",
+      "kind": "opcode",
+      "opcode": 20,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        240
+      ],
+      "symbol": "vm_set_const",
+      "scope": "single-context pilot subset",
+      "qualification": "Two immediate assignments in the lantern script, observed through gameplay state and output.",
+      "evidence": {
+        "c_reference": [
+          "docs/journal/Q01/seeded-results.json"
+        ],
+        "implemented": [
+          "crates/rgb-vm/src/lib.rs",
+          "crates/rgb-vm/tests/core.rs"
+        ],
+        "host_differential": [
+          "docs/journal/Q01/seeded-results.json"
+        ],
+        "target_emulator": [
+          "docs/journal/P01/comparison.json"
+        ],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pass",
+        "implemented": "pass",
+        "host_differential": "pass",
+        "target_emulator": "pass",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-15",
+      "name": "OP_VM_RPN",
+      "kind": "opcode",
+      "opcode": 21,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        254
+      ],
+      "symbol": "vm_rpn",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-16",
+      "name": "OP_VM_JOIN",
+      "kind": "opcode",
+      "opcode": 22,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        161
+      ],
+      "symbol": "vm_join",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-17",
+      "name": "OP_VM_TERMINATE",
+      "kind": "opcode",
+      "opcode": 23,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        167
+      ],
+      "symbol": "vm_terminate",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-18",
+      "name": "OP_VM_IDLE",
+      "kind": "opcode",
+      "opcode": 24,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        394
+      ],
+      "symbol": "vm_idle",
+      "scope": "single-context pilot subset",
+      "qualification": "Q01 single-context seeded fixtures",
+      "evidence": {
+        "c_reference": [
+          "docs/journal/Q01/seeded-results.json",
+          "docs/journal/R01/stack-and-wait-trace.json",
+          "docs/journal/R01/input-and-exception-trace.json"
+        ],
+        "implemented": [
+          "crates/rgb-vm/src/lib.rs",
+          "crates/rgb-vm/tests/core.rs"
+        ],
+        "host_differential": [
+          "docs/journal/Q01/seeded-results.json"
+        ],
+        "target_emulator": [
+          "docs/journal/V02/target-traces.json"
+        ],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pass",
+        "implemented": "pass",
+        "host_differential": "pass",
+        "target_emulator": "pass",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-19",
+      "name": "OP_VM_GET_TLOCAL",
+      "kind": "opcode",
+      "opcode": 25,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        246
+      ],
+      "symbol": "vm_get_tlocal",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-1A",
+      "name": "OP_VM_IF_CONST",
+      "kind": "opcode",
+      "opcode": 26,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        195
+      ],
+      "symbol": "vm_if_const",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-1B",
+      "name": "OP_VM_ASM",
+      "kind": "opcode",
+      "opcode": 27,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        500
+      ],
+      "symbol": "vm_asm",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-1C",
+      "name": "OP_VM_RATE_LIMIT_CONST",
+      "kind": "opcode",
+      "opcode": 28,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        422
+      ],
+      "symbol": "vm_rate_limit_const",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-23",
+      "name": "OP_VM_INIT_RNG",
+      "kind": "opcode",
+      "opcode": 35,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        408
+      ],
+      "symbol": "vm_init_rng",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-24",
+      "name": "OP_VM_RAND",
+      "kind": "opcode",
+      "opcode": 36,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        415
+      ],
+      "symbol": "vm_rand",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-25",
+      "name": "OP_VM_LOCK",
+      "kind": "opcode",
+      "opcode": 37,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        433
+      ],
+      "symbol": "vm_lock",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-26",
+      "name": "OP_VM_UNLOCK",
+      "kind": "opcode",
+      "opcode": 38,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        439
+      ],
+      "symbol": "vm_unlock",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-27",
+      "name": "OP_VM_RAISE",
+      "kind": "opcode",
+      "opcode": 39,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        446
+      ],
+      "symbol": "vm_raise",
+      "scope": "single-context pilot subset",
+      "qualification": "Q01 single-context seeded fixtures",
+      "evidence": {
+        "c_reference": [
+          "docs/journal/Q01/seeded-results.json",
+          "docs/journal/R01/input-and-exception-trace.json"
+        ],
+        "implemented": [
+          "crates/rgb-vm/src/lib.rs",
+          "crates/rgb-vm/tests/core.rs"
+        ],
+        "host_differential": [
+          "docs/journal/Q01/seeded-results.json"
+        ],
+        "target_emulator": [
+          "docs/journal/V02/target-traces.json"
+        ],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pass",
+        "implemented": "pass",
+        "host_differential": "pass",
+        "target_emulator": "pass",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-28",
+      "name": "OP_VM_SET_INDIRECT",
+      "kind": "opcode",
+      "opcode": 40,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        455
+      ],
+      "symbol": "vm_set_indirect",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-29",
+      "name": "OP_VM_GET_INDIRECT",
+      "kind": "opcode",
+      "opcode": 41,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        466
+      ],
+      "symbol": "vm_get_indirect",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-2A",
+      "name": "OP_VM_TEST_TERMINATE",
+      "kind": "opcode",
+      "opcode": 42,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        383
+      ],
+      "symbol": "vm_test_terminate",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-2B",
+      "name": "OP_VM_POLL_LOADED",
+      "kind": "opcode",
+      "opcode": 43,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        477
+      ],
+      "symbol": "vm_poll_loaded",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-2C",
+      "name": "OP_VM_PUSH_REFERENCE",
+      "kind": "opcode",
+      "opcode": 44,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        224
+      ],
+      "symbol": "vm_push_reference",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-2D",
+      "name": "OP_VM_CALL_NATIVE",
+      "kind": "opcode",
+      "opcode": 45,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        484
+      ],
+      "symbol": "vm_call_native",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-2E",
+      "name": "OP_VM_SAVE_PEEK",
+      "kind": "opcode",
+      "opcode": 46,
+      "subsystem": "save",
+      "source": [
+        "src/core/vm_load_save.c",
+        14
+      ],
+      "symbol": "vm_save_peek",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-2F",
+      "name": "OP_VM_SAVE_CLEAR",
+      "kind": "opcode",
+      "opcode": 47,
+      "subsystem": "save",
+      "source": [
+        "src/core/vm_load_save.c",
+        9
+      ],
+      "symbol": "vm_save_clear",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-30",
+      "name": "OP_VM_ACTOR_MOVE_TO",
+      "kind": "opcode",
+      "opcode": 48,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        125
+      ],
+      "symbol": "vm_actor_move_to",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-31",
+      "name": "OP_VM_ACTOR_ACTIVATE",
+      "kind": "opcode",
+      "opcode": 49,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        368
+      ],
+      "symbol": "vm_actor_activate",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-32",
+      "name": "OP_VM_ACTOR_SET_DIR",
+      "kind": "opcode",
+      "opcode": 50,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        412
+      ],
+      "symbol": "vm_actor_set_dir",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-33",
+      "name": "OP_VM_ACTOR_DEACTIVATE",
+      "kind": "opcode",
+      "opcode": 51,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        379
+      ],
+      "symbol": "vm_actor_deactivate",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-34",
+      "name": "OP_VM_ACTOR_SET_ANIM",
+      "kind": "opcode",
+      "opcode": 52,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        417
+      ],
+      "symbol": "vm_actor_set_anim",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-35",
+      "name": "OP_VM_ACTOR_SET_POS",
+      "kind": "opcode",
+      "opcode": 53,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        423
+      ],
+      "symbol": "vm_actor_set_pos",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-36",
+      "name": "OP_VM_ACTOR_EMOTE",
+      "kind": "opcode",
+      "opcode": 54,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        466
+      ],
+      "symbol": "vm_actor_emote",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-37",
+      "name": "OP_VM_ACTOR_SET_BOUNDS",
+      "kind": "opcode",
+      "opcode": 55,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        488
+      ],
+      "symbol": "vm_actor_set_bounds",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-38",
+      "name": "OP_VM_ACTOR_SET_SPRITESHEET",
+      "kind": "opcode",
+      "opcode": 56,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        498
+      ],
+      "symbol": "vm_actor_set_spritesheet",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-39",
+      "name": "OP_VM_ACTOR_REPLACE_TILE",
+      "kind": "opcode",
+      "opcode": 57,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        509
+      ],
+      "symbol": "vm_actor_replace_tile",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-3A",
+      "name": "OP_VM_ACTOR_GET_POS",
+      "kind": "opcode",
+      "opcode": 58,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        433
+      ],
+      "symbol": "vm_actor_get_pos",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-3C",
+      "name": "OP_VM_ACTOR_GET_DIR",
+      "kind": "opcode",
+      "opcode": 60,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        443
+      ],
+      "symbol": "vm_actor_get_dir",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-3D",
+      "name": "OP_VM_ACTOR_SET_ANIM_TICK",
+      "kind": "opcode",
+      "opcode": 61,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        515
+      ],
+      "symbol": "vm_actor_set_anim_tick",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-3E",
+      "name": "OP_VM_ACTOR_SET_MOVE_SPEED",
+      "kind": "opcode",
+      "opcode": 62,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        522
+      ],
+      "symbol": "vm_actor_set_move_speed",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-3F",
+      "name": "OP_VM_ACTOR_SET_FLAGS",
+      "kind": "opcode",
+      "opcode": 63,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        572
+      ],
+      "symbol": "vm_actor_set_flags",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-40",
+      "name": "OP_VM_LOAD_TEXT",
+      "kind": "opcode",
+      "opcode": 64,
+      "subsystem": "ui",
+      "source": [
+        "src/core/vm_ui.c",
+        94
+      ],
+      "symbol": "vm_load_text",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-41",
+      "name": "OP_VM_DISPLAY_TEXT",
+      "kind": "opcode",
+      "opcode": 65,
+      "subsystem": "ui",
+      "source": [
+        "src/core/vm_ui.c",
+        116
+      ],
+      "symbol": "vm_display_text",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-42",
+      "name": "OP_VM_OVERLAY_SETPOS",
+      "kind": "opcode",
+      "opcode": 66,
+      "subsystem": "ui",
+      "source": [
+        "src/core/vm_ui.c",
+        148
+      ],
+      "symbol": "vm_overlay_setpos",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-43",
+      "name": "OP_VM_LOAD_TEXT_EX",
+      "kind": "opcode",
+      "opcode": 67,
+      "subsystem": "ui",
+      "source": [
+        "src/core/vm_ui.c",
+        107
+      ],
+      "symbol": "vm_load_text_ex",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-44",
+      "name": "OP_VM_OVERLAY_WAIT",
+      "kind": "opcode",
+      "opcode": 68,
+      "subsystem": "ui",
+      "source": [
+        "src/core/vm_ui.c",
+        154
+      ],
+      "symbol": "vm_overlay_wait",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-45",
+      "name": "OP_VM_OVERLAY_MOVE_TO",
+      "kind": "opcode",
+      "opcode": 69,
+      "subsystem": "ui",
+      "source": [
+        "src/core/vm_ui.c",
+        179
+      ],
+      "symbol": "vm_overlay_move_to",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-46",
+      "name": "OP_VM_OVERLAY_SHOW",
+      "kind": "opcode",
+      "opcode": 70,
+      "subsystem": "ui",
+      "source": [
+        "src/core/vm_ui.c",
+        218
+      ],
+      "symbol": "vm_overlay_show",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-47",
+      "name": "OP_VM_OVERLAY_CLEAR",
+      "kind": "opcode",
+      "opcode": 71,
+      "subsystem": "ui",
+      "source": [
+        "src/core/vm_ui.c",
+        198
+      ],
+      "symbol": "vm_overlay_clear",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-48",
+      "name": "OP_VM_CHOICE",
+      "kind": "opcode",
+      "opcode": 72,
+      "subsystem": "ui",
+      "source": [
+        "src/core/vm_ui.c",
+        224
+      ],
+      "symbol": "vm_choice",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-4B",
+      "name": "OP_VM_SET_FONT",
+      "kind": "opcode",
+      "opcode": 75,
+      "subsystem": "ui",
+      "source": [
+        "src/core/vm_ui.c",
+        230
+      ],
+      "symbol": "vm_set_font",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-4C",
+      "name": "OP_VM_OVERLAY_SET_SUBMAP_EX",
+      "kind": "opcode",
+      "opcode": 76,
+      "subsystem": "ui",
+      "source": [
+        "src/core/vm_ui.c",
+        265
+      ],
+      "symbol": "vm_overlay_set_submap_ex",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-4D",
+      "name": "OP_VM_OVERLAY_SCROLL",
+      "kind": "opcode",
+      "opcode": 77,
+      "subsystem": "ui",
+      "source": [
+        "src/core/vm_ui.c",
+        237
+      ],
+      "symbol": "vm_overlay_scroll",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-4E",
+      "name": "OP_VM_OVERLAY_SET_SCROLL",
+      "kind": "opcode",
+      "opcode": 78,
+      "subsystem": "ui",
+      "source": [
+        "src/core/vm_ui.c",
+        190
+      ],
+      "symbol": "vm_overlay_set_scroll",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-4F",
+      "name": "OP_VM_OVERLAY_SET_SUBMAP",
+      "kind": "opcode",
+      "opcode": 79,
+      "subsystem": "ui",
+      "source": [
+        "src/core/vm_ui.c",
+        252
+      ],
+      "symbol": "vm_overlay_set_submap",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-50",
+      "name": "OP_VM_LOAD_TILESET",
+      "kind": "opcode",
+      "opcode": 80,
+      "subsystem": "gameboy",
+      "source": [
+        "src/core/vm_gameboy.c",
+        185
+      ],
+      "symbol": "vm_load_tileset",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-51",
+      "name": "OP_VM_SET_SPRITE_VISIBLE",
+      "kind": "opcode",
+      "opcode": 81,
+      "subsystem": "gameboy",
+      "source": [
+        "src/core/vm_gameboy.c",
+        21
+      ],
+      "symbol": "vm_set_sprites_visible",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-52",
+      "name": "OP_VM_INPUT_WAIT",
+      "kind": "opcode",
+      "opcode": 82,
+      "subsystem": "gameboy",
+      "source": [
+        "src/core/vm_gameboy.c",
+        26
+      ],
+      "symbol": "vm_input_wait",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-53",
+      "name": "OP_VM_INPUT_ATTACH",
+      "kind": "opcode",
+      "opcode": 83,
+      "subsystem": "gameboy",
+      "source": [
+        "src/core/vm_gameboy.c",
+        39
+      ],
+      "symbol": "vm_input_attach",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-54",
+      "name": "OP_VM_INPUT_GET",
+      "kind": "opcode",
+      "opcode": 84,
+      "subsystem": "gameboy",
+      "source": [
+        "src/core/vm_gameboy.c",
+        55
+      ],
+      "symbol": "vm_input_get",
+      "scope": "single-context pilot subset",
+      "qualification": "Q01 single-context seeded fixtures",
+      "evidence": {
+        "c_reference": [
+          "docs/journal/Q01/seeded-results.json",
+          "docs/journal/R01/input-and-exception-trace.json"
+        ],
+        "implemented": [
+          "crates/rgb-vm/src/lib.rs",
+          "crates/rgb-vm/tests/core.rs"
+        ],
+        "host_differential": [
+          "docs/journal/Q01/seeded-results.json"
+        ],
+        "target_emulator": [
+          "docs/journal/V02/target-traces.json"
+        ],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pass",
+        "implemented": "pass",
+        "host_differential": "pass",
+        "target_emulator": "pass",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-55",
+      "name": "OP_VM_CONTEXT_PREPARE",
+      "kind": "opcode",
+      "opcode": 85,
+      "subsystem": "gameboy",
+      "source": [
+        "src/core/vm_gameboy.c",
+        32
+      ],
+      "symbol": "vm_context_prepare",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-56",
+      "name": "OP_VM_OVERLAY_SET_MAP",
+      "kind": "opcode",
+      "opcode": 86,
+      "subsystem": "ui",
+      "source": [
+        "src/core/vm_ui.c",
+        278
+      ],
+      "symbol": "vm_overlay_set_map",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-57",
+      "name": "OP_VM_FADE",
+      "kind": "opcode",
+      "opcode": 87,
+      "subsystem": "gameboy",
+      "source": [
+        "src/core/vm_gameboy.c",
+        60
+      ],
+      "symbol": "vm_fade",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-58",
+      "name": "OP_VM_TIMER_PREPARE",
+      "kind": "opcode",
+      "opcode": 88,
+      "subsystem": "gameboy",
+      "source": [
+        "src/core/vm_gameboy.c",
+        69
+      ],
+      "symbol": "vm_timer_prepare",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-59",
+      "name": "OP_VM_TIMER_SET",
+      "kind": "opcode",
+      "opcode": 89,
+      "subsystem": "gameboy",
+      "source": [
+        "src/core/vm_gameboy.c",
+        76
+      ],
+      "symbol": "vm_timer_set",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-5A",
+      "name": "OP_VM_GET_TILE_XY",
+      "kind": "opcode",
+      "opcode": 90,
+      "subsystem": "gameboy",
+      "source": [
+        "src/core/vm_gameboy.c",
+        95
+      ],
+      "symbol": "vm_get_tile_xy",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-5B",
+      "name": "OP_VM_REPLACE_TILE",
+      "kind": "opcode",
+      "opcode": 91,
+      "subsystem": "gameboy",
+      "source": [
+        "src/core/vm_gameboy.c",
+        114
+      ],
+      "symbol": "vm_replace_tile",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-5C",
+      "name": "OP_VM_POLL",
+      "kind": "opcode",
+      "opcode": 92,
+      "subsystem": "gameboy",
+      "source": [
+        "src/core/vm_gameboy.c",
+        126
+      ],
+      "symbol": "vm_poll",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-5D",
+      "name": "OP_VM_SET_SPRITE_MODE",
+      "kind": "opcode",
+      "opcode": 93,
+      "subsystem": "gameboy",
+      "source": [
+        "src/core/vm_gameboy.c",
+        148
+      ],
+      "symbol": "vm_set_sprite_mode",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-5E",
+      "name": "OP_VM_REPLACE_TILE_XY",
+      "kind": "opcode",
+      "opcode": 94,
+      "subsystem": "gameboy",
+      "source": [
+        "src/core/vm_gameboy.c",
+        153
+      ],
+      "symbol": "vm_replace_tile_xy",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-5F",
+      "name": "OP_VM_INPUT_DETACH",
+      "kind": "opcode",
+      "opcode": 95,
+      "subsystem": "gameboy",
+      "source": [
+        "src/core/vm_gameboy.c",
+        47
+      ],
+      "symbol": "vm_input_detach",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-60",
+      "name": "OP_VM_MUSIC_PLAY",
+      "kind": "opcode",
+      "opcode": 96,
+      "subsystem": "music",
+      "source": [
+        "src/core/vm_music.c",
+        10
+      ],
+      "symbol": "vm_music_play",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-61",
+      "name": "OP_VM_MUSIC_STOP",
+      "kind": "opcode",
+      "opcode": 97,
+      "subsystem": "music",
+      "source": [
+        "src/core/vm_music.c",
+        16
+      ],
+      "symbol": "vm_music_stop",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-62",
+      "name": "OP_VM_MUSIC_MUTE",
+      "kind": "opcode",
+      "opcode": 98,
+      "subsystem": "music",
+      "source": [
+        "src/core/vm_music.c",
+        20
+      ],
+      "symbol": "vm_music_mute",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-63",
+      "name": "OP_VM_SOUND_MASTERVOL",
+      "kind": "opcode",
+      "opcode": 99,
+      "subsystem": "music",
+      "source": [
+        "src/core/vm_music.c",
+        39
+      ],
+      "symbol": "vm_sound_mastervol",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-65",
+      "name": "OP_VM_MUSIC_ROUTINE",
+      "kind": "opcode",
+      "opcode": 101,
+      "subsystem": "music",
+      "source": [
+        "src/core/vm_music.c",
+        25
+      ],
+      "symbol": "vm_music_routine",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-66",
+      "name": "OP_VM_SFX_PLAY",
+      "kind": "opcode",
+      "opcode": 102,
+      "subsystem": "music",
+      "source": [
+        "src/core/vm_music.c",
+        44
+      ],
+      "symbol": "vm_sfx_play",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-67",
+      "name": "OP_VM_MUSIC_SETPOS",
+      "kind": "opcode",
+      "opcode": 103,
+      "subsystem": "music",
+      "source": [
+        "src/core/vm_music.c",
+        32
+      ],
+      "symbol": "vm_music_setpos",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-68",
+      "name": "OP_VM_SCENE_PUSH",
+      "kind": "opcode",
+      "opcode": 104,
+      "subsystem": "scene",
+      "source": [
+        "src/core/vm_scene.c",
+        14
+      ],
+      "symbol": "vm_scene_push",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-69",
+      "name": "OP_VM_SCENE_POP",
+      "kind": "opcode",
+      "opcode": 105,
+      "subsystem": "scene",
+      "source": [
+        "src/core/vm_scene.c",
+        30
+      ],
+      "symbol": "vm_scene_pop",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-6A",
+      "name": "OP_VM_SCENE_POP_ALL",
+      "kind": "opcode",
+      "opcode": 106,
+      "subsystem": "scene",
+      "source": [
+        "src/core/vm_scene.c",
+        35
+      ],
+      "symbol": "vm_scene_pop_all",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-6B",
+      "name": "OP_VM_SCENE_STACK_RESET",
+      "kind": "opcode",
+      "opcode": 107,
+      "subsystem": "scene",
+      "source": [
+        "src/core/vm_scene.c",
+        40
+      ],
+      "symbol": "vm_scene_stack_reset",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-6C",
+      "name": "OP_VM_SIO_SET_MODE",
+      "kind": "opcode",
+      "opcode": 108,
+      "subsystem": "serial",
+      "source": [
+        "src/core/vm_sio.c",
+        24
+      ],
+      "symbol": "vm_sio_set_mode",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-6D",
+      "name": "OP_VM_SIO_EXCHANGE",
+      "kind": "opcode",
+      "opcode": 109,
+      "subsystem": "serial",
+      "source": [
+        "src/core/vm_sio.c",
+        30
+      ],
+      "symbol": "vm_sio_exchange",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-70",
+      "name": "OP_VM_CAMERA_MOVE_TO",
+      "kind": "opcode",
+      "opcode": 112,
+      "subsystem": "camera",
+      "source": [
+        "src/core/vm_camera.c",
+        18
+      ],
+      "symbol": "vm_camera_move_to",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-71",
+      "name": "OP_VM_CAMERA_SET_POS",
+      "kind": "opcode",
+      "opcode": 113,
+      "subsystem": "camera",
+      "source": [
+        "src/core/vm_camera.c",
+        78
+      ],
+      "symbol": "vm_camera_set_pos",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-72",
+      "name": "OP_VM_TIMER_STOP",
+      "kind": "opcode",
+      "opcode": 114,
+      "subsystem": "gameboy",
+      "source": [
+        "src/core/vm_gameboy.c",
+        83
+      ],
+      "symbol": "vm_timer_stop",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-73",
+      "name": "OP_VM_TIMER_RESET",
+      "kind": "opcode",
+      "opcode": 115,
+      "subsystem": "gameboy",
+      "source": [
+        "src/core/vm_gameboy.c",
+        89
+      ],
+      "symbol": "vm_timer_reset",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-74",
+      "name": "OP_VM_ACTOR_TERMINATE_UPDATE",
+      "kind": "opcode",
+      "opcode": 116,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        401
+      ],
+      "symbol": "vm_actor_terminate_update",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-75",
+      "name": "OP_VM_ACTOR_SET_ANIM_FRAME",
+      "kind": "opcode",
+      "opcode": 117,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        529
+      ],
+      "symbol": "vm_actor_set_anim_frame",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-76",
+      "name": "OP_VM_MEMSET",
+      "kind": "opcode",
+      "opcode": 118,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        534
+      ],
+      "symbol": "vm_memset",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-77",
+      "name": "OP_VM_MEMCPY",
+      "kind": "opcode",
+      "opcode": 119,
+      "subsystem": "core",
+      "source": [
+        "src/core/vm.c",
+        538
+      ],
+      "symbol": "vm_memcpy",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-78",
+      "name": "OP_VM_RTC_LATCH",
+      "kind": "opcode",
+      "opcode": 120,
+      "subsystem": "clock",
+      "source": [
+        "src/core/vm_rtc.c",
+        11
+      ],
+      "symbol": "vm_rtc_latch",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-79",
+      "name": "OP_VM_RTC_GET",
+      "kind": "opcode",
+      "opcode": 121,
+      "subsystem": "clock",
+      "source": [
+        "src/core/vm_rtc.c",
+        15
+      ],
+      "symbol": "vm_rtc_get",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-7A",
+      "name": "OP_VM_RTC_SET",
+      "kind": "opcode",
+      "opcode": 122,
+      "subsystem": "clock",
+      "source": [
+        "src/core/vm_rtc.c",
+        20
+      ],
+      "symbol": "vm_rtc_set",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-7B",
+      "name": "OP_VM_RTC_START",
+      "kind": "opcode",
+      "opcode": 123,
+      "subsystem": "clock",
+      "source": [
+        "src/core/vm_rtc.c",
+        25
+      ],
+      "symbol": "vm_rtc_start",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-7C",
+      "name": "OP_VM_LOAD_PALETTE",
+      "kind": "opcode",
+      "opcode": 124,
+      "subsystem": "palette",
+      "source": [
+        "src/core/vm_palette.c",
+        14
+      ],
+      "symbol": "vm_load_palette",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-7E",
+      "name": "OP_VM_SGB_TRANSFER",
+      "kind": "opcode",
+      "opcode": 126,
+      "subsystem": "sgb",
+      "source": [
+        "src/core/vm_sgb.c",
+        9
+      ],
+      "symbol": "vm_sgb_transfer",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-7F",
+      "name": "OP_VM_RUMBLE",
+      "kind": "opcode",
+      "opcode": 127,
+      "subsystem": "gameboy",
+      "source": [
+        "src/core/vm_gameboy.c",
+        180
+      ],
+      "symbol": "vm_rumble",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-80",
+      "name": "OP_VM_PROJECTILE_LAUNCH",
+      "kind": "opcode",
+      "opcode": 128,
+      "subsystem": "projectile",
+      "source": [
+        "src/core/vm_projectiles.c",
+        16
+      ],
+      "symbol": "vm_projectile_launch",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-81",
+      "name": "OP_VM_PROJECTILE_LOAD_TYPE",
+      "kind": "opcode",
+      "opcode": 129,
+      "subsystem": "projectile",
+      "source": [
+        "src/core/vm_projectiles.c",
+        21
+      ],
+      "symbol": "vm_projectile_load_type",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-83",
+      "name": "OP_VM_ACTOR_GET_ANIM_FRAME",
+      "kind": "opcode",
+      "opcode": 131,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        538
+      ],
+      "symbol": "vm_actor_get_anim_frame",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-84",
+      "name": "OP_VM_ACTOR_SET_ANIM_SET",
+      "kind": "opcode",
+      "opcode": 132,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        547
+      ],
+      "symbol": "vm_actor_set_anim_set",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-85",
+      "name": "OP_VM_SWITCH_TEXT_LAYER",
+      "kind": "opcode",
+      "opcode": 133,
+      "subsystem": "ui",
+      "source": [
+        "src/core/vm_ui.c",
+        142
+      ],
+      "symbol": "vm_switch_text_layer",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-86",
+      "name": "OP_VM_ACTOR_GET_ANGLE",
+      "kind": "opcode",
+      "opcode": 134,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        455
+      ],
+      "symbol": "vm_actor_get_angle",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-87",
+      "name": "OP_VM_ACTOR_SET_SPRITESHEET_BY_REF",
+      "kind": "opcode",
+      "opcode": 135,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        555
+      ],
+      "symbol": "vm_actor_set_spritesheet_by_ref",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-88",
+      "name": "OP_VM_ACTOR_MOVE_CANCEL",
+      "kind": "opcode",
+      "opcode": 136,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        312
+      ],
+      "symbol": "vm_actor_move_cancel",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-89",
+      "name": "OP_VM_SIN_SCALE",
+      "kind": "opcode",
+      "opcode": 137,
+      "subsystem": "math",
+      "source": [
+        "src/core/vm_math.c",
+        10
+      ],
+      "symbol": "vm_sin_scale",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-8A",
+      "name": "OP_VM_COS_SCALE",
+      "kind": "opcode",
+      "opcode": 138,
+      "subsystem": "math",
+      "source": [
+        "src/core/vm_math.c",
+        16
+      ],
+      "symbol": "vm_cos_scale",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-8B",
+      "name": "OP_VM_SET_TEXT_SOUND",
+      "kind": "opcode",
+      "opcode": 139,
+      "subsystem": "ui",
+      "source": [
+        "src/core/vm_ui.c",
+        300
+      ],
+      "symbol": "vm_set_text_sound",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-8C",
+      "name": "OP_VM_PRINTER_DETECT",
+      "kind": "opcode",
+      "opcode": 140,
+      "subsystem": "printer",
+      "source": [
+        "src/core/vm_gbprinter.c",
+        11
+      ],
+      "symbol": "vm_print_detect",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-8D",
+      "name": "OP_VM_PRINT_OVERLAY",
+      "kind": "opcode",
+      "opcode": 141,
+      "subsystem": "printer",
+      "source": [
+        "src/core/vm_gbprinter.c",
+        19
+      ],
+      "symbol": "vm_print_overlay",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-8E",
+      "name": "OP_VM_ACTOR_BEGIN_UPDATE",
+      "kind": "opcode",
+      "opcode": 142,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        390
+      ],
+      "symbol": "vm_actor_begin_update",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-8F",
+      "name": "OP_VM_ACTOR_MOVE_TO_INIT",
+      "kind": "opcode",
+      "opcode": 143,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        578
+      ],
+      "symbol": "vm_actor_move_to_init",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-90",
+      "name": "OP_VM_ACTOR_MOVE_TO_X",
+      "kind": "opcode",
+      "opcode": 144,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        631
+      ],
+      "symbol": "vm_actor_move_to_x",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-91",
+      "name": "OP_VM_ACTOR_MOVE_TO_Y",
+      "kind": "opcode",
+      "opcode": 145,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        697
+      ],
+      "symbol": "vm_actor_move_to_y",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-92",
+      "name": "OP_VM_ACTOR_MOVE_TO_XY",
+      "kind": "opcode",
+      "opcode": 146,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        762
+      ],
+      "symbol": "vm_actor_move_to_xy",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-93",
+      "name": "OP_VM_ACTOR_MOVE_TO_SET_DIR_X",
+      "kind": "opcode",
+      "opcode": 147,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        869
+      ],
+      "symbol": "vm_actor_move_to_set_dir_x",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-94",
+      "name": "OP_VM_ACTOR_MOVE_TO_SET_DIR_Y",
+      "kind": "opcode",
+      "opcode": 148,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        885
+      ],
+      "symbol": "vm_actor_move_to_set_dir_y",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "GBVM-95",
+      "name": "OP_VM_ACTOR_SET_ANIM_MOVING",
+      "kind": "opcode",
+      "opcode": 149,
+      "subsystem": "actor",
+      "source": [
+        "src/core/vm_actor.c",
+        901
+      ],
+      "symbol": "vm_actor_set_anim_moving",
+      "scope": "release inventory",
+      "qualification": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "runtime.scheduler",
+      "kind": "subsystem",
+      "name": "Context scheduling, waits, exceptions and quant expiry",
+      "source": [
+        "src/core/vm.c",
+        754
+      ],
+      "symbol": "script_runner_update",
+      "scope": "pilot",
+      "qualification": "One context, waits and bounded scheduler passes.",
+      "related_evidence": "docs/journal/V02/target-traces.json",
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "runtime.contexts",
+      "kind": "subsystem",
+      "name": "Context allocation, arguments and thread lifetime",
+      "source": [
+        "src/core/vm.c",
+        682
+      ],
+      "symbol": "script_execute",
+      "scope": "pilot",
+      "qualification": "The pilot exercises a single context.",
+      "related_evidence": "docs/journal/V02/target-traces.json",
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "runtime.memory",
+      "kind": "subsystem",
+      "name": "Shared globals and fixed context stack storage",
+      "source": [
+        "src/core/vm.c",
+        658
+      ],
+      "symbol": "script_runner_init",
+      "scope": "pilot",
+      "qualification": "Fixed globals and a bounded script stack.",
+      "related_evidence": "docs/journal/V02/target-traces.json",
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "runtime.banking",
+      "kind": "subsystem",
+      "name": "Instruction fetch and ROM bank selection",
+      "source": [
+        "src/core/vm.c",
+        548
+      ],
+      "symbol": "VM_STEP",
+      "scope": "pilot",
+      "qualification": "The pilot executes scripts in fixed ROM.",
+      "related_evidence": "docs/journal/V02/target-traces.json",
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "runtime.frames",
+      "kind": "subsystem",
+      "name": "Logical frames, game update order and input sampling",
+      "source": [
+        "src/core/core.c",
+        61
+      ],
+      "symbol": "process_VM",
+      "scope": "pilot",
+      "qualification": "The Lantern Room input and display replay spans 66 frames.",
+      "related_evidence": "docs/journal/P01/comparison.json",
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "runtime.interrupts",
+      "kind": "subsystem",
+      "name": "VBlank interrupt processing",
+      "source": [
+        "src/core/interrupts.c",
+        66
+      ],
+      "symbol": "VBL_isr",
+      "scope": "pilot",
+      "qualification": "One VBlank IRQ observed on each gameplay frame.",
+      "related_evidence": "docs/journal/P01/comparison.json",
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "runtime.input",
+      "kind": "subsystem",
+      "name": "Controller sampling and state transitions",
+      "source": [
+        "src/core/input.c",
+        24
+      ],
+      "symbol": "input_update",
+      "scope": "pilot",
+      "qualification": "Physical joypad sampling and button chords run under emulation.",
+      "related_evidence": "docs/journal/V02/target-traces.json",
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "runtime.graphics",
+      "kind": "subsystem",
+      "name": "Actor rendering and sprite output",
+      "source": [
+        "src/core/actor.c",
+        169
+      ],
+      "symbol": "actors_render",
+      "scope": "pilot",
+      "qualification": "The game draws tiles to the background map.",
+      "related_evidence": "docs/journal/P01/comparison.json",
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    },
+    {
+      "id": "runtime.random",
+      "kind": "subsystem",
+      "name": "Seeded random values used by scripts",
+      "source": [
+        "src/core/vm.c",
+        415
+      ],
+      "symbol": "vm_rand",
+      "scope": "pilot",
+      "qualification": null,
+      "related_evidence": null,
+      "evidence": {
+        "c_reference": [],
+        "implemented": [],
+        "host_differential": [],
+        "target_emulator": [],
+        "chromatic": [],
+        "original_hardware": []
+      },
+      "statuses": {
+        "c_reference": "pending",
+        "implemented": "pending",
+        "host_differential": "pending",
+        "target_emulator": "pending",
+        "chromatic": "pending",
+        "original_hardware": "pending"
+      }
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "task_id": "I01",
+  "run_id": "local-integration",
+  "started_at_utc": "2026-12-08T04:50:27Z",
+  "baseline_commit": "4e340c3",
+  "plan_commit": "a35b989",
+  "dependencies": [
+    "P01",
+    "B02"
+  ],
+  "commands": [
+    "make verify-pilot",
+    "ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=width,height,nb_read_frames docs/journal/I01/replay.png",
+    "ffmpeg -v error -i docs/journal/I01/replay.png -vsync 0 -f rawvideo -pix_fmt rgb24 -"
+  ],
+  "scope": "Local integration candidate and publication assets",
+  "cloud": null,
+  "hosted_ci": null,
+  "chromatic": null,
+  "original_hardware": null,
+  "active_seconds": null,
+  "total_tokens": null,
+  "toolchain_locks": [
+    "reference/rust-target.json",
+    "reference/lock.json"
+  ],
+  "human_interventions": [],
+  "limitations": [
+    "Per-task token measurements are partial.",
+    "No physical device, Cloud run, hosted CI, main merge or external publication.",
+    "Redistribution rights for the Nintendo header logo remain unresolved."
+  ],
+  "results": {
+    "defined_opcodes": 134,
+    "c_reference": 9,
+    "host_compared": 9,
+    "target_emulator": 8,
+    "inventoried_subsystems": 9,
+    "production_frames_checked": 66,
+    "frame_size": [
+      160,
+      144
+    ],
+    "performance": "fail",
+    "zip_scope": "Original lossless footage, source, notices and evidence. The playable Rust ROM is a separate, local-only output."
+  },
+  "independent_media_check": "FFmpeg decoded all 66 APNG frames at 160 by 144 and every RGB pixel digest matched the original production scanout.",
+  "failed_approaches": [
+    "The default Python required an explicit UTC offset when parsing journal timestamps."
+  ],
+  "artifacts": {
+    "dashboard.json": "23af41611425fbdb6fdc26ca50e87805f62b41528ed0ce4fa8da63715bc17468",
+    "frames.json": "4d33b9e9511c2aef1ccc0b9ac6ddcddefbb5769727c77ad17379978100e6ceb5",
+    "replay.png": "5b4014a07b6a28353d3253632ac38eb6f2e7d977a091c9d5499dbf4a8b38b496"
+  },
+  "result": "Local integration candidate verified. Emulator parity passed, approved performance gate failed and external checks are pending.",
+  "delivery_receipt": "delivery-receipt.json is stored beside the journal and deliberately excluded from the archive. It records the final ZIP checksum and entry count without introducing a checksum cycle."
+}
