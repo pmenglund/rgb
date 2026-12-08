@@ -1,0 +1,91 @@
+{
+  "task_id": "F01",
+  "run_id": "foundation",
+  "started_at_utc": "2026-12-08T01:35:14Z",
+  "baseline_commit": "76ad95849b3227d7e3ae95c964db3fb931e385ac",
+  "branch": "task/F01-foundation",
+  "hypothesis": "GB Studio defines reproducible C build inputs without installing the editor.",
+  "inputs": "../../../reference/lock.json",
+  "observations": {
+    "source_of_tool_urls": "chrismaltby/gb-studio@7d49d5d36739b3a68b2fc302019eb9bd473b93da/src/scripts/fetchDependencies.ts:dependencies",
+    "source_of_expected_sha256": "chrismaltby/gb-studio@7d49d5d36739b3a68b2fc302019eb9bd473b93da/buildTools/dependencies.lock",
+    "verified_gbdk_archives": [
+      "linux-x64",
+      "darwin-arm64"
+    ],
+    "source_tag_provenance": "The GBDK release tag resolves to the locked commit. No rebuild of the release toolchain from source was attempted.",
+    "sdcc": "4.5.1 #15267",
+    "darwin_lcc": "lcc.c,v 2.0 2025/12/28 02:09:54 gbdk-2020",
+    "darwin_cargo": "1.100.1",
+    "git": "2.54.0 (Apple Git-157)",
+    "gh": "2.97.0",
+    "jq": "1.7.1-apple"
+  },
+  "commands": [
+    "gh api 'repos/chrismaltby/gb-studio/contents/src/scripts/fetchDependencies.ts?ref=v4.3.3' -H 'Accept: application/vnd.github.raw+json'",
+    "gh api 'repos/chrismaltby/gb-studio/contents/buildTools/dependencies.lock?ref=v4.3.3' -H 'Accept: application/vnd.github.raw+json'",
+    "gh api repos/gbdk-2020/gbdk-2020/commits/4.5.0 --jq .sha",
+    "gh api repos/gbdk-2020/gbdk-2020/releases/tags/4.5.0 --jq '.assets[] | [.name,.size,.digest]'",
+    "make verify",
+    "cargo fmt --all --check"
+  ],
+  "verification": {
+    "darwin_arm64": "pass",
+    "fixture": "GBVM test/test1",
+    "rom_size_bytes": 131072,
+    "darwin_rom_sha256": "7cda70b06c5e2ad42e4498820ff08be7849e0dbf1390c2b95efef2f70319c8b6",
+    "corrupt_archive": "Verification exited 1 on a damaged GBDK archive before extraction.",
+    "chromatic": "deferred per owner",
+    "hosted_ci": "pending; owner requested local-only branch",
+    "ubuntu_24_04_x86_64": "pass in local Docker with verified archives and a fresh source snapshot",
+    "linux_cargo": "1.75.0",
+    "linux_rom_sha256": "ff8f94f593eba93225d23a677571d12a97c1e1e3987780c100b974c7e6b38d5b",
+    "release_pin_mismatch": "Exited 1 before archive access.",
+    "repeat_builds": "Independent extractions reproduced each platform's ROM digest.",
+    "link_map_comparison": {
+      "input_object_list_identical": true,
+      "rom_bytes_differ": 23906,
+      "example_symbol": "___bank_cursor_image is 3 on macOS and 4 on Linux.",
+      "interpretation": "ROM placement differs. Runtime equivalence was not tested."
+    }
+  },
+  "failed_attempts": [
+    "Ubuntu's packaged Cargo rejected lockfile v4. The dependency-free workspace now declares Rust 1.75 and uses lockfile v3."
+  ],
+  "active_seconds": null,
+  "total_tokens": null,
+  "reproduce_linux": {
+    "image": "ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391",
+    "note": "Run from the RGB checkout. INPUT_DIR is the absolute path to a directory containing the checked archives named in README.md.",
+    "command": "docker run --rm --platform linux/amd64 --mount type=bind,src=\"$PWD\",dst=/rgb,readonly --mount type=bind,src=\"$INPUT_DIR\",dst=/inputs,readonly -e RGB_ARCHIVE_DIR=/inputs -e CARGO_TARGET_DIR=/tmp/cargo-target -w /rgb ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391 sh -ec 'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends cargo rustfmt rust-clippy make jq libdigest-sha-perl ca-certificates >/tmp/packages.log && dpkg-query -W cargo rustc rustfmt rust-clippy make jq libdigest-sha-perl && make verify'",
+    "package_versions": {
+      "cargo": "1.75.0+dfsg0ubuntu1-0ubuntu7.4",
+      "rustc": "1.75.0+dfsg0ubuntu1-0ubuntu7.4",
+      "rustfmt": "1.75.0+dfsg0ubuntu1-0ubuntu7.4",
+      "rust-clippy": "1.75.0+dfsg0ubuntu1-0ubuntu7.4",
+      "jq": "1.7.1-3ubuntu0.24.04.3",
+      "make": "4.3-4.1build2",
+      "libdigest-sha-perl": "6.04-1build3"
+    },
+    "hardened_recipe": [
+      "docker build --platform linux/amd64 -t rgb-verify - < tools/Dockerfile.verify",
+      "docker run --rm --platform linux/amd64 --network none --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:exec,mode=1777 --mount \"type=bind,src=$PWD,dst=/rgb,readonly\" --mount \"type=bind,src=$INPUT_DIR,dst=/inputs,readonly\" rgb-verify"
+    ],
+    "local_verification_image_id": "sha256:4de5409b9e09b553295981ef2b75b9295704eb61f29a768536f9e64715b4b8ce"
+  },
+  "publication_observations": [
+    "GB Studio's release lock pins the downloadable tools for each host.",
+    "The same fixture links reproducibly within each tested host; the linker maps and ROM hashes differ across hosts.",
+    "The default Ubuntu Cargo version exposed a lockfile compatibility issue before any Rust runtime behavior was implemented."
+  ],
+  "user_interventions": [
+    "Requested that the F01 branch remain local, so hosted GitHub Actions status stays pending."
+  ],
+  "result_commit": null,
+  "ended_at_utc": null,
+  "elapsed_seconds": null,
+  "review": {
+    "qa": "Require the measured ROM digest, exercise failure paths in CI, label uncertain input licenses, and verify a clean clone of the result commit.",
+    "security": "Run CI compilation after verified downloads in an unprivileged, network-disabled container."
+  }
+}

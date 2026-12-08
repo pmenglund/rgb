@@ -1,0 +1,74 @@
+{
+  "gb_studio": {
+    "repository": "https://github.com/chrismaltby/gb-studio",
+    "tag": "v4.3.3",
+    "commit": "7d49d5d36739b3a68b2fc302019eb9bd473b93da",
+    "gbvm_path": "appData/engine/gbvm",
+    "tool_urls": "src/scripts/fetchDependencies.ts",
+    "tool_digests": "buildTools/dependencies.lock",
+    "license": {
+      "spdx": "MIT",
+      "file": "LICENSES/GB-Studio-MIT.txt",
+      "sha256": "6fc7dd0727262618eb53594406b778aa4fd4cde9eb1d978736fe7c07b5607e79"
+    }
+  },
+  "gbvm": {
+    "repository": "https://github.com/chrismaltby/gbvm",
+    "commit": "bd6f41cc5e05cbe6601dcc7f8e2db89bed527fe3",
+    "source_archive_sha256": "f7875eb66fa4b3d692868ece3a8dadc612d98844b27323e2040978063be7927d",
+    "license": {
+      "spdx": "MIT",
+      "file": "LICENSES/GBVM-MIT.txt",
+      "sha256": "86299a4390a678ce8dd073c24f9e820834601b5ec696b85334fcdd468401f5b1"
+    },
+    "reference_only": [
+      {
+        "paths": [
+          "third-party/HUGE_TRACKER/**",
+          "lib/hUGEDriver.lib",
+          "include/hUGEDriver*.h"
+        ],
+        "spdx": "NOASSERTION",
+        "reason": "Bundled driver, inherited hardware definitions and prebuilt library lack a verified file-to-license mapping."
+      },
+      {
+        "paths": [
+          "src/core/gb/crash_handler.s"
+        ],
+        "spdx": "NOASSERTION",
+        "reason": "Source credits the upstream author. Applicability of the separately bundled GBDK zlib notice is unverified for this file."
+      },
+      {
+        "paths": [
+          "test/test1/data/**",
+          "test/framework/**",
+          "examples/**",
+          "lib/gbt_player.lib"
+        ],
+        "spdx": "NOASSERTION",
+        "reason": "Generated data, artwork, fixture code and the precompiled player require individual provenance review before reuse."
+      }
+    ],
+    "reference_only_policy": "Local reference build only. Copying, translating, or distributing these inputs or their fixture ROM is blocked pending review."
+  },
+  "gbdk": {
+    "repository": "https://github.com/gbdk-2020/gbdk-2020",
+    "tag": "4.5.0",
+    "release_tag_commit": "5d955df81231a00b8ea23aa3e493f7b6d4aa8091",
+    "archives": {
+      "linux-x64": {
+        "name": "gbdk-linux64.tar.gz",
+        "sha256": "d7857a5f6d135ee4c249043ca26aad9f2ec8ab5d4106d97720d404114f42605c"
+      },
+      "darwin-arm64": {
+        "name": "gbdk-macos-arm64.tar.gz",
+        "sha256": "289ee60e46c5a2785a21e35533f84a5131ed4a063b21b0dbdedc9a10af15bf78"
+      }
+    },
+    "license_inventory": "THIRD_PARTY_NOTICES.md"
+  },
+  "test1_rom_sha256": {
+    "linux-x64": "ff8f94f593eba93225d23a677571d12a97c1e1e3987780c100b974c7e6b38d5b",
+    "darwin-arm64": "7cda70b06c5e2ad42e4498820ff08be7849e0dbf1390c2b95efef2f70319c8b6"
+  }
+}

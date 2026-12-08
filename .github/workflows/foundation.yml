@@ -1,0 +1,22 @@
+name: Foundation
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Prepare Linux build environment
+        run: docker build -t rgb-verify - < tools/Dockerfile.verify
+      - name: Fetch and verify source and toolchain
+        run: sh tools/verify-reference.sh --fetch-only "$RUNNER_TEMP/rgb-inputs"
+      - name: Build and verify offline
+        run: |
+          docker run --rm --network none --read-only --cap-drop ALL \
+            --security-opt no-new-privileges --tmpfs /tmp:exec,mode=1777 \
+            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/rgb,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/rgb-inputs,dst=/inputs,readonly" rgb-verify

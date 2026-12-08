@@ -1,11 +1,13 @@
 # RGB — Rust Game Boy
 
-Planning handoff, 2026-12-07. This is a documentation-only starter, not a working VM or a validated toolchain. RGB is a working name; check package/repository names and avoid confusion with RGBDS.
+RGB aims to make the ModRetro Chromatic a Rust and Cargo game-development target. The pilot compares a Rust port with the GBVM shipped by GB Studio 4.3.3. Follow each active step from the [pilot backlog](PILOT.md). [Intent](INTENT.md) · [Architecture](ARCHITECTURE.md) · [F01 progress](docs/journal/F01/PROGRESS.md)
 
-## Start here
-1. Extract this directory, initialize one Git repository, and commit the handoff.
-2. Open it in Codex; read `AGENTS.md`, `INTENT.md`, `ARCHITECTURE.md`, `PILOT.md`, `docs/CONTEXT.md`, and `docs/LICENSING.md`.
-3. Execute the foundation task in `PILOT.md`. Pin the exact upstream GB Studio release and its GBVM/GBDK versions; record license inventory and toolchain hashes. Do not claim unverified dependencies work.
-4. Launch independent cloud tasks from the same baseline commit. Use isolated branches/worktrees; integrate via CI.
+## Verify a checkout
 
-The owner has a ModRetro Chromatic Codex Edition and two cartridges, not an original Nintendo Game Boy. Cartridge type and flashability must be confirmed before any writes. No repository, external account, or hardware was modified when creating this bundle.
+Run `make verify` at the repository root on Linux x86-64 or an Apple Silicon Mac. Install Rust and Cargo 1.75 or later with rustfmt and Clippy, GNU Make, jq, curl, tar and shasum. Give the build a writable temporary directory. The dependency-free Rust crate currently builds with `no_std`. V01 adds VM behavior.
+
+The check validates the release record and license notices, checks the Rust workspace, downloads two pinned archives, verifies their SHA-256 digests and builds the upstream GBVM `test/test1` ROM. It checks the ROM digest for that host and removes the temporary inputs and output. For offline verification, set `RGB_ARCHIVE_DIR` to a directory containing `gbvm-<commit>.tar.gz` and the GBDK archive named for the host in the [reference lock](reference/lock.json).
+
+To prepare the two inputs on a supported host, run `sh tools/verify-reference.sh --fetch-only DIRECTORY`. In hosted CI, the fetch step finishes before an unprivileged Linux container builds with networking disabled. [CI recipe](.github/workflows/foundation.yml)
+
+This command checks compilation and linking. Emulator execution, runtime comparisons and physical Chromatic testing have separate entries in the backlog. [Foundation contracts](docs/adr/0001-foundation.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
