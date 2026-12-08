@@ -9,13 +9,21 @@
   "actual_cloud_probe": {
     "status": "not run",
     "environment": "rgb",
-    "observed": "After the owner's refresh, desktop listed rgb as ready and runnable. codex-cli 0.174.0 could list Cloud tasks but rejected the RGB configuration ID, short ID, label and repository-qualified label. No submission produced a task handle.",
+    "observed": "Desktop lists an RGB environment for main. codex-cli 0.174.0 could list Cloud tasks but rejected the RGB configuration ID, short ID, label and repository-qualified label. No submission produced a task handle.",
     "remote_branch_pushed": false,
     "launcher_attempts": [
       "codex cloud list",
       "codex cloud exec --env <desktop configuration ID> <T01 probe>",
       "Retried the same command with the short ID, rgb and pmenglund/rgb."
-    ]
+    ],
+    "latest_desktop_check": {
+      "observed_at_utc": "2026-12-08T02:36:04Z",
+      "name": "rgb",
+      "status": "ready",
+      "runnable": false,
+      "ref": "main",
+      "task_handle": null
+    }
   },
   "local_experiments": {
     "cargo_gb": "0.2.0 built from the pinned source using its tools/Cargo.lock.",

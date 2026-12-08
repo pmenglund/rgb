@@ -1,0 +1,28 @@
+{
+  "task_id": "R01",
+  "run_id": "usage-reconciliation",
+  "status": "partial",
+  "measured_total_tokens": 5813326,
+  "window_start_utc": "2026-12-08T02:23:17Z",
+  "window_end_utc": "2026-12-08T02:34:33Z",
+  "source": "Codex token_count usage events. Totals include cached input once.",
+  "exclusions": "Excludes main session events during the shared pilot accounting window (02:28:00\u201302:30:14 UTC), infrastructure and final clean-checkout reporting after the result commit.",
+  "runs": [
+    {
+      "run": "main",
+      "events": 39,
+      "input_tokens": 3830452,
+      "cached_input_tokens": 3802368,
+      "output_tokens": 15599,
+      "total_tokens": 3846051
+    },
+    {
+      "run": "qa",
+      "events": 10,
+      "input_tokens": 1960461,
+      "cached_input_tokens": 1935360,
+      "output_tokens": 6814,
+      "total_tokens": 1967275
+    }
+  ]
+}

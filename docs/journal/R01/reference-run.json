@@ -5,7 +5,7 @@
   "baseline_commit": "37cc5b6f31342daa56a0ac9b6e55b5945c2e670d",
   "hypothesis": "The emulator can observe the pinned C interpreter at VM_STEP without changing its handlers.",
   "total_tokens": null,
-  "usage_source": null,
+  "usage_source": "token-usage.json",
   "commands": [
     "sh tools/verify-reference.sh --build-oracle <output>",
     "RGB_ORACLE_DIR=<output> RGB_EMULATOR_PYTHON=<emulator>/bin/python make verify-oracle",
@@ -43,5 +43,15 @@
     "The shipped test fixture links the C runtime but never executes the VM.",
     "A changed literal becomes visible in the first stack byte written by the CPU.",
     "The input fixture observes a write even when the global retains its previous value."
-  ]
+  ],
+  "result_commit": "1e62fb98413a706ffa8b772a91983a3a027abf48",
+  "ended_at_utc": "2026-12-08T02:36:38Z",
+  "elapsed_seconds": 801,
+  "clean_checkout": {
+    "darwin_arm64": "recompiled and passed both replays and fault injection",
+    "linux_x64": "recompiled and passed both replays and fault injection in read-only, offline containers",
+    "git_status_after": "",
+    "hosted_ci": "pending"
+  },
+  "measured_subtotal_tokens": 5813326
 }

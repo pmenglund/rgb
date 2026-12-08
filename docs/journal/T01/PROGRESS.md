@@ -19,3 +19,7 @@ Desktop now lists the RGB Cloud environment as ready. The CLI rejected its name 
 ## 2026-12-08 UTC · Replayed the committed local result
 
 A clean clone of `76d8015` reproduced the cartridge and detected both a damaged title and the wrong answer from a deliberately changed Rust build. QA and security review led to those controls and to checks for the compiler, linker, packager and emulator used for the test. The Linux emulator replay also passed. The Cloud build remains open. R01 can use the verified C reference while T02 waits. Token usage for these runs is unavailable. [Measurements](feasibility.json)
+
+## 2026-12-08 UTC · Rechecked RGB Cloud availability
+
+Desktop returned `status: ready` and `runnable: false` for the saved RGB configuration on `main`. The environment is visible, but the launcher has not started a job. The reason is unavailable. [Recorded response fields](feasibility.json)
