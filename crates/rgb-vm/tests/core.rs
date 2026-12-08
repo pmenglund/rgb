@@ -135,3 +135,23 @@ fn resetting_a_finished_vm_reuses_storage_and_clears_script_state() {
     assert!(vm.stack().is_empty());
     assert_eq!(vm.step(&mut rom, 0).unwrap().pc, 4);
 }
+
+#[test]
+fn launching_another_script_preserves_globals_and_discards_the_old_stack() {
+    let mut rom = Bytes(&[1, 0x12, 0x34, 0, 1, 0xab, 0xcd, 0]);
+    let mut vm = Vm::new(0, 0);
+    vm.globals_mut()[767] = 123;
+    assert_eq!(vm.run_pass(&mut rom, 0, |_, _| {}), Ok(Pass::Done));
+    assert_eq!(vm.stack(), &[0x1234]);
+
+    vm.start_script(7, 4);
+    assert_eq!((vm.bank(), vm.pc()), (7, 4));
+    assert_eq!(vm.globals()[767], 123);
+    assert!(vm.stack().is_empty());
+    assert_eq!(
+        vm.step(&mut Bytes(&[0, 0, 0, 0, 2, 1]), 0),
+        Err(Error::StackUnderflow)
+    );
+    assert_eq!(vm.run_pass(&mut rom, 0, |_, _| {}), Ok(Pass::Done));
+    assert_eq!(vm.stack(), &[0xabcd]);
+}

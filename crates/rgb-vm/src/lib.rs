@@ -70,13 +70,21 @@ impl Vm {
         }
     }
 
-    /// Reuse statically allocated VM storage for a new script. Target callers
-    /// can const-initialize a single Vm and reset it without moving its arrays.
+    /// Clear all VM storage and start a script in a fresh environment.
     pub fn reset(&mut self, bank: u8, pc: u16) {
         self.bank = bank;
         self.pc = pc;
         self.globals.fill(0);
         self.stack.fill(0);
+        self.depth = 0;
+        self.finished = false;
+    }
+
+    /// Start a script with the current globals and an empty logical stack.
+    /// Each push initializes its slot before a script can read it.
+    pub fn start_script(&mut self, bank: u8, pc: u16) {
+        self.bank = bank;
+        self.pc = pc;
         self.depth = 0;
         self.finished = false;
     }

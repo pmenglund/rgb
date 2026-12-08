@@ -104,6 +104,9 @@ def measure(directory, rust, golden):
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     production = golden["production"]
     known = [production["rust"]] if rust else list(production["c_builds"].values())
+    if rust:
+        launch = json.loads(Path("docs/journal/B02/script-launch.json").read_text())
+        known.append(launch["production"])
     if digest not in [x["rom_sha256"] for x in known]:
         raise ValueError("production ROM differs from P01")
     expected = [dict(row, state=None) for row in golden["frames"]]

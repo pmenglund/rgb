@@ -96,7 +96,12 @@ fn main() -> ! {
             && !active
             && x.abs_diff(LANTERN_X) + y.abs_diff(LANTERN_Y) == 1
         {
-            vm.reset(0, script.origin());
+            if cfg!(pilot_full_reset) {
+                // Reproduce the original cartridge for the pilot benchmarks.
+                vm.reset(0, script.origin());
+            } else {
+                vm.start_script(0, script.origin());
+            }
             active = true;
         }
         if active {

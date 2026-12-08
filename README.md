@@ -6,6 +6,8 @@ RGB aims to make the ModRetro Chromatic a Rust and Cargo game-development target
 
 Lantern Room matched the C game across 66 emulator frames. The Rust implementation missed the approved CPU budget in two interpreter workloads and one gameplay frame. All memory budgets passed. Physical Chromatic and Cloud verification are pending. Run `cargo xtask verify-pilot` with the pinned tools to rebuild the local evidence package. [Results and footage](docs/journal/I01/RESULTS.md) · [Compatibility](docs/journal/I01/DASHBOARD.md) · [Time and tokens](docs/journal/I01/EFFORT.md)
 
+The current Rust game uses 19,356 active SM83 T-cycles on its busiest frame, down from 59,512 in the pilot. C uses 6,880 on the same frame. Run `cargo xtask verify-benchmark verify-viability` with the pinned target tools to compare the games and VM workloads. [Benchmark method](docs/journal/B02/METHOD.md)
+
 ## Play Lantern Room
 
 Build the Rust demo with `cargo xtask demo` using the pinned SM83 toolchain. Open `target/p01/rust/lantern-room.gb` in a Game Boy emulator. Move with the directional pad and press A beside the lantern to light it. [Setup and game source](examples/demo-rom/README.md) · [C and Rust replay](docs/journal/P01/PROGRESS.md)

@@ -1,0 +1,530 @@
+{
+  "task_id": "B02",
+  "run_id": "script-launch",
+  "baseline_commit": "33f71157d9109ea63645d009ee110355e17cf103",
+  "target": "SM83",
+  "emulator": "PyBoy 2.9.0",
+  "build_host": "Linux x86_64",
+  "unit": "SM83 T-cycles",
+  "frame_budget_upper": 56179,
+  "gameplay": {
+    "c": {
+      "rom_sha256": "3eb170926ea68d91c72cb83f5aa1ddaae779e1a93bc39c45e87b138e95dc2d1e",
+      "frame_38_active": 6880,
+      "peak_upper": 6944,
+      "matched_frames": 66
+    },
+    "rust_before": {
+      "rom_sha256": "691e7eac2418ada7cf7f3b43dea9303d235d741a8e51311ac46d47ba3919ac82",
+      "frame_38_active": 59512,
+      "peak_upper": 59576,
+      "matched_frames": 66
+    },
+    "rust_after": {
+      "rom_sha256": "835db26c849d84a7750a285a4dd2de061bde7a02f1c94946315cb38a247df5f0",
+      "frame_38_active": 19356,
+      "peak_upper": 19420,
+      "matched_frames": 66
+    }
+  },
+  "intrinsic_heaviest_logical_frame": {
+    "stop": {
+      "c": 1416,
+      "rust": 4452
+    },
+    "copy_eight_words": {
+      "c": 39568,
+      "rust": 215368
+    },
+    "input_across_wait": {
+      "c": 3144,
+      "rust": 14524
+    },
+    "stack_32_words": {
+      "c": 48020,
+      "rust": 262692
+    }
+  },
+  "intrinsic_rom_sha256": {
+    "c": "edb3b5a8303a33a4f9551a58fa967023d53fd1b5916456aaa35f58e3c14b1508",
+    "rust": "27dab18b4165d03fdaf187db818ca9834f95393b6e2ef874c765f599e3fc085f"
+  },
+  "replay": {
+    "boot_frame": 85,
+    "rom_sha256": "ebf26696a52d78879cf566d44e544f1c58f131ab5aea86c1aaf18a94f06f9d29"
+  },
+  "production": {
+    "rom_sha256": "835db26c849d84a7750a285a4dd2de061bde7a02f1c94946315cb38a247df5f0",
+    "boot_frame": 86
+  },
+  "measured_rust": {
+    "rom_sha256": "835db26c849d84a7750a285a4dd2de061bde7a02f1c94946315cb38a247df5f0",
+    "polling_loop": {
+      "bank": 0,
+      "pc": 4607
+    },
+    "memory": {
+      "cartridge_bytes": 131072,
+      "bank_used_bytes": [
+        5596,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "free_banks": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fixed_free_bytes": 10788,
+      "linked_wram_bytes": 1675,
+      "static_end": 50827,
+      "initial_sp": 57344,
+      "initial_gap": 6517,
+      "marker_entry_sp": 57278,
+      "deepest_observed": 57189,
+      "live_clearance": 6362
+    },
+    "frames": [
+      {
+        "t_cycles": 70232,
+        "idle": 67160,
+        "active": 3072,
+        "upper": 3136
+      },
+      {
+        "t_cycles": 70220,
+        "idle": 67288,
+        "active": 2932,
+        "upper": 2996
+      },
+      {
+        "t_cycles": 70220,
+        "idle": 65692,
+        "active": 4528,
+        "upper": 4592
+      },
+      {
+        "t_cycles": 70228,
+        "idle": 65108,
+        "active": 5120,
+        "upper": 5184
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65724,
+        "active": 4500,
+        "upper": 4564
+      },
+      {
+        "t_cycles": 70228,
+        "idle": 65108,
+        "active": 5120,
+        "upper": 5184
+      },
+      {
+        "t_cycles": 70216,
+        "idle": 65692,
+        "active": 4524,
+        "upper": 4588
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65108,
+        "active": 5116,
+        "upper": 5180
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65692,
+        "active": 4532,
+        "upper": 4596
+      },
+      {
+        "t_cycles": 70228,
+        "idle": 65108,
+        "active": 5120,
+        "upper": 5184
+      },
+      {
+        "t_cycles": 70220,
+        "idle": 65692,
+        "active": 4528,
+        "upper": 4592
+      },
+      {
+        "t_cycles": 70228,
+        "idle": 65108,
+        "active": 5120,
+        "upper": 5184
+      },
+      {
+        "t_cycles": 70228,
+        "idle": 66584,
+        "active": 3644,
+        "upper": 3708
+      },
+      {
+        "t_cycles": 70220,
+        "idle": 67288,
+        "active": 2932,
+        "upper": 2996
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65692,
+        "active": 4532,
+        "upper": 4596
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 64820,
+        "active": 5404,
+        "upper": 5468
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65692,
+        "active": 4532,
+        "upper": 4596
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 64820,
+        "active": 5404,
+        "upper": 5468
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65724,
+        "active": 4500,
+        "upper": 4564
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65076,
+        "active": 5148,
+        "upper": 5212
+      },
+      {
+        "t_cycles": 70220,
+        "idle": 67320,
+        "active": 2900,
+        "upper": 2964
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65692,
+        "active": 4532,
+        "upper": 4596
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65108,
+        "active": 5116,
+        "upper": 5180
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65692,
+        "active": 4532,
+        "upper": 4596
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65108,
+        "active": 5116,
+        "upper": 5180
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65692,
+        "active": 4532,
+        "upper": 4596
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65108,
+        "active": 5116,
+        "upper": 5180
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65692,
+        "active": 4532,
+        "upper": 4596
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65108,
+        "active": 5116,
+        "upper": 5180
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65692,
+        "active": 4532,
+        "upper": 4596
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65108,
+        "active": 5116,
+        "upper": 5180
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65692,
+        "active": 4532,
+        "upper": 4596
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65108,
+        "active": 5116,
+        "upper": 5180
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65692,
+        "active": 4532,
+        "upper": 4596
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65108,
+        "active": 5116,
+        "upper": 5180
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 66072,
+        "active": 4152,
+        "upper": 4216
+      },
+      {
+        "t_cycles": 70228,
+        "idle": 67320,
+        "active": 2908,
+        "upper": 2972
+      },
+      {
+        "t_cycles": 70220,
+        "idle": 65692,
+        "active": 4528,
+        "upper": 4592
+      },
+      {
+        "t_cycles": 70228,
+        "idle": 50872,
+        "active": 19356,
+        "upper": 19420
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 51092,
+        "active": 19132,
+        "upper": 19196
+      },
+      {
+        "t_cycles": 70220,
+        "idle": 65692,
+        "active": 4528,
+        "upper": 4592
+      },
+      {
+        "t_cycles": 70228,
+        "idle": 65108,
+        "active": 5120,
+        "upper": 5184
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65724,
+        "active": 4500,
+        "upper": 4564
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65076,
+        "active": 5148,
+        "upper": 5212
+      },
+      {
+        "t_cycles": 70220,
+        "idle": 67288,
+        "active": 2932,
+        "upper": 2996
+      },
+      {
+        "t_cycles": 70232,
+        "idle": 67320,
+        "active": 2912,
+        "upper": 2976
+      },
+      {
+        "t_cycles": 70220,
+        "idle": 65692,
+        "active": 4528,
+        "upper": 4592
+      },
+      {
+        "t_cycles": 70220,
+        "idle": 65108,
+        "active": 5112,
+        "upper": 5176
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65724,
+        "active": 4500,
+        "upper": 4564
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65076,
+        "active": 5148,
+        "upper": 5212
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65724,
+        "active": 4500,
+        "upper": 4564
+      },
+      {
+        "t_cycles": 70228,
+        "idle": 65108,
+        "active": 5120,
+        "upper": 5184
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65692,
+        "active": 4532,
+        "upper": 4596
+      },
+      {
+        "t_cycles": 70228,
+        "idle": 65108,
+        "active": 5120,
+        "upper": 5184
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65692,
+        "active": 4532,
+        "upper": 4596
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 64820,
+        "active": 5404,
+        "upper": 5468
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65692,
+        "active": 4532,
+        "upper": 4596
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 64820,
+        "active": 5404,
+        "upper": 5468
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65692,
+        "active": 4532,
+        "upper": 4596
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 64820,
+        "active": 5404,
+        "upper": 5468
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 65692,
+        "active": 4532,
+        "upper": 4596
+      },
+      {
+        "t_cycles": 70224,
+        "idle": 64820,
+        "active": 5404,
+        "upper": 5468
+      },
+      {
+        "t_cycles": 70216,
+        "idle": 66360,
+        "active": 3856,
+        "upper": 3920
+      },
+      {
+        "t_cycles": 70228,
+        "idle": 67320,
+        "active": 2908,
+        "upper": 2972
+      },
+      {
+        "t_cycles": 70220,
+        "idle": 67288,
+        "active": 2932,
+        "upper": 2996
+      },
+      {
+        "t_cycles": 70228,
+        "idle": 67320,
+        "active": 2908,
+        "upper": 2972
+      }
+    ]
+  },
+  "experiment": {
+    "change": "Replace the FixedScript bank, subtraction and window checks with wrapping subtraction and a slice bound.",
+    "rom_sha256": "44b1aff02506cb2f95ff9dd7f8480b47d6e28f8efc70194cc2a6c0ed8c50657e",
+    "peak_t_cycles": {
+      "stop": 4468,
+      "copy_eight_words": 216664,
+      "input_across_wait": 14604,
+      "stack_32_words": 264276
+    },
+    "decision": "Discarded. All four interpreter workloads used more cycles."
+  },
+  "local_run": {
+    "agent": "Codex",
+    "start_utc": "2026-12-08T16:01:46+00:00",
+    "end_utc": "2026-12-08T17:02:58+00:00",
+    "wall_seconds": 3672,
+    "active_seconds": null,
+    "queue_seconds": null,
+    "total_tokens": null,
+    "human_interventions": [],
+    "compiler": "rustc 1.101.0-nightly (09f857042) with LLVM 23.1.5",
+    "compiler_bootstrap_seconds": 3205,
+    "commands": [
+      "cargo xtask verify",
+      "cargo xtask verify-oracle verify-generated",
+      "cargo xtask verify-benchmark verify-viability",
+      "cargo xtask verify-demo verify-profile",
+      "RGB_PILOT_FULL_RESET=1 RGB_EVIDENCE_DIR=target/b02-pilot cargo xtask verify-viability"
+    ],
+    "checks": "The full-reset control reproduced the baseline ROM and all frame timings. The optimized ROM matched every C gameplay frame across independent stack-marker replays. All four intrinsic C and Rust results reproduced their reviewed cycle counts.",
+    "retries": [
+      "Used a writable package cache to install the emulator.",
+      "Repeated the full-reset verifier after an edit during execution interrupted its shell reader. The final script passed for both builds."
+    ]
+  }
+}
