@@ -1,0 +1,97 @@
+//! Replay one original script on the portable core and emit JSON Lines.
+use rgb_hal::FrameIo;
+use rgb_host::Host;
+use rgb_vm::{Pass, Vm, Word};
+use std::{env, fs};
+
+fn run() -> Result<(), String> {
+    let args: Vec<_> = env::args().skip(1).collect();
+    if args.len() < 3 {
+        return Err(
+            "usage: rgb-trace BYTECODE_FILE DECIMAL_ORIGIN INPUT_BYTES_CSV [INDEX=WORD ...]".into(),
+        );
+    }
+    let bytes = fs::read(&args[0]).map_err(|e| e.to_string())?;
+    let origin = args[1].parse::<u16>().map_err(|e| e.to_string())?;
+    let limit = usize::from(origin) + bytes.len();
+    if bytes.is_empty() || limit > 0x4000 {
+        return Err("fixture must fit in fixed ROM".into());
+    }
+    let mut rom = vec![0; usize::from(origin)];
+    rom.extend_from_slice(&bytes);
+    let samples = args[2]
+        .split(',')
+        .map(str::parse::<u8>)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+    let mut host = Host::new(&rom, &samples);
+    let mut vm = Vm::new(0, origin);
+    for arg in &args[3..] {
+        let (index, value) = arg.split_once('=').ok_or("expected INDEX=WORD")?;
+        let index = index.parse::<usize>().map_err(|e| e.to_string())?;
+        let slot = vm
+            .globals_mut()
+            .get_mut(index)
+            .ok_or("initial global out of range")?;
+        *slot = value.parse::<u16>().map_err(|e| e.to_string())?;
+    }
+    let mut frame = 0;
+    let mut globals = *vm.globals();
+    let mut changes: Vec<[usize; 2]> = Vec::new();
+    let mut before = Vec::<u16>::new();
+    for pass in 0..256 {
+        let input = host.joypad();
+        let mut escaped = false;
+        let result = vm.run_pass(&mut host, input, |step, vm| {
+            if !(usize::from(origin)..limit).contains(&usize::from(step.pc)) {
+                escaped = true;
+                return;
+            }
+            let write = match step.write {
+                Some((Word::Global(i), value)) => format!(r#"["globals",{i},{value}]"#),
+                Some((Word::Stack(i), value)) => format!(r#"["stack",{i},{value}]"#),
+                None => "null".into(),
+            };
+            println!(r#"{{"kind":"instruction","scheduler_pass":{pass},"logical_frame":{frame},"pc":{},"opcode":{},"joy0":{input},"stack":{before:?},"globals_changed":{changes:?},"script_bank":{},"context":1,"lock":0,"write":{write}}}"#,
+                     step.pc - origin, step.opcode, vm.bank());
+            changes.clear();
+            for (index, (old, new)) in globals.iter_mut().zip(vm.globals()).enumerate() {
+                if *old != *new {
+                    changes.push([index, usize::from(*new)]);
+                    *old = *new;
+                }
+            }
+            before.clear();
+            before.extend_from_slice(vm.stack());
+        }).map_err(|e| format!("VM error at {:#06x}: {e:?}", vm.pc()))?;
+        if escaped {
+            return Err("VM escaped fixture".into());
+        }
+        let (name, code) = match result {
+            Pass::Idle => ("idle", 0),
+            Pass::Busy => ("busy", 0),
+            Pass::Done => ("done", 0),
+            Pass::Exception { code, .. } => ("exception", code),
+        };
+        println!(
+            r#"{{"kind":"scheduler","scheduler_pass":{pass},"logical_frame":{frame},"result":"{name}","globals_changed":{changes:?},"exception":{code}}}"#
+        );
+        changes.clear();
+        match result {
+            Pass::Idle => {
+                host.end_frame(&[]);
+                frame += 1;
+            }
+            Pass::Busy => {}
+            _ => return Ok(()),
+        }
+    }
+    Err("fixture exceeded 256 scheduler passes".into())
+}
+
+fn main() {
+    if let Err(e) = run() {
+        eprintln!("{e}");
+        std::process::exit(1);
+    }
+}

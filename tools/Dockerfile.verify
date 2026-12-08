@@ -1,6 +1,6 @@
 FROM ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
 RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-    cargo rustfmt rust-clippy make jq libdigest-sha-perl ca-certificates \
+    cargo rustfmt rust-clippy python3 make jq libdigest-sha-perl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 ENV CARGO_HOME=/tmp/cargo-home CARGO_TARGET_DIR=/tmp/cargo-target RGB_ARCHIVE_DIR=/inputs
 WORKDIR /rgb

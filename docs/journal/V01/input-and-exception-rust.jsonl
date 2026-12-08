@@ -1,0 +1,6 @@
+{"kind":"instruction","scheduler_pass":0,"logical_frame":0,"pc":0,"opcode":84,"joy0":16,"stack":[],"globals_changed":[],"script_bank":0,"context":1,"lock":0,"write":["globals",7,16]}
+{"kind":"instruction","scheduler_pass":0,"logical_frame":0,"pc":4,"opcode":24,"joy0":16,"stack":[],"globals_changed":[],"script_bank":0,"context":1,"lock":0,"write":null}
+{"kind":"scheduler","scheduler_pass":0,"logical_frame":0,"result":"idle","globals_changed":[],"exception":0}
+{"kind":"instruction","scheduler_pass":1,"logical_frame":1,"pc":5,"opcode":84,"joy0":1,"stack":[],"globals_changed":[],"script_bank":0,"context":1,"lock":0,"write":["globals",7,1]}
+{"kind":"instruction","scheduler_pass":1,"logical_frame":1,"pc":9,"opcode":39,"joy0":1,"stack":[],"globals_changed":[[7, 1]],"script_bank":0,"context":1,"lock":0,"write":null}
+{"kind":"scheduler","scheduler_pass":1,"logical_frame":1,"result":"exception","globals_changed":[],"exception":1}

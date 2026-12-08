@@ -1,5 +1,5 @@
 .PHONY: verify
-verify:
+verify: verify-vm
 	cargo fmt --all --check
 	cargo test --workspace --locked --offline
 	cargo clippy --workspace --all-targets --locked --offline -- -D warnings
@@ -17,3 +17,8 @@ verify-target:
 .PHONY: verify-oracle
 verify-oracle:
 	sh tools/verify-oracle.sh
+
+.PHONY: verify-vm
+verify-vm:
+	cargo build -p rgb-host --bin rgb-trace --locked --offline
+	python3 tools/test-vm-traces.py "$${CARGO_TARGET_DIR:-target}/debug/rgb-trace"

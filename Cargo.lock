@@ -11,8 +11,12 @@ name = "rgb-host"
 version = "0.0.0"
 dependencies = [
  "rgb-hal",
+ "rgb-vm",
 ]
 
 [[package]]
 name = "rgb-vm"
 version = "0.0.0"
+dependencies = [
+ "rgb-hal",
+]

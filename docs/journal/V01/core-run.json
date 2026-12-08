@@ -1,0 +1,56 @@
+{
+  "task_id": "V01",
+  "run_id": "core",
+  "started_at_utc": "2026-12-08T02:52:13Z",
+  "baseline_commit": "09d312d063c9ab1c0544b0342f43279feb9f5858",
+  "goal": "Run the initial GBVM bytecodes in a fixed-memory portable Rust core.",
+  "hypothesis": "One executing context can reproduce R01\u2019s small C reference programs and report stack writes without allocation.",
+  "total_tokens": null,
+  "implemented_opcodes": [
+    0,
+    1,
+    2,
+    9,
+    19,
+    20,
+    24,
+    39,
+    84
+  ],
+  "existing_reference_fixtures": {
+    "stack-and-wait": {
+      "events": 7,
+      "artifact": "stack-and-wait-rust.jsonl",
+      "sha256": "debc7ed35b9b477cdb2ebc0feb9433c11b8236ee56d5a8cc89eb150943582d7c"
+    },
+    "input-and-exception": {
+      "events": 6,
+      "artifact": "input-and-exception-rust.jsonl",
+      "sha256": "1a51e5f3bcbc2750ea45d21d15767feebdd6d342ded138ca4c81f9561d9988e8"
+    }
+  },
+  "commands": [
+    "make verify-vm",
+    "cargo test --workspace --locked --offline",
+    "cargo build -p rgb-vm --release --target sm83-nintendo-none-elf --locked --offline"
+  ],
+  "observed": {
+    "rustc_sm83": "1.101.0-nightly at the T01 pin",
+    "allocated_on_heap_by_vm": false,
+    "linux_verify": "Full offline build and reference checks passed; final strengthened host comparison reruns at closeout."
+  },
+  "active_seconds": null,
+  "queue_seconds": null,
+  "human_interventions": [],
+  "publication_observations": [
+    "The two small reference scripts expose 13 instruction and scheduler boundaries for direct comparison.",
+    "Recording writes catches equal-value assignments that a comparison of final globals would miss."
+  ],
+  "linux_verification_image": "sha256:31ab89e4e5b611882a774963843cc9bcaef86643f261210825ecc1e07fa1d523",
+  "review": {
+    "qa": "Proved the original comparator missed four semantic fields. Observe actual committed globals and compare every C field except diagnostic emulator frame. Inject one fault per semantic field. Add a nonzero big-endian absolute jump regression."
+  },
+  "failed_approaches": [
+    "The initial trace checked reported writes but omitted independent changes to globals and three context fields."
+  ]
+}

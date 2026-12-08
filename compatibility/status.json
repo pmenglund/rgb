@@ -146,5 +146,123 @@
         "trace": "../docs/journal/R01/input-and-exception-trace.json"
       }
     ]
+  },
+  "feature_overrides": {
+    "GBVM-00": {
+      "scope": "single-context pilot subset",
+      "implementation_path": "../crates/rgb-vm/src/lib.rs",
+      "implemented": "pass",
+      "tests": "../crates/rgb-vm/tests/core.rs",
+      "host_differential": "pass",
+      "evidence": [
+        {
+          "test_id": "stack-and-wait",
+          "trace": "../docs/journal/R01/stack-and-wait-trace.json"
+        }
+      ],
+      "qualification": "fixed R01 scenario only; generated coverage follows in Q01"
+    },
+    "GBVM-01": {
+      "scope": "single-context pilot subset",
+      "implementation_path": "../crates/rgb-vm/src/lib.rs",
+      "implemented": "pass",
+      "tests": "../crates/rgb-vm/tests/core.rs",
+      "host_differential": "pass",
+      "evidence": [
+        {
+          "test_id": "stack-and-wait",
+          "trace": "../docs/journal/R01/stack-and-wait-trace.json"
+        }
+      ],
+      "qualification": "fixed R01 scenario only; generated coverage follows in Q01"
+    },
+    "GBVM-02": {
+      "scope": "single-context pilot subset",
+      "implementation_path": "../crates/rgb-vm/src/lib.rs",
+      "implemented": "pass",
+      "tests": "../crates/rgb-vm/tests/core.rs",
+      "host_differential": "pass",
+      "evidence": [
+        {
+          "test_id": "stack-and-wait",
+          "trace": "../docs/journal/R01/stack-and-wait-trace.json"
+        }
+      ],
+      "qualification": "fixed R01 scenario only; generated coverage follows in Q01"
+    },
+    "GBVM-09": {
+      "scope": "single-context pilot subset",
+      "implementation_path": "../crates/rgb-vm/src/lib.rs",
+      "implemented": "pass",
+      "tests": "../crates/rgb-vm/tests/core.rs",
+      "host_differential": "pending"
+    },
+    "GBVM-13": {
+      "scope": "single-context pilot subset",
+      "implementation_path": "../crates/rgb-vm/src/lib.rs",
+      "implemented": "pass",
+      "tests": "../crates/rgb-vm/tests/core.rs",
+      "host_differential": "pass",
+      "evidence": [
+        {
+          "test_id": "stack-and-wait",
+          "trace": "../docs/journal/R01/stack-and-wait-trace.json"
+        }
+      ],
+      "qualification": "fixed R01 scenario only; generated coverage follows in Q01"
+    },
+    "GBVM-14": {
+      "scope": "single-context pilot subset",
+      "implementation_path": "../crates/rgb-vm/src/lib.rs",
+      "implemented": "pass",
+      "tests": "../crates/rgb-vm/tests/core.rs",
+      "host_differential": "pending"
+    },
+    "GBVM-18": {
+      "scope": "single-context pilot subset",
+      "implementation_path": "../crates/rgb-vm/src/lib.rs",
+      "implemented": "pass",
+      "tests": "../crates/rgb-vm/tests/core.rs",
+      "host_differential": "pass",
+      "evidence": [
+        {
+          "test_id": "stack-and-wait",
+          "trace": "../docs/journal/R01/stack-and-wait-trace.json"
+        },
+        {
+          "test_id": "input-and-exception",
+          "trace": "../docs/journal/R01/input-and-exception-trace.json"
+        }
+      ],
+      "qualification": "fixed R01 scenario only; generated coverage follows in Q01"
+    },
+    "GBVM-27": {
+      "scope": "single-context pilot subset",
+      "implementation_path": "../crates/rgb-vm/src/lib.rs",
+      "implemented": "pass",
+      "tests": "../crates/rgb-vm/tests/core.rs",
+      "host_differential": "pass",
+      "evidence": [
+        {
+          "test_id": "input-and-exception",
+          "trace": "../docs/journal/R01/input-and-exception-trace.json"
+        }
+      ],
+      "qualification": "fixed R01 scenario only; generated coverage follows in Q01"
+    },
+    "GBVM-54": {
+      "scope": "single-context pilot subset",
+      "implementation_path": "../crates/rgb-vm/src/lib.rs",
+      "implemented": "pass",
+      "tests": "../crates/rgb-vm/tests/core.rs",
+      "host_differential": "pass",
+      "evidence": [
+        {
+          "test_id": "input-and-exception",
+          "trace": "../docs/journal/R01/input-and-exception-trace.json"
+        }
+      ],
+      "qualification": "fixed R01 scenario only; generated coverage follows in Q01"
+    }
   }
 }

@@ -8,3 +8,4 @@ publish = false
 
 [dependencies]
 rgb-hal = { path = "../rgb-hal" }
+rgb-vm = { path = "../rgb-vm" }
