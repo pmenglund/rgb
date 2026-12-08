@@ -6,7 +6,12 @@ dir=$2
 case "$example" in vm-rom|demo-rom|bench-rom|pressure-plate-rom) ;; *) exit 2 ;; esac
 src="examples/$example"
 mkdir -p "$dir/$src" "$dir/crates"
-cp -R crates/rgb-hal crates/rgb-vm crates/rgb-target "$dir/crates/"
+cp -R crates/rgb-hal crates/rgb-target "$dir/crates/"
+if [ "$example" = pressure-plate-rom ]; then
+    cp -R "$src/assets" "$dir/$src/"
+else
+    cp -R crates/rgb-vm "$dir/crates/"
+fi
 cp -R "$src/src" "$src/header.toml" "$dir/$src/"
 sed '/^\[workspace\]/,$d' "$src/Cargo.toml" > "$dir/$src/Cargo.toml"
 cat > "$dir/Cargo.toml" <<TOML
@@ -16,7 +21,7 @@ members = ["crates/*", "$src"]
 TOML
 sed -n '/^\[profile.release\]/,$p' "$src/Cargo.toml" >> "$dir/Cargo.toml"
 cp "$src/Cargo.lock" "$dir/Cargo.lock"
-if [ "$example" = demo-rom ] || [ "$example" = pressure-plate-rom ]; then
+if [ "$example" = demo-rom ]; then
     mkdir -p "$dir/demo" "$dir/tools"
     cp "$src/build.rs" "$dir/$src/"
     cp demo/room.json "$dir/demo/"

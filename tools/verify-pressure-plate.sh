@@ -6,6 +6,10 @@ scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 trap 'exit 1' HUP INT TERM
 
+python3 tools/room-assets.py "$scratch/reference-art"
+for file in cells.bin tiles.bin; do
+    cmp "$scratch/reference-art/$file" "examples/pressure-plate-rom/assets/$file"
+done
 sh tools/build-pressure-plate.sh "$output"
 sh tools/build-pressure-plate.sh "$scratch/repeat"
 cmp "$output/pressure-plate.gb" "$scratch/repeat/pressure-plate.gb"

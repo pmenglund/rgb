@@ -11,7 +11,7 @@ const CLOSED_DOOR: u8 = 8;
 const OPEN_DOOR: u8 = 9;
 const RAISED_PLATE: u8 = 10;
 const LATCHED_PLATE: u8 = 11;
-const TERRAIN: &[u8; 360] = include_bytes!(concat!(env!("OUT_DIR"), "/cells.bin"));
+const TERRAIN: &[u8; 360] = include_bytes!("../assets/cells.bin");
 
 pub struct Room {
     pub player: Cell,

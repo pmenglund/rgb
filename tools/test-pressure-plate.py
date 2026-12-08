@@ -37,11 +37,11 @@ ROUTE = [
 ]
 
 
-def observe(gb, player, opened, label):
+def observe(gb, player, opened, label, plate):
     expected = np.array([[ROOM["legend"][ch] for ch in row] for row in ROOM["map"]], dtype=np.uint8)
     expected[:, DOOR[0]] = 1
     expected[DOOR[1], DOOR[0]] = 9 if opened else 8
-    expected[PLATE[1], PLATE[0]] = 11 if opened else 10
+    expected[plate[1], plate[0]] = 11 if opened else 10
     expected[player[1], player[0]] = 2
     cells = np.array([gb.memory[0x9800 + y*32:0x9800 + y*32 + 20] for y in range(18)])
     if not np.array_equal(cells, expected):
@@ -60,7 +60,7 @@ def observe(gb, player, opened, label):
                 screen_sha256=hashlib.sha256(picture.tobytes()).hexdigest())
 
 
-def replay(rom, output):
+def replay(rom, output, *, plate=PLATE, route=ROUTE):
     INPUT["boot"]["check_emulator"]()
     data = rom.read_bytes()
     INPUT["boot"]["check_header"](data, b"PRESSURE PLATE", 0)
@@ -77,20 +77,20 @@ def replay(rom, output):
             else:
                 raise ValueError("cartridge did not display the closed door")
             gb.tick(3, True, False)
-            checks = [observe(gb, (6, 8), False, "start")]
-            for button, player, opened, label in ROUTE:
+            checks = [observe(gb, (6, 8), False, "start", plate)]
+            for button, player, opened, label in route:
                 gb.button_press(button)
                 gb.tick(5, True, False)  # A held direction gives one move.
-                checks.append(observe(gb, player, opened, label))
+                checks.append(observe(gb, player, opened, label, plate))
                 gb.button_release(button)
                 gb.tick(3, True, False)
-                observe(gb, player, opened, label)
+                observe(gb, player, opened, label, plate)
                 if label == "through-door":
                     INPUT["write_capture"](output / "through-door.png", gb.screen.ndarray[:, :, 0])
         finally:
             gb.stop(save=False)
     report = dict(rom_sha256=hashlib.sha256(data).hexdigest(), boot_frame=boot,
-                  checks=checks, directions=[entry[0] for entry in ROUTE])
+                  checks=checks, directions=[entry[0] for entry in route])
     (output / "replay.json").write_text(json.dumps(report, indent=2) + "\n")
 
 

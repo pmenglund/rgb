@@ -1,3 +1,5 @@
+mod starter;
+
 use std::env;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -6,6 +8,7 @@ use std::process::{self, Command};
 const SCRIPT_TASKS: &[(&str, &str)] = &[
     ("demo", "tools/build-demo.sh"),
     ("pressure-plate", "tools/build-pressure-plate.sh"),
+    ("verify-starter", "tools/verify-starter.sh"),
     ("verify-pressure-plate", "tools/verify-pressure-plate.sh"),
     ("verify-target", "tools/verify-target.sh"),
     ("verify-oracle", "tools/verify-oracle.sh"),
@@ -20,7 +23,7 @@ const SCRIPT_TASKS: &[(&str, &str)] = &[
 ];
 
 fn help() {
-    println!("Usage: cargo xtask <task> [task ...]\n\nAvailable tasks:\n  verify\n  verify-vm");
+    println!("Usage: cargo xtask new-game <directory>\n       cargo xtask <task> [task ...]\n\nAvailable tasks:\n  new-game <directory>  Create a standalone Pressure Plate game\n  verify\n  verify-vm");
     for (name, _) in SCRIPT_TASKS {
         println!("  {name}");
     }
@@ -92,7 +95,28 @@ fn main() -> io::Result<()> {
     }
 
     // The scripts resolve fixture paths from the workspace root.
-    env::set_current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))?;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    if tasks.peek().map(String::as_str) == Some("new-game") {
+        tasks.next();
+        let directory = match (tasks.next(), tasks.next()) {
+            (Some(path), None) if !path.is_empty() => path,
+            _ => {
+                eprintln!("Usage: cargo xtask new-game <directory>");
+                process::exit(2);
+            }
+        };
+        let destination = env::current_dir()?.join(directory);
+        if let Err(error) = starter::create(&root, &destination) {
+            eprintln!(
+                "Could not create the game at {}: {error}",
+                destination.display()
+            );
+            process::exit(1);
+        }
+        println!("Created {}. From that directory run cargo gb build. See README.md to play and edit the game.", destination.display());
+        return Ok(());
+    }
+    env::set_current_dir(root)?;
     for task in tasks {
         match task.as_str() {
             "verify" => verify()?,

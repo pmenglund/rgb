@@ -7,7 +7,7 @@ use game::{Cell, Room, DOOR, PLAYER_TILE};
 use rgb_hal::{FrameIo, VideoAddress, VideoWrite};
 use rgb_target::Dmg;
 
-static ROOM_TILES: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/tiles.bin"));
+static ROOM_TILES: &[u8] = include_bytes!("../assets/tiles.bin");
 
 fn put(address: u16, value: u8) -> VideoWrite {
     VideoWrite {

@@ -14,3 +14,5 @@ Open `target/p02/pressure-plate.gb` in a DMG-compatible emulator. From the start
 To change the interaction, edit `PLATE` or the rule in `Room::move_player` and build again. Use an open interior tile on the player's side of the dividing wall for the switch. `DOOR` sets the opening and the wall's column. The artwork for the gate and switch lives beside the rule. [Game rules](src/game.rs) · [Object artwork](src/art.rs)
 
 The replay drives the production ROM with controller input. It checks a blocked attempt, activation, crossing and collisions with the adjacent wall and a pillar against the original walkthrough. The base room artwork comes from the existing Lantern Room assets. [Recorded walkthrough](../../docs/journal/P02/replay.json)
+
+Create your own copy with `cargo xtask new-game ../my-game` from the RGB checkout. [Starter guide](starter-guide.md)

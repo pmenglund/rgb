@@ -12,6 +12,19 @@ Physical Chromatic and Cloud verification are pending. The historical `cargo xta
 
 Build the Rust demo with `cargo xtask demo` using the pinned SM83 toolchain. Open `target/p01/rust/lantern-room.gb` in a Game Boy emulator. Move with the directional pad and press A beside the lantern to light it. [Setup and game source](examples/demo-rom/README.md) · [C and Rust replay](docs/journal/P01/PROGRESS.md)
 
+## Create your own Rust game
+
+From the RGB checkout, create a standalone copy of Pressure Plate. With the [SM83 toolchain and PyBoy](docs/journal/T01/BUILD.md) installed and configured in your shell, run:
+
+```sh
+cargo xtask new-game ../my-game
+cd ../my-game
+cargo gb build
+EMULATOR="$(dirname "$RGB_EMULATOR_PYTHON")/pyboy" cargo gb run
+```
+
+Open `src/game.rs` in your new game and move `PLATE` from `(7, 9)` to `(7, 8)`. Close the emulator and run the last command again. One press of Right now opens the door. To replay the original and edited game automatically, run `cargo xtask verify-starter` from RGB. [Starter guide](examples/pressure-plate-rom/starter-guide.md)
+
 ## Play Pressure Plate
 
 Open a gate by stepping on its switch, then walk through to the other side. Build the standalone Rust game with `cargo xtask pressure-plate` and open `target/p02/pressure-plate.gb` in an emulator. Run `cargo xtask verify-pressure-plate` to replay the interaction. [Play and edit the game](examples/pressure-plate-rom/README.md)

@@ -1,0 +1,92 @@
+use std::fs;
+use std::io::{self, ErrorKind};
+use std::path::{Path, PathBuf};
+
+fn populate(root: &Path, dest: &Path) -> io::Result<()> {
+    let game = root.join("examples/pressure-plate-rom");
+    for dir in [
+        "src",
+        "assets",
+        "LICENSES",
+        "crates/rgb-hal/src",
+        "crates/rgb-target/src",
+    ] {
+        fs::create_dir_all(dest.join(dir))?;
+    }
+    for file in [
+        "src/game.rs",
+        "src/art.rs",
+        "src/lib.rs",
+        "assets/tiles.bin",
+        "assets/cells.bin",
+        "Cargo.lock",
+        "header.toml",
+    ] {
+        fs::copy(game.join(file), dest.join(file))?;
+    }
+    // Both RGB dependencies travel with the new game.
+    let manifest = fs::read_to_string(game.join("Cargo.toml"))?;
+    fs::write(
+        dest.join("Cargo.toml"),
+        manifest.replace("../../crates/", "crates/"),
+    )?;
+    for file in [
+        "crates/rgb-hal/Cargo.toml",
+        "crates/rgb-hal/src/lib.rs",
+        "crates/rgb-target/Cargo.toml",
+        "crates/rgb-target/src/lib.rs",
+        "LICENSE",
+        "LICENSES/Rust-GB-MIT.txt",
+        "LICENSES/Rust-MIT.txt",
+        "LICENSES/SM83-builtins.txt",
+    ] {
+        fs::copy(root.join(file), dest.join(file))?;
+    }
+    fs::copy(game.join("starter-guide.md"), dest.join("README.md"))?;
+    fs::write(dest.join(".gitignore"), "/target/\n")
+}
+
+fn staging_directory(parent: &Path, destination: &Path) -> io::Result<PathBuf> {
+    for n in 0.. {
+        let dir = parent.join(format!(".rgb-new-game-{}-{n}", std::process::id()));
+        if dir == destination {
+            continue;
+        }
+        match fs::create_dir(&dir) {
+            Ok(()) => return Ok(dir),
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    unreachable!()
+}
+
+pub fn create(root: &Path, destination: &Path) -> io::Result<()> {
+    let permissions = match fs::symlink_metadata(destination) {
+        Ok(meta) if meta.is_dir() && fs::read_dir(destination)?.next().is_none() => {
+            Some(meta.permissions())
+        }
+        Ok(_) => {
+            return Err(io::Error::new(
+                ErrorKind::AlreadyExists,
+                "destination already exists. Choose a new or empty directory.",
+            ))
+        }
+        Err(e) if e.kind() == ErrorKind::NotFound => None,
+        Err(e) => return Err(e),
+    };
+    let parent = destination
+        .parent()
+        .ok_or_else(|| io::Error::new(ErrorKind::InvalidInput, "missing parent directory"))?;
+    let stage = staging_directory(parent, destination)?;
+    let result = populate(root, &stage).and_then(|()| {
+        if let Some(mode) = permissions {
+            fs::set_permissions(&stage, mode)?;
+        }
+        fs::rename(&stage, destination)
+    });
+    if result.is_err() {
+        fs::remove_dir_all(&stage)?;
+    }
+    result
+}

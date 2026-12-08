@@ -1,0 +1,104 @@
+"""Create, relocate, edit and play a standalone Pressure Plate project."""
+import json
+import os
+from pathlib import Path
+import runpy
+import shlex
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+HERE = Path(__file__).resolve()
+ROOT = HERE.parent.parent
+replay = runpy.run_path(str(HERE.with_name("test-pressure-plate.py")))["replay"]
+
+MOVED = [
+    ("down", (6, 9), False, "approach-old-switch"),
+    ("right", (7, 9), False, "old-switch-is-floor"),
+    ("left", (6, 9), False, "leave-old-switch"),
+    ("up", (6, 8), False, "return-to-start"),
+    ("right", (7, 8), True, "moved-switch-opens-door"),
+    ("right", (8, 8), True, "leave-switch"),
+    ("right", (9, 8), True, "cross-door"),
+    ("right", (10, 8), True, "through-door"),
+]
+
+
+def contents(project):
+    return {p.relative_to(project): p.read_bytes() for p in project.rglob("*") if p.is_file()}
+
+
+def verify(tmp, output):
+    dest = tmp / "First game"
+    dest.mkdir()
+    create = ["cargo", "xtask", "new-game", dest]
+    subprocess.run(create, cwd=ROOT, check=True)
+    rules = dest / "src/game.rs"
+    original = rules.read_text()
+    rules.write_text(original + "\n// My unfinished game rule.\n")
+    notes = dest / "level notes.txt"
+    notes.write_text("Try a second switch here.\n")
+    before = contents(dest)
+    retry = subprocess.run(create, cwd=ROOT, capture_output=True, text=True)
+    if retry.returncode == 0 or "already exists" not in retry.stderr or contents(dest) != before:
+        raise ValueError("creating a game over an existing project must fail safely")
+
+    notes.unlink()
+    rules.write_text(original)
+    game = dest.rename(tmp / "Moved game")
+    env = dict(os.environ, CARGO_NET_OFFLINE="true")
+    env.pop("CARGO_TARGET_DIR", None)
+
+    def cargo(*args, **kwargs):
+        return subprocess.run(["cargo", *args], cwd=game, env=env, check=True, **kwargs)
+
+    locked = (game / "Cargo.lock").read_bytes()
+    graph = json.loads(cargo("metadata", "--locked", "--offline", "--format-version", "1",
+                             capture_output=True).stdout)
+    if any(not Path(p["manifest_path"]).resolve().is_relative_to(game)
+           for p in graph["packages"] if p["source"] is None):
+        raise ValueError("a path dependency points outside the new game")
+    cargo("gb", "build")
+    rom = game / "target/pressure-plate.gb"
+    baseline = tmp / "baseline"
+    replay(rom, baseline)
+    expected = ROOT / "docs/journal/P02/replay.json"
+    if (baseline / "replay.json").read_bytes() != expected.read_bytes():
+        raise ValueError("the unedited starter differs from the recorded P02 game")
+
+    old = "pub const PLATE: Cell = (7, 9);"
+    if original.count(old) != 1:
+        raise ValueError("could not locate the switch in src/game.rs")
+    (game / "src/game.rs").write_text(original.replace(old, old.replace("7, 9", "7, 8")))
+    # cargo-gb passes the built cartridge to EMULATOR as its sole argument.
+    launcher = tmp / "Play edited game"
+    edited = tmp / "edited"
+    launcher.write_text("#!/bin/sh\nexec " + shlex.join([sys.executable, str(HERE),
+                         "--play", str(edited)]) + ' "$@"\n')
+    launcher.chmod(0o700)
+    env["EMULATOR"] = str(launcher)
+    cargo("gb", "run")
+    changed = json.loads((edited / "replay.json").read_text())
+    default = json.loads(expected.read_text())
+    if changed["rom_sha256"] == default["rom_sha256"]:
+        raise ValueError("moving the switch must change the cartridge")
+    if (game / "Cargo.lock").read_bytes() != locked:
+        raise ValueError("building changed the starter lockfile")
+
+    output.mkdir(parents=True, exist_ok=True)
+    report = {"default_rom_sha256": default["rom_sha256"], "default_checkpoints": len(default["checks"]),
+              "edited_replay": changed}
+    (output / "starter-test.json").write_text(json.dumps(report, indent=2) + "\n")
+    (output / "changed-game.png").write_bytes((edited / "through-door.png").read_bytes())
+    print(f"Played both builds. The moved switch opened the door. Evidence: {output}")
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "--play":
+        out, rom = map(Path, sys.argv[2:])
+        if rom.resolve() != (Path.cwd() / "target/pressure-plate.gb").resolve():
+            raise ValueError("Cargo launched a different cartridge")
+        replay(rom, out, plate=(7, 8), route=MOVED)
+    else:
+        with TemporaryDirectory() as tmp:
+            verify(Path(tmp).resolve(), Path(sys.argv[1]).resolve())
