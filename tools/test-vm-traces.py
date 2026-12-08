@@ -15,6 +15,8 @@ def replay(binary, fixture, origin=0):
         initial = [f"{i}={word}" for i, word in fixture.get("initial_globals", [])]
         if fixture.get("ui"):
             initial.append("--ui-rtl" if fixture["ui"] == "rtl" else "--ui")
+        if fixture.get("rtc"):
+            initial.append("--rtc")
         if fixture.get("events"):
             initial.append("--events")
         if "actor" in fixture:

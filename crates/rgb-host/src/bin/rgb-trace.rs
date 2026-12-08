@@ -27,6 +27,7 @@ fn run() -> Result<(), String> {
     let mut host = Host::new(&rom, &samples);
     let mut vm = Vm::new(0, origin);
     let mut observe_ui = false;
+    let mut observe_mapper = false;
     let mut observe_events = false;
     let mut observed_actor = None;
     for arg in &args[3..] {
@@ -36,6 +37,10 @@ fn run() -> Result<(), String> {
             vm.ui_mut().in_speed = 2;
             vm.ui_mut().out_speed = 4;
             host.write_register(Register::LcdControl, 0xd1);
+            continue;
+        }
+        if arg == "--rtc" {
+            observe_mapper = true;
             continue;
         }
         if arg == "--events" {
@@ -61,6 +66,9 @@ fn run() -> Result<(), String> {
     }
     let engine_fields = |vm: &Vm| {
         let mut fields = String::new();
+        if observe_mapper {
+            fields.push_str(&format!(r#","ram_bank":{}"#, vm.ram_bank()));
+        }
         if let Some(i) = observed_actor {
             fields.push_str(&format!(r#","actor":{:?}"#, vm.actors()[i].state_bytes()));
         }
@@ -78,17 +86,22 @@ fn run() -> Result<(), String> {
         }
         fields
     };
-    let mut engine = engine_fields(&vm);
-    let mut entry_lock = vm.lock_count();
-    let mut entry_bank = vm.bank();
     let mut frame = 0;
     let mut globals = *vm.globals();
-    let mut changes: Vec<[usize; 2]> = Vec::new();
-    let mut before = Vec::<u16>::new();
+    let mut changed = |state: &Vm| {
+        let mut diff = Vec::new();
+        for (i, (old, new)) in globals.iter_mut().zip(state.globals()).enumerate() {
+            if *old != *new {
+                diff.push([i, usize::from(*new)]);
+                *old = *new;
+            }
+        }
+        diff
+    };
     for pass in 0..256 {
         let input = host.joypad();
         let mut escaped = false;
-        let result = vm.run_pass(&mut host, input, |step, vm| {
+        let result = vm.trace_pass(&mut host, input, |vm| (changed(vm), vm.stack().to_vec(), vm.context_id(), vm.bank(), vm.lock_count(), engine_fields(vm)), |(changes,before,id,entry_bank,entry_lock,engine), step, _| {
             if !(usize::from(origin)..limit).contains(&usize::from(step.pc)) {
                 escaped = true;
                 return;
@@ -98,20 +111,8 @@ fn run() -> Result<(), String> {
                 Some((Word::Stack(i), value)) => format!(r#"["stack",{i},{value}]"#),
                 None => "null".into(),
             };
-            println!(r#"{{"kind":"instruction","scheduler_pass":{pass},"logical_frame":{frame},"pc":{},"opcode":{},"joy0":{input},"stack":{before:?},"globals_changed":{changes:?},"script_bank":{},"context":1,"lock":{entry_lock},"write":{write}{engine}}}"#,
+            println!(r#"{{"kind":"instruction","scheduler_pass":{pass},"logical_frame":{frame},"pc":{},"opcode":{},"joy0":{input},"stack":{before:?},"globals_changed":{changes:?},"script_bank":{},"context":{id},"lock":{entry_lock},"write":{write}{engine}}}"#,
                      step.pc - origin, step.opcode, entry_bank);
-            engine = engine_fields(vm);
-            entry_lock = vm.lock_count();
-            entry_bank = vm.bank();
-            changes.clear();
-            for (index, (old, new)) in globals.iter_mut().zip(vm.globals()).enumerate() {
-                if *old != *new {
-                    changes.push([index, usize::from(*new)]);
-                    *old = *new;
-                }
-            }
-            before.clear();
-            before.extend_from_slice(vm.stack());
         }).map_err(|e| format!("VM error at {:#06x}: {e:?}", vm.pc()))?;
         if escaped {
             return Err("VM escaped fixture".into());
@@ -122,6 +123,8 @@ fn run() -> Result<(), String> {
             Pass::Done => ("done", 0),
             Pass::Exception { code, .. } => ("exception", code),
         };
+        let mut engine = engine_fields(&vm);
+        let changes = changed(&vm);
         if observe_ui {
             let lcd = host.read_register(Register::LcdControl).unwrap();
             let volume = host.read_register(Register::MasterVolume).unwrap();
@@ -130,8 +133,6 @@ fn run() -> Result<(), String> {
         println!(
             r#"{{"kind":"scheduler","scheduler_pass":{pass},"logical_frame":{frame},"result":"{name}","globals_changed":{changes:?},"exception":{code}{engine}}}"#
         );
-        engine = engine_fields(&vm);
-        changes.clear();
         match result {
             Pass::Idle => {
                 host.end_frame(&[]);

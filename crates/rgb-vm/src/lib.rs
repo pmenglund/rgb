@@ -17,7 +17,11 @@ pub mod events;
 #[cfg(feature = "extended")]
 mod instructions;
 #[cfg(feature = "extended")]
+mod mapper;
+#[cfg(feature = "extended")]
 mod text;
+#[cfg(feature = "extended")]
+mod threads;
 #[cfg(feature = "extended")]
 pub mod ui;
 
@@ -39,6 +43,8 @@ pub enum Error {
     InvalidJoypad(u8),
     #[cfg(feature = "extended")]
     ZeroRandomLimit,
+    #[cfg(feature = "extended")]
+    UnavailableMapper,
     #[cfg(feature = "extended")]
     MissingFrameClock,
     #[cfg(feature = "extended")]
@@ -88,11 +94,16 @@ pub enum Pass {
     Exception { code: u8, parameters: u16, len: u8 },
 }
 
+#[cfg_attr(feature = "extended", repr(C))]
 pub struct Vm {
     bank: u8,
     pc: u16,
     globals: [u16; GLOBAL_WORDS],
+    #[cfg(feature = "extended")]
+    other_stacks: [[u16; STACK_WORDS]; threads::CONTEXTS - 1],
     stack: [u16; STACK_WORDS],
+    #[cfg(feature = "extended")]
+    threads: threads::Threads,
     depth: u8,
     finished: bool,
     #[cfg(feature = "extended")]
@@ -109,6 +120,8 @@ pub struct Vm {
     ui: ui::Ui,
     #[cfg(feature = "extended")]
     last_joy: u8,
+    #[cfg(feature = "extended")]
+    ram_bank: u8,
 }
 
 impl Vm {
@@ -118,6 +131,10 @@ impl Vm {
             pc,
             globals: [0; GLOBAL_WORDS],
             stack: [0; STACK_WORDS],
+            #[cfg(feature = "extended")]
+            other_stacks: [[0; STACK_WORDS]; threads::CONTEXTS - 1],
+            #[cfg(feature = "extended")]
+            threads: threads::Threads::new(pc, bank),
             depth: 0,
             finished: false,
             #[cfg(feature = "extended")]
@@ -134,6 +151,8 @@ impl Vm {
             ui: ui::Ui::EMPTY,
             #[cfg(feature = "extended")]
             last_joy: 0,
+            #[cfg(feature = "extended")]
+            ram_bank: 0,
         }
     }
 
@@ -149,18 +168,21 @@ impl Vm {
         #[cfg(feature = "extended")]
         {
             self.lock_count = 0;
+            self.other_stacks.fill([0; STACK_WORDS]);
+            self.threads = threads::Threads::new(pc, bank);
             self.loaded = false;
             self.rng = 1;
             self.actors.fill(actors::Actor::EMPTY);
             self.events = events::Events::EMPTY;
             self.ui = ui::Ui::EMPTY;
             self.last_joy = 0;
+            self.ram_bank = 0;
         }
     }
 
     #[cfg(feature = "extended")]
     pub fn lock_count(&self) -> u8 {
-        self.lock_count
+        self.threads.locks
     }
 
     /// Signal the successful restoration of a saved game to VM_POLL_LOADED.
@@ -181,8 +203,33 @@ impl Vm {
     pub fn globals_mut(&mut self) -> &mut [u16; GLOBAL_WORDS] {
         &mut self.globals
     }
+    #[cfg(feature = "extended")]
+    fn stack_for_mut(&mut self, id: u8) -> &mut [u16; STACK_WORDS] {
+        if id == 1 {
+            &mut self.stack
+        } else {
+            &mut self.other_stacks[threads::CONTEXTS - usize::from(id)]
+        }
+    }
+
+    fn active_stack(&self) -> &[u16; STACK_WORDS] {
+        #[cfg(feature = "extended")]
+        if self.threads.current != 1 {
+            return &self.other_stacks[threads::CONTEXTS - usize::from(self.threads.current)];
+        }
+        &self.stack
+    }
+
+    fn active_stack_mut(&mut self) -> &mut [u16; STACK_WORDS] {
+        #[cfg(feature = "extended")]
+        if self.threads.current != 1 {
+            return &mut self.other_stacks[threads::CONTEXTS - usize::from(self.threads.current)];
+        }
+        &mut self.stack
+    }
+
     pub fn stack(&self) -> &[u16] {
-        &self.stack[..usize::from(self.depth)]
+        &self.active_stack()[..usize::from(self.depth)]
     }
 
     fn variable(&self, index: i16) -> Result<Word, Error> {
@@ -193,10 +240,15 @@ impl Vm {
                 .map_err(|_| Error::InvalidVariable(index));
         }
         #[cfg(feature = "extended")]
-        if let Some(offset) = (index as usize).checked_sub(instructions::STACK_BASE) {
-            if offset < STACK_WORDS {
-                return Ok(Word::Stack(offset as u8));
+        if (GLOBAL_WORDS..GLOBAL_WORDS + threads::CONTEXTS * STACK_WORDS)
+            .contains(&(index as usize))
+        {
+            if let Some(offset) = (index as usize).checked_sub(self.stack_base()) {
+                if offset < STACK_WORDS {
+                    return Ok(Word::Stack(offset as u8));
+                }
             }
+            return Ok(Word::Global(index as u16));
         }
         if (index as usize) < GLOBAL_WORDS {
             Ok(Word::Global(index as u16))
@@ -207,8 +259,17 @@ impl Vm {
 
     fn read_word(&self, word: Word) -> u16 {
         match word {
+            #[cfg(feature = "extended")]
+            Word::Global(index) if usize::from(index) >= GLOBAL_WORDS => {
+                let n = usize::from(index) - GLOBAL_WORDS;
+                if n / STACK_WORDS == threads::CONTEXTS - 1 {
+                    self.stack[n % STACK_WORDS]
+                } else {
+                    self.other_stacks[n / STACK_WORDS][n % STACK_WORDS]
+                }
+            }
             Word::Global(index) => self.globals[usize::from(index)],
-            Word::Stack(index) => self.stack[usize::from(index)],
+            Word::Stack(index) => self.active_stack()[usize::from(index)],
         }
     }
 
@@ -221,14 +282,40 @@ impl Vm {
         joy0: u8,
         mut observe: impl FnMut(Step, &Self),
     ) -> Result<Pass, Error> {
-        let pass = self.schedule(|vm| vm.step(cart, joy0), &mut observe)?;
+        let result = self.schedule(|vm| vm.step(cart, joy0), &mut observe);
         #[cfg(feature = "extended")]
-        if pass == Pass::Idle {
+        if result == Ok(Pass::Idle) {
             self.last_joy = joy0;
+        }
+        result
+    }
+
+    /// Capture the selected context at dispatch, including scheduler writes since
+    /// the previous instruction. Pair each snapshot with its committed step.
+    #[cfg(feature = "extended")]
+    pub fn trace_pass<T>(
+        &mut self,
+        cart: &mut impl Cartridge,
+        joy: u8,
+        mut before: impl FnMut(&Self) -> T,
+        mut after: impl FnMut(T, Step, &Self),
+    ) -> Result<Pass, Error> {
+        let pass = self.schedule(
+            |vm| {
+                let entry = before(vm);
+                let step = vm.step(cart, joy)?;
+                after(entry, step, vm);
+                Ok(step)
+            },
+            &mut |_, _| {},
+        )?;
+        if pass == Pass::Idle {
+            self.last_joy = joy;
         }
         Ok(pass)
     }
 
+    #[cfg(not(feature = "extended"))]
     fn schedule(
         &mut self,
         mut execute: impl FnMut(&mut Self) -> Result<Step, Error>,
@@ -282,10 +369,6 @@ impl Vm {
         match opcode {
             0x00 => {
                 self.finished = true;
-                #[cfg(feature = "extended")]
-                {
-                    self.lock_count = 0;
-                }
                 stream.address = start;
                 outcome = Outcome::Done;
             }
@@ -336,6 +419,16 @@ impl Vm {
                     outcome = Outcome::Idle;
                 }
             }
+            #[cfg(feature = "extended")]
+            0x16 | 0x17 => {
+                let value = self.read_word(self.variable(stream.word()? as i16)?);
+                if opcode == 0x17 {
+                    self.terminate_thread(value as u8);
+                } else if value >> 8 == 0 {
+                    stream.address = start;
+                    outcome = Outcome::Idle;
+                }
+            }
             0x54 => {
                 let pad = stream.byte()?;
                 let target = self.variable(stream.word()? as i16)?;
@@ -353,8 +446,14 @@ impl Vm {
         }
         if let Some((word, value)) = write {
             match word {
+                #[cfg(feature = "extended")]
+                Word::Global(index) if usize::from(index) >= GLOBAL_WORDS => {
+                    commit_word(self.absolute_mut(index), value)
+                }
                 Word::Global(index) => commit_word(&mut self.globals[usize::from(index)], value),
-                Word::Stack(index) => commit_word(&mut self.stack[usize::from(index)], value),
+                Word::Stack(index) => {
+                    commit_word(&mut self.active_stack_mut()[usize::from(index)], value)
+                }
             }
         }
         self.pc = stream.address;

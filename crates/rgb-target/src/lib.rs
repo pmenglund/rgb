@@ -136,6 +136,24 @@ impl Mbc5Rom {
 
 #[cfg(target_arch = "sm83")]
 impl Cartridge for Mbc5Rom {
+    fn select_ram(&mut self, bank: u8) -> bool {
+        unsafe { write_volatile(0x4000 as *mut u8, bank) };
+        true
+    }
+    fn latch_rtc(&mut self) -> bool {
+        unsafe {
+            write_volatile(0x6000 as *mut u8, 0);
+            write_volatile(0x6000 as *mut u8, 1);
+        }
+        true
+    }
+    fn read_ram_port(&self) -> Option<u8> {
+        Some(unsafe { read_volatile(0xa000 as *const u8) })
+    }
+    fn write_ram_port(&mut self, value: u8) -> bool {
+        unsafe { write_volatile(0xa000 as *mut u8, value) };
+        true
+    }
     fn read_register(&self, register: rgb_hal::Register) -> Option<u8> {
         Some(unsafe { read_volatile(register as u16 as *const u8) })
     }

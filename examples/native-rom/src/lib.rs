@@ -8,6 +8,8 @@ use rgb_vm::{native::NativeRuntime, Pass, Vm};
 #[link_section = ".text.rrt0"]
 static NATIVE_PROGRAM: [u8; 256] = [0; 256];
 #[no_mangle]
+static mut NATIVE_RAM_BANK: u8 = 0;
+#[no_mangle]
 static mut NATIVE_UI: u16 = 0;
 #[no_mangle]
 static mut NATIVE_INPUT: u8 = 0;
@@ -18,7 +20,7 @@ static mut NATIVE_ACTORS: u16 = 0;
 #[no_mangle]
 static mut NATIVE_STATE: u8 = 0;
 #[no_mangle]
-static mut NATIVE_RECORD: [u16; 9] = [0; 9];
+static mut NATIVE_RECORD: [u16; 10] = [0; 10];
 #[no_mangle]
 static mut NATIVE_PASS: u8 = 0;
 static mut VM: Vm = Vm::new(0, 0);
@@ -29,6 +31,19 @@ struct Rom {
     frame: u16,
 }
 impl Cartridge for Rom {
+    fn select_ram(&mut self, bank: u8) -> bool {
+        self.memory.select_ram(bank)
+    }
+    fn latch_rtc(&mut self) -> bool {
+        self.memory.latch_rtc()
+    }
+    fn read_ram_port(&self) -> Option<u8> {
+        self.memory.read_ram_port()
+    }
+    fn write_ram_port(&mut self, value: u8) -> bool {
+        self.memory.write_ram_port(value)
+    }
+
     fn read_register(&self, register: rgb_hal::Register) -> Option<u8> {
         self.memory.read_register(register)
     }
@@ -41,6 +56,14 @@ impl Cartridge for Rom {
     }
     fn read_rom(&mut self, address: RomAddress) -> Option<u8> {
         self.memory.read_rom(address)
+    }
+}
+
+#[no_mangle]
+#[inline(never)]
+extern "C" fn native_enter() {
+    unsafe {
+        write_volatile(addr_of_mut!(NATIVE_STATE), 6);
     }
 }
 
@@ -92,23 +115,48 @@ fn main() -> ! {
         };
         loop {
             let joy = read_volatile(core::ptr::addr_of!(NATIVE_INPUT));
-            let result = native.run_cartridge_pass(vm, &mut rom, joy, |step, state| {
-                write_volatile(
-                    addr_of_mut!(NATIVE_RECORD),
-                    [
-                        step.pc,
-                        step.opcode as u16,
-                        state.pc(),
-                        state.bank() as u16,
-                        state.stack().as_ptr() as u16,
-                        state.stack().len() as u16,
-                        state.globals().as_ptr() as u16,
-                        pass,
-                        u16::from(state.lock_count()),
-                    ],
-                );
-                native_publish();
-            });
+            let result = native.trace_cartridge_pass(
+                vm,
+                &mut rom,
+                joy,
+                |state| {
+                    write_volatile(
+                        addr_of_mut!(NATIVE_RECORD),
+                        [
+                            state.pc(),
+                            0,
+                            state.pc(),
+                            state.bank() as u16,
+                            state.stack().as_ptr() as u16,
+                            state.stack().len() as u16,
+                            state.globals().as_ptr() as u16,
+                            pass,
+                            u16::from(state.lock_count()),
+                            u16::from(state.context_id()),
+                        ],
+                    );
+                    write_volatile(addr_of_mut!(NATIVE_RAM_BANK), state.ram_bank());
+                    native_enter();
+                },
+                |step, state| {
+                    write_volatile(
+                        addr_of_mut!(NATIVE_RECORD),
+                        [
+                            step.pc,
+                            step.opcode as u16,
+                            state.pc(),
+                            state.bank() as u16,
+                            state.stack().as_ptr() as u16,
+                            state.stack().len() as u16,
+                            state.globals().as_ptr() as u16,
+                            pass,
+                            u16::from(state.lock_count()),
+                            u16::from(state.context_id()),
+                        ],
+                    );
+                    native_publish();
+                },
+            );
             let code = match result {
                 Ok(Pass::Done) => 0,
                 Ok(Pass::Idle) => 1,

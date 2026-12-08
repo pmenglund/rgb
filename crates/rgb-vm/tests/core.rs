@@ -93,7 +93,7 @@ fn rejected_instructions_preserve_state() {
             },
         ),
         (&[0x13, 0xff, 0xff, 0, 0], Error::InvalidVariable(-1)),
-        (&[0x14, 0, 7, 3, 0], Error::InvalidVariable(768)),
+        (&[0x14, 0, 7, 7, 0], Error::InvalidVariable(1792)),
         (&[0x54, 4, 0, 0], Error::InvalidJoypad(4)),
     ] {
         let mut vm = Vm::new(0, 0);
@@ -156,14 +156,14 @@ fn rejected_far_call_and_return_preserve_bank_stack_and_pc() {
 #[test]
 fn bulk_operations_validate_both_spans_before_writing() {
     for code in [
-        &[0x76, 0, 2, 0xca, 0xfe, 2, 0xff][..],
-        &[0x77, 0, 2, 2, 0xff, 0, 0],
+        &[0x76, 0, 2, 0xca, 0xfe, 6, 0xff][..],
+        &[0x77, 0, 2, 6, 0xff, 0, 0],
     ] {
         let mut vm = Vm::new(0, 0);
         let before = *vm.globals();
         assert_eq!(
             vm.step(&mut Bytes(code), 0),
-            Err(Error::InvalidVariable(767))
+            Err(Error::InvalidVariable(1791))
         );
         assert_eq!(vm.pc(), 0);
         assert_eq!(vm.globals(), &before);

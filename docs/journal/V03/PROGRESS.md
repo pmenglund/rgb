@@ -2,15 +2,19 @@
 
 Work began at 18:47:26 UTC on 2026-12-08 from `33f71157d9109ea63645d009ee110355e17cf103`. The denominator is the 134 defined opcodes in the GB Studio 4.3.3 inventory. This branch extends the nine-opcode pilot; the three published pilot cartridges still select the original feature set.
 
-## Coverage
+## Current coverage
+
+C comparisons cover **80 of 134** instructions on the emulated target and 77 on the host. The emulator also exercises original cartridge-native code. The per-platform [coverage report](coverage.json) lists all 54 remaining instructions.
+
+## Initial coverage
 
 The extended Rust VM adds 26 portable opcodes covering calls, returns, branches, stack references, indirect variables, rate limiting, random numbers, locks, polling the load flag, bulk word operations, and scaled sine and cosine. The host and the SM83 cartridge each run the fixture programs against the pinned C oracle. The clock test supplies identical VBlank counts. The random generator uses a 16-bit linear recurrence inferred from seeded C runs at 0, 1, 2, 3, 255, 256, 65535 and 21930. The fixtures also exercise range reduction, overflow and reseeding.
 
 Three additional opcodes run original cartridge machine code on SM83. The inline program returns through `VM_ENDASM`. The native call reads the selected bank through GBDK's shadow and writes through the context's stack pointer. The invoke fixture links the pinned SDCC bytes of `wait_frames` at their original bank and address in the Rust test image. PyBoy breaks at the three routine entry points. The test checks instruction order, stack, committed globals, bank, resume PC, scheduler results and argument cleanup. A changed inline immediate must cause an observable state mismatch.
 
-This brings the implementation to **38/134**. The Rust host has C parity fixtures for 35 opcodes. The Rust target has C parity fixtures for 38, including the previously host-only absolute jump. Validation applies to the recorded cases. The pilot's physical-store checks remain enabled for its original instructions. The new comparisons inspect committed memory and execution boundaries. The timing observations are logical scheduler passes. Hardware cycles and physical devices have separate evidence requirements.
+This first checkpoint brought the implementation to **38/134**. The Rust host has C parity fixtures for 35 opcodes. The Rust target has C parity fixtures for 38, including the previously host-only absolute jump. Validation applies to the recorded cases. The pilot's physical-store checks remain enabled for its original instructions. The new comparisons inspect committed memory and execution boundaries. The timing observations are logical scheduler passes. Hardware cycles and physical devices have separate evidence requirements.
 
-The current extension runs a single script context. Existing cartridges may contain references to additional engine symbols and memory layouts. Linking the original native routine requires those references to resolve in the target image. The remaining 96 opcodes include the RPN evaluator, concurrent threads and instructions that depend on engine state such as actors, scenes, UI, sound, storage and peripherals.
+The initial extension ran a single script context. Existing cartridges may contain references to additional engine symbols and memory layouts. Linking the original native routine requires those references to resolve in the target image. The 96 opcodes outstanding at that checkpoint included the RPN evaluator, concurrent threads and instructions that depend on engine state such as actors, scenes, UI, sound, storage and peripherals.
 
 [Portable cases](../../../compatibility/programs/core.json) · [Host results](core.json) · [Target results](native.json) · [Pinned opcode and handler inventory](../../../compatibility/opcodes.jsonl)
 
@@ -49,3 +53,8 @@ Scaled sine and cosine use the pinned MIT-licensed `src/core/vm_math.c` handlers
 The owner selected a full Rust engine port. Cartridge-supplied SM83 code retains its native ABI. C is the independent oracle. On top of the 38-opcode checkpoint, the Rust host and target executed 34 further instructions. The comparisons now also inspect actor records, event slots, UI text bytes and peripheral registers. The actor table has 21 entries. The input and timer services retain the pinned slot masking and rebind semantics. Text comparisons cover signed and fixed-width values, control bytes, banked strings and right-to-left numbers. Audio register checks enable PyBoy APU emulation and mute playback. The target keeps mapper switching and native trampolines in fixed ROM so ordinary Rust code can also occupy bank one.
 
 These handlers derive from the MIT-covered pinned sources `src/core/vm_actor.c`, `src/core/actor.c` (frames, direction and animation), `src/core/vm_gameboy.c` (input and timer configuration, sprite controls), `src/core/vm_music.c` (event registration and master volume), `src/core/vm_ui.c`, `src/core/gb/vm_ui_a.s` (number formatting behavior), `include/events.h`, `include/ui.h` and `include/gbs_types.h`. The inventory links each opcode to its handler. The comparison ROMs are built independently.
+
+
+The Rust scheduler now implements the 16 contexts, active and free lists, per-context stacks, handle notification, join, terminate and lock arbitration from pinned MIT `src/core/vm.c` (`vm_beginthread`, `vm_join`, `vm_terminate`, `script_execute`, `script_terminate`, `script_runner_update`). The trace captures each selected context at dispatch and observes handle writes during scheduler cleanup. Programs cover stack references across contexts, waiting while locked, cancellation and ID reuse.
+
+RTC and rumble use the mapper register operations specified by pinned MIT `src/core/vm_rtc.c`, `include/rtc.h`, `include/system.h` and `src/core/vm_gameboy.c:vm_rumble`. The RTC fixture fits an MBC3 to each emulator test cartridge by changing the header. Each executes its own implementation against PyBoy’s RTC. The comparison observes bank selection and values from latched seconds, minutes, hours and nine-bit days. Rumble evidence covers the bank-select flag. Physical motor output is untested.

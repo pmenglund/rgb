@@ -161,14 +161,7 @@ impl Vm {
                     0x3a => {
                         let slot = params.offset(1);
                         let x = self.actors[id].x;
-                        match slot {
-                            Word::Global(i) => {
-                                super::commit_word(&mut self.globals[usize::from(i)], x)
-                            }
-                            Word::Stack(i) => {
-                                super::commit_word(&mut self.stack[usize::from(i)], x)
-                            }
-                        }
+                        self.store_word(slot, x);
                         write = Some((params.offset(2), self.actors[id].y));
                     }
                     0x37 => {

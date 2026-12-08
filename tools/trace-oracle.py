@@ -22,12 +22,24 @@ def read_symbols(path):
     return symbols
 
 
-def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=None, observe_events=False, ui=False):
+def mapper_image(rom, rtc):
+    if not rtc:
+        return str(rom)
+    from io import BytesIO
+    image = bytearray(rom.read_bytes())
+    # Fit an MBC3 + RTC + battery to each independently linked test ROM.
+    image[0x147], image[0x149] = 0x10, 3
+    image[0x14d] = -(sum(image[0x134:0x14d]) + 25) & 255
+    image[0x14e:0x150] = ((sum(image[:0x14e]) + sum(image[0x150:])) & 65535).to_bytes(2, "big")
+    return BytesIO(image)
+
+
+def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=None, observe_events=False, ui=False, rtc=False):
     if not 1 <= len(program) <= 256:
         raise ValueError("program must occupy 1 to 256 bytes")
     if version("pyboy") != json.loads((ROOT / "reference/rust-target.json").read_text())["emulator"]["version"]:
         raise ValueError("unexpected PyBoy version")
-    machine = PyBoy(str(rom), window="null", sound_emulated=ui, sound_volume=0, cgb=False, log_level="ERROR")
+    machine = PyBoy(mapper_image(rom, rtc), window="null", sound_emulated=ui, sound_volume=0, cgb=False, log_level="ERROR")
     machine.set_emulation_speed(0)
     mem = machine.memory
     events = []
@@ -64,6 +76,8 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
                  ("_text_scroll_addr", 5), ("_text_sound_mask", 4), ("_hide_sprites", 1),
                  ("_vwf_direction", 1), ("_ui_text_data", 256))
     def observe_engine():
+        if rtc:
+            events[-1]["ram_bank"] = mem[symbols["__current_ram_bank"]]
         if ui:
             events[-1]["ui"] = [v for symbol, size in ui_fields for v in mem[symbols[symbol]:symbols[symbol]+size]]
             if events[-1]["kind"] == "scheduler":
@@ -80,6 +94,9 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
     def step(_):
         nonlocal sampled_frame, stack_base
         if not events:
+            if rtc:
+                mem[0] = 0x0a
+                mem[symbols["__current_ram_bank"]] = 0
             if ui:
                 for symbol, size in ui_fields:
                     mem[symbols[symbol]:symbols[symbol]+size] = [0] * size

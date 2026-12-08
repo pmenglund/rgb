@@ -43,6 +43,20 @@ pub enum Register {
 }
 
 pub trait Cartridge {
+    /// Select the cartridge RAM bank, including mapper-specific flags.
+    fn select_ram(&mut self, _bank: u8) -> bool {
+        false
+    }
+    fn latch_rtc(&mut self) -> bool {
+        false
+    }
+    fn read_ram_port(&self) -> Option<u8> {
+        None
+    }
+    fn write_ram_port(&mut self, _value: u8) -> bool {
+        false
+    }
+
     fn read_register(&self, _register: Register) -> Option<u8> {
         None
     }

@@ -1,15 +1,15 @@
 {
   "c_rom_sha256": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
-  "rust_base_sha256": "1a667cbeb32798187d52f146d1ddb4ad5e167918a9cf2cddaab532687b40a650",
+  "rust_base_sha256": "db11771694dea0655d7a886e0a454c556f1f09ea49682e3150b7b684ffe0dd64",
   "wait_frames_sha256": "3dc6f9f572c5108e26ff6167c735f7f10e39322216dab669161e3f27b72c2b8d",
   "native_entry_hits": [
     [
       0,
-      690
+      694
     ],
     [
       0,
-      748
+      752
     ],
     [
       2,
@@ -41,6 +41,48 @@
     "done"
   ],
   "core_cases": [
+    {
+      "name": "MBC3 clock latch, 9-bit days, halt, resume and mapper flags",
+      "dispatches": 25,
+      "executed": [
+        0,
+        20,
+        120,
+        121,
+        122,
+        123,
+        127
+      ]
+    },
+    {
+      "name": "child changes parent stack through a copied reference and finishes a join",
+      "dispatches": 13,
+      "executed": [
+        0,
+        1,
+        14,
+        19,
+        20,
+        22,
+        24,
+        37,
+        38,
+        40,
+        44
+      ]
+    },
+    {
+      "name": "cancellation publishes a handle, skips the child, and recycles its ID",
+      "dispatches": 9,
+      "executed": [
+        0,
+        14,
+        19,
+        22,
+        23,
+        24
+      ]
+    },
     {
       "name": "nested calls and argument cleanup",
       "dispatches": 9,
@@ -396,5 +438,5 @@
   ],
   "rejected_corrupted_inline": true,
   "c_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d05110113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9",
-  "rust_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d02ec0113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9"
+  "rust_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d02f00113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9"
 }

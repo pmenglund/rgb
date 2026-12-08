@@ -3,9 +3,6 @@
 //! words in cartridge data use the target's little-endian representation.
 use super::{commit_word, Cartridge, Error, Stream, Vm, Word, GLOBAL_WORDS, STACK_WORDS};
 
-// script_runner_init assigns the last slice of script_memory to context ID 1.
-pub(super) const STACK_BASE: usize = GLOBAL_WORDS + 15 * STACK_WORDS;
-
 // The pinned sine table is symmetric about quarter turns.
 const QUARTER_SINE: [i8; 65] = [
     0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43, 46, 49, 51, 54, 57, 60, 63, 65, 68, 71,
@@ -45,7 +42,10 @@ impl Vm {
     pub(super) fn span(&self, index: i16, count: u16) -> Result<Word, Error> {
         let start = self.variable(index)?;
         let (offset, len) = match start {
-            Word::Global(i) => (usize::from(i), GLOBAL_WORDS),
+            Word::Global(i) => (
+                usize::from(i),
+                GLOBAL_WORDS + super::threads::CONTEXTS * STACK_WORDS,
+            ),
             Word::Stack(i) => (usize::from(i), STACK_WORDS),
         };
         if usize::from(count) > len - offset {
@@ -68,7 +68,10 @@ impl Vm {
                 let depth = self.room_for(if far { 2 } else { 1 })?;
                 let slot = self.depth;
                 if far {
-                    commit_word(&mut self.stack[usize::from(slot)], stream.address);
+                    commit_word(
+                        &mut self.active_stack_mut()[usize::from(slot)],
+                        stream.address,
+                    );
                     write = Some((Word::Stack(slot + 1), u16::from(self.bank)));
                 } else {
                     write = Some((Word::Stack(slot), stream.address));
@@ -82,9 +85,9 @@ impl Vm {
                 let far = opcode == 0x0b;
                 let ret = self.pop_count(if far { 2 } else { 1 })?;
                 self.depth = ret.checked_sub(args).ok_or(Error::StackUnderflow)?;
-                stream.address = self.stack[usize::from(ret)];
+                stream.address = self.active_stack()[usize::from(ret)];
                 if far {
-                    self.bank = self.stack[usize::from(ret) + 1] as u8;
+                    self.bank = self.active_stack()[usize::from(ret) + 1] as u8;
                 }
             }
             0x06 => {
@@ -159,7 +162,7 @@ impl Vm {
                         idx as u16
                     } else {
                         self.variable(idx)?;
-                        (STACK_BASE as i16 + i16::from(self.depth) + idx) as u16
+                        (self.stack_base() as i16 + i16::from(self.depth) + idx) as u16
                     }
                 } else {
                     let mut source = self.variable(idx)?;
@@ -221,8 +224,17 @@ impl Vm {
                 let value = self.rng.swap_bytes() % limit;
                 write = Some((dest, min.wrapping_add(value)));
             }
-            0x25 => self.lock_count = self.lock_count.wrapping_add(1),
-            0x26 => self.lock_count = self.lock_count.saturating_sub(1),
+            0x0e => self.begin_thread(stream)?,
+            0x25 => {
+                self.lock_count = self.lock_count.wrapping_add(1);
+                self.threads.locks = self.threads.locks.wrapping_add(1);
+            }
+            0x26 => {
+                if self.lock_count != 0 {
+                    self.lock_count -= 1;
+                    self.threads.locks = self.threads.locks.wrapping_sub(1);
+                }
+            }
             0x2b => {
                 let dest = self.variable(stream.word()? as i16)?;
                 write = Some((dest, u16::from(self.loaded)));
@@ -242,10 +254,7 @@ impl Vm {
                         Some(start) => self.read_word(start.offset(offset)),
                         None => operand,
                     };
-                    match dest.offset(offset) {
-                        Word::Global(i) => commit_word(&mut self.globals[usize::from(i)], value),
-                        Word::Stack(i) => commit_word(&mut self.stack[usize::from(i)], value),
-                    }
+                    self.store_word(dest.offset(offset), value);
                 }
             }
             0x28 | 0x29 => {
@@ -282,6 +291,7 @@ impl Vm {
             0x42 | 0x45 | 0x4e | 0x51 | 0x5d | 0x63 | 0x85 | 0x8b => {
                 self.ui_step(opcode, stream)?
             }
+            0x78..=0x7b | 0x7f => write = self.mapper_step(opcode, stream)?,
             0x40 | 0x43 => self.load_text(opcode, stream)?,
             _ => return Err(Error::UnsupportedOpcode(opcode)),
         }

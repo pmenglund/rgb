@@ -3,6 +3,54 @@
   "origin": 1235,
   "cases": [
     {
+      "name": "MBC3 clock latch, 9-bit days, halt, resume and mapper flags",
+      "bytecode": "787b0014001500007a00000014003800017a05000114001700027a0200021401c900037a0300037879000004790100057902000679ff00077fff14000900037a0300037903000878790300097f007b017800",
+      "executed": [
+        0,
+        20,
+        120,
+        121,
+        122,
+        123,
+        127
+      ],
+      "events": 27,
+      "trace_sha256": "16c680617d507772285021a34b201028c340ac72db150060e645b223515f5d19"
+    },
+    {
+      "name": "child changes parent stack through a copied reference and finishes a join",
+      "bytecode": "0112342cffff0e01000604eb00ffff16000613fffe00020025182614cafe0005280005ffff00",
+      "executed": [
+        0,
+        1,
+        14,
+        19,
+        20,
+        22,
+        24,
+        37,
+        38,
+        40,
+        44
+      ],
+      "events": 16,
+      "trace_sha256": "532014a66549b584cd78e56d8095243bdb666dc898d75897291532b9ce555f51"
+    },
+    {
+      "name": "cancellation publishes a handle, skips the child, and recycles its ID",
+      "bytecode": "0e00000004eb00170000180e01000104f10001001600010014dead00070013ffff000417ffff14dead000600",
+      "executed": [
+        0,
+        14,
+        19,
+        22,
+        23,
+        24
+      ],
+      "events": 12,
+      "trace_sha256": "2608b640b9d9c4099af0005a832953c21c9989017fc7d28306235cc351e5f886"
+    },
+    {
       "name": "nested calls and argument cleanup",
       "bytecode": "0112340404da000a04e003050111fffc13ffff000702010b00",
       "executed": [

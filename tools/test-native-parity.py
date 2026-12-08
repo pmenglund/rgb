@@ -23,8 +23,8 @@ def word(mem, addr):
     return mem[addr] | mem[addr + 1] << 8
 
 
-def run_target(path, symbols, program, targets, actor=None, observe_events=False, inputs=(0,), ui=False):
-    machine = PyBoy(str(path), window="null", sound_emulated=ui, sound_volume=0, cgb=False, log_level="ERROR")
+def run_target(path, symbols, program, targets, actor=None, observe_events=False, inputs=(0,), ui=False, rtc=False):
+    machine = PyBoy(ORACLE["mapper_image"](path, rtc), window="null", sound_emulated=ui, sound_volume=0, cgb=False, log_level="ERROR")
     machine.set_emulation_speed(0)
     mem = machine.memory
     origin = symbols["_NATIVE_PROGRAM"]
@@ -41,6 +41,8 @@ def run_target(path, symbols, program, targets, actor=None, observe_events=False
 
     frame = 0
     def setup(_):
+        if rtc:
+            mem[0] = 0x0a
         if ui:
             addr = word(mem, symbols["_NATIVE_UI"])
             mem[addr+5:addr+7] = [2, 4]
@@ -51,27 +53,38 @@ def run_target(path, symbols, program, targets, actor=None, observe_events=False
             addr = actor_address() + 22
             mem[addr:addr+16] = [v for i in range(8) for v in (3*i, 3*i+2)]
 
-    def published(_):
+    entries = []
+    def snapshot():
         rec = symbols["_NATIVE_RECORD"]
-        pc, op, next_pc, bank, slot, depth, heap, scheduler_pass, lock = [word(mem, rec + 2*i) for i in range(9)]
+        pc, op, next_pc, bank, slot, depth, heap, scheduler_pass, lock, context = [word(mem, rec + 2*i) for i in range(10)]
         if depth > 64 or len(events) >= 256:
             raise ValueError("Rust escaped the context or event budget")
-        events.append(dict(pc=pc-origin, opcode=op, next_pc=next_pc-origin, bank=bank,
+        state = dict(pc=pc-origin, opcode=op, next_pc=next_pc-origin, bank=bank,
                            stack=[word(mem, slot+2*i) for i in range(depth)],
-                           globals=[word(mem, heap+2*i) for i in range(768)], scheduler_pass=scheduler_pass, lock=lock))
+                           globals=[word(mem, heap+2*i) for i in range(768)], scheduler_pass=scheduler_pass, lock=lock, context=context)
 
         if ui:
             addr = word(mem, symbols["_NATIVE_UI"])
-            events[-1]["ui"] = list(mem[addr:addr+276])
-            events[-1]["registers"] = [mem[0xff40], mem[0xff24]]
+            state["ui"] = list(mem[addr:addr+276])
+            state["registers"] = [mem[0xff40], mem[0xff24]]
         if observe_events:
             addr = word(mem, symbols["_NATIVE_EVENT_SLOTS"])
-            events[-1]["event_slots"] = list(mem[addr:addr+96])
+            state["event_slots"] = list(mem[addr:addr+96])
         if actor is not None:
             addr = actor_address()
-            events[-1]["actor"] = list(mem[addr:addr+38])
+            state["actor"] = list(mem[addr:addr+38])
+
+        if rtc:
+            state["ram_bank"] = mem[symbols["_NATIVE_RAM_BANK"]]
+        return state
+
+    def published(_):
+        state = snapshot()
+        state["entry"] = entries.pop()
+        events.append(state)
 
     try:
+        hook_resident("_native_enter", lambda _: entries.append(snapshot()))
         hook_resident("_engine_ready", setup)
         mem[0, origin:origin + len(program)] = list(program)
         hook_resident("_native_publish", published)
@@ -80,7 +93,7 @@ def run_target(path, symbols, program, targets, actor=None, observe_events=False
             if mem[symbols["_NATIVE_PASS"]] == 1:
                 frame += 1
                 mem[symbols["_NATIVE_INPUT"]] = inputs[min(frame, len(inputs) - 1)]
-            passes.append(("done", "idle", "busy")[mem[symbols["_NATIVE_PASS"]]])
+            passes.append(dict(result=("done", "idle", "busy")[mem[symbols["_NATIVE_PASS"]]], globals=snapshot()["globals"]))
         hook_resident("_native_pass_end", pass_end)
         for bank, addr in targets:
             machine.hook_register(bank, addr, calls.append, [bank, addr])
@@ -99,7 +112,7 @@ def run_target(path, symbols, program, targets, actor=None, observe_events=False
 def compare_steps(rust, passes, c_events, c_origin, rust_origin, programs=None):
     c_steps = [e for e in c_events if e["kind"] == "instruction"]
     expected_passes = [e["result"] for e in c_events if e["kind"] == "scheduler"]
-    if passes != expected_passes:
+    if [p["result"] for p in passes] != expected_passes:
         raise ValueError(f"scheduler mismatch: Rust {passes}, C {expected_passes}")
     if len(c_steps) != len(rust) or not rust or c_events[-1].get("result") != "done":
         raise ValueError("dispatch count or completion differs")
@@ -125,20 +138,19 @@ def compare_steps(rust, passes, c_events, c_origin, rust_origin, programs=None):
         if event["kind"] == "scheduler":
             if "registers" in event and rust[index-1]["registers"] != event["registers"]:
                 raise ValueError(f"peripheral register mismatch at pass {event['scheduler_pass']}")
-            if index and rust[index - 1]["globals"] != globals_:
+            if passes[event["scheduler_pass"]]["globals"] != globals_:
                 raise ValueError(f"global state mismatch at scheduler pass {event['scheduler_pass']}")
             continue
         actual = rust[index]
         if (actual["pc"], actual["opcode"], actual["scheduler_pass"]) != (event["pc"], event["opcode"], event["scheduler_pass"]):
             raise ValueError(f"dispatch mismatch at instruction {index}")
-        if index:
-            prior = rust[index-1]
-            for key in ("actor", "event_slots", "ui"):
-                if key in event and prior[key] != event[key]:
-                    raise ValueError(f"{key} mismatch before instruction {index}")
-            stack = [returns.get(value, value) for value in event["stack"]]
-            if (prior["next_pc"], prior["stack"], prior["globals"], prior["bank"], prior["lock"]) != (event["pc"], stack, globals_, event["script_bank"], event["lock"]):
-                raise ValueError(f"state mismatch before instruction {index}, opcode {event['opcode']:02x}")
+        entry = actual["entry"]
+        for key in ("actor", "event_slots", "ui", "ram_bank"):
+            if key in event and entry[key] != event[key]:
+                raise ValueError(f"{key} mismatch before instruction {index}")
+        stack = [returns.get(value, value) for value in event["stack"]]
+        if (entry["pc"], entry["stack"], entry["globals"], entry["bank"], entry["lock"], entry["context"]) != (event["pc"], stack, globals_, event["script_bank"], event["lock"], event["context"]):
+            raise ValueError(f"state mismatch before instruction {index}, opcode {event['opcode']:02x}")
         index += 1
     return globals_
 
@@ -207,8 +219,8 @@ def main():
     for case in json.loads((TOOLS.parent / "compatibility/programs/core.json").read_text()):
         c_program = CORE["assemble"](case["code"], c_symbols["_rgb_program"])
         r_program = CORE["assemble"](case["code"], symbols["_NATIVE_PROGRAM"])
-        c_trace = ORACLE["trace"](c_rom, c_symbols, c_program, [], case.get("inputs", [0]), logical_clock=case.get("logical_clock", False), actor=case.get("actor"), observe_events=case.get("events", False), ui=case.get("ui", False))
-        events, _, schedule = run_target(args.target / "rgb-native-rom.gb", symbols, r_program, [], actor=case.get("actor"), observe_events=case.get("events", False), inputs=case.get("inputs", [0]), ui=case.get("ui", False))
+        c_trace = ORACLE["trace"](c_rom, c_symbols, c_program, [], case.get("inputs", [0]), logical_clock=case.get("logical_clock", False), actor=case.get("actor"), observe_events=case.get("events", False), ui=case.get("ui", False), rtc=case.get("rtc", False))
+        events, _, schedule = run_target(args.target / "rgb-native-rom.gb", symbols, r_program, [], actor=case.get("actor"), observe_events=case.get("events", False), inputs=case.get("inputs", [0]), ui=case.get("ui", False), rtc=case.get("rtc", False))
         try:
             compare_steps(events, schedule, c_trace, c_symbols["_rgb_program"], symbols["_NATIVE_PROGRAM"], (c_program, r_program))
         except ValueError as exc:
@@ -219,7 +231,7 @@ def main():
         core_cases.append({"name": case["name"], "dispatches": len(events), "executed": executed})
     report = dict(c_rom_sha256=digest, rust_base_sha256=hashlib.sha256(rust_rom).hexdigest(),
                   wait_frames_sha256=hashlib.sha256(routine).hexdigest(), native_entry_hits=hits,
-                  instruction_count=len(rust), executed=sorted({e["opcode"] for e in rust}), scheduler_results=passes, core_cases=core_cases,
+                  instruction_count=len(rust), executed=sorted({e["opcode"] for e in rust}), scheduler_results=[p["result"] for p in passes], core_cases=core_cases,
                   final_globals=globals_[:4], rejected_corrupted_inline=True, c_bytecode=c_code.hex(), rust_bytecode=r_code.hex())
     args.report.write_text(json.dumps(report, indent=2)+"\n")
     print(f"{len(rust)} matching dispatches; entered original wait_frames {hits.count(invoke)} times")

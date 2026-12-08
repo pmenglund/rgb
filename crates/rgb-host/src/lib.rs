@@ -21,6 +21,10 @@ pub struct Host<'a> {
     frame: u32,
     lcd_control: u8,
     master_volume: u8,
+    rtc: [u8; 5],
+    rtc_latched: [u8; 5],
+    rtc_cycles: u32,
+    ram_bank: u8,
     vblank_capacity: usize,
     events: Vec<Event>,
 }
@@ -37,6 +41,10 @@ impl<'a> Host<'a> {
             frame: 0,
             lcd_control: 0x91,
             master_volume: 0,
+            rtc: [0; 5],
+            rtc_latched: [0; 5],
+            rtc_cycles: 0,
+            ram_bank: 0,
             vblank_capacity: usize::MAX,
             events: Vec::new(),
         }
@@ -54,6 +62,34 @@ impl<'a> Host<'a> {
 }
 
 impl Cartridge for Host<'_> {
+    fn select_ram(&mut self, bank: u8) -> bool {
+        self.ram_bank = bank;
+        true
+    }
+    fn latch_rtc(&mut self) -> bool {
+        self.rtc_latched = self.rtc;
+        true
+    }
+    fn read_ram_port(&self) -> Option<u8> {
+        self.rtc_latched
+            .get(usize::from((self.ram_bank & 15).checked_sub(8)?))
+            .copied()
+    }
+    fn write_ram_port(&mut self, value: u8) -> bool {
+        let mask = match self.ram_bank & 15 {
+            8 => {
+                self.rtc_cycles = 0;
+                63
+            }
+            9 => 63,
+            10 => 31,
+            11 => 255,
+            12 => 0xc1,
+            _ => return false,
+        };
+        self.rtc[usize::from((self.ram_bank & 15) - 8)] = value & mask;
+        true
+    }
     fn read_register(&self, register: rgb_hal::Register) -> Option<u8> {
         Some(match register {
             rgb_hal::Register::LcdControl => self.lcd_control,
@@ -92,6 +128,27 @@ impl FrameIo for Host<'_> {
         if let Some((sample, remaining)) = self.samples.split_first() {
             self.joypad = *sample;
             self.samples = remaining;
+        }
+        if self.rtc[4] & 64 == 0 {
+            self.rtc_cycles += 70224;
+            if self.rtc_cycles >= 4194304 {
+                self.rtc_cycles -= 4194304;
+                let mut carry = true;
+                for (value, limit) in self.rtc[..4].iter_mut().zip([60, 60, 24, 0]) {
+                    *value = value.wrapping_add(1);
+                    if *value != limit {
+                        carry = false;
+                        break;
+                    }
+                    *value = 0;
+                }
+                if carry {
+                    self.rtc[4] ^= 1;
+                    if self.rtc[4] & 1 == 0 {
+                        self.rtc[4] |= 128;
+                    }
+                }
+            }
         }
         self.frame = self.frame.wrapping_add(1);
         self.events.push(Event::FrameStart {
