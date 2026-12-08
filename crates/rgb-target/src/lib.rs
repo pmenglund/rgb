@@ -30,6 +30,17 @@ impl Cartridge for FixedScript<'_> {
         let index = location.address().checked_sub(self.origin)?;
         self.bytes.get(usize::from(index)).copied()
     }
+
+    fn read_rom_be_u16(&mut self, start: RomAddress) -> Result<u16, u16> {
+        // linked() guarantees the entire slice lies in bank zero's fixed window.
+        let address = start.address();
+        let offset = address.checked_sub(self.origin).ok_or(address)?;
+        match self.bytes.get(usize::from(offset)..) {
+            Some([first, second, ..]) => Ok(u16::from_be_bytes([*first, *second])),
+            Some([_]) => Err(address + 1),
+            _ => Err(address),
+        }
+    }
 }
 
 const JOYP: *mut u8 = 0xff00 as *mut u8;
@@ -106,5 +117,32 @@ impl FrameIo for Dmg {
         }
         self.joy = read_joypad();
         applied
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fixed_operand_reads_report_the_first_unavailable_byte() {
+        let mut script = FixedScript {
+            bytes: &[0x12, 0x34],
+            origin: 0x3ffe,
+        };
+        for bank in [0, 7] {
+            for (address, expected) in [
+                (0x3ffd, Err(0x3ffd)),
+                (0x3ffe, Ok(0x1234)),
+                (0x3fff, Err(0x4000)),
+                (0x4000, Err(0x4000)),
+                (0x7fff, Err(0x7fff)),
+            ] {
+                assert_eq!(
+                    script.read_rom_be_u16(RomAddress::new(bank, address).unwrap()),
+                    expected
+                );
+            }
+        }
     }
 }

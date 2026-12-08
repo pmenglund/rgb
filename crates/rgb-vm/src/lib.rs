@@ -271,6 +271,14 @@ impl<C: Cartridge> Stream<'_, C> {
     }
 
     fn word(&mut self) -> Result<u16, Error> {
-        Ok(u16::from_be_bytes([self.byte()?, self.byte()?]))
+        let bank = self.bank;
+        let address = self.address;
+        let start = RomAddress::new(bank, address).ok_or(Error::MissingByte { bank, address })?;
+        let value = self
+            .cart
+            .read_rom_be_u16(start)
+            .map_err(|address| Error::MissingByte { bank, address })?;
+        self.address += 2;
+        Ok(value)
     }
 }

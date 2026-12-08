@@ -43,6 +43,8 @@ The December 8 B02 lantern profile used **10,511,260 additional measured tokens 
 
 **V03** · [Script startup](docs/journal/V03/PROGRESS.md) used **7,155,134 measured tokens (partial)**. [Usage record](docs/journal/V03/token-usage.json)
 
+**V04** · [Bytecode fetching](docs/journal/V04/PROGRESS.md) used **6,465,212 measured tokens (partial)**. [Usage record](docs/journal/V04/token-usage.json)
+
 ## Gate rules
 Proposed pilot thresholds: all in-scope opcode cases and deterministic fixtures pass; zero unexplained divergence; all defined performance budgets pass or explicitly report no-go; device automation goal above is proposed, not yet demonstrated. Distinguish infrastructure unavailable from failed and passed. No complete feature claims based solely on code presence. Use a single entry command (e.g. `make verify`) to run build/test/report; define `make verify-hardware` separately for trusted runner. At commit `f41e308`, run `make verify-pilot` to reproduce the original local candidate and its recorded performance failure.
 
