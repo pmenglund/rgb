@@ -1,0 +1,11 @@
+# Reproduce a generated comparison
+
+Run `make verify-generated` with the emulator environment prepared for T01. The command builds the R01 cartridge and two host binaries, then runs 32 seeded programs twice. Set `RGB_ARCHIVE_DIR` to the F01 archive directory for offline builds or `RGB_ORACLE_DIR` to an existing verified oracle build. Reports go to `target/q01/` by default. Set `RGB_EVIDENCE_DIR` to select a different directory.
+
+Each program fits the fixed 256-byte script slot. Programs use bounded stack operations, small shared-variable indices and forward jumps over a stop sentinel. Addresses are encoded using the actual origin in the C linker map. One generated case supplies both engines with the same physical bytecode, initial globals and logical-frame input. A final stop or exception guarantees termination. Calls, threads, arbitrary jumps and timing benchmarks are outside this generator.
+
+For a single seed, run the emulator interpreter with `tools/generated-parity.py ORACLE_DIR RUST_BINARY --first-seed 7 --count 1 --result result.json`. Use `--case compatibility/regressions/dropped-global.json` for the saved regression. Each result identifies the originating ROM, the program and trace digests, observed instruction counts, and scheduler outcomes.
+
+The deliberately faulty Rust binary is compiled from a temporary source copy. It reports a global write but drops the actual store. The reducer deletes one symbolic instruction at a time while preserving a valid script and the original mismatch field and opcode. It restarts after every successful reduction. The saved result is minimal under single-instruction deletion with that signature. Its report contains the original and reduced bytecode, seed, inputs and both observed events. [Fault evidence](injected-fault.json) · [Passing seed suite](seeded-results.json)
+
+The additional byte-store observations for constant assignment come from the pinned C handler `vm_set_const` and its two SDCC stores at offsets 39 and 42. The probe checks both opcodes and the linked handler before tracing. The fixed and generated tests use the same first-difference comparison. [Pinned handler, vm.c lines 240–244](https://github.com/chrismaltby/gbvm/blob/bd6f41cc5e05cbe6601dcc7f8e2db89bed527fe3/src/core/vm.c#L240-L244) · [Retained MIT notice](../../../LICENSES/GBVM-MIT.txt)

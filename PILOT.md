@@ -21,7 +21,7 @@ Defer all physical Chromatic checks until the owner has the device available. Th
 | R02 | [Extract opcode and subsystem inventory](docs/journal/R02/PROGRESS.md) | F01 | complete machine-readable inventory, tests for extraction and drift | [6,934,550 partial](docs/journal/R02/token-usage.json) |
 | V01 | [Portable no_std core and basic instructions](docs/journal/V01/PROGRESS.md) | F01,R02 | host tests, fixed memory, no allocator, implementation trace | [7,901,169 partial](docs/journal/V01/token-usage.json) |
 | H01 | [HAL and target boundaries](docs/journal/H01/PROGRESS.md) | F01 | interface tests, fake HAL; target-specific implementation follows T01 | [4,414,323 partial](docs/journal/H01/token-usage.json) |
-| Q01 | Differential tests and valid program generator | R01,R02 | deterministic seeded results, minimization, regression fixture | — |
+| Q01 | [Differential tests and valid program generator](docs/journal/Q01/PROGRESS.md) | R01,R02 | deterministic seeded results, minimization, regression fixture | `null` |
 | B01 | C size/cycles/RAM baseline and proposed budgets | R01 | repeatable benchmark report, owner-approved material thresholds | — |
 | D01 | Chromatic capability discovery | F01 | CLI commands, cartridge safety, capture and reset/telemetry matrix | — |
 | D02 | Unattended HIL runner | D01 | deployment/readback or equivalent verification, crash recovery, queued job evidence | — |

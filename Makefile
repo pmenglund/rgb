@@ -22,3 +22,7 @@ verify-oracle:
 verify-vm:
 	cargo build -p rgb-host --bin rgb-trace --locked --offline
 	python3 tools/test-vm-traces.py "$${CARGO_TARGET_DIR:-target}/debug/rgb-trace"
+
+.PHONY: verify-generated
+verify-generated:
+	sh tools/verify-generated.sh

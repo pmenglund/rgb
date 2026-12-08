@@ -16,7 +16,7 @@ def replay(binary, fixture, origin=0):
         result = subprocess.run([binary, program, str(origin), samples, *initial],
                                 capture_output=True, text=True, timeout=15)
         if result.returncode:
-            raise ValueError(result.stderr.strip())
+            raise ValueError(result.stderr.strip() or f"Rust trace exited with status {result.returncode}")
     return [json.loads(line) for line in result.stdout.splitlines()]
 
 

@@ -1,0 +1,74 @@
+{
+  "task_id": "Q01",
+  "run_id": "comparison",
+  "started_at_utc": "2026-12-08T03:02:33Z",
+  "baseline_commit": "095bef41fca18acde438611790e5378eb88b3ccd",
+  "hypothesis": "All nine implemented operations can be generated in well-formed, terminating single-context scripts and compared at every semantic boundary.",
+  "total_tokens": null,
+  "tests": {
+    "seeds": [
+      0,
+      31
+    ],
+    "programs": 32,
+    "instructions": 830,
+    "opcodes": {
+      "00": 17,
+      "01": 148,
+      "02": 148,
+      "09": 78,
+      "13": 138,
+      "14": 155,
+      "18": 66,
+      "27": 15,
+      "54": 65
+    },
+    "scheduler_results": {
+      "busy": 13,
+      "done": 17,
+      "exception": 15,
+      "idle": 66
+    },
+    "identical_repeat": true,
+    "independent_c_builds": [
+      "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
+      "77b273422ee446ab8dda9fb4ca13cc11d374ab511f64ad6d72d483344e14237b"
+    ],
+    "source_operations": 26,
+    "reduced_operations": 4,
+    "first_differing_field": "globals_changed"
+  },
+  "commands": [
+    "make verify-generated",
+    "sh tools/build-trace-mutant.sh <temporary output directory>"
+  ],
+  "artifacts": {
+    "seeded-results.json": "f5159aa96eb24e7a75f28d3a5069f98dac94f3543f07f42bc475fe73bc6e3daa",
+    "injected-fault.json": "b2b27065367ef3fb35d815e2123eed4e203ccbfe8e14f25b3d4f17872691962a",
+    "mac-build-results.json": "f6fde889a3dde0865a6bda0ec08c991c4879550f2fe6b43514ff03553dfb3d0e"
+  },
+  "active_seconds": null,
+  "queue_seconds": null,
+  "human_interventions": [],
+  "failures": [
+    "The first two store offsets for SET_CONST were one byte early. The guard rejected them before any trace ran. Inspecting both locked ROMs identified the correct store instructions."
+  ],
+  "publication_observations": [
+    "The corpus exercised busy, idle, exception and done scheduler returns.",
+    "An actual lost store was detectable even though the Rust trace still reported the intended write.",
+    "A 26-operation reproducer reduced to four symbolic operations with the same first-difference class."
+  ],
+  "environment": {
+    "mac_emulator_python": "3.13.15",
+    "pyboy": "2.9.0",
+    "linux_emulator_image": "python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3",
+    "linux_build_image": "sha256:31ab89e4e5b611882a774963843cc9bcaef86643f261210825ecc1e07fa1d523"
+  },
+  "review": {
+    "qa": "Fail closed on saved-case arguments and initial state; compare the full suite with reviewed results for each ROM; replay the minimized case against the mutant and require the same mismatch field and opcode."
+  },
+  "publication": {
+    "local_reports": "Both build reports and the fault are checked in.",
+    "hosted_artifacts": "Deferred with hosted CI and the owner's local-only branch decision."
+  }
+}

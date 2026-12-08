@@ -11,7 +11,8 @@
     "_joypads",
     "_vm_push",
     "_vm_set",
-    "_vm_input_get"
+    "_vm_input_get",
+    "_vm_set_const"
   ],
   "roms": {
     "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa": {
@@ -26,7 +27,8 @@
       "_joypads": 56085,
       "_vm_push": 157696,
       "_vm_set": 159301,
-      "_vm_input_get": 225400
+      "_vm_input_get": 225400,
+      "_vm_set_const": 159406
     },
     "77b273422ee446ab8dda9fb4ca13cc11d374ab511f64ad6d72d483344e14237b": {
       "_rgb_program": 1145,
@@ -40,7 +42,8 @@
       "_joypads": 56126,
       "_vm_push": 157696,
       "_vm_set": 159301,
-      "_vm_input_get": 225379
+      "_vm_input_get": 225379,
+      "_vm_set_const": 159406
     }
   },
   "hosts": {

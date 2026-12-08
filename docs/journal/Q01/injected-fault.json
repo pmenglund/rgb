@@ -1,0 +1,292 @@
+{
+  "rom_sha256": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
+  "origin": 1235,
+  "cases": [
+    {
+      "seed": 0,
+      "bytecode_sha256": "e464263dcf7986a7ff11140dc54c26d095eccbab8ed5ff9b6b35c21500138e65",
+      "events": 32,
+      "trace_sha256": "91f6d99db82fb592e5ba8e629f67e129b479965c689183beeeb99ab47ebf5649"
+    }
+  ],
+  "failure": {
+    "case": {
+      "id": "seed-0",
+      "seed": 0,
+      "ops": [
+        [
+          "push",
+          16968
+        ],
+        [
+          "set",
+          -1,
+          31
+        ],
+        [
+          "pop",
+          1
+        ],
+        [
+          "input",
+          3,
+          767
+        ],
+        [
+          "input",
+          2,
+          7
+        ],
+        [
+          "constant",
+          33075,
+          767
+        ],
+        [
+          "set",
+          0,
+          1
+        ],
+        [
+          "idle"
+        ],
+        [
+          "idle"
+        ],
+        [
+          "constant",
+          20325,
+          767
+        ],
+        [
+          "skip_stop"
+        ],
+        [
+          "push",
+          44825
+        ],
+        [
+          "constant",
+          21639,
+          -1
+        ],
+        [
+          "pop",
+          1
+        ],
+        [
+          "idle"
+        ],
+        [
+          "set",
+          7,
+          0
+        ],
+        [
+          "idle"
+        ],
+        [
+          "idle"
+        ],
+        [
+          "input",
+          2,
+          31
+        ],
+        [
+          "push",
+          60192
+        ],
+        [
+          "constant",
+          35959,
+          -1
+        ],
+        [
+          "pop",
+          1
+        ],
+        [
+          "push",
+          47166
+        ],
+        [
+          "set",
+          -1,
+          0
+        ],
+        [
+          "pop",
+          1
+        ],
+        [
+          "raise",
+          1,
+          40101
+        ]
+      ],
+      "initial_globals": [
+        [
+          0,
+          32347
+        ],
+        [
+          7,
+          54267
+        ]
+      ],
+      "joy0_by_frame": [
+        170,
+        124,
+        166,
+        32,
+        97,
+        113
+      ]
+    },
+    "bytecode": "01424813ffff001f0201540302ff5402000714813302ff13000000011818144f6502ff0904fa0001af19145487ffff020118130007000018185402001f01eb20148c77ffff020101b83e13ffff000002012702019ca5",
+    "difference": {
+      "index": 2,
+      "field": "globals_changed",
+      "opcode": 2,
+      "c": {
+        "kind": "instruction",
+        "scheduler_pass": 0,
+        "emulator_frame": 70,
+        "logical_frame": 0,
+        "joy0": 170,
+        "context": 1,
+        "script_bank": 0,
+        "pc": 8,
+        "opcode": 2,
+        "writes": [],
+        "stack": [
+          16968
+        ],
+        "globals_changed": [
+          [
+            31,
+            16968
+          ]
+        ],
+        "lock": 0
+      },
+      "rust": {
+        "kind": "instruction",
+        "scheduler_pass": 0,
+        "logical_frame": 0,
+        "pc": 8,
+        "opcode": 2,
+        "joy0": 170,
+        "stack": [
+          16968
+        ],
+        "globals_changed": [],
+        "script_bank": 0,
+        "context": 1,
+        "lock": 0,
+        "write": null
+      }
+    },
+    "minimal_case": {
+      "id": "seed-0",
+      "seed": 0,
+      "ops": [
+        [
+          "push",
+          47166
+        ],
+        [
+          "set",
+          -1,
+          0
+        ],
+        [
+          "pop",
+          1
+        ],
+        [
+          "raise",
+          1,
+          40101
+        ]
+      ],
+      "initial_globals": [
+        [
+          0,
+          32347
+        ],
+        [
+          7,
+          54267
+        ]
+      ],
+      "joy0_by_frame": [
+        170,
+        124,
+        166,
+        32,
+        97,
+        113
+      ]
+    },
+    "minimal_bytecode": "01b83e13ffff000002012702019ca5",
+    "minimal_difference": {
+      "index": 2,
+      "field": "globals_changed",
+      "opcode": 2,
+      "c": {
+        "kind": "instruction",
+        "scheduler_pass": 0,
+        "emulator_frame": 70,
+        "logical_frame": 0,
+        "joy0": 170,
+        "context": 1,
+        "script_bank": 0,
+        "pc": 8,
+        "opcode": 2,
+        "writes": [],
+        "stack": [
+          47166
+        ],
+        "globals_changed": [
+          [
+            0,
+            47166
+          ]
+        ],
+        "lock": 0
+      },
+      "rust": {
+        "kind": "instruction",
+        "scheduler_pass": 0,
+        "logical_frame": 0,
+        "pc": 8,
+        "opcode": 2,
+        "joy0": 170,
+        "stack": [
+          47166
+        ],
+        "globals_changed": [],
+        "script_bank": 0,
+        "context": 1,
+        "lock": 0,
+        "write": null
+      }
+    }
+  },
+  "opcodes": {
+    "01": 4,
+    "02": 4,
+    "09": 1,
+    "13": 4,
+    "14": 4,
+    "18": 5,
+    "27": 1,
+    "54": 3
+  },
+  "scheduler_results": {
+    "exception": 1,
+    "idle": 5
+  }
+}

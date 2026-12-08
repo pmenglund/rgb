@@ -78,7 +78,7 @@ def trace(rom, symbols, program, initial, inputs):
                            logical_frame=logical_frame, joy0=mem[symbols["_joypads"] + 1],
                            context=mem[ctx + 12], script_bank=mem[ctx + 2], pc=pc,
                            opcode=mem[0, base + pc],
-                           writes=[] if mem[0, base + pc] in (0, 1, 2, 0x13, 0x18, 0x27, 0x54) else None,
+                           writes=[] if mem[0, base + pc] in (0, 1, 2, 9, 0x13, 0x14, 0x18, 0x27, 0x54) else None,
                            stack=[word(a) for a in range(bottom, sp, 2)],
                            globals_changed=variable_changes(), lock=mem[symbols["_vm_lock_state"]]))
 
@@ -115,6 +115,7 @@ def trace(rom, symbols, program, initial, inputs):
         for symbol, offset, opcode in (
             ("_vm_push", 28, 0x12), ("_vm_push", 31, 0x12),
             ("_vm_set", 100, 0x22), ("_vm_set", 101, 0x70),
+            ("_vm_set_const", 39, 0x02), ("_vm_set_const", 42, 0x02),
             ("_vm_input_get", 47, 0x02), ("_vm_input_get", 50, 0x02),
         ):
             bank, address = divmod(symbols[symbol], 65536)
@@ -149,25 +150,30 @@ def check(events, expected):
                 raise ValueError(f"event {index}, {key}: expected {wanted}, observed {event.get(key)}")
 
 
+def load_oracle(build):
+    rom = build / "rom.gb"
+    symbols = read_symbols(build / "rom.map")
+    digest = hashlib.sha256(rom.read_bytes()).hexdigest()
+    lock = json.loads((ROOT / "reference/oracle/builds.json").read_text())
+    relevant = {name: symbols[name] for name in lock["symbols"]}
+    if relevant != lock["roms"].get(digest):
+        raise ValueError("unrecognized C oracle ROM or mismatched linker symbols")
+    return rom, symbols, digest
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path, help="directory containing the C oracle ROM and linker map")
     parser.add_argument("fixture", type=Path)
     parser.add_argument("--check", action="store_true", help="compare observed events with the fixture")
     args = parser.parse_args()
-    rom = args.build / "rom.gb"
-    symbols = read_symbols(args.build / "rom.map")
+    rom, symbols, digest = load_oracle(args.build)
     fixture = json.loads(args.fixture.read_text())
     program = bytes.fromhex(fixture["bytecode"])
     initial = fixture.get("initial_globals", [])
     inputs = fixture.get("joy0_by_frame", [0])
     if not inputs or any(type(value) is not int or not 0 <= value <= 255 for value in inputs):
         raise ValueError("expected a nonempty sequence of joypad bytes")
-    digest = hashlib.sha256(rom.read_bytes()).hexdigest()
-    lock = json.loads((ROOT / "reference/oracle/builds.json").read_text())
-    relevant = {name: symbols[name] for name in lock["symbols"]}
-    if relevant != lock["roms"].get(digest):
-        raise ValueError("unrecognized C oracle ROM or mismatched linker symbols")
     events = trace(rom, symbols, program, initial, inputs)
     if args.check:
         check(events, fixture["expected"])

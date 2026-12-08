@@ -30,7 +30,12 @@ jobs:
             --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/rgb,readonly" \
             --mount "type=bind,src=$RUNNER_TEMP/rgb-inputs,dst=/inputs,readonly" \
             --mount "type=bind,src=$RUNNER_TEMP/rgb-oracle,dst=/out" \
-            rgb-verify sh tools/verify-reference.sh --build-oracle /out
+            rgb-verify sh -ec '
+              sh tools/verify-reference.sh --build-oracle /out
+              cargo build --bin rgb-trace --locked --offline
+              cp "$CARGO_TARGET_DIR/debug/rgb-trace" /out/rgb-trace
+              sh tools/build-trace-mutant.sh /out
+            '
       - name: Prepare pinned emulator wheels
         run: |
           mkdir "$RUNNER_TEMP/rgb-wheels"
@@ -55,4 +60,5 @@ jobs:
               sh tools/verify-oracle.sh
               python tools/inventory.py /inputs/gbvm-*.tar.gz --oracle-dir /out
               python tools/test-inventory.py /inputs/gbvm-*.tar.gz
+              RGB_TRACE_BINARY=/out/rgb-trace RGB_MUTANT_BINARY=/out/rgb-trace-mutant RGB_EVIDENCE_DIR=/tmp/q01 sh tools/verify-generated.sh
             '
