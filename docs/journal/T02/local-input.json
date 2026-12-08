@@ -1,0 +1,53 @@
+{
+  "task_id": "T02",
+  "run_id": "local-input",
+  "started_at_utc": "2026-12-08T03:43:06Z",
+  "baseline_commit": "ea28d62",
+  "plan_commit": "a2de016",
+  "hypothesis": "Rust can respond to physical joypad register input by updating visible tiles during VBlank.",
+  "dependencies": [
+    "T01 local boot"
+  ],
+  "toolchain": "reference/rust-target.json",
+  "build_host": "aarch64-apple-darwin",
+  "emulator": "PyBoy 2.9.0 (DMG mode)",
+  "status": "Local cartridge and emulator verified",
+  "commands": [
+    "make verify-input",
+    "See PROGRESS.md, Linux emulator replay, for the exact container and offline command."
+  ],
+  "results": {
+    "repeated_clean_rom_builds": 2,
+    "rom_sha256": "e5179109a4116272cbdc6051e91a5d5263f0b25fda050a961f2265b68e050034",
+    "rom_bytes": 32768,
+    "replayed_frames": 69,
+    "observed_gameplay_stores": 60,
+    "negative_controls": [
+      "held button retriggers incorrectly",
+      "gameplay write before VBlank"
+    ],
+    "linux_replay": "Same Mac-built ROM, identical full JSON replay on offline x86-64 Linux."
+  },
+  "artifacts": {
+    "right.png": "9bf6090aecfd047a5f55df314c67e2d79953f820b0e2e4f4b4908b6fed48e890",
+    "replay.json": "74dc5cedd18868ff2cac173f31575d350adc3e46ede0f5d78681e9c5d23fa281"
+  },
+  "failed_approaches": [
+    "Selecting the direction group only at boot left the direction sample stale in PyBoy. Selecting the group at each sample and allowing it to settle produced the expected button transitions."
+  ],
+  "human_interventions": [
+    "Owner approved local T02 while T01 Cloud remains pending."
+  ],
+  "cloud_verification": null,
+  "chromatic": null,
+  "hosted_ci": null,
+  "total_tokens": null,
+  "active_seconds": null,
+  "qa": {
+    "screenshot": "Both independent captures must match the checked-in PNG.",
+    "negative_rejections": [
+      "ValueError: unexpected tile writes on hold",
+      "ValueError: gameplay tile write outside VBlank"
+    ]
+  }
+}

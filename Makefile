@@ -30,3 +30,7 @@ verify-generated:
 .PHONY: verify-benchmark
 verify-benchmark:
 	sh tools/verify-benchmark.sh
+
+.PHONY: verify-input
+verify-input:
+	sh tools/verify-input.sh

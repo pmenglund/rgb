@@ -10,13 +10,13 @@ import pyboy
 from pyboy import PyBoy
 
 
-def check_header(rom):
+def check_header(rom, title=b"RGB T01", cgb_flag=0x80):
     if len(rom) != 32768:
         raise ValueError("expected a 32 KiB ROM")
     # Compare the boot header without embedding the vendor image in RGB.
     if hashlib.sha256(rom[0x104:0x134]).hexdigest() != "daf4cabdc852baa0291849203f0b41fd0b4ecd58e0d7aff4a509f5de4d7f9a2e":
         raise ValueError("bad cartridge boot logo")
-    if rom[0x134:0x143].rstrip(b"\0") != b"RGB T01" or rom[0x143] != 0x80:
+    if rom[0x134:0x143].rstrip(b"\0") != title or rom[0x143] != cgb_flag:
         raise ValueError("unexpected cartridge title or CGB flag")
     if rom[0x147:0x14A] != bytes(3):
         raise ValueError("expected a flat cartridge with 32 KiB ROM and no SRAM")
@@ -28,13 +28,17 @@ def check_header(rom):
         raise ValueError("bad cartridge global checksum")
 
 
-def verify(path):
+def check_emulator():
     lock = json.loads((Path(__file__).resolve().parents[1] / "reference/rust-target.json").read_text())
     package = distribution("pyboy")
     if package.version != lock["emulator"]["version"] or not Path(pyboy.__file__).resolve().is_relative_to(
         Path(package.locate_file("pyboy")).resolve()
     ):
         raise ValueError("expected the pinned PyBoy installation")
+
+
+def verify(path):
+    check_emulator()
     rom = path.read_bytes()
     check_header(rom)
     with path.open("rb") as stream:
