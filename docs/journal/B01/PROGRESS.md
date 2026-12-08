@@ -10,7 +10,9 @@ On both builds the heaviest script pushed 32 words and completed in two schedule
 
 The reference fits in a 128 KiB cartridge. The Linux build occupies 77,181 linked ROM bytes and the Mac build 77,238. Both leave 1,061 bytes in the fixed bank. Both link 7,064 bytes of relocatable WRAM. The initial gap between static data and the machine stack is 712 bytes. The deepest observed write during these calls left 683 bytes between static data and that write. These measurements cover the four scripts, including their driver and linked game assets.
 
-## Proposed Rust pilot budgets · awaiting owner decision
+## Approved Rust pilot budgets
+
+On December 7, 2026 (Pacific time), the owner approved these limits. Rust may use more resources than C while meeting every target below. B02 will use these limits to evaluate the Rust demo.
 
 - **Pace and input.** Match the C demo on every logical frame where input, visible output or game state changes. Compare the same bytecode, samples, assets and game settings.
 - **Room per frame.** Allow at most 56,179 active T-cycles per logical frame (80% of a DMG frame). Sum scheduler calls sharing a frame in the four benchmarks. In the demo, leave interrupts enabled, measure each physical display frame, and count game logic, rendering, audio and interrupt work, excluding idle waits and avoiding double counting. A demo result must measure the full active frame.

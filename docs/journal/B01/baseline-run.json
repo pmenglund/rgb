@@ -33,7 +33,22 @@
     "hosted_ci": null
   },
   "active_seconds": null,
-  "owner_budget_decision": null,
+  "owner_budget_decision": {
+    "status": "approved",
+    "approved_by": "project owner",
+    "recorded_at_utc": "2026-12-08T03:38:50Z",
+    "targets": {
+      "match_c_input_visible_output_and_game_state_frames": true,
+      "min_frame_headroom_percent": 20,
+      "max_active_t_cycles_per_frame": 56179,
+      "cartridge_size_kib": 128,
+      "min_free_16_kib_rom_banks": 2,
+      "min_free_fixed_bank_bytes": 512,
+      "min_initial_static_to_stack_gap_bytes": 512,
+      "min_demo_stack_clearance_bytes": 256
+    },
+    "measurement_and_verdict_rules": "PROGRESS.md#approved-rust-pilot-budgets"
+  },
   "artifacts": {
     "linux.json": "1b195ac5a057b6b2624dcfadb7a8024fe5c7892ce40f17996da7cd93baef8c6b",
     "macos.json": "b23873514e375a2014521450eeb09fcfe5aa9eff1a4c2e8a6d457bfba12b4106"
@@ -42,7 +57,7 @@
     "timing": "Mask interrupts during scheduler calls, check the compiled call sequence and require separate interrupts-on demo measurement.",
     "stack_memory": "Recorded per-call entry SP, fill floor, deepest changed byte, layout addresses and ROM usage input digest.",
     "ci": "Pending. Local-only decision.",
-    "acceptance": "Budget approval pending separately from reproducible measurements."
+    "acceptance": "The owner approved the reviewed limits for B02."
   },
   "limitations": [
     "Intrinsic C scheduler timings in DMG emulation exclude interrupt service, waits and caller overhead.",
