@@ -6,12 +6,13 @@ destination=''
 mode=reference
 if [ "$#" -ne 0 ]; then
     if [ "$#" -ne 2 ] || [ -z "$2" ]; then
-        echo "Usage: sh tools/verify-reference.sh [--fetch-only DIRECTORY | --build-oracle DIRECTORY]" >&2
+        echo "Usage: sh tools/verify-reference.sh [--fetch-only DIRECTORY | --build-oracle DIRECTORY | --build-benchmark DIRECTORY]" >&2
         exit 2
     fi
     case "$1" in
         --fetch-only) mode=fetch ;;
         --build-oracle) mode=oracle ;;
+        --build-benchmark) mode=benchmark ;;
         *) echo "Unknown reference build option: $1" >&2; exit 2 ;;
     esac
     destination=$2
@@ -79,8 +80,8 @@ tar -xzf "$scratch/$package" -C "$scratch"
 source_dir="$scratch/gbvm-$vm"
 cmp "$source_dir/LICENSE" LICENSES/GBVM-MIT.txt
 "$scratch/gbdk/bin/sdcc" --version
-if [ "$mode" = oracle ]; then
-    cp reference/oracle/test.c "$source_dir/test/test1/test.c"
+if [ "$mode" = oracle ] || [ "$mode" = benchmark ]; then
+    cp "reference/$mode/test.c" "$source_dir/test/test1/test.c"
 fi
 if ! make -C "$source_dir/test/test1" GBDK="$scratch/gbdk" > "$scratch/build.log" 2>&1; then
     tail -n 50 "$scratch/build.log" >&2
@@ -90,9 +91,12 @@ rom="$source_dir/test/test1/build/rom.gb"
 test -s "$rom"
 printf 'GBVM test1 reference ROM (SHA-256): '
 shasum -a 256 "$rom" | cut -d ' ' -f 1
-if [ "$mode" = oracle ]; then
+if [ "$mode" = oracle ] || [ "$mode" = benchmark ]; then
     mkdir -p "$destination"
     cp "$rom" "$source_dir/test/test1/build/rom.map" "$destination/"
+    if [ "$mode" = benchmark ]; then
+        "$scratch/gbdk/bin/romusage" "$source_dir/test/test1/build/rom.map" -sJ -Q > "$destination/usage.json"
+    fi
     exit 0
 fi
 expected=$(jq -er --arg p "$platform" '.test1_rom_sha256[$p]' "$lock")

@@ -1,0 +1,141 @@
+{
+  "rom_sha256": "a2712876d16d0cf73cc82b990ab5958340c7868fed70a898b4c1291b36b87aff",
+  "image_bytes": 131072,
+  "linker_used_bytes": {
+    "ROM_0": 15323,
+    "ROM_1": 16374,
+    "ROM_2": 16380,
+    "ROM_3": 16374,
+    "ROM_4": 12787,
+    "WRAM_LO": 3936,
+    "WRAM_HI_0": 3128
+  },
+  "rom_used_bytes": 77238,
+  "usage_sha256": "9664ae792726a0ee592996d7085fbf608a523955b675efadda02375615e19876",
+  "static_end_address": 56376,
+  "stack_top_address": 57088,
+  "scheduler_interrupts": "masked",
+  "static_end_to_stack_top_bytes": 712,
+  "pyboy_version": "2.9.0",
+  "dmg_t_cycles_per_frame": 70224,
+  "eight_nop_t_cycles": 32,
+  "workloads": {
+    "stop": {
+      "bytecode": "00",
+      "joy0_by_logical_frame": [
+        0
+      ],
+      "passes": [
+        {
+          "result": "done",
+          "t_cycles": 1416,
+          "logical_frame": 0,
+          "entry_t_cycles_since_first": 0,
+          "global_7": 0,
+          "entry_sp": 57082,
+          "marker_floor": 56826,
+          "deepest_written_address": 57079,
+          "stack_written_below_entry_sp_bytes": 3,
+          "clearance_above_static_end_bytes": 703
+        }
+      ]
+    },
+    "copy_eight_words": {
+      "bytecode": "01123413ffff0007020101123413ffff0007020101123413ffff0007020101123413ffff0007020101123413ffff0007020101123413ffff0007020101123413ffff0007020101123413ffff0007020100",
+      "joy0_by_logical_frame": [
+        0
+      ],
+      "passes": [
+        {
+          "result": "busy",
+          "t_cycles": 27196,
+          "logical_frame": 0,
+          "entry_t_cycles_since_first": 0,
+          "global_7": 4660,
+          "entry_sp": 57082,
+          "marker_floor": 56826,
+          "deepest_written_address": 57059,
+          "stack_written_below_entry_sp_bytes": 23,
+          "clearance_above_static_end_bytes": 683
+        },
+        {
+          "result": "done",
+          "t_cycles": 12372,
+          "logical_frame": 0,
+          "entry_t_cycles_since_first": 27344,
+          "global_7": 4660,
+          "entry_sp": 57082,
+          "marker_floor": 56826,
+          "deepest_written_address": 57059,
+          "stack_written_below_entry_sp_bytes": 23,
+          "clearance_above_static_end_bytes": 683
+        }
+      ]
+    },
+    "input_across_wait": {
+      "bytecode": "54000007185400000700",
+      "joy0_by_logical_frame": [
+        16,
+        1
+      ],
+      "passes": [
+        {
+          "result": "idle",
+          "t_cycles": 3144,
+          "logical_frame": 0,
+          "entry_t_cycles_since_first": 0,
+          "global_7": 16,
+          "entry_sp": 57082,
+          "marker_floor": 56826,
+          "deepest_written_address": 57066,
+          "stack_written_below_entry_sp_bytes": 16,
+          "clearance_above_static_end_bytes": 690
+        },
+        {
+          "result": "done",
+          "t_cycles": 2840,
+          "logical_frame": 1,
+          "entry_t_cycles_since_first": 70268,
+          "global_7": 1,
+          "entry_sp": 57082,
+          "marker_floor": 56826,
+          "deepest_written_address": 57066,
+          "stack_written_below_entry_sp_bytes": 16,
+          "clearance_above_static_end_bytes": 690
+        }
+      ]
+    },
+    "stack_32_words": {
+      "bytecode": "011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234022000",
+      "joy0_by_logical_frame": [
+        0
+      ],
+      "passes": [
+        {
+          "result": "busy",
+          "t_cycles": 24212,
+          "logical_frame": 0,
+          "entry_t_cycles_since_first": 0,
+          "global_7": 0,
+          "entry_sp": 57082,
+          "marker_floor": 56826,
+          "deepest_written_address": 57067,
+          "stack_written_below_entry_sp_bytes": 15,
+          "clearance_above_static_end_bytes": 691
+        },
+        {
+          "result": "done",
+          "t_cycles": 23808,
+          "logical_frame": 0,
+          "entry_t_cycles_since_first": 24360,
+          "global_7": 0,
+          "entry_sp": 57082,
+          "marker_floor": 56826,
+          "deepest_written_address": 57066,
+          "stack_written_below_entry_sp_bytes": 16,
+          "clearance_above_static_end_bytes": 690
+        }
+      ]
+    }
+  }
+}

@@ -26,3 +26,7 @@ verify-vm:
 .PHONY: verify-generated
 verify-generated:
 	sh tools/verify-generated.sh
+
+.PHONY: verify-benchmark
+verify-benchmark:
+	sh tools/verify-benchmark.sh

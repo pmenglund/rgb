@@ -1,0 +1,51 @@
+{
+  "task_id": "B01",
+  "run_id": "baseline",
+  "started_at_utc": "2026-12-08T03:12:01Z",
+  "baseline_commit": "a03bb58f1f04cd82e6ae55991c364fc793fb0a17",
+  "hypothesis": "A separately built C benchmark with boundary-only timing can measure scheduler cost without per-instruction tracing.",
+  "total_tokens": null,
+  "acceptance": "Repeatable C measurements on pinned inputs and material budgets approved by the owner.",
+  "dependencies": [
+    "R01"
+  ],
+  "environment": {
+    "emulator": "PyBoy 2.9.0, DMG mode",
+    "hosts": [
+      "Apple Silicon macOS",
+      "offline Linux x86_64 container"
+    ],
+    "toolchain": "GBDK 4.5.0, SDCC 4.5.1 #15267",
+    "pins": "reference/lock.json"
+  },
+  "commands": [
+    "make verify-benchmark",
+    "sh tools/verify-reference.sh --build-benchmark <build-dir>",
+    "RGB_BENCHMARK_DIR=<build-dir> make verify-benchmark"
+  ],
+  "results": {
+    "workloads": 4,
+    "repeat_comparisons": "passed on both build layouts",
+    "clock_check": "eight NOPs = 32 T-cycles",
+    "negative_control": "changing the reported ROM usage of bank zero caused verification to fail",
+    "rust_performance": null,
+    "hardware": null,
+    "hosted_ci": null
+  },
+  "active_seconds": null,
+  "owner_budget_decision": null,
+  "artifacts": {
+    "linux.json": "1b195ac5a057b6b2624dcfadb7a8024fe5c7892ce40f17996da7cd93baef8c6b",
+    "macos.json": "b23873514e375a2014521450eeb09fcfe5aa9eff1a4c2e8a6d457bfba12b4106"
+  },
+  "qa": {
+    "timing": "Mask interrupts during scheduler calls, check the compiled call sequence and require separate interrupts-on demo measurement.",
+    "stack_memory": "Recorded per-call entry SP, fill floor, deepest changed byte, layout addresses and ROM usage input digest.",
+    "ci": "Pending. Local-only decision.",
+    "acceptance": "Budget approval pending separately from reproducible measurements."
+  },
+  "limitations": [
+    "Intrinsic C scheduler timings in DMG emulation exclude interrupt service, waits and caller overhead.",
+    "Stack markers give a lower bound on memory used. Demo resource use and real hardware remain unmeasured."
+  ]
+}
