@@ -1,5 +1,5 @@
 #!/bin/sh
-# Invoked from the repository root by make verify.
+# Invoked from the repository root by cargo xtask verify.
 set -eu
 
 destination=''

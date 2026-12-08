@@ -1,3 +1,4 @@
+.cargo/config.toml
 .github/workflows/foundation.yml
 ARCHITECTURE.md
 Cargo.lock
@@ -9,7 +10,6 @@ LICENSES/GBVM-MIT.txt
 LICENSES/Rust-GB-MIT.txt
 LICENSES/Rust-MIT.txt
 LICENSES/SM83-builtins.txt
-Makefile
 PILOT.md
 README.md
 THIRD_PARTY_NOTICES.md
@@ -32,6 +32,8 @@ crates/rgb-target/src/lib.rs
 crates/rgb-vm/Cargo.toml
 crates/rgb-vm/src/lib.rs
 crates/rgb-vm/tests/core.rs
+crates/xtask/Cargo.toml
+crates/xtask/src/main.rs
 demo/room.json
 docs/COMPATIBILITY.md
 docs/CONTEXT.md

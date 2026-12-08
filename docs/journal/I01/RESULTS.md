@@ -12,7 +12,7 @@ A Rust game built with Cargo booted in a Game Boy emulator, read the controller 
 
 ## Play or edit the game
 
-Open `target/i01/lantern-room.gb`, generated alongside the evidence ZIP, in a DMG-compatible emulator. Press the directional pad to move one tile. Stand beside the lantern and press A. The cartridge reads the controller directly. In the checkout, edit `demo/room.json` and run `make demo` to rebuild the Rust game. [Game source and setup](../../../examples/demo-rom/README.md)
+Open `target/i01/lantern-room.gb`, generated alongside the evidence ZIP, in a DMG-compatible emulator. Press the directional pad to move one tile. Stand beside the lantern and press A. The cartridge reads the controller directly. In the checkout, edit `demo/room.json` and run `cargo xtask demo` to rebuild the Rust game. [Game source and setup](../../../examples/demo-rom/README.md)
 
 ## Use the captured footage
 
@@ -26,6 +26,6 @@ The pair first showed the fully rendered room on boot frame 75 for C and 86 for 
 
 ## Verify the results
 
-With the pinned target tools, stable host Rust and emulator available, run `make verify-pilot` in the checkout. The command rebuilds the local evidence and writes `target/i01/pilot.zip`. The playable cartridge is a separate local build. Its header contains the Nintendo logo required by the pinned startup. Redistribution rights for that header remain unresolved. The ZIP contains the original gameplay captures, sources and evidence. Its manifest records a SHA-256 checksum for each file. The C fixture ROM and external toolchains are used locally during verification. [Toolchain setup](../T01/BUILD.md) · [Third-party notices](../../../THIRD_PARTY_NOTICES.md)
+With the pinned target tools, stable host Rust and emulator available, run `cargo xtask verify-pilot` in the checkout. The command rebuilds the local evidence and writes `target/i01/pilot.zip`. The playable cartridge is a separate local build. Its header contains the Nintendo logo required by the pinned startup. Redistribution rights for that header remain unresolved. The ZIP contains the original gameplay captures, sources and evidence. Its manifest records a SHA-256 checksum for each file. The C fixture ROM and external toolchains are used locally during verification. [Toolchain setup](../T01/BUILD.md) · [Third-party notices](../../../THIRD_PARTY_NOTICES.md)
 
 [Compatibility dashboard](DASHBOARD.md) · [Performance gates](../B02/PROGRESS.md) · [Measured time and tokens by task](EFFORT.md) · [Pilot backlog](../../../PILOT.md)

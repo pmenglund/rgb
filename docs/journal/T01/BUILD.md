@@ -1,6 +1,6 @@
 # Reproduce the T01 boot test
 
-Run the commands from the RGB repository root with Git, jq, a current stable Cargo and rustc, a C/C++ build toolchain, CMake, Ninja and CPython 3.13. Development takes place in a separate temporary build directory. F01's host check remains available through `make verify`.
+Run the commands from the RGB repository root with Git, jq, a current stable Cargo and rustc, a C/C++ build toolchain, CMake, Ninja and CPython 3.13. Development takes place in a separate temporary build directory. F01's host check remains available through `cargo xtask verify`.
 
 ## Build the existing compiler
 
@@ -30,7 +30,7 @@ python3.13 -m venv "$BUILD/emulator"
 HOST_TRIPLE=$(rustc -vV | sed -n 's/^host: //p')
 export PATH="$BUILD/rust-z80/build/$HOST_TRIPLE/stage1/bin:$BUILD/packager/bin:$PATH"
 export RGB_EMULATOR_PYTHON="$BUILD/emulator/bin/python"
-make verify-target
+cargo xtask verify-target
 ```
 
 The verifier builds the fixture in two temporary directories with offline Cargo, checks the lockfiles and compares the ROM bytes. It then boots the result and challenges the running code through work RAM. It prints the ROM digest, the frame at which the fixture signaled ready and the two replies. The emulator uses its own replacement boot ROM.

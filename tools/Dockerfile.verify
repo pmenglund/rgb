@@ -5,4 +5,4 @@ RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no
 ENV CARGO_HOME=/tmp/cargo-home CARGO_TARGET_DIR=/tmp/cargo-target RGB_ARCHIVE_DIR=/inputs
 WORKDIR /rgb
 USER 65534:65534
-CMD ["make", "verify"]
+CMD ["cargo", "xtask", "verify"]

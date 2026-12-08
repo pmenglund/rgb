@@ -1,6 +1,6 @@
 # Reproduce the B02 comparison
 
-Prepare the pinned compiler and PyBoy environment in [T01](../T01/BUILD.md). Run `make verify-viability` from the repository root. The command rebuilds the benchmark, the production Rust game and the pinned C game. Set `RGB_ARCHIVE_DIR` to verified local archives for an offline C build. A successful verification reproduces the recorded performance failure. The machine-readable verdict is in [report.json](report.json).
+Prepare the pinned compiler and PyBoy environment in [T01](../T01/BUILD.md). Run `cargo xtask verify-viability` from the repository root. The command rebuilds the benchmark, the production Rust game and the pinned C game. Set `RGB_ARCHIVE_DIR` to verified local archives for an offline C build. A successful verification reproduces the recorded performance failure. The machine-readable verdict is in [report.json](report.json).
 
 ## Four interpreter workloads
 

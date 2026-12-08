@@ -12,7 +12,7 @@ The tile moves one square for each fresh left or right press, stays put while he
 
 The two clean Rust builds produced identical 32 KiB cartridges. The test covered 69 frames and observed all 60 gameplay stores on scanline 144 in LCD mode 1. Removing the button-edge check and moving the writes one scanline early each caused the expected failure. Replaying the Mac-built cartridge on offline Linux produced the same report. The Chromatic run is deferred and T01 Cloud verification remains pending.
 
-To reproduce, prepare the [T01 compiler and emulator](../T01/BUILD.md), then run `make verify-input` from the repo root. The ROM, JSON frame trace and a screenshot land in `target/t02/`, or use `RGB_EVIDENCE_DIR` to select a directory. The tile pattern and Rust program are original to RGB. The cartridge links the same pinned `gb-rt` entry and startup as T01. [Dependency notice](../../../LICENSES/Rust-GB-MIT.txt)
+To reproduce, prepare the [T01 compiler and emulator](../T01/BUILD.md), then run `cargo xtask verify-input` from the repo root. The ROM, JSON frame trace and a screenshot land in `target/t02/`, or use `RGB_EVIDENCE_DIR` to select a directory. The tile pattern and Rust program are original to RGB. The cartridge links the same pinned `gb-rt` entry and startup as T01. [Dependency notice](../../../LICENSES/Rust-GB-MIT.txt)
 
 [Frame trace](replay.json) · [Emulator screenshot](right.png) · [Local run record](local-input.json)
 

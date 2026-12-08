@@ -1,6 +1,6 @@
 # Reproduce a generated comparison
 
-Run `make verify-generated` with the emulator environment prepared for T01. The command builds the R01 cartridge and two host binaries, then runs 32 seeded programs twice. Set `RGB_ARCHIVE_DIR` to the F01 archive directory for offline builds or `RGB_ORACLE_DIR` to an existing verified oracle build. Reports go to `target/q01/` by default. Set `RGB_EVIDENCE_DIR` to select a different directory.
+Run `cargo xtask verify-generated` with the emulator environment prepared for T01. The command builds the R01 cartridge and two host binaries, then runs 32 seeded programs twice. Set `RGB_ARCHIVE_DIR` to the F01 archive directory for offline builds or `RGB_ORACLE_DIR` to an existing verified oracle build. Reports go to `target/q01/` by default. Set `RGB_EVIDENCE_DIR` to select a different directory.
 
 Each program fits the fixed 256-byte script slot. Programs use bounded stack operations, small shared-variable indices and forward jumps over a stop sentinel. Addresses are encoded using the actual origin in the C linker map. One generated case supplies both engines with the same physical bytecode, initial globals and logical-frame input. A final stop or exception guarantees termination. Calls, threads, arbitrary jumps and timing benchmarks are outside this generator.
 

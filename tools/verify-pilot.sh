@@ -22,16 +22,16 @@ fi
 # Host Cargo and its Rust compiler normally share a bin directory.
 host_bin=${RGB_HOST_BIN:-$(dirname "$(command -v cargo)")}
 (PATH="$host_bin:$PATH"; export PATH CARGO_TARGET_DIR="$scratch/host" RGB_EVIDENCE_DIR="$scratch/generated"
- make verify verify-generated)
+ cargo xtask verify verify-generated)
 sh tools/verify-oracle.sh
 sh tools/verify-benchmark.sh
 source="$RGB_ARCHIVE_DIR/gbvm-$(jq -r .gbvm.commit reference/lock.json).tar.gz"
 python3 tools/inventory.py "$source" --oracle-dir "$RGB_ORACLE_DIR"
 python3 tools/test-inventory.py "$source"
-RGB_EVIDENCE_DIR="$scratch/input" make verify-input
-RGB_EVIDENCE_DIR="$scratch/vm" make verify-target-vm
-RGB_EVIDENCE_DIR="$scratch/demo" make verify-demo
-RGB_EVIDENCE_DIR="$scratch/performance" make verify-viability
+RGB_EVIDENCE_DIR="$scratch/input" sh tools/verify-input.sh
+RGB_EVIDENCE_DIR="$scratch/vm" sh tools/verify-target-vm.sh
+RGB_EVIDENCE_DIR="$scratch/demo" sh tools/verify-demo.sh
+RGB_EVIDENCE_DIR="$scratch/performance" sh tools/verify-viability.sh
 python3 tools/pilot-dashboard.py "$scratch/reports"
 python3 tools/pilot-effort.py "$scratch/reports"
 journal=docs/journal/I01

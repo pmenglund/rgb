@@ -8,7 +8,7 @@ Both fixtures ran from linked ROM, using the same fixed-memory Rust VM already t
 
 Two clean builds matched byte for byte. A cartridge compiled with its global store removed still reported the intended write, but the next memory snapshot exposed the missing value. The same ROM replayed in offline Linux. These traces describe two instrumented test scripts. The playable demo and performance measurements have separate pilot steps.
 
-Run `make verify-target-vm` with the [T01 compiler and emulator](../T01/BUILD.md). Set `RGB_LLVM_BIN` if the LLVM tools are outside the compiler build tree. Local artifacts go to `target/v02/` or `RGB_EVIDENCE_DIR`. To repeat the [offline Linux replay](../T02/PROGRESS.md#linux-emulator-replay), mount that artifact directory read-only at `/artifacts` and use `tools/test-target-vm.py /artifacts/rgb-vm-rom.gb /artifacts/layout.json /tmp/replay.json` with the pinned Python. Compare the output with `docs/journal/V02/target-traces.json`.
+Run `cargo xtask verify-target-vm` with the [T01 compiler and emulator](../T01/BUILD.md). Set `RGB_LLVM_BIN` if the LLVM tools are outside the compiler build tree. Local artifacts go to `target/v02/` or `RGB_EVIDENCE_DIR`. To repeat the [offline Linux replay](../T02/PROGRESS.md#linux-emulator-replay), mount that artifact directory read-only at `/artifacts` and use `tools/test-target-vm.py /artifacts/rgb-vm-rom.gb /artifacts/layout.json /tmp/replay.json` with the pinned Python. Compare the output with `docs/journal/V02/target-traces.json`.
 
 [Target traces](target-traces.json) · [Memory layout](target-layout.json) · [Run record](target-run.json)
 

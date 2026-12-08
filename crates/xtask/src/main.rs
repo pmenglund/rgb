@@ -1,0 +1,108 @@
+use std::env;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::process::{self, Command};
+
+const SCRIPT_TASKS: &[(&str, &str)] = &[
+    ("demo", "tools/build-demo.sh"),
+    ("verify-target", "tools/verify-target.sh"),
+    ("verify-oracle", "tools/verify-oracle.sh"),
+    ("verify-generated", "tools/verify-generated.sh"),
+    ("verify-benchmark", "tools/verify-benchmark.sh"),
+    ("verify-input", "tools/verify-input.sh"),
+    ("verify-target-vm", "tools/verify-target-vm.sh"),
+    ("verify-demo", "tools/verify-demo.sh"),
+    ("verify-viability", "tools/verify-viability.sh"),
+    ("verify-pilot", "tools/verify-pilot.sh"),
+    ("verify-profile", "tools/verify-vm-profile.sh"),
+];
+
+fn help() {
+    println!("Usage: cargo xtask <task> [task ...]\n\nAvailable tasks:\n  verify\n  verify-vm");
+    for (name, _) in SCRIPT_TASKS {
+        println!("  {name}");
+    }
+}
+
+fn run(cmd: &mut Command) -> io::Result<()> {
+    let status = cmd
+        .status()
+        .map_err(|e| io::Error::new(e.kind(), format!("{cmd:?}: {e}")))?;
+    if !status.success() {
+        eprintln!("{cmd:?} failed with {status}.");
+        process::exit(status.code().unwrap_or(1));
+    }
+    Ok(())
+}
+
+fn verify_vm() -> io::Result<()> {
+    run(Command::new("cargo").args([
+        "build",
+        "-p",
+        "rgb-host",
+        "--bin",
+        "rgb-trace",
+        "--locked",
+        "--offline",
+    ]))?;
+    let target = env::var_os("CARGO_TARGET_DIR")
+        .filter(|dir| !dir.is_empty())
+        .unwrap_or_else(|| "target".into());
+    run(Command::new("python3")
+        .arg("tools/test-vm-traces.py")
+        .arg(PathBuf::from(target).join("debug/rgb-trace")))
+}
+
+fn verify() -> io::Result<()> {
+    verify_vm()?;
+    run(Command::new("cargo").args(["fmt", "--all", "--check"]))?;
+    run(Command::new("cargo").args(["test", "--workspace", "--locked", "--offline"]))?;
+    run(Command::new("cargo").args([
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--",
+        "-D",
+        "warnings",
+    ]))?;
+    for script in [
+        "tools/verify-reference.sh",
+        "tools/verify-oracle.sh",
+        "tools/test-reference-checks.sh",
+    ] {
+        run(Command::new("sh").args(["-n", script]))?;
+    }
+    run(Command::new("sh").args(["-c", "jq -e . compatibility/trace-v1.schema.json reference/oracle/builds.json compatibility/fixtures/*.json >/dev/null"]))?;
+    run(Command::new("sh").arg("tools/test-reference-checks.sh"))?;
+    run(Command::new("sh").arg("tools/verify-reference.sh"))
+}
+
+fn main() -> io::Result<()> {
+    let mut tasks = env::args().skip(1).peekable();
+    if matches!(
+        tasks.peek().map(String::as_str),
+        None | Some("help" | "-h" | "--help")
+    ) {
+        help();
+        return Ok(());
+    }
+
+    // The scripts resolve fixture paths from the workspace root.
+    env::set_current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))?;
+    for task in tasks {
+        match task.as_str() {
+            "verify" => verify()?,
+            "verify-vm" => verify_vm()?,
+            name => match SCRIPT_TASKS.iter().find(|(task, _)| *task == name) {
+                Some((_, script)) => run(Command::new("sh").arg(script))?,
+                None => {
+                    eprintln!("Unknown task '{name}'. Run cargo xtask --help to list tasks.");
+                    process::exit(2);
+                }
+            },
+        }
+    }
+    Ok(())
+}
