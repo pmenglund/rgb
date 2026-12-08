@@ -17,6 +17,8 @@ fn populate(root: &Path, dest: &Path) -> io::Result<()> {
     for file in [
         "src/game.rs",
         "src/art.rs",
+        "src/inspection.rs",
+        "inspect-fields.json",
         "src/lib.rs",
         "assets/tiles.bin",
         "assets/cells.bin",
@@ -39,6 +41,7 @@ fn populate(root: &Path, dest: &Path) -> io::Result<()> {
         "tools/rgb-emulator",
         "tools/rgb_screen.py",
         "tools/frame_png.py",
+        "tools/game_inspection.py",
         "LICENSE",
         "LICENSES/Rust-GB-MIT.txt",
         "LICENSES/Rust-MIT.txt",

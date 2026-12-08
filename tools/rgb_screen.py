@@ -2,12 +2,15 @@
 import argparse
 from contextlib import contextmanager
 import fcntl
+import io
+import json
 import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from time import monotonic
 
-from frame_png import write_capture
+from frame_png import read_inspection, write_capture
+from game_inspection import load_layout, package, read_state
 
 
 @contextmanager
@@ -32,6 +35,17 @@ def live_screen(directory):
     raise SystemExit("No running emulator here. Start the game with ./play.")
 
 
+def inspect_frame(directory):
+    png = live_screen(directory).read_bytes()
+    record = read_inspection(png)
+    if record is None:
+        raise SystemExit("Game state unavailable. Start with ./play --inspect and wait for the room.")
+    # Keep the pixels immutable while Codex reads the named values and opens the image.
+    with NamedTemporaryFile(dir=directory, prefix="capture-", suffix=".png", delete=False) as shot:
+        shot.write(png)
+    return {**record, "screen": shot.name}
+
+
 def play(rom, directory):
     try:
         from pyboy import PyBoy
@@ -49,8 +63,19 @@ def play(rom, directory):
         except BlockingIOError:
             raise SystemExit("An emulator is already sharing this project's screen.")
         screen.unlink(missing_ok=True)
-        gb = PyBoy(str(rom), window="SDL2", log_level="ERROR", color_palette=(0xffffff, 0xaaaaaa, 0x555555, 0))
+        if os.environ.get("RGB_INSPECT_BUILD") == "1":
+            rom = package(rom)
+        descriptor = rom.with_suffix(".inspect.json")
+        layout = None
+        cartridge = str(rom)
+        if descriptor.is_file():
+            data = rom.read_bytes()
+            layout = load_layout(descriptor, data)
+            cartridge = io.BytesIO(data)
+        gb = PyBoy(cartridge, window="SDL2", log_level="ERROR", color_palette=(0xffffff, 0xaaaaaa, 0x555555, 0))
         try:
+            if layout is not None:
+                print("Game state enabled. Run ./tools/rgb-emulator --inspect for a paired capture.", flush=True)
             print(f"Playing {rom.name}. Ask Codex to read {screen}", flush=True)
             previous = None
             next_capture = 0
@@ -61,11 +86,12 @@ def play(rom, directory):
                 next_capture = now + 0.1
                 pixels = gb.screen.ndarray[:, :, :3]
                 current = pixels.tobytes()
-                if current != previous:
+                inspection = read_state(gb, layout) if layout else None
+                if inspection is not None or current != previous:
                     with NamedTemporaryFile(dir=directory, delete=False) as tmp:
                         pending = Path(tmp.name)
                     try:
-                        write_capture(pending, pixels)
+                        write_capture(pending, pixels, inspection)
                         pending.replace(screen)
                     finally:
                         pending.unlink(missing_ok=True)
@@ -80,9 +106,12 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("rom", nargs="?", type=Path, help="cartridge to play")
     mode.add_argument("--screen", action="store_true", help="print the running game's screen path")
+    mode.add_argument("--inspect", action="store_true", help="save a paired game state and frame")
     args = parser.parse_args()
     output = Path.cwd() / "target/rgb-emulator"
-    if args.screen:
+    if args.inspect:
+        print(json.dumps(inspect_frame(output)))
+    elif args.screen:
         print(live_screen(output))
     else:
         play(args.rom, output)

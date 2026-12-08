@@ -1,4 +1,5 @@
 """Inspect a generated game's live PNG from a separate process as SDL handles input."""
+from contextlib import contextmanager
 import ctypes
 import hashlib
 import json
@@ -41,7 +42,7 @@ def drive(script, rom):
     runpy.run_path(script, run_name="__main__")
 
 
-def screen_hash(path):
+def screen_pixels(path):
     surface = sdl2.sdlimage.IMG_Load(os.fsencode(path))
     if not surface:
         raise ValueError("incomplete or unreadable PNG")
@@ -49,21 +50,37 @@ def screen_hash(path):
         pixels = sdl2.ext.pixels3d(surface.contents)
         if pixels.shape[:2] != (160, 144):
             raise ValueError("incorrect screen dimensions")
-        return hashlib.sha256(pixels[:, :, 0].T.tobytes()).hexdigest()
+        return pixels[:, :, 0].T.copy()
     finally:
         sdl2.SDL_FreeSurface(surface)
 
 
-def verify(tmp, output):
-    game = tmp / "My game"
-    subprocess.run(["cargo", "xtask", "new-game", game], cwd=ROOT, check=True)
+@contextmanager
+def session(tmp, game, *args):
     driver = tmp / "test-keyboard"
     driver.write_text('#!/bin/sh\nif [ "$1" = -B ]; then shift; fi\nexec ' + shlex.join([sys.executable, "-B", str(HERE), "--drive"]) + ' "$@"\n')
     driver.chmod(0o700)
     env = dict(os.environ, RGB_EMULATOR_PYTHON=str(driver), SDL_VIDEODRIVER="dummy",
                SDL_AUDIODRIVER="dummy", CARGO_NET_OFFLINE="true")
-    proc = subprocess.Popen(["./play"], cwd=game, env=env, stdin=subprocess.PIPE,
+    proc = subprocess.Popen(["./play", *args], cwd=game, env=env, stdin=subprocess.PIPE,
                             text=True, start_new_session=True)
+    try:
+        yield proc
+    finally:
+        if proc.poll() is None:
+            os.killpg(proc.pid, signal.SIGKILL)
+            proc.wait()
+        proc.stdin.close()
+
+
+def send(proc, event):
+    proc.stdin.write(event + "\n")
+    proc.stdin.flush()
+
+
+def verify(tmp, output):
+    game = tmp / "My game"
+    subprocess.run(["cargo", "xtask", "new-game", game], cwd=ROOT, check=True)
     screen = game / "target/rgb-emulator/screen.png"
     expected = {row["checkpoint"]: row["screen_sha256"] for row in
                 json.loads((ROOT / "docs/journal/P02/replay.json").read_text())["checks"]}
@@ -74,47 +91,42 @@ def verify(tmp, output):
         while time.monotonic() < deadline:
             if proc.poll() is not None:
                 raise RuntimeError(f"emulator exited before {label}")
-            if screen.exists() and screen_hash(screen) == expected[label]:
+            if screen.exists() and hashlib.sha256(screen_pixels(screen).tobytes()).hexdigest() == expected[label]:
                 (output / (label + ".png")).write_bytes(screen.read_bytes())
                 return
             time.sleep(0.03)
         raise RuntimeError(f"did not observe {label} in the shared PNG")
 
-    def send(event):
-        proc.stdin.write(event + "\n")
-        proc.stdin.flush()
-
     def locate():
         return subprocess.run(["./tools/rgb-emulator", "--screen"], cwd=game, capture_output=True,
                               text=True, timeout=5)
 
-    try:
+    with session(tmp, game) as proc:
         expect("start")
         result = locate()
         if result.returncode or Path(result.stdout.strip()) != screen:
             raise ValueError("reader did not find the running game")
+        no_state = subprocess.run(["./tools/rgb-emulator", "--inspect"], cwd=game, capture_output=True,
+                                  text=True, timeout=5)
+        if no_state.returncode == 0 or "Game state unavailable" not in no_state.stderr:
+            raise ValueError("plain game unexpectedly exposed inspection data")
         again = subprocess.run(["./tools/rgb-emulator", "target/pressure-plate.gb"], cwd=game,
                                capture_output=True, text=True, timeout=5)
         if again.returncode == 0 or "already sharing" not in again.stderr:
             raise ValueError("a second player must leave the running session alone")
-        send("press right")
+        send(proc, "press right")
         expect("approach")
-        send("release right")
+        send(proc, "release right")
         time.sleep(0.12)
-        send("press down")
+        send(proc, "press down")
         expect("plate-opens-door")
-        send("quit")
+        send(proc, "quit")
         if proc.wait(timeout=8) or screen.exists() or locate().returncode == 0:
             raise ValueError("the closed game still reports a live screen")
         # A process killed before cleanup can leave its last complete PNG behind.
         screen.write_bytes((output / "start.png").read_bytes())
         if locate().returncode == 0:
             raise ValueError("a leftover PNG was reported as a running game")
-    finally:
-        if proc.poll() is None:
-            os.killpg(proc.pid, signal.SIGKILL)
-            proc.wait()
-        proc.stdin.close()
     print("Read three recorded game states from the live PNG and detected shutdown.")
 
 

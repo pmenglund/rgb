@@ -8,6 +8,7 @@ use std::process::{self, Command};
 const SCRIPT_TASKS: &[(&str, &str)] = &[
     ("demo", "tools/build-demo.sh"),
     ("pressure-plate", "tools/build-pressure-plate.sh"),
+    ("verify-game-state", "tools/verify-game-state.sh"),
     ("verify-live-screen", "tools/verify-live-screen.sh"),
     ("verify-starter", "tools/verify-starter.sh"),
     ("verify-pressure-plate", "tools/verify-pressure-plate.sh"),
@@ -61,6 +62,7 @@ fn verify_vm() -> io::Result<()> {
 
 fn verify() -> io::Result<()> {
     verify_vm()?;
+    run(Command::new("python3").args(["-B", "tools/test-inspection-contract.py"]))?;
     run(Command::new("cargo").args(["fmt", "--all", "--check"]))?;
     run(Command::new("cargo").args(["test", "--workspace", "--locked", "--offline"]))?;
     run(Command::new("cargo").args([

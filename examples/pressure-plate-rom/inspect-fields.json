@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "symbol": "_RGB_INSPECT_V1",
+  "slot_size": 5,
+  "fields": [
+    {"name": "game_update", "type": "u16le", "offset": 0},
+    {"name": "player_x", "type": "u8", "offset": 2},
+    {"name": "player_y", "type": "u8", "offset": 3},
+    {"name": "door_open", "type": "bool", "offset": 4}
+  ]
+}

@@ -2,6 +2,8 @@
 
 mod art;
 mod game;
+#[cfg(rgb_inspect)]
+mod inspection;
 
 use game::{Cell, Room, DOOR, PLAYER_TILE};
 use rgb_hal::{FrameIo, VideoAddress, VideoWrite};
@@ -68,6 +70,8 @@ fn main() -> ! {
     let mut port = unsafe { Dmg::claim() };
     let mut room = Room::new();
     draw_room(&mut port, &room);
+    #[cfg(rgb_inspect)]
+    let mut update = 0u16;
     let mut previous = 0;
     loop {
         let pad = port.joypad();
@@ -85,6 +89,13 @@ fn main() -> ! {
             ];
             let count = if was_open == room.door_open { 2 } else { 3 };
             display(&mut port, &writes[..count]);
+        }
+        #[cfg(rgb_inspect)]
+        {
+            // These VBlank writes affect the next scanout. The LCD frame just
+            // completed belongs to the game state at the start of this update.
+            inspection::publish(update, old, was_open);
+            update = update.wrapping_add(1);
         }
     }
 }

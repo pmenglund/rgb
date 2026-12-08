@@ -20,6 +20,12 @@ While playing, ask a local Codex chat with access to this project, “What’s o
 
 In the original game, press **Right, Down** to open the door. Press **Up, Right, Right, Right** to pass through.
 
+## Inspect game state with Codex
+
+Close any running game and start `./play --inspect`. Ask Codex “Where is the player, and does the door look the way the game thinks it should?” From the game directory, `./tools/rgb-emulator --inspect` prints the player’s tile coordinates, the door latch, a game update counter, an emulator frame number and the path to a saved PNG. That PNG stays fixed as you keep playing. Each explicit capture is saved under `target/rgb-emulator/`.
+
+The game publishes the state for the completed display frame. Its next update can already be queued for the following scanout. A one-byte selector commits the finished snapshot in work RAM. The host reads those bytes and the completed display between emulator ticks. The inspection cartridge and its ROM-specific field layout are saved together in `target/inspection/`. A plain `cargo gb build` creates the regular cartridge without the snapshot. [Game publisher](src/inspection.rs) · [Field layout](inspect-fields.json)
+
 ## Make your first change
 
 In [src/game.rs](src/game.rs), move the switch one tile up by changing this line:
