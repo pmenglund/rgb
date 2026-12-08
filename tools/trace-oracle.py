@@ -105,7 +105,7 @@ def palette_hardware(mem, color, clear=False):
     return out
 
 
-def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=None, observe_events=False, ui=False, rtc=False, music=(), save=False, scene=False, update_tail=None, collision=None, video=None, tilemap=None, serial=False, palette=None, sgb=False):
+def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=None, observe_events=False, ui=False, rtc=False, music=(), save=False, scene=False, update_tail=None, collision=None, video=None, tilemap=None, serial=False, palette=None, sgb=False, link=None, projectile_tail=None, camera=False):
     if not 1 <= len(program) <= 256:
         raise ValueError("program must occupy 1 to 256 bytes")
     if version("pyboy") != json.loads((ROOT / "reference/rust-target.json").read_text())["emulator"]["version"]:
@@ -162,6 +162,23 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
             hooks.register(0,addr+i,pulse,None)
     serial_data = []
     def observe_engine():
+        if camera and events[-1]["kind"]=="scheduler":
+            fields=(("_camera_x",8),("_camera_settings",1),("_scroll_x",4),("_scroll_x_min",4),("_scroll_x_max",4),("_scroll_offset_x",2),("_pending_h_x",6),("_parallax_rows",18))
+            events[-1]["camera"]=[v for name,n in fields for v in mem[symbols[name]:symbols[name]+n]]
+        if projectile_tail is not None and events[-1]["kind"]=="scheduler":
+            base_s=symbols["_projectiles"]
+            def slot(addr):
+                ptr=word(addr)
+                return 1+(ptr-base_s)//41 if ptr else 0
+            d=symbols["_projectile_defs"]
+            values=list(mem[d:d+140])
+            for i in range(5):
+                p=base_s+41*i
+                values += list(mem[p:p+39])+[slot(p+39)]
+            events[-1]["projectiles"]=values+[slot(symbols["_projectiles_active_head"]),slot(symbols["_projectiles_inactive_head"])]
+        if link is not None and events[-1]["kind"]=="scheduler":
+            fields=(("_link_operation_mode",1),("_exchange_state",1),("_link_packet",32),("_link_packet_sent",1),("_link_packet_received",1))
+            events[-1]["link_port"]=[v for name,n in fields for v in mem[symbols[name]:symbols[name]+n]]
         if sgb and events[-1]["kind"] == "scheduler":
             events[-1]["sgb"] = decode_sgb(pulses)
         if palette and events[-1]["kind"] == "scheduler":
@@ -174,8 +191,8 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
             events[-1]["vram"]=video_state(mem,video=="cgb")
         if update_tail is not None:
             start=symbols["_actors"]
-            def link(ptr): return 1+(ptr-start)//56 if ptr else 0
-            events[-1]["links"] = list(mem[actor_address+47:actor_address+51]) + [link(word(addr)) for addr in (actor_address+54,actor_address+52,symbols["_actors_active_head"],symbols["_actors_inactive_head"])]
+            def actor_link(ptr): return 1+(ptr-start)//56 if ptr else 0
+            events[-1]["links"] = list(mem[actor_address+47:actor_address+51]) + [actor_link(word(addr)) for addr in (actor_address+54,actor_address+52,symbols["_actors_active_head"],symbols["_actors_inactive_head"])]
         if scene:
             addr = symbols["_scene_stack"]
             current = symbols["_current_scene"]
@@ -206,6 +223,24 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
             if serial:
                 machine._serial()
                 serial_data.clear()
+            if camera:
+                mem[symbols["_camera_settings"]]=63
+                a=symbols["_scroll_x_max"]
+                mem[a:a+4]=[128,0,64,0]
+                a=symbols["_parallax_rows"]
+                mem[a:a+18]=[0]*18
+            if projectile_tail is not None:
+                start=symbols["_projectiles"]
+                def put_word(addr,value):
+                    mem[addr:addr+2]=list(value.to_bytes(2,"little"))
+                for i in range(5):
+                    put_word(start+i*41+39,start+(i-1)*41 if i else 0)
+                put_word(symbols["_projectiles_inactive_head"],start+4*41)
+                mem[symbols["_current_scene"]]=1
+                put_word(symbols["_current_scene"]+1,base+len(program)-projectile_tail)
+                mem[symbols["_sprites_len"]]=2
+                a=symbols["_scene_sprites_base_tiles"]
+                mem[a:a+2]=[17,73]
             if update_tail is not None:
                 mem[actor_address+44:actor_address+49]=[1,*(base+len(program)-update_tail).to_bytes(2,"little"),0,128]
             if collision:
@@ -282,6 +317,14 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
                 mem[symbols["_image_tile_width"]],mem[symbols["_image_tile_height"]]=w,h
                 mem[symbols["_image_bank"]],mem[symbols["_image_attr_bank"]]=1,1
         if sampled_frame != logical_frame:
+            for t,kind,*packet in link or ():
+                if t!=logical_frame: continue
+                if kind==1:
+                    mem[symbols["_link_packet_sent"]]=1
+                else:
+                    a=symbols["_link_packet"]
+                    mem[a:a+len(packet)]=packet
+                    mem[symbols["_link_packet_received"]]=1
             sample = inputs[min(logical_frame, len(inputs) - 1)]
             mem[symbols["_joypads"] + 1] = sample
             mem[symbols["_last_joy"]] = inputs[min(logical_frame - 1, len(inputs) - 1)] if logical_frame else 0

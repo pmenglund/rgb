@@ -38,6 +38,10 @@ fn advance(pos: u16, goal: u16, speed: u8) -> u16 {
 }
 
 impl CollisionMap {
+    #[cfg_attr(
+        all(feature = "native-sm83", target_arch = "sm83"),
+        link_section = ".rgb.motion"
+    )]
     fn tile(&self, cart: &mut impl Cartridge, x: u8, y: u8) -> Result<u8, Error> {
         if x >= self.width || y >= self.height {
             return Ok(15);

@@ -10,7 +10,7 @@ const QUARTER_SINE: [i8; 65] = [
     115, 116, 117, 118, 120, 121, 122, 122, 123, 124, 125, 125, 126, 126, 126, 127, 127, 127, 127,
 ];
 
-fn sine(angle: u8) -> i16 {
+pub(super) fn sine(angle: u8) -> i16 {
     let phase = angle & 127;
     let value = i16::from(QUARTER_SINE[usize::from(phase.min(128 - phase))]);
     if angle & 128 == 0 {

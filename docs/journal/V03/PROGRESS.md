@@ -4,7 +4,7 @@ Work began at 18:47:26 UTC on 2026-12-08 from `33f71157d9109ea63645d009ee110355e
 
 ## Current coverage
 
-C comparisons cover **119 of 134** instructions on the emulated target and 116 on the host. The emulator also exercises original cartridge-native code. The per-platform [coverage report](coverage.json) lists all 15 remaining instructions.
+C comparisons cover **125 of 134** instructions on the emulated target and 122 on the host. The emulator also exercises original cartridge-native code. The per-platform [coverage report](coverage.json) lists all 9 remaining instructions.
 
 ## Initial coverage
 
@@ -80,3 +80,9 @@ The port follows the pinned MIT source in `src/core/vm_actor.c`, `vm_ui.c`, `vm_
 The printer fixtures compare the complete outgoing serial stream for detection and a two-row overlay on an open cable, along with the returned status words. The target port transmits packets over SB/SC and restores the serial interrupt enable bit. Monochrome and color fixtures compare palette buffers, hardware palette contents, fade state, and modal completion for black and white fades. The Super Game Boy fixtures decode the physical P14/P15 writes into command packets on both cartridge builds. These tests run in PyBoy. Physical printer output, LCD color and SNES reception remain unmeasured.
 
 The printer and palette logic follows `src/core/gbprinter.c`, `vm_gbprinter.c`, `vm_palette.c`, `palette.c`, `vm_gameboy.c:vm_fade`, and `fade_manager.c` from the pinned MIT engine. The Rust SGB transport implements the [Pan Docs command packet protocol](https://gbdev.io/pandocs/SGB_Command_Packet.html).
+
+## Serial link, camera and projectile instructions
+
+The 76 core programs compare cooperative link exchanges in both directions, clamped lengths and odd-length receives. The comparison harness supplies packet arrival and transmit completion at specified frames. A separate test clocks eight transfers between two Rust VMs and compares the delivered words. Camera comparisons cover animation across passes and compare repaint and pending column writes on DMG and CGB. Projectile comparisons inspect both definitions and the five live pool entries, including velocities, directional animation ranges, and list order after a sixth launch.
+
+The port follows the pinned GBVM MIT implementations in `src/core/vm_sio.c`, `sio.c`, `gb/interrupt_sio.s`, `vm_camera.c`, `scroll.c`, `vm_projectiles.c`, and `projectiles.c:projectile_launch`. Link transport can use the serial interrupt completion callback or poll SB/SC from the frame loop.

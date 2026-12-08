@@ -37,6 +37,10 @@ impl Vm {
         &mut self.scenes
     }
 
+    #[cfg_attr(
+        all(feature = "native-sm83", target_arch = "sm83"),
+        link_section = ".rgb.dispatch"
+    )]
     pub(super) fn scene_step(&mut self, op: u8) -> Result<Outcome, Error> {
         match op {
             0x68 => {

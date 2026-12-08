@@ -47,6 +47,10 @@ pub trait Cartridge {
     fn sgb_packet(&mut self, _packet: &[u8; 16]) -> bool {
         false
     }
+    /// Arm a serial transfer. External clocks arrive from the link partner.
+    fn serial_start(&mut self, _byte: u8, _internal: bool) -> bool {
+        false
+    }
     /// Clock one byte through the hardware serial port and sample its reply.
     fn serial_exchange(&mut self, _byte: u8) -> Option<u8> {
         None

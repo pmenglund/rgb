@@ -23,7 +23,7 @@ def word(mem, addr):
     return mem[addr] | mem[addr + 1] << 8
 
 
-def run_target(path, symbols, program, targets, actor=None, observe_events=False, inputs=(0,), ui=False, rtc=False, music=(), save=False, scene=False, update_tail=None, collision=None, video=None, tilemap=None, serial=False, palette=None, sgb=False):
+def run_target(path, symbols, program, targets, actor=None, observe_events=False, inputs=(0,), ui=False, rtc=False, music=(), save=False, scene=False, update_tail=None, collision=None, video=None, tilemap=None, serial=False, palette=None, sgb=False, link=None, projectile_tail=None, camera=False):
     machine = PyBoy(ORACLE["mapper_image"](path, rtc, save, video=="cgb"), window="null", sound_emulated=ui, sound_volume=0, cgb=video=="cgb", log_level="ERROR")
     machine.set_emulation_speed(0)
     hooks = ORACLE["Hooks"](machine)
@@ -52,6 +52,16 @@ def run_target(path, symbols, program, targets, actor=None, observe_events=False
         if serial:
             machine._serial()
             serial_data.clear()
+        if camera:
+            a=word(mem,symbols["_NATIVE_CAMERA"])
+            mem[a+8]=63
+            mem[a+17:a+21]=[128,0,64,0]
+            mem[a+48]=tilemap[1] if tilemap else 0
+        if projectile_tail is not None:
+            a=word(mem,symbols["_NATIVE_PROJECTILES"])
+            mem[a+342:a+345]=[2,17,73]
+            addr=word(mem,symbols["_NATIVE_SCENES"])+64
+            mem[addr:addr+3]=[1,*(origin+len(program)-projectile_tail).to_bytes(2,"little")]
         if update_tail is not None:
             addr=actor_address()
             mem[addr+44:addr+49]=[1,*(origin+len(program)-update_tail).to_bytes(2,"little"),0,128]
@@ -145,6 +155,23 @@ def run_target(path, symbols, program, targets, actor=None, observe_events=False
                 observed["exception"] = mem[ptr]
                 addr = word(mem,ptr+3)
                 observed["payload"] = [mem[ptr+1], *mem[addr:addr+mem[ptr+2]]]
+            if camera:
+                a=word(mem,symbols["_NATIVE_CAMERA"])
+                observed["camera"]=list(mem[a:a+47])
+            if projectile_tail is not None:
+                a=word(mem,symbols["_NATIVE_PROJECTILES"])
+                observed["projectiles"]=list(mem[a:a+342])
+            if link is not None:
+                a=word(mem,symbols["_NATIVE_LINK"])
+                observed["link_port"]=list(mem[a:a+36])
+                if observed["result"]=="idle":
+                    for t,kind,*packet in link:
+                        if t!=frame: continue
+                        if kind==1:
+                            mem[a+34]=1
+                        else:
+                            mem[a+2:a+2+len(packet)]=packet
+                            mem[a+35]=1
             if sgb:
                 observed["sgb"]=ORACLE["decode_sgb"](pulses)
             if palette:
@@ -201,7 +228,7 @@ def compare_steps(rust, passes, c_events, c_origin, rust_origin, programs=None):
             globals_[slot] = returns.get(value, value)
         if event["kind"] == "scheduler":
             scheduler = passes[event["scheduler_pass"]]
-            for key in ("exception","payload","scene","actor","ui","event_slots","links","vram","serial","palette","sgb"):
+            for key in ("exception","payload","scene","actor","ui","event_slots","links","vram","serial","palette","sgb","link_port","projectiles","camera"):
                 if key in event and scheduler.get(key,0) != event[key]:
                     raise ValueError(f"{key} mismatch at pass {event['scheduler_pass']}")
             if "registers" in event and rust[index-1]["registers"] != event["registers"]:
@@ -290,8 +317,8 @@ def main():
         c_rom, c_symbols, _ = cgb if case.get("video") == "cgb" else dmg
         c_program = CORE["assemble"](case["code"], c_symbols["_rgb_program"])
         r_program = CORE["assemble"](case["code"], symbols["_NATIVE_PROGRAM"])
-        c_trace = ORACLE["trace"](c_rom, c_symbols, c_program, [], case.get("inputs", [0]), logical_clock=case.get("logical_clock", False), actor=case.get("actor"), observe_events=case.get("events", False), ui=case.get("ui", False), rtc=case.get("rtc", False), music=case.get("music", []), save=case.get("save", False), scene=case.get("scene", False), update_tail=case.get("update_tail"), collision=case.get("collision"),video=case.get("video"),tilemap=case.get("tilemap"),serial=case.get("serial",False),palette=case.get("palette"),sgb=case.get("sgb",False))
-        events, _, schedule = run_target(args.target / "rgb-native-rom.gb", symbols, r_program, [], actor=case.get("actor"), observe_events=case.get("events", False), inputs=case.get("inputs", [0]), ui=case.get("ui", False), rtc=case.get("rtc", False), music=case.get("music", []), save=case.get("save", False), scene=case.get("scene", False), update_tail=case.get("update_tail"), collision=case.get("collision"),video=case.get("video"),tilemap=case.get("tilemap"),serial=case.get("serial",False),palette=case.get("palette"),sgb=case.get("sgb",False))
+        c_trace = ORACLE["trace"](c_rom, c_symbols, c_program, [], case.get("inputs", [0]), logical_clock=case.get("logical_clock", False), actor=case.get("actor"), observe_events=case.get("events", False), ui=case.get("ui", False), rtc=case.get("rtc", False), music=case.get("music", []), save=case.get("save", False), scene=case.get("scene", False), update_tail=case.get("update_tail"), collision=case.get("collision"),video=case.get("video"),tilemap=case.get("tilemap"),serial=case.get("serial",False),palette=case.get("palette"),sgb=case.get("sgb",False),link=case.get("link"),projectile_tail=case.get("projectile_tail"),camera=case.get("camera",False))
+        events, _, schedule = run_target(args.target / "rgb-native-rom.gb", symbols, r_program, [], actor=case.get("actor"), observe_events=case.get("events", False), inputs=case.get("inputs", [0]), ui=case.get("ui", False), rtc=case.get("rtc", False), music=case.get("music", []), save=case.get("save", False), scene=case.get("scene", False), update_tail=case.get("update_tail"), collision=case.get("collision"),video=case.get("video"),tilemap=case.get("tilemap"),serial=case.get("serial",False),palette=case.get("palette"),sgb=case.get("sgb",False),link=case.get("link"),projectile_tail=case.get("projectile_tail"),camera=case.get("camera",False))
         try:
             compare_steps(events, schedule, c_trace, c_symbols["_rgb_program"], symbols["_NATIVE_PROGRAM"], (c_program, r_program))
         except ValueError as exc:

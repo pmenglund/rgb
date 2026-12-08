@@ -33,6 +33,12 @@ def replay(binary, fixture, origin=0):
             initial.append("--collision="+",".join(map(str,fixture["collision"])))
         if fixture.get("palette"):
             initial.append("--palette="+fixture["palette"])
+        if fixture.get("camera"):
+            initial.append("--camera")
+        if "projectile_tail" in fixture:
+            initial.append("--projectile-tail="+str(fixture["projectile_tail"]))
+        if "link" in fixture:
+            initial.append("--link="+";".join(",".join(map(str,row)) for row in fixture["link"]))
         if fixture.get("sgb"):
             initial.append("--sgb")
         if fixture.get("serial"):

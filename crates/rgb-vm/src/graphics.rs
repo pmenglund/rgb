@@ -7,13 +7,13 @@ pub struct Far {
     pub address: u16,
 }
 impl Far {
-    fn at(self, offset: u16) -> Self {
+    pub(super) fn at(self, offset: u16) -> Self {
         Self {
             address: self.address.wrapping_add(offset),
             ..self
         }
     }
-    fn byte(self, cart: &mut impl Cartridge) -> Result<u8, Error> {
+    pub(super) fn byte(self, cart: &mut impl Cartridge) -> Result<u8, Error> {
         RomAddress::new(self.bank, self.address)
             .and_then(|a| cart.read_rom(a))
             .ok_or(Error::MissingByte {
@@ -27,19 +27,19 @@ impl Far {
             self.at(1).byte(cart)?,
         ]))
     }
-    fn pointer(self, cart: &mut impl Cartridge) -> Result<Self, Error> {
+    pub(super) fn pointer(self, cart: &mut impl Cartridge) -> Result<Self, Error> {
         Ok(Self {
             bank: self.byte(cart)?,
             address: self.at(1).word(cart)?,
         })
     }
-    fn from_bytes([bank, lo, hi]: [u8; 3]) -> Self {
+    pub(super) fn from_bytes([bank, lo, hi]: [u8; 3]) -> Self {
         Self {
             bank,
             address: u16::from_le_bytes([lo, hi]),
         }
     }
-    fn bytes(self) -> [u8; 3] {
+    pub(super) fn bytes(self) -> [u8; 3] {
         let [lo, hi] = self.address.to_le_bytes();
         [self.bank, lo, hi]
     }
@@ -155,6 +155,10 @@ struct Rect {
     h: u8,
 }
 impl Rect {
+    #[cfg_attr(
+        all(feature = "native-sm83", target_arch = "sm83"),
+        link_section = ".rgb.video"
+    )]
     fn decode(stream: &mut Stream<'_, impl Cartridge>) -> Result<Self, Error> {
         let h = stream.byte()?;
         let w = stream.byte()?;

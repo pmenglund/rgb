@@ -189,6 +189,14 @@ impl Cartridge for Mbc5Rom {
         }
         true
     }
+    fn serial_start(&mut self, byte: u8, internal: bool) -> bool {
+        unsafe {
+            write_volatile(0xff02 as *mut u8, u8::from(internal));
+            write_volatile(0xff01 as *mut u8, byte);
+            write_volatile(0xff02 as *mut u8, 128 | u8::from(internal));
+        }
+        true
+    }
     fn serial_exchange(&mut self, byte: u8) -> Option<u8> {
         unsafe {
             write_volatile(0xff01 as *mut u8, byte);

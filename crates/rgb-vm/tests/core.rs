@@ -83,7 +83,7 @@ fn constant_assignment_uses_wire_order_and_stack_relative_destination() {
 #[test]
 fn rejected_instructions_preserve_state() {
     for (program, error) in [
-        (&[0x80][..], Error::UnsupportedOpcode(0x80)),
+        (&[0xff][..], Error::UnsupportedOpcode(0xff)),
         (&[2, 1], Error::StackUnderflow),
         (
             &[1, 0x12],

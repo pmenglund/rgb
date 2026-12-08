@@ -28,7 +28,7 @@ pub struct Actor {
     pub update_handle: u16,
     pub hit_handle: u16,
     pub collision_group: u8,
-    next: u16,
+    pub(super) next: u16,
     prev: u16,
 }
 
@@ -128,7 +128,7 @@ impl Vm {
     fn actor_ptr(&self, id: usize) -> u16 {
         self.actor_base() + (id * core::mem::size_of::<Actor>()) as u16
     }
-    fn actor_at(&self, addr: u16) -> Option<usize> {
+    pub(super) fn actor_at(&self, addr: u16) -> Option<usize> {
         let offset = usize::from(addr.checked_sub(self.actor_base())?);
         let stride = core::mem::size_of::<Actor>();
         (offset % stride == 0 && offset / stride < MAX_ACTORS).then_some(offset / stride)
@@ -175,7 +175,7 @@ impl Vm {
         all(feature = "native-sm83", target_arch = "sm83"),
         link_section = ".rgb.engine"
     )]
-    fn actor_lifecycle(&mut self, id: usize, op: u8) -> Result<(), Error> {
+    pub(super) fn actor_lifecycle(&mut self, id: usize, op: u8) -> Result<(), Error> {
         let start = |vm: &mut Self| {
             let [bank, lo, hi] = vm.actors[id].update;
             if bank != 0 {

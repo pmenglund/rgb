@@ -3,6 +3,7 @@
    4000-7fff window, and a distinct load address in the cartridge image. */
 SECTIONS {
     OVERLAY 0x4000 : AT(0x4000) { .rgb_dispatch { *(.rgb.dispatch) } }
+    OVERLAY 0x4000 : AT(0x20000) { .rgb_world { *(.rgb.world) } }
     OVERLAY 0x4000 : AT(0x1c000) { .rgb_peripherals { *(.rgb.peripherals) } }
     OVERLAY 0x4000 : AT(0x18000) { .rgb_video { *(.rgb.video) } }
     OVERLAY 0x4000 : AT(0x14000) { .rgb_motion { *(.rgb.motion) } }
@@ -14,3 +15,4 @@ ASSERT(SIZEOF(.rgb_engine) <= 0x4000, "GBVM engine exceeds its bank");
 ASSERT(SIZEOF(.rgb_motion) <= 0x4000, "GBVM motion exceeds its bank");
 ASSERT(SIZEOF(.rgb_video) <= 0x4000, "GBVM video exceeds its bank");
 ASSERT(SIZEOF(.rgb_peripherals) <= 0x4000, "GBVM peripherals exceed their bank");
+ASSERT(SIZEOF(.rgb_world) <= 0x4000, "GBVM world exceeds its bank");

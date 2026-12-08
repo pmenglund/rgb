@@ -29,6 +29,9 @@ fn run() -> Result<(), String> {
     let mut observe_ui = false;
     let mut observe_palette = false;
     let mut observe_sgb = false;
+    let mut link_peer: Option<Vec<Vec<u8>>> = None;
+    let mut observe_projectiles = false;
+    let mut observe_camera = false;
     let mut observe_serial = false;
     let mut observe_video = false;
     let mut observe_links = false;
@@ -86,6 +89,40 @@ fn run() -> Result<(), String> {
             observe_sgb = true;
             continue;
         }
+        if let Some(script) = arg.strip_prefix("--link=") {
+            let rows: Vec<Vec<u8>> = script
+                .split(';')
+                .map(|row| {
+                    row.split(',')
+                        .map(str::parse)
+                        .collect::<Result<Vec<u8>, _>>()
+                })
+                .collect::<Result<_, _>>()
+                .map_err(|e| e.to_string())?;
+            if rows.iter().any(|r| r.len() < 2 || r.len() > 34) {
+                return Err("invalid link input".into());
+            }
+            link_peer = Some(rows);
+            continue;
+        }
+        if let Some(tail) = arg.strip_prefix("--projectile-tail=") {
+            let tail = tail.parse::<u16>().map_err(|e| e.to_string())?;
+            let addr = (limit as u16)
+                .checked_sub(tail)
+                .ok_or("invalid projectile tail")?
+                .to_le_bytes();
+            vm.scenes_mut().current = [1, addr[0], addr[1]];
+            vm.projectiles_mut().sprite_count = 2;
+            vm.projectiles_mut().base_tiles[..2].copy_from_slice(&[17, 73]);
+            observe_projectiles = true;
+            continue;
+        }
+        if arg == "--camera" {
+            observe_camera = true;
+            vm.camera_mut().settings = 63;
+            vm.camera_mut().max = [128, 64];
+            continue;
+        }
         if arg == "--serial" {
             observe_serial = true;
             continue;
@@ -104,6 +141,7 @@ fn run() -> Result<(), String> {
             let height: u8 = h.parse().map_err(|_| "height")?;
             let n = u16::from(width) * u16::from(height);
             let addr = limit as u16 - 2 * n;
+            vm.camera_mut().height = height;
             let g = vm.graphics_mut();
             g.width = width;
             g.tilemap = rgb_vm::graphics::Far {
@@ -203,7 +241,22 @@ fn run() -> Result<(), String> {
         }
         diff
     };
+    let mut link_frame = None;
     for pass in 0..256 {
+        if link_frame != Some(frame) {
+            if let Some(rows) = &link_peer {
+                for r in rows.iter().filter(|r| usize::from(r[0]) == frame) {
+                    let l = vm.link_mut();
+                    if r[1] == 1 {
+                        l.sent = 1;
+                    } else {
+                        l.packet[..r.len() - 2].copy_from_slice(&r[2..]);
+                        l.received = 1;
+                    }
+                }
+            }
+            link_frame = Some(frame);
+        }
         let input = host.joypad();
         let mut escaped = false;
         let result = vm.trace_pass(&mut host, input, |vm| (changed(vm), vm.stack().to_vec(), vm.context_id(), vm.bank(), vm.lock_count(), engine_fields(vm)), |(changes,before,id,entry_bank,entry_lock,engine), step, _| {
@@ -267,6 +320,51 @@ fn run() -> Result<(), String> {
                 })
                 .collect();
             engine.push_str(&format!(r#","sgb":{packets:?}"#));
+        }
+        if link_peer.is_some() {
+            let l = vm.link();
+            let mut bytes = vec![l.mode, l.exchange];
+            bytes.extend(l.packet);
+            bytes.extend([l.sent, l.received]);
+            engine.push_str(&format!(r#","link_port":{bytes:?}"#));
+        }
+        if observe_projectiles {
+            let p = vm.projectiles();
+            let mut values = Vec::new();
+            for d in p.definitions {
+                values.extend(d);
+            }
+            for b in p.slots {
+                for v in b.position.into_iter().chain(b.delta) {
+                    values.extend(v);
+                }
+                values.extend([b.frame, b.start, b.end]);
+                values.extend(b.definition);
+                values.push(b.next);
+            }
+            values.extend([p.active, p.free]);
+            engine.push_str(&format!(r#","projectiles":{values:?}"#));
+        }
+        if observe_camera {
+            let c = vm.camera();
+            let mut values = Vec::new();
+            for v in c.position.into_iter().chain(c.clamp) {
+                values.extend(v.to_le_bytes());
+            }
+            values.push(c.settings);
+            for v in c.scroll {
+                values.extend(v.to_le_bytes());
+            }
+            for v in c.min.into_iter().chain(c.max) {
+                values.extend(v.to_le_bytes());
+            }
+            values.extend(c.offset.map(|v| v as u8));
+            values.extend(c.pending_column);
+            values.extend(c.pending_row);
+            for r in c.rows {
+                values.extend(r);
+            }
+            engine.push_str(&format!(r#","camera":{values:?}"#));
         }
         if observe_serial {
             let bytes: Vec<_> = host

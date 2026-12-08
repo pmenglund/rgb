@@ -4,6 +4,10 @@ use rgb_hal::{Cartridge, FrameIo, RomAddress, VideoWrite};
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Event {
     SerialByte(u8),
+    SerialStart {
+        byte: u8,
+        internal: bool,
+    },
     SgbPacket([u8; 16]),
     DebugBreak {
         wait_for_vblank: bool,
@@ -92,6 +96,12 @@ impl<'a> Host<'a> {
 impl Cartridge for Host<'_> {
     fn sgb_packet(&mut self, packet: &[u8; 16]) -> bool {
         self.events.push(Event::SgbPacket(*packet));
+        true
+    }
+    fn serial_start(&mut self, byte: u8, internal: bool) -> bool {
+        self.memory[0x7f01] = byte;
+        self.memory[0x7f02] = 128 | u8::from(internal);
+        self.events.push(Event::SerialStart { byte, internal });
         true
     }
     fn serial_exchange(&mut self, byte: u8) -> Option<u8> {

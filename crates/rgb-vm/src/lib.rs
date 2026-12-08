@@ -13,11 +13,15 @@ use rgb_hal::{Cartridge, RomAddress};
 #[cfg(feature = "extended")]
 pub mod actors;
 #[cfg(feature = "extended")]
+pub mod camera;
+#[cfg(feature = "extended")]
 pub mod events;
 #[cfg(feature = "extended")]
 pub mod graphics;
 #[cfg(feature = "extended")]
 mod instructions;
+#[cfg(feature = "extended")]
+pub mod link;
 #[cfg(feature = "extended")]
 mod mapper;
 #[cfg(feature = "extended")]
@@ -26,6 +30,8 @@ pub mod motion;
 pub mod palette;
 #[cfg(feature = "extended")]
 mod printer;
+#[cfg(feature = "extended")]
+pub mod projectiles;
 #[cfg(feature = "extended")]
 mod rpn;
 #[cfg(feature = "extended")]
@@ -81,6 +87,8 @@ pub enum Error {
     MissingTextArgument,
     #[cfg(feature = "extended")]
     InvalidActor(u8),
+    #[cfg(feature = "extended")]
+    InvalidProjectile(u8),
     #[cfg(feature = "extended")]
     InvalidAnimation(u8),
     #[cfg(feature = "extended")]
@@ -157,6 +165,12 @@ pub struct Vm {
     #[cfg(feature = "extended")]
     palettes: palette::Palettes,
     #[cfg(feature = "extended")]
+    link: link::Link,
+    #[cfg(feature = "extended")]
+    projectiles: projectiles::Projectiles,
+    #[cfg(feature = "extended")]
+    camera: camera::Camera,
+    #[cfg(feature = "extended")]
     exception_bank: u8,
 }
 
@@ -200,6 +214,12 @@ impl Vm {
             #[cfg(feature = "extended")]
             palettes: palette::Palettes::EMPTY,
             #[cfg(feature = "extended")]
+            link: link::Link::EMPTY,
+            #[cfg(feature = "extended")]
+            projectiles: projectiles::Projectiles::EMPTY,
+            #[cfg(feature = "extended")]
+            camera: camera::Camera::EMPTY,
+            #[cfg(feature = "extended")]
             exception_bank: 0,
         }
     }
@@ -215,6 +235,8 @@ impl Vm {
             // metadata (including its Options) before borrowing the live Vm.
             vm.write_bytes(0, 1);
             core::ptr::addr_of_mut!((*vm).threads).write(threads::Threads::new(pc, bank));
+            (*vm).projectiles.reset_pool();
+            (*vm).link.exchange = 15;
             (*vm).bank = bank;
             (*vm).pc = pc;
             (*vm).rng = 1;
@@ -247,6 +269,9 @@ impl Vm {
             self.world = motion::World::EMPTY;
             self.graphics = graphics::Graphics::EMPTY;
             self.palettes = palette::Palettes::EMPTY;
+            self.link = link::Link::EMPTY;
+            self.projectiles = projectiles::Projectiles::EMPTY;
+            self.camera = camera::Camera::EMPTY;
             self.exception_bank = 0;
         }
     }
@@ -506,6 +531,24 @@ impl Vm {
                         parameters,
                         len,
                     };
+                }
+            }
+            #[cfg(feature = "extended")]
+            0x70 | 0x71 => {
+                if self.camera_step(opcode, &mut stream)? {
+                    stream.address = start;
+                }
+                if opcode == 0x70 {
+                    outcome = Outcome::Idle;
+                }
+            }
+            #[cfg(feature = "extended")]
+            0x80 | 0x81 => self.projectile_step(opcode, &mut stream)?,
+            #[cfg(feature = "extended")]
+            0x6c | 0x6d => {
+                if self.link_step(opcode, &mut stream)? {
+                    stream.address = start;
+                    outcome = Outcome::Idle;
                 }
             }
             #[cfg(feature = "extended")]

@@ -20,6 +20,12 @@ static mut NATIVE_EXCEPTION: [u8; 5] = [0; 5];
 #[no_mangle]
 static mut NATIVE_RAM_BANK: u8 = 0;
 #[no_mangle]
+static mut NATIVE_CAMERA: u16 = 0;
+#[no_mangle]
+static mut NATIVE_PROJECTILES: u16 = 0;
+#[no_mangle]
+static mut NATIVE_LINK: u16 = 0;
+#[no_mangle]
 static mut NATIVE_PALETTES: u16 = 0;
 #[no_mangle]
 static mut NATIVE_UI: u16 = 0;
@@ -47,6 +53,9 @@ struct Rom {
 impl Cartridge for Rom {
     fn sgb_packet(&mut self, packet: &[u8; 16]) -> bool {
         self.memory.sgb_packet(packet)
+    }
+    fn serial_start(&mut self, byte: u8, internal: bool) -> bool {
+        self.memory.serial_start(byte, internal)
     }
     fn serial_exchange(&mut self, byte: u8) -> Option<u8> {
         self.memory.serial_exchange(byte)
@@ -165,6 +174,12 @@ fn main() -> ! {
             addr_of_mut!(NATIVE_PALETTES),
             vm.palettes() as *const _ as u16,
         );
+        write_volatile(addr_of_mut!(NATIVE_LINK), vm.link() as *const _ as u16);
+        write_volatile(
+            addr_of_mut!(NATIVE_PROJECTILES),
+            vm.projectiles() as *const _ as u16,
+        );
+        write_volatile(addr_of_mut!(NATIVE_CAMERA), vm.camera() as *const _ as u16);
         engine_ready();
         let [tile, attr, w, color] = read_volatile(core::ptr::addr_of!(NATIVE_GFX));
         let gfx = vm.graphics_mut();

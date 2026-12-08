@@ -21,6 +21,10 @@ impl Output {
         Ok(())
     }
 
+    #[cfg_attr(
+        all(feature = "native-sm83", target_arch = "sm83"),
+        link_section = ".rgb.engine"
+    )]
     fn number(&mut self, value: i16, mut width: u8, rtl: bool) -> Result<(), Error> {
         let begin = self.cursor;
         if value < 0 {
@@ -48,6 +52,10 @@ impl Output {
         Ok(())
     }
 
+    #[cfg_attr(
+        all(feature = "native-sm83", target_arch = "sm83"),
+        link_section = ".rgb.engine"
+    )]
     fn format(
         &mut self,
         stream: &mut Stream<'_, impl Cartridge>,
