@@ -4,15 +4,17 @@ set -eu
 
 destination=''
 mode=reference
+color=0
 replay=0
 if [ "$#" -ne 0 ]; then
     if [ "$#" -ne 2 ] || [ -z "$2" ]; then
-        echo "Usage: sh tools/verify-reference.sh [--fetch-only DIRECTORY | --build-oracle DIRECTORY | --build-benchmark DIRECTORY | --build-demo DIRECTORY | --build-game DIRECTORY]" >&2
+        echo "Usage: sh tools/verify-reference.sh [--fetch-only DIRECTORY | --build-oracle DIRECTORY | --build-color-oracle DIRECTORY | --build-benchmark DIRECTORY | --build-demo DIRECTORY | --build-game DIRECTORY]" >&2
         exit 2
     fi
     case "$1" in
         --fetch-only) mode=fetch ;;
         --build-oracle) mode=oracle ;;
+        --build-color-oracle) mode=oracle; color=1 ;;
         --build-benchmark) mode=benchmark ;;
         --build-demo) mode=demo; replay=1 ;;
         --build-game) mode=demo ;;
@@ -92,6 +94,9 @@ if [ "$mode" = demo ]; then
         echo "#define ROOM_REPLAY 1" >> "$source_dir/test/test1/room_assets.h"
     fi
 fi
+if [ "$color" = 1 ]; then
+    echo "settings: CGB hUGE MBC5" > "$source_dir/test/test1/Makefile.build"
+fi
 if ! make -C "$source_dir/test/test1" GBDK="$scratch/gbdk" > "$scratch/build.log" 2>&1; then
     tail -n 50 "$scratch/build.log" >&2
     exit 1
@@ -103,6 +108,9 @@ shasum -a 256 "$rom" | cut -d ' ' -f 1
 if [ "$mode" = oracle ] || [ "$mode" = benchmark ] || [ "$mode" = demo ]; then
     mkdir -p "$destination"
     cp "$rom" "$source_dir/test/test1/build/rom.map" "$destination/"
+    if [ "$mode" = oracle ] && [ "$color" = 0 ]; then
+        RGB_ARCHIVE_DIR="$scratch" sh tools/verify-reference.sh --build-color-oracle "$destination/cgb"
+    fi
     if [ "$mode" = benchmark ] || [ "$mode" = demo ]; then
         "$scratch/gbdk/bin/romusage" "$source_dir/test/test1/build/rom.map" -sJ -Q > "$destination/usage.json"
     fi

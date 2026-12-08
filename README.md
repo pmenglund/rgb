@@ -2,6 +2,10 @@
 
 RGB aims to make the ModRetro Chromatic a Rust and Cargo game-development target. The pilot compares a Rust port with the GBVM shipped by GB Studio 4.3.3. Follow each active step from the [pilot backlog](PILOT.md). [Intent](INTENT.md) · [Architecture](ARCHITECTURE.md) · [F01 progress](docs/journal/F01/PROGRESS.md)
 
+## GBVM instruction coverage
+
+The extended Rust runtime implements all 134 instructions defined by GB Studio 4.3.3. Emulator tests compare each instruction with the pinned C implementation. The host tests cover 131 instructions, and the target executes the three that call cartridge-supplied SM83 code. [Instruction coverage](docs/journal/V03/coverage.json) · [Validation and reproduction](docs/journal/V03/PROGRESS.md)
+
 ## Pilot results
 
 Lantern Room matched the C game across 66 emulator frames. The Rust implementation missed the approved CPU budget in two interpreter workloads and one gameplay frame. All memory budgets passed. Physical Chromatic and Cloud verification are pending. Run `cargo xtask verify-pilot` with the pinned tools to rebuild the local evidence package. [Results and footage](docs/journal/I01/RESULTS.md) · [Compatibility](docs/journal/I01/DASHBOARD.md) · [Time and tokens](docs/journal/I01/EFFORT.md)

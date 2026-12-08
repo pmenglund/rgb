@@ -1,0 +1,1141 @@
+{
+  "c_rom_sha256": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
+  "cgb_rom_sha256": "25749b1749f0d04bad2d317fb5561add2d2e20954ad2fe868f564d9e2e90cff6",
+  "origin": 1235,
+  "cases": [
+    {
+      "name": "hUGE arpeggio, slides and vibrato",
+      "bytecode": "6004e1011818181818181818610002f604f704f904fb04fd042f0535053b055405410502ff040b05170523050c10001500355a00005a00000c10001501025a00005a00000c10001502045a00005a00000c10001504325a00005a00000080f3000080002000000080a20000800000123456789abcdef00123456789abcdef26110200007be0247ae025c9",
+      "executed": [
+        0,
+        24,
+        96,
+        97
+      ],
+      "events": 20,
+      "trace_sha256": "03bbea0b44efab9afb2f003bff7eac2597f83d4f3989addd7c7d52017d1e4657"
+    },
+    {
+      "name": "hUGE tone portamento, delay, cut and pan",
+      "bytecode": "6004e1011818181818181818610002f604f704f904fb04fd042f0535053b055405410502ff040b05170523050c10001503325a00005a00000c10001507015a00005a00000c1000150e015a00005a00000c10001508355a00005a00000080f3000080002000000080a20000800000123456789abcdef00123456789abcdef26110200007be0247ae025c9",
+      "executed": [
+        0,
+        24,
+        96,
+        97
+      ],
+      "events": 20,
+      "trace_sha256": "7eeff011b67947090b8aae0e20a7e37fb1a9413f974764c42724857c98781066"
+    },
+    {
+      "name": "hUGE duty, volume slide, channel volume and tempo",
+      "bytecode": "6004e1011818181818181818610002f604f704f904fb04fd042f0535053b055405410502ff040b05170523050c10001509025a00005a00000c1000150a215a00005a00000c1000150c095a00005a00000c1000150f035a00005a00000080f3000080002000000080a20000800000123456789abcdef00123456789abcdef26110200007be0247ae025c9",
+      "executed": [
+        0,
+        24,
+        96,
+        97
+      ],
+      "events": 20,
+      "trace_sha256": "f03c333785c8ccdae33bd07d88f6b4b3010a26a7f830990a3e6bc9b1bfb74f07"
+    },
+    {
+      "name": "hUGE subpattern note, channel duty and row jump",
+      "bytecode": "6004e1011818181818181818610002f604f704f904fb04fd042f0535053b055405410502ff040b05170523050c1000150b015a00005a00000c1000150d025a00005a00000c10001505335a00005a00000c10001508355a00005a00000080f3510580002000510580a25105800000123456789abcdef00123456789abcdef26110200007be0247ae025c9",
+      "executed": [
+        0,
+        24,
+        96,
+        97
+      ],
+      "events": 20,
+      "trace_sha256": "361acdfb8837b1b8448505825f2d9684e9a663e976c88b56b628cef47c3afcbf"
+    },
+    {
+      "name": "hUGE song init, four-channel notes, mute, position and stop",
+      "bytecode": "6004e90118181818186202186004e901672a0118610002fe04ff04ff04ff04ff0416051c052205000028050201050c10005a05355a08445a0f0100c2015a00005a00000080f3000080002000000080a20000800000123456789abcdef00123456789abcdef",
+      "executed": [
+        0,
+        24,
+        96,
+        97,
+        98,
+        103
+      ],
+      "events": 21,
+      "trace_sha256": "51da5c4a7c674a997c253bdb8c88660e32098b33cde9ba2302e8b48e889c4079"
+    },
+    {
+      "name": "priority and skipped ticks in the sound effect stream",
+      "bytecode": "66040104ed011866000804f40118181866080804f401181818001138a313c10107013b8137c00107",
+      "executed": [
+        0,
+        24,
+        102
+      ],
+      "events": 19,
+      "trace_sha256": "13d2e6dcf4f000a24098c110f65e565ed466cb5d3d84a76f670969d99b6c457c"
+    },
+    {
+      "name": "pending track deduplication, mute and stop before service",
+      "bytecode": "620a60456703660404444407620260456703186727076100",
+      "executed": [
+        0,
+        24,
+        96,
+        97,
+        98,
+        102,
+        103
+      ],
+      "events": 11,
+      "trace_sha256": "d9d56e901562677a4136f43ca932dcb6686bc33f1f361d533ca15a3b0feee835"
+    },
+    {
+      "name": "font descriptor, glyph bitplanes, tile rollover and modal text dmg",
+      "bytecode": "85014b00400041420a4200413300440201184000030303080241420401020503004134004402011841ff0100010307050b050d0500000100050681244228812442288124422881244228bdf0aa5512345678123456781234567801ff04",
+      "executed": [
+        0,
+        24,
+        64,
+        65,
+        68,
+        75,
+        133
+      ],
+      "events": 15,
+      "trace_sha256": "709a15cd29cf503c0bad1a66e45b56b10b30a3967d3e9822e65af7e4e609e93c"
+    },
+    {
+      "name": "font descriptor, glyph bitplanes, tile rollover and modal text cgb",
+      "bytecode": "85014b00400041420a4200413300440201184000030303080241420401020503004134004402011841ff0100070307050b050d0500000100050681244228812442288124422881244228bdf0aa5512345678123456781234567801ff04",
+      "executed": [
+        0,
+        24,
+        64,
+        65,
+        68,
+        75,
+        133
+      ],
+      "events": 15,
+      "trace_sha256": "542532ce6924656521ed46e3ad6a4c79ed3e619b8e4ebec72949c3cf79800908"
+    },
+    {
+      "name": "menu cursor navigation, selection and empty menu with options 0",
+      "bytecode": "14000200004802000000010200000002020300000100540000034800000001000103fb04ff04010500000100050681244228812442288124422881244228bdf0aa5512345678123456781234567801f304",
+      "executed": [
+        0,
+        20,
+        72,
+        84
+      ],
+      "events": 6,
+      "trace_sha256": "ba50e989786bfd3be57d157198f2858ec1af0ab4df4d55a68027e71e926c7714"
+    },
+    {
+      "name": "menu cursor navigation, selection and empty menu with options 5",
+      "bytecode": "14000200004802050000010200000002020300000100540000034800000001000103fb04ff04010500000100050681244228812442288124422881244228bdf0aa5512345678123456781234567801f304",
+      "executed": [
+        0,
+        20,
+        72,
+        84
+      ],
+      "events": 6,
+      "trace_sha256": "4bc68eb57c1d761a0312dcfc1cec02c69e5713960f56a34ab5ee6879bedb536f"
+    },
+    {
+      "name": "menu cursor navigation, selection and empty menu with options 2",
+      "bytecode": "14000200004802020000010200000002020300000100540000034800000001000103fb04ff04010500000100050681244228812442288124422881244228bdf0aa5512345678123456781234567801f304",
+      "executed": [
+        0,
+        20,
+        72,
+        84
+      ],
+      "events": 6,
+      "trace_sha256": "514a241db085e492f5f0cb42dc7f496a126ed4da954cbd0e979f820166c20b74"
+    },
+    {
+      "name": "nonmodal overlay waits for input rising edges",
+      "bytecode": "440400440800000103e204e604e80400000100050681244228812442288124422881244228bdf0aa5512345678123456781234567801da04",
+      "executed": [
+        0,
+        68
+      ],
+      "events": 12,
+      "trace_sha256": "8dbb9684c7e6581fab3f016d97713b457506f08208dc37e01eec938e4f5f5065"
+    },
+    {
+      "name": "display text preserves the current A-button edge for overlay wait",
+      "bytecode": "410000440400000103e204e604e80400000100050681244228812442288124422881244228bdf0aa5512345678123456781234567801da04",
+      "executed": [
+        0,
+        65,
+        68
+      ],
+      "events": 4,
+      "trace_sha256": "ecb1d526573ef0912817a564949f5865b5fad083c98ea6f73ce7460c205b8602"
+    },
+    {
+      "name": "camera clamping, queued scroll column, repaint and waitable motion dmg",
+      "bytecode": "140a0000001409000001710000140b0000007100001871000018140e00000071000018140df000001409160001703f0b000018140df8000014091f000170280a0000000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30313233343536373838393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f",
+      "executed": [
+        0,
+        20,
+        24,
+        112,
+        113
+      ],
+      "events": 28,
+      "trace_sha256": "7debc1187163fce9280fe6808599c4c395da4327fd6ee72022737d65ca17c43d"
+    },
+    {
+      "name": "camera clamping, queued scroll column, repaint and waitable motion cgb",
+      "bytecode": "140a0000001409000001710000140b0000007100001871000018140e00000071000018140df000001409160001703f0b000018140df8000014091f000170280a0000000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30313233343536373838393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f",
+      "executed": [
+        0,
+        20,
+        24,
+        112,
+        113
+      ],
+      "events": 28,
+      "trace_sha256": "c8a4bc23e8afca8e487e2cbb5e3cab7fd3ab588bbf65fd7e456732cbf5599d6d"
+    },
+    {
+      "name": "projectile pool, scene sprite match, and headings 0,64,128,192,249,160",
+      "bytecode": "810520010102810520010003140700000014012300011400000002800000021400400002800000021400800002800000021400c00002800000021400f90002800000021400a0000280000002000000000000000000000000000000000000000000000000000000000003f0ff21000600120002674509a0020411142123313700550a0201020000000000000000000000000000000000000000000000000000000000017805019a44026745",
+      "executed": [
+        0,
+        20,
+        128,
+        129
+      ],
+      "events": 18,
+      "trace_sha256": "9b69e018cd8b687def3c43a335f2275295f8c090aeeec896a8379f2baffa5f61"
+    },
+    {
+      "name": "projectile pool, scene sprite match, and headings 32,96,97,159,224,225",
+      "bytecode": "8105200101028105200100031407000000140123000114002000028000000214006000028000000214006100028000000214009f0002800000021400e00002800000021400e1000280000002000000000000000000000000000000000000000000000000000000000003f0ff21000600120002674509a0020411142123313700550a0201020000000000000000000000000000000000000000000000000000000000017805019a44026745",
+      "executed": [
+        0,
+        20,
+        128,
+        129
+      ],
+      "events": 18,
+      "trace_sha256": "d94e16ff466072928261c237a7e828762f43067de7eaf349a07ca5b55c4e0de1"
+    },
+    {
+      "name": "master sends, waits for peer and preserves high byte on odd receive",
+      "bytecode": "6c011423450000146789000114ff0000056d03000400006c006d20fffffeff00",
+      "executed": [
+        0,
+        20,
+        108,
+        109
+      ],
+      "events": 17,
+      "trace_sha256": "fe52fa6057f33bf9b551b6ed089f42fc8a801016b9a4cc0633d64da565e4154d"
+    },
+    {
+      "name": "slave receives first, sends its reply and waits for acknowledgement",
+      "bytecode": "6c020112340156786d030000fffe00",
+      "executed": [
+        0,
+        1,
+        108,
+        109
+      ],
+      "events": 14,
+      "trace_sha256": "cec469935c0fc9f5ef8402b8c68be5e0b97829e7acc6ed0390f456ad628f1a50"
+    },
+    {
+      "name": "link clamps a forty-byte request to the 32-byte packet buffer",
+      "bytecode": "6c01147172000f14121300106d280020000000",
+      "executed": [
+        0,
+        20,
+        108,
+        109
+      ],
+      "events": 12,
+      "trace_sha256": "d2d32201663726b8bdbb8cdc0e2a779dcc7bec96aea7c9541c00bad3cb04f873"
+    },
+    {
+      "name": "Super Game Boy one- and two-packet commands on P14 and P15",
+      "bytecode": "7e89123456789abcdeffedcba987654321187e9a07060504030201ff8100aa35557e370123456789abcdefaa5512345678abcd7e00",
+      "executed": [
+        0,
+        24,
+        126
+      ],
+      "events": 7,
+      "trace_sha256": "98bbf49cf60a36f91b8a3255aa498ce6f39dd8167be3a61500aaef95a4faa0bd"
+    },
+    {
+      "name": "persistent and committed palettes, white fades on dmg",
+      "bytecode": "7c0209e442214312348811ab0123456789cdef187c05031b3210327011322727124321000000007c0381e442214312348811ab0123456789cdef18570018570118570300",
+      "executed": [
+        0,
+        24,
+        87,
+        124
+      ],
+      "events": 16,
+      "trace_sha256": "76e7d3e3cb80af4366cbcfde14c657aad9aee84809ad31d1429b68b78ade3b67"
+    },
+    {
+      "name": "persistent and committed palettes, black fades on dmg",
+      "bytecode": "7c0209e442214312348811ab0123456789cdef187c05031b3210327011322727124321000000007c0381e442214312348811ab0123456789cdef18570018570118570300",
+      "executed": [
+        0,
+        24,
+        87,
+        124
+      ],
+      "events": 16,
+      "trace_sha256": "c51b2fd8c97b10964d23bcef3143258697f73f6baa4adfe4bbafff33247d0358"
+    },
+    {
+      "name": "persistent and committed palettes, white fades on cgb",
+      "bytecode": "7c0209e442214312348811ab0123456789cdef187c05031b3210327011322727124321000000007c0381e442214312348811ab0123456789cdef18570018570118570300",
+      "executed": [
+        0,
+        24,
+        87,
+        124
+      ],
+      "events": 16,
+      "trace_sha256": "433c7f1d09799e840547c11dc2267166e81c8e782d3ffdc968dacb40e56012f0"
+    },
+    {
+      "name": "persistent and committed palettes, black fades on cgb",
+      "bytecode": "7c0209e442214312348811ab0123456789cdef187c05031b3210327011322727124321000000007c0381e442214312348811ab0123456789cdef18570018570118570300",
+      "executed": [
+        0,
+        24,
+        87,
+        124
+      ],
+      "events": 16,
+      "trace_sha256": "665e789171ca0203c8edbd7b931ee6d760777fc13009bd3b915562e0241f68b7"
+    },
+    {
+      "name": "printer detection on an open cable, short overlay and two-row data packet",
+      "bytecode": "8c0500008d0301000001188d040200000200",
+      "executed": [
+        0,
+        24,
+        140,
+        141
+      ],
+      "events": 7,
+      "trace_sha256": "b0a15d8e2e13f27eed38e917b8dbdac7a62cb542b65199e3d032b40af8744a7e"
+    },
+    {
+      "name": "overlay clear, border, autoscroll, scroll and show dmg",
+      "bytecode": "470000040501021847030103050203184d000305020318460201101100",
+      "executed": [
+        0,
+        24,
+        70,
+        71,
+        77
+      ],
+      "events": 12,
+      "trace_sha256": "adc79be2510423307ad27b63421439bfb520817dfb567401866d4d522b05feda"
+    },
+    {
+      "name": "overlay clear, border, autoscroll, scroll and show cgb",
+      "bytecode": "470000040501021847030103050203184d000305020318460201101100",
+      "executed": [
+        0,
+        24,
+        70,
+        71,
+        77
+      ],
+      "events": 12,
+      "trace_sha256": "3cfb1add70c2905e7d0fe4183ba5f371c8e260e4e74d13ba0964bece9ac6c5d9"
+    },
+    {
+      "name": "map lookup, subrectangle and wrapped window dmg",
+      "bytecode": "140001000014000200015a0000000100024f010102031f1f181400040003140005000414000200051400020006140001000714000000084c0003000102030405060708090a0b0c080901001001020304050607",
+      "executed": [
+        0,
+        20,
+        24,
+        76,
+        79,
+        90
+      ],
+      "events": 15,
+      "trace_sha256": "f1de854ad0e7560c2a94ce8797601bbf2dae10cb75e57805e5555289cc58e3fd"
+    },
+    {
+      "name": "map lookup, subrectangle and wrapped window cgb",
+      "bytecode": "140001000014000200015a0000000100024f010102031f1f181400040003140005000414000200051400020006140001000714000000084c0003000102030405060708090a0b0c080901001001020304050607",
+      "executed": [
+        0,
+        20,
+        24,
+        76,
+        79,
+        90
+      ],
+      "events": 15,
+      "trace_sha256": "55988a461911afd3b6eea1c8ab196b9639bc3f64d2ab6f4f8dc95f116df69d63"
+    },
+    {
+      "name": "background tiles and map with base index dmg",
+      "bytecode": "14000300005004f9010000185604f9010001000100001814080500025b0100010519010002000202010705021905012b05012f050100123456789abcdef00123456789abcdef01002233445566778899aabbccddeeff11220307050a0810070a",
+      "executed": [
+        0,
+        20,
+        24,
+        80,
+        86,
+        91
+      ],
+      "events": 11,
+      "trace_sha256": "193ccf731e167e51669948476d39a6d66953db0f65224227c5266699a06076f9"
+    },
+    {
+      "name": "background tiles and map with base index cgb",
+      "bytecode": "14000300005004f9010000185604f9010001000100001814080500025b0100010519010002000202010705021905012b05012f050100123456789abcdef00123456789abcdef01002233445566778899aabbccddeeff11220307050a0810070a",
+      "executed": [
+        0,
+        20,
+        24,
+        80,
+        86,
+        91
+      ],
+      "events": 11,
+      "trace_sha256": "4fc6f2d4f2610408523dfad2cb92eff273e8df4ffcfecb3c51288df554736695"
+    },
+    {
+      "name": "replace tile at scene coordinates dmg",
+      "bytecode": "5e000004dc010101000100123456789abcdef00123456789abcdef0102030400000008",
+      "executed": [
+        0,
+        94
+      ],
+      "events": 3,
+      "trace_sha256": "b51e779f611af2eb2c8a0ca4b4ab450809e7923a63988f151834a4ffa30e8a31"
+    },
+    {
+      "name": "replace tile at scene coordinates cgb",
+      "bytecode": "5e000004dc010101000100123456789abcdef00123456789abcdef0102030400000008",
+      "executed": [
+        0,
+        94
+      ],
+      "events": 3,
+      "trace_sha256": "066823588530b76adfc28a6a737f04b3b8b7174c99a0b656ab6df20f811e51c5"
+    },
+    {
+      "name": "sprite sheet, animation lookup, replacement and variable far pointer dmg",
+      "bytecode": "14000100003804fa010000188400010000390100053901050000180100010104fa87fffe00000001000000001505110500001f00e0ff3f0001270501390500000100020304060708131415161718191a1b1c1d1e0100123456789abcdef00123456789abcdef01002233445566778899aabbccddeeff1122",
+      "executed": [
+        0,
+        1,
+        20,
+        24,
+        56,
+        57,
+        132,
+        135
+      ],
+      "events": 13,
+      "trace_sha256": "d3c47e9b94ee96c86d9d2c6b1164579b8de55256bc065066ca861ff042d6c1a3"
+    },
+    {
+      "name": "sprite sheet, animation lookup, replacement and variable far pointer cgb",
+      "bytecode": "14000100003804fa010000188400010000390100053901050000180100010104fa87fffe00000001000000001505110500001f00e0ff3f0001270501390500000100020304060708131415161718191a1b1c1d1e0100123456789abcdef00123456789abcdef01002233445566778899aabbccddeeff1122",
+      "executed": [
+        0,
+        1,
+        20,
+        24,
+        56,
+        57,
+        132,
+        135
+      ],
+      "events": 13,
+      "trace_sha256": "db71f1b1cfd7bd775d161474d14e7bf5d31146663f89bc38fbc4253859fad383"
+    },
+    {
+      "name": "emote loads four tiles and releases the actor after sixty frames dmg",
+      "bytecode": "3604da010000000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40",
+      "executed": [
+        0,
+        54
+      ],
+      "events": 121,
+      "trace_sha256": "c2bf58d1cebe6cb5dc7e91736483428e5917d04cff28b6edfe947890adb3473c"
+    },
+    {
+      "name": "actor activation starts an update, termination publishes its handle and restart reuses it",
+      "bytecode": "140001000031000018740000188e0000183300001831000018180018141234000400",
+      "executed": [
+        0,
+        20,
+        24,
+        49,
+        51,
+        116,
+        142
+      ],
+      "events": 25,
+      "trace_sha256": "9497cd91a3c963a06eb1ff1e3b14447352317013cd5227c2011e481c2646c121"
+    },
+    {
+      "name": "actor movement clamps against horizontal and vertical tile faces",
+      "bytecode": "140001000014010000011401000002350000140300000114020000028f03000000000000000000040000010000",
+      "executed": [
+        0,
+        20,
+        53,
+        143
+      ],
+      "events": 10,
+      "trace_sha256": "c2f068a4dcc15d9c1e68af48cde570ed2c72af65ac5ad89cb3849c8b1a234515"
+    },
+    {
+      "name": "axis movement overshoots, snaps and cancels in subpixels",
+      "bytecode": "1400010000140137000114020100023500003e60000014fff0000114008200028f08000090000000910000001400ef00011403900002920000008800009200000000",
+      "executed": [
+        0,
+        20,
+        53,
+        62,
+        136,
+        143,
+        144,
+        145,
+        146
+      ],
+      "events": 31,
+      "trace_sha256": "d1321b1e0e16b85a9230bf32278e64cce16584b42ae0ab48847c02f42cc538a8"
+    },
+    {
+      "name": "legacy diagonal motion advances to a snapped relative destination",
+      "bytecode": "1400010000140200000114038000023500003e400000140080000114ff20000214000c000330000000",
+      "executed": [
+        0,
+        20,
+        48,
+        53,
+        62
+      ],
+      "events": 20,
+      "trace_sha256": "de4ba0cd2cb9490f8557133a175fe281cdbefb586b7140b5a403828f6570cc82"
+    },
+    {
+      "name": "axis move collides with the player and adjusts its other destination",
+      "bytecode": "140080000114002000023500003f0808000014000100001400a000013500003e20000014004000011400a000029020000000",
+      "executed": [
+        0,
+        20,
+        53,
+        62,
+        63,
+        144
+      ],
+      "events": 14,
+      "trace_sha256": "9d2337c772982488e351cb4c840f4992d2b0c2c4e50f05f6cd6794b6097de7e9"
+    },
+    {
+      "name": "scene stack restores last player position and raises a far-pointer payload",
+      "bytecode": "1400ca000114fe340002350000681405a000013500003201000068147411000135000069",
+      "executed": [
+        20,
+        50,
+        53,
+        104,
+        105
+      ],
+      "events": 12,
+      "trace_sha256": "2d5b5ea46e2930eb55a2d0b33bb465ceb54acc1b58e14849dd442d2aa2a36a93"
+    },
+    {
+      "name": "scene reset reuses the first slot and pop-all restores it",
+      "bytecode": "68686b1487120002350000681432450002350000686a",
+      "executed": [
+        20,
+        53,
+        104,
+        106,
+        107
+      ],
+      "events": 11,
+      "trace_sha256": "727e29e5cb5816b05f84fc0730a6ab013838faf58d0f73ee3a60ff57a3c91cfa"
+    },
+    {
+      "name": "save banks, signature, first-block offset, negative source and invalid slots",
+      "bytecode": "2f012e01000000000000000115fe5341f84900a0fe5645f84902a0feaddef84909a0feefbef8490ba0002e010002ffff000500012e0100010001000900022e0000010000000800032f092e0900010000000800042f012e01000100000009000a00",
+      "executed": [
+        0,
+        21,
+        46,
+        47
+      ],
+      "events": 12,
+      "trace_sha256": "98316858173b75d92f5dab2338b8bf56ba4f86b903f411bbf9ad8f26c8829bf4"
+    },
+    {
+      "name": "debug markers resume with and without a VBlank wait",
+      "bytecode": "2a0014123400012aff144321000200",
+      "executed": [
+        0,
+        20,
+        42
+      ],
+      "events": 6,
+      "trace_sha256": "c739835dcd2c7beee7b1a859b9ab343c8fe20e331a664a433ba6ee65fbb201a7"
+    },
+    {
+      "name": "poll prioritizes input, discards oldest music and waits on zero result",
+      "bytecode": "5c03000100005c02000300025c02000500045c010007000600",
+      "executed": [
+        0,
+        92
+      ],
+      "events": 10,
+      "trace_sha256": "4d73686d3b0d01a90b597d6fcddb9fc04981925e6b3f840b0042913a7deb2937"
+    },
+    {
+      "name": "postfix direct and indirect stores, signed bytes and fixed argument base",
+      "bytecode": "01000501ffff15fefecafb0500ff80fd05000afafefffcfefffdffff0b0000",
+      "executed": [
+        0,
+        1,
+        21
+      ],
+      "events": 5,
+      "trace_sha256": "97083cc7f833701c97baf3dd1fa06081c40db9aff3b6a3d8b123e2d5c1f1e556"
+    },
+    {
+      "name": "postfix 16-bit hardware write, signed and indirect reads",
+      "bytecode": "14ff42000115fe80fdf84942fff96942fff7750100f7490100ff03f87543fff94942ff0000",
+      "executed": [
+        0,
+        20,
+        21
+      ],
+      "events": 4,
+      "trace_sha256": "b58b5e100cb1e73eef34adcb54ee3d2ff6f1258fb98df34bcdf2b9ab2860d5c2"
+    },
+    {
+      "name": "postfix operators 1 through 8",
+      "bytecode": "01178323ffff15fe01c0ff0201fe01c0ff0202fe01c0ff0203fe01c0ff0204fe01c0ff0205fe01c0ff0206fe01c0ff0207fe01c0ff02080000",
+      "executed": [
+        0,
+        1,
+        21,
+        35
+      ],
+      "events": 5,
+      "trace_sha256": "55b47816e9c9d23e5c688dc590815125e8691f9d58a251fd3fae2701769fd09f"
+    },
+    {
+      "name": "postfix operators 9 through 17",
+      "bytecode": "01178323ffff15fe01c009fe01c0ff020afe01c0ff020bfe01c0ff020cfe01c0ff020dfe01c0ff020efe01c0ff020ffe01c0ff0210fe01c0ff02110000",
+      "executed": [
+        0,
+        1,
+        21,
+        35
+      ],
+      "events": 5,
+      "trace_sha256": "94772353a9a06fc034d3624df3ef14ceaa3562819717b8fd387f74e19d696d9b"
+    },
+    {
+      "name": "postfix operators 18 through 27",
+      "bytecode": "01178323ffff15fe01c0ff0212fe01c0ff0213fe01c0ff0214fe01c0ff0215fe01c0ff0216fe01c017fe01c018fe01c019fe01c01afe01c01b0000",
+      "executed": [
+        0,
+        1,
+        21,
+        35
+      ],
+      "events": 5,
+      "trace_sha256": "9245cca1053960123f17eb8775ac45921fab3c2e31433609ea209bd62df168a9"
+    },
+    {
+      "name": "postfix zero divisors, signed overflow, clamped angles and sqrt",
+      "bytecode": "15fe0080ffff0dff40ff000dfff0ff000eff81ff8216ff03ff8516feffff1aff001b0000",
+      "executed": [
+        0,
+        21
+      ],
+      "events": 3,
+      "trace_sha256": "ac6724ed14aaa62ab5177dada1418ccd7d5690c6505410540027f769fbf43bca"
+    },
+    {
+      "name": "MBC3 clock latch, 9-bit days, halt, resume and mapper flags",
+      "bytecode": "787b0014001500007a00000014003800017a05000114001700027a0200021401c900037a0300037879000004790100057902000679ff00077fff14000900037a0300037903000878790300097f007b017800",
+      "executed": [
+        0,
+        20,
+        120,
+        121,
+        122,
+        123,
+        127
+      ],
+      "events": 27,
+      "trace_sha256": "16c680617d507772285021a34b201028c340ac72db150060e645b223515f5d19"
+    },
+    {
+      "name": "child changes parent stack through a copied reference and finishes a join",
+      "bytecode": "0112342cffff0e01000604eb00ffff16000613fffe00020025182614cafe0005280005ffff00",
+      "executed": [
+        0,
+        1,
+        14,
+        19,
+        20,
+        22,
+        24,
+        37,
+        38,
+        40,
+        44
+      ],
+      "events": 16,
+      "trace_sha256": "532014a66549b584cd78e56d8095243bdb666dc898d75897291532b9ce555f51"
+    },
+    {
+      "name": "cancellation publishes a handle, skips the child, and recycles its ID",
+      "bytecode": "0e00000004eb00170000180e01000104f10001001600010014dead00070013ffff000417ffff14dead000600",
+      "executed": [
+        0,
+        14,
+        19,
+        22,
+        23,
+        24
+      ],
+      "events": 12,
+      "trace_sha256": "2608b640b9d9c4099af0005a832953c21c9989017fc7d28306235cc351e5f886"
+    },
+    {
+      "name": "nested calls and argument cleanup",
+      "bytecode": "0112340404da000a04e003050111fffc13ffff000702010b00",
+      "executed": [
+        0,
+        1,
+        2,
+        4,
+        5,
+        10,
+        11,
+        17,
+        19
+      ],
+      "events": 10,
+      "trace_sha256": "6bc62f7852d78ecc309f34cc9fef4bcadfb72e459d2a303b11c3ad3ba5283995"
+    },
+    {
+      "name": "indirection and absolute stack reference",
+      "bytecode": "01abcd2cffff29ffff00031412340004280004ffff10ffff190000000712fe120113ffff000800",
+      "executed": [
+        0,
+        1,
+        16,
+        18,
+        19,
+        20,
+        25,
+        40,
+        41,
+        44
+      ],
+      "events": 12,
+      "trace_sha256": "168643cea5673a742e580b84d28bd400702151e93cde9cf62be911b6c26c2400"
+    },
+    {
+      "name": "loop takes branch then cleans up",
+      "bytecode": "010002070104d6ffff00",
+      "executed": [
+        0,
+        1,
+        7
+      ],
+      "events": 6,
+      "trace_sha256": "b0ab11976886a4aa8717782903220e105fa0e1dc505b495bc89d0f6b2787ab64"
+    },
+    {
+      "name": "switch selects second inline little-endian entry",
+      "bytecode": "01ff80080102ffff8000e30480ffe904140001000700140002000700",
+      "executed": [
+        0,
+        1,
+        8,
+        20
+      ],
+      "events": 5,
+      "trace_sha256": "335c3d2ecf49b3d9a5dc9f3c2bb8074b04f052f654f04e87400c7efafe2eef08"
+    },
+    {
+      "name": "switch falls through",
+      "bytecode": "018000080101ffff3412e5041400aa00010000",
+      "executed": [
+        0,
+        1,
+        8,
+        20
+      ],
+      "events": 5,
+      "trace_sha256": "c938f814598f45b1f69fee7dfd5466a7956b4f44de76e33064c4eb49cc8c7a5e"
+    },
+    {
+      "name": "far data in fixed window",
+      "bytecode": "0604e2020000000604e202010001003412",
+      "executed": [
+        0,
+        6
+      ],
+      "events": 4,
+      "trace_sha256": "1cc82df7b32c592a88d04b43dad81e6778cc08ab56d5731c0adf020fab54ae12"
+    },
+    {
+      "name": "signed register and immediate conditions",
+      "bytecode": "01ffff0100010f0104e3fffffffe02001a0104edffffffff010014cafe000700",
+      "executed": [
+        0,
+        1,
+        15,
+        20,
+        26
+      ],
+      "events": 7,
+      "trace_sha256": "8f98ff296e32268f06ab93ba129257f7990b25525d98580ddaa9d3e6528e228a"
+    },
+    {
+      "name": "false branch also releases arguments",
+      "bytecode": "01ffff1a0104e40000ffff0514cafe000700",
+      "executed": [
+        0,
+        1,
+        20,
+        26
+      ],
+      "events": 5,
+      "trace_sha256": "582168f4f40ea116c933344b82cd70d6b28a03bdf9622faa79d023815b3cbe28"
+    },
+    {
+      "name": "bulk fill and copy between stack and globals",
+      "bytecode": "1204760004cafefffc770004fffc00027600001234000277000000000003760004123400067700040006fffc00",
+      "executed": [
+        0,
+        18,
+        118,
+        119
+      ],
+      "events": 9,
+      "trace_sha256": "3535d828d9562e3906a0f018a739b1da712b719369c1ccb4f078771f5be9c70a"
+    },
+    {
+      "name": "recursive lock spanning a scheduling quantum",
+      "bytecode": "2625251200120012001200120012001200120012001200120012001200120012002618262600",
+      "executed": [
+        0,
+        18,
+        24,
+        37,
+        38
+      ],
+      "events": 26,
+      "trace_sha256": "c8c23ad71527e8d0381dd53011a25884ee07c39177db97c87b927afcbb2717df"
+    },
+    {
+      "name": "poll loaded flag twice on cold boot",
+      "bytecode": "14123400032b00032b000400",
+      "executed": [
+        0,
+        20,
+        43
+      ],
+      "events": 5,
+      "trace_sha256": "d49a6b991568765e87e3bfb0b0cf33bbfea3058dbadad159d25e61e3f6368176"
+    },
+    {
+      "name": "seeded random sequence 0000",
+      "bytecode": "01000023ffff24ffff00000000240101fffe000124ffff0000000223ffff24ffff0000000300",
+      "executed": [
+        0,
+        1,
+        35,
+        36
+      ],
+      "events": 9,
+      "trace_sha256": "92b8fd6583417b86c493d65dde3d4bac844a53d9cbe5350725810460ed06103f"
+    },
+    {
+      "name": "seeded random sequence 0001",
+      "bytecode": "01000123ffff24ffff00000000240101fffe000124ffff0000000223ffff24ffff0000000300",
+      "executed": [
+        0,
+        1,
+        35,
+        36
+      ],
+      "events": 9,
+      "trace_sha256": "cf146fc8649f13af4e26f69cc3ccccba696f54c8dd307fa8826c7302ab35652f"
+    },
+    {
+      "name": "seeded random sequence 55aa",
+      "bytecode": "0155aa23ffff24ffff00000000240101fffe000124ffff0000000223ffff24ffff0000000300",
+      "executed": [
+        0,
+        1,
+        35,
+        36
+      ],
+      "events": 9,
+      "trace_sha256": "e45facec7b719920cafcf064d42b2a9033ac565d875c8564ae39b550af2b33c4"
+    },
+    {
+      "name": "seeded random sequence ffff",
+      "bytecode": "01ffff23ffff24ffff00000000240101fffe000124ffff0000000223ffff24ffff0000000300",
+      "executed": [
+        0,
+        1,
+        35,
+        36
+      ],
+      "events": 9,
+      "trace_sha256": "c71b01cac1ba38d32d27e8a09df3e1f26436b1066b512d6ac82ef9895c53b93e"
+    },
+    {
+      "name": "rate limit skips while deadline is in the future",
+      "bytecode": "1c04e1000000021c04e2000000020018181c04e10000ffff1c04e10000000114cafe000100",
+      "executed": [
+        0,
+        20,
+        24,
+        28
+      ],
+      "events": 11,
+      "trace_sha256": "4d54889e82e7d42408dd16d7f27af3c7f72d91b842577052a3094b8609547dd5"
+    },
+    {
+      "name": "unconditional jump skips assignment",
+      "bytecode": "0904db1412340000145678000100",
+      "executed": [
+        0,
+        9,
+        20
+      ],
+      "events": 4,
+      "trace_sha256": "51719a9c2b2c605f84a8e9bf246580d29aac79c0f418def8ec9713a786970e9e"
+    },
+    {
+      "name": "scaled sine and cosine with accuracy 0",
+      "bytecode": "140000000f147c1100008900000f000014f12300068a00000f0006140038000f147c1100018900000f000114f12300078a00000f0007140040000f147c1100028900000f000214f12300088a00000f000814007f000f147c1100038900000f000314f12300098a00000f00091400c1000f147c1100048900000f000414f123000a8a00000f000a1400ff000f147c1100058900000f000514f123000b8a00000f000b00",
+      "executed": [
+        0,
+        20,
+        137,
+        138
+      ],
+      "events": 33,
+      "trace_sha256": "8acd28dea33423f8baea47f005c7457d574c226170a906f0c7b9d5cd131f2bc4"
+    },
+    {
+      "name": "scaled sine and cosine with accuracy 3",
+      "bytecode": "140000000f147c1100008903000f000014f12300068a03000f0006140038000f147c1100018903000f000114f12300078a03000f0007140040000f147c1100028903000f000214f12300088a03000f000814007f000f147c1100038903000f000314f12300098a03000f00091400c1000f147c1100048903000f000414f123000a8a03000f000a1400ff000f147c1100058903000f000514f123000b8a03000f000b00",
+      "executed": [
+        0,
+        20,
+        137,
+        138
+      ],
+      "events": 33,
+      "trace_sha256": "f960f3674e48c6dd35637b23703651249d5826f3f452e78d07b1cbdfafd3a152"
+    },
+    {
+      "name": "scaled sine and cosine with accuracy 7",
+      "bytecode": "140000000f147c1100008907000f000014f12300068a07000f0006140038000f147c1100018907000f000114f12300078a07000f0007140040000f147c1100028907000f000214f12300088a07000f000814007f000f147c1100038907000f000314f12300098a07000f00091400c1000f147c1100048907000f000414f123000a8a07000f000a1400ff000f147c1100058907000f000514f123000b8a07000f000b00",
+      "executed": [
+        0,
+        20,
+        137,
+        138
+      ],
+      "events": 33,
+      "trace_sha256": "4498ed106f917307e059ae5f19259b2492d5f8d6cabd22f6bbd6897dbf0a9c8c"
+    },
+    {
+      "name": "actor position, signed bounds, masked flags and speed",
+      "bytecode": "140114000014fffa000114abcd000214ff1000031401020004370000350000140000000114000000023a00003e8300003d0700003fffa500003f3c18000000",
+      "executed": [
+        0,
+        20,
+        53,
+        55,
+        58,
+        61,
+        62,
+        63
+      ],
+      "events": 16,
+      "trace_sha256": "0b329565a1f6adca516d22d689e1bd4ac49be6bf8338122c6b24c327b6ce020a"
+    },
+    {
+      "name": "actor animation, direction and frame offset",
+      "bytecode": "01ff0101000b3203fffe75fffe83fffe3c0004fffe860005fffe95fffe1400060001340001fffe340001fffe00",
+      "executed": [
+        0,
+        1,
+        20,
+        50,
+        52,
+        60,
+        117,
+        131,
+        134,
+        149
+      ],
+      "events": 13,
+      "trace_sha256": "6005b5c2ecdfe9d4507183f0f284be3ae340db711d5300c220b17971b3b484fa"
+    },
+    {
+      "name": "actor turns toward destination and honors movement interruption",
+      "bytecode": "14010000011404000002350000140500000193000014030000029400003f80800000140000000193000094000000",
+      "executed": [
+        0,
+        20,
+        53,
+        63,
+        147,
+        148
+      ],
+      "events": 13,
+      "trace_sha256": "a52c3f20542c2ec42f03742fb5f6028b77d098e6b7b49b6d1c4570b4c53b3c98"
+    },
+    {
+      "name": "input attachment, rebinding and masked detach",
+      "bytecode": "554567050055712309095380a55303335f045f0000",
+      "executed": [
+        0,
+        83,
+        85,
+        95
+      ],
+      "events": 8,
+      "trace_sha256": "89a411c4bd74e0dfb27c8e9ced46130f2ca721b82b4751336547fac510b630df"
+    },
+    {
+      "name": "timer initialization, wrapped slots, stop and reset",
+      "bytecode": "5855000300586810050559c70059240572047300730100",
+      "executed": [
+        0,
+        88,
+        89,
+        114,
+        115
+      ],
+      "events": 9,
+      "trace_sha256": "3e9726afb3651fefdc4f3f390dceeba8744b32b02ba45aae8eacbc0744105e56"
+    },
+    {
+      "name": "music event routine registration and replacement",
+      "bytecode": "65410105006540100607654020010300",
+      "executed": [
+        0,
+        101
+      ],
+      "events": 5,
+      "trace_sha256": "d8fcf613c0c2ca8ef59273321b13a9094eddb455294dc4d1a6f7e3895f05dadc"
+    },
+    {
+      "name": "input wait across held, released and newly pressed buttons",
+      "bytecode": "5210185210141234000000",
+      "executed": [
+        0,
+        20,
+        24,
+        82
+      ],
+      "events": 15,
+      "trace_sha256": "030b8c132380e66b94fe9c0d1fe39f74737de09697668a6fe88850c7baaf5446"
+    },
+    {
+      "name": "overlay position, speed aliases and instant moves",
+      "bytecode": "42ff2345ff020345fe100a45fd01024503070900",
+      "executed": [
+        0,
+        66,
+        69
+      ],
+      "events": 7,
+      "trace_sha256": "26777c086044080e5ec9c5540de6ea06b3d35240f18c22f1253492ae16723afd"
+    },
+    {
+      "name": "window and background map addresses, scroll and text sound",
+      "bytecode": "850085014e00120d08114e01040305078b0c52710300",
+      "executed": [
+        0,
+        78,
+        133,
+        139
+      ],
+      "events": 7,
+      "trace_sha256": "7f0ac9d6a070014a72aecbf5d76b076b757ec860e6aece586c71e7f176e145cc"
+    },
+    {
+      "name": "hardware sprite controls and stereo volume",
+      "bytecode": "5182185d01186373185100185d0018631700",
+      "executed": [
+        0,
+        24,
+        81,
+        93,
+        99
+      ],
+      "events": 18,
+      "trace_sha256": "fdfa2421c31126698b3978ac260e786fe7e44bf7a2d98dc40108fccc1fd054c7"
+    },
+    {
+      "name": "inline formatted text left to right",
+      "bytecode": "0180000100414007fefffefffefffeffffffffffffff73747220256420254432202544372025443120256320256620257420252520253f20250000",
+      "executed": [
+        0,
+        1,
+        64
+      ],
+      "events": 5,
+      "trace_sha256": "24c4db0b27a74ec495ead080205b5b8c69d9d81a7eb78b10862f001f94783531"
+    },
+    {
+      "name": "inline formatted text right to left",
+      "bytecode": "0180000100414007fefffefffefffeffffffffffffff73747220256420254432202544372025443120256320256620257420252520253f20250000",
+      "executed": [
+        0,
+        1,
+        64
+      ],
+      "events": 5,
+      "trace_sha256": "7e51e97fc72bb1dfdd08c9fae55de39fd9fe2eb5f925d23084edf3ed8a241f24"
+    },
+    {
+      "name": "banked text with stack arguments and cleanup",
+      "bytecode": "0100fe01ffa30104e2010003430300256420256300",
+      "executed": [
+        0,
+        1,
+        67
+      ],
+      "events": 7,
+      "trace_sha256": "437c5a325bf3ea7814dfcf35829eb905478c16e61b2aa43d6e06461ddee35114"
+    }
+  ]
+}

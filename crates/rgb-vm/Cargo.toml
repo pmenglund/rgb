@@ -6,5 +6,10 @@ rust-version = "1.75"
 license = "MIT"
 publish = false
 
+[features]
+default = ["extended"]
+extended = []
+native-sm83 = ["extended"]
+
 [dependencies]
 rgb-hal = { path = "../rgb-hal" }

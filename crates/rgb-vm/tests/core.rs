@@ -83,7 +83,7 @@ fn constant_assignment_uses_wire_order_and_stack_relative_destination() {
 #[test]
 fn rejected_instructions_preserve_state() {
     for (program, error) in [
-        (&[0x80][..], Error::UnsupportedOpcode(0x80)),
+        (&[0xff][..], Error::UnsupportedOpcode(0xff)),
         (&[2, 1], Error::StackUnderflow),
         (
             &[1, 0x12],
@@ -93,7 +93,7 @@ fn rejected_instructions_preserve_state() {
             },
         ),
         (&[0x13, 0xff, 0xff, 0, 0], Error::InvalidVariable(-1)),
-        (&[0x14, 0, 7, 3, 0], Error::InvalidVariable(768)),
+        (&[0x14, 0, 7, 7, 0], Error::InvalidVariable(1792)),
         (&[0x54, 4, 0, 0], Error::InvalidJoypad(4)),
     ] {
         let mut vm = Vm::new(0, 0);
@@ -134,4 +134,48 @@ fn resetting_a_finished_vm_reuses_storage_and_clears_script_state() {
     assert!(vm.globals().iter().all(|&word| word == 0));
     assert!(vm.stack().is_empty());
     assert_eq!(vm.step(&mut rom, 0).unwrap().pc, 4);
+}
+
+#[cfg(feature = "extended")]
+#[test]
+fn rejected_far_call_and_return_preserve_bank_stack_and_pc() {
+    let mut rom = Bytes(&[0x12, 63, 0x0a, 0x34, 0x56, 7]);
+    let mut vm = Vm::new(2, 0);
+    vm.step(&mut rom, 0).unwrap();
+    assert_eq!(vm.step(&mut rom, 0), Err(Error::StackOverflow));
+    assert_eq!((vm.bank(), vm.pc(), vm.stack()), (2, 2, &[0; 63][..]));
+
+    let mut rom = Bytes(&[0x01, 0x12, 0x34, 0x0b, 0]);
+    vm.reset(3, 0);
+    vm.step(&mut rom, 0).unwrap();
+    assert_eq!(vm.step(&mut rom, 0), Err(Error::StackUnderflow));
+    assert_eq!((vm.bank(), vm.pc(), vm.stack()), (3, 3, &[0x1234][..]));
+}
+
+#[cfg(feature = "extended")]
+#[test]
+fn bulk_operations_validate_both_spans_before_writing() {
+    for code in [
+        &[0x76, 0, 2, 0xca, 0xfe, 6, 0xff][..],
+        &[0x77, 0, 2, 6, 0xff, 0, 0],
+    ] {
+        let mut vm = Vm::new(0, 0);
+        let before = *vm.globals();
+        assert_eq!(
+            vm.step(&mut Bytes(code), 0),
+            Err(Error::InvalidVariable(1791))
+        );
+        assert_eq!(vm.pc(), 0);
+        assert_eq!(vm.globals(), &before);
+    }
+}
+
+#[cfg(feature = "extended")]
+#[test]
+fn poll_consumes_the_loaded_flag_once() {
+    let mut vm = Vm::new(0, 0);
+    vm.mark_loaded();
+    let mut rom = Bytes(&[0x2b, 0, 0, 0x2b, 0, 1, 0]);
+    assert_eq!(vm.run_pass(&mut rom, 0, |_, _| {}), Ok(Pass::Done));
+    assert_eq!(&vm.globals()[..2], &[1, 0]);
 }
