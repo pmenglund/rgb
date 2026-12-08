@@ -1,0 +1,197 @@
+{
+  "omit_array_clears": {
+    "rom_sha256": "835db26c849d84a7750a285a4dd2de061bde7a02f1c94946315cb38a247df5f0",
+    "matched_frames": 66,
+    "active_cycles": [
+      3072,
+      2932,
+      4528,
+      5120,
+      4500,
+      5120,
+      4524,
+      5116,
+      4532,
+      5120,
+      4528,
+      5120,
+      3644,
+      2932,
+      4532,
+      5404,
+      4532,
+      5404,
+      4500,
+      5148,
+      2900,
+      4532,
+      5116,
+      4532,
+      5116,
+      4532,
+      5116,
+      4532,
+      5116,
+      4532,
+      5116,
+      4532,
+      5116,
+      4532,
+      5116,
+      4152,
+      2908,
+      4528,
+      19356,
+      19132,
+      4528,
+      5120,
+      4500,
+      5148,
+      2932,
+      2912,
+      4528,
+      5112,
+      4500,
+      5148,
+      4500,
+      5120,
+      4532,
+      5120,
+      4532,
+      5404,
+      4532,
+      5404,
+      4532,
+      5404,
+      4532,
+      5404,
+      3856,
+      2908,
+      2932,
+      2908
+    ],
+    "worst_upper": 19420
+  },
+  "inline_byte_and_rom_read": {
+    "rom_sha256": "3becfecc1430d67b25cd33143e6af2c1dae4c64bec02c574c5baab4bf39c281d",
+    "calibration_t_cycles": 32,
+    "workloads": {
+      "stop": {
+        "bytecode": "00",
+        "joy0_by_logical_frame": [
+          0
+        ],
+        "rust_passes": [
+          {
+            "result": "done",
+            "logical_frame": 0,
+            "t_cycles": 4452,
+            "global_7": 0,
+            "deepest_written": 57228
+          }
+        ],
+        "frame_cycles": {
+          "c": [
+            1416
+          ],
+          "rust": [
+            4452
+          ]
+        }
+      },
+      "copy_eight_words": {
+        "bytecode": "01123413ffff0007020101123413ffff0007020101123413ffff0007020101123413ffff0007020101123413ffff0007020101123413ffff0007020101123413ffff0007020101123413ffff0007020100",
+        "joy0_by_logical_frame": [
+          0
+        ],
+        "rust_passes": [
+          {
+            "result": "busy",
+            "logical_frame": 0,
+            "t_cycles": 152792,
+            "global_7": 4660,
+            "deepest_written": 57212
+          },
+          {
+            "result": "done",
+            "logical_frame": 0,
+            "t_cycles": 62576,
+            "global_7": 4660,
+            "deepest_written": 57212
+          }
+        ],
+        "frame_cycles": {
+          "c": [
+            39568
+          ],
+          "rust": [
+            215368
+          ]
+        }
+      },
+      "input_across_wait": {
+        "bytecode": "54000007185400000700",
+        "joy0_by_logical_frame": [
+          16,
+          1
+        ],
+        "rust_passes": [
+          {
+            "result": "idle",
+            "logical_frame": 0,
+            "t_cycles": 14372,
+            "global_7": 16,
+            "deepest_written": 57212
+          },
+          {
+            "result": "done",
+            "logical_frame": 1,
+            "t_cycles": 14524,
+            "global_7": 1,
+            "deepest_written": 57212
+          }
+        ],
+        "frame_cycles": {
+          "c": [
+            3144,
+            2840
+          ],
+          "rust": [
+            14372,
+            14524
+          ]
+        }
+      },
+      "stack_32_words": {
+        "bytecode": "011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234022000",
+        "joy0_by_logical_frame": [
+          0
+        ],
+        "rust_passes": [
+          {
+            "result": "busy",
+            "logical_frame": 0,
+            "t_cycles": 134508,
+            "global_7": 0,
+            "deepest_written": 57212
+          },
+          {
+            "result": "done",
+            "logical_frame": 0,
+            "t_cycles": 128184,
+            "global_7": 0,
+            "deepest_written": 57212
+          }
+        ],
+        "frame_cycles": {
+          "c": [
+            48020
+          ],
+          "rust": [
+            262692
+          ]
+        }
+      }
+    }
+  }
+}

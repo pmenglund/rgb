@@ -44,10 +44,15 @@ docs/journal/B01/linux.json
 docs/journal/B01/macos.json
 docs/journal/B01/token-usage.json
 docs/journal/B02/METHOD.md
+docs/journal/B02/PROFILE.md
 docs/journal/B02/PROGRESS.md
 docs/journal/B02/demo.json
 docs/journal/B02/intrinsic.json
 docs/journal/B02/plan.md
+docs/journal/B02/profile-controls.json
+docs/journal/B02/profile-plan.md
+docs/journal/B02/profile-usage.json
+docs/journal/B02/profile.json
 docs/journal/B02/report.json
 docs/journal/B02/token-usage.json
 docs/journal/B02/viability-run.json
@@ -165,6 +170,8 @@ tools/package-pilot.py
 tools/pilot-dashboard.py
 tools/pilot-effort.py
 tools/prepare-target-workspace.sh
+tools/profile-controls.py
+tools/profile-vm.py
 tools/room-assets.py
 tools/test-boot-rom.py
 tools/test-demo.py
@@ -185,4 +192,5 @@ tools/verify-reference.sh
 tools/verify-target-vm.sh
 tools/verify-target.sh
 tools/verify-viability.sh
+tools/verify-vm-profile.sh
 tools/vm-rom-layout.py

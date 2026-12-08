@@ -54,3 +54,7 @@ verify-viability:
 .PHONY: verify-pilot
 verify-pilot:
 	sh tools/verify-pilot.sh
+
+.PHONY: verify-profile
+verify-profile:
+	sh tools/verify-vm-profile.sh

@@ -37,6 +37,10 @@ For each run, record the task ID, run ID, reported token total, and usage source
 
 At integration, update **Total tokens** from the journals for each ID. Count each run once, including failed attempts, retries, and reviews. Use `—` until the first run. If any run lacks a count, label the measured subtotal as partial (for example, `12,400 (2 of 3 runs measured)`). Use `null` when all counts are unavailable.
 
+### Post-pilot profiling
+
+The December 8 B02 lantern profile used **10,511,260 additional measured tokens (partial)** after the I01 cutoff. The pilot table above records the original measurement window. [Profile](docs/journal/B02/PROFILE.md) · [Follow-up token record](docs/journal/B02/profile-usage.json)
+
 ## Gate rules
 Proposed pilot thresholds: all in-scope opcode cases and deterministic fixtures pass; zero unexplained divergence; all defined performance budgets pass or explicitly report no-go; device automation goal above is proposed, not yet demonstrated. Distinguish infrastructure unavailable from failed and passed. No complete feature claims based solely on code presence. Use a single entry command (e.g. `make verify`) to run build/test/report; define `make verify-hardware` separately for trusted runner. Run `make verify-pilot` to reproduce the local candidate and its recorded performance failure.
 

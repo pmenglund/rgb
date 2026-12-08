@@ -1,0 +1,430 @@
+{
+  "rust": {
+    "rom_sha256": "691e7eac2418ada7cf7f3b43dea9303d235d741a8e51311ac46d47ba3919ac82",
+    "frames": {
+      "37": {
+        "active": 4536,
+        "scheduler": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "step": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "byte": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "rom_read": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "variable": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "read_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "commit_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "launch": {
+          "cycles": 2720,
+          "calls": 1
+        },
+        "frame_io": {
+          "cycles": 608,
+          "calls": 0
+        },
+        "joy": {
+          "cycles": 224,
+          "calls": 1
+        }
+      },
+      "38": {
+        "active": 59512,
+        "scheduler": {
+          "cycles": 17588,
+          "calls": 2
+        },
+        "step": {
+          "cycles": 16052,
+          "calls": 3
+        },
+        "byte": {
+          "cycles": 9856,
+          "calls": 7
+        },
+        "word": {
+          "cycles": 6680,
+          "calls": 2
+        },
+        "rom_read": {
+          "cycles": 4396,
+          "calls": 7
+        },
+        "variable": {
+          "cycles": 252,
+          "calls": 1
+        },
+        "read_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "commit_word": {
+          "cycles": 76,
+          "calls": 1
+        },
+        "launch": {
+          "cycles": 37416,
+          "calls": 0
+        },
+        "frame_io": {
+          "cycles": 1500,
+          "calls": 1
+        },
+        "joy": {
+          "cycles": 224,
+          "calls": 1
+        }
+      },
+      "39": {
+        "active": 19128,
+        "scheduler": {
+          "cycles": 13316,
+          "calls": 0
+        },
+        "step": {
+          "cycles": 12416,
+          "calls": 1
+        },
+        "byte": {
+          "cycles": 7040,
+          "calls": 5
+        },
+        "word": {
+          "cycles": 6680,
+          "calls": 2
+        },
+        "rom_read": {
+          "cycles": 3140,
+          "calls": 5
+        },
+        "variable": {
+          "cycles": 252,
+          "calls": 1
+        },
+        "read_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "commit_word": {
+          "cycles": 76,
+          "calls": 1
+        },
+        "launch": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "frame_io": {
+          "cycles": 1648,
+          "calls": 2
+        },
+        "joy": {
+          "cycles": 224,
+          "calls": 1
+        }
+      },
+      "40": {
+        "active": 4500,
+        "scheduler": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "step": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "byte": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "rom_read": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "variable": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "read_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "commit_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "launch": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "frame_io": {
+          "cycles": 588,
+          "calls": 0
+        },
+        "joy": {
+          "cycles": 224,
+          "calls": 1
+        }
+      }
+    }
+  },
+  "c": {
+    "rom_sha256": "0cb02cc6a917134fe4208321b8687e377322fb07a6fbaf86a85afd385fd77df5",
+    "frames": {
+      "37": {
+        "active": 4528,
+        "launch": {
+          "cycles": 1296,
+          "calls": 1
+        },
+        "scheduler": {
+          "cycles": 920,
+          "calls": 1
+        },
+        "wait": {
+          "cycles": 1116,
+          "calls": 0
+        },
+        "joy": {
+          "cycles": 240,
+          "calls": 1
+        }
+      },
+      "38": {
+        "active": 6880,
+        "launch": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "scheduler": {
+          "cycles": 4560,
+          "calls": 1
+        },
+        "wait": {
+          "cycles": 1152,
+          "calls": 1
+        },
+        "joy": {
+          "cycles": 240,
+          "calls": 1
+        }
+      },
+      "39": {
+        "active": 2868,
+        "launch": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "scheduler": {
+          "cycles": 520,
+          "calls": 0
+        },
+        "wait": {
+          "cycles": 1176,
+          "calls": 2
+        },
+        "joy": {
+          "cycles": 240,
+          "calls": 1
+        }
+      },
+      "40": {
+        "active": 2240,
+        "launch": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "scheduler": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "wait": {
+          "cycles": 1164,
+          "calls": 1
+        },
+        "joy": {
+          "cycles": 240,
+          "calls": 1
+        }
+      }
+    }
+  },
+  "workloads": {
+    "stop": {
+      "rust_total": 4452,
+      "c_total": 1416,
+      "functions": {
+        "scheduler": {
+          "cycles": 4164,
+          "calls": 1
+        },
+        "step": {
+          "cycles": 3364,
+          "calls": 1
+        },
+        "byte": {
+          "cycles": 1408,
+          "calls": 1
+        },
+        "word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "rom_read": {
+          "cycles": 628,
+          "calls": 1
+        },
+        "variable": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "read_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "commit_word": {
+          "cycles": 0,
+          "calls": 0
+        }
+      }
+    },
+    "copy_eight_words": {
+      "rust_total": 215368,
+      "c_total": 39568,
+      "functions": {
+        "scheduler": {
+          "cycles": 214792,
+          "calls": 2
+        },
+        "step": {
+          "cycles": 201348,
+          "calls": 25
+        },
+        "byte": {
+          "cycles": 114048,
+          "calls": 81
+        },
+        "word": {
+          "cycles": 80160,
+          "calls": 24
+        },
+        "rom_read": {
+          "cycles": 50868,
+          "calls": 81
+        },
+        "variable": {
+          "cycles": 5376,
+          "calls": 16
+        },
+        "read_word": {
+          "cycles": 1760,
+          "calls": 8
+        },
+        "commit_word": {
+          "cycles": 1216,
+          "calls": 16
+        }
+      }
+    },
+    "input_across_wait": {
+      "rust_total": 28896,
+      "c_total": 5984,
+      "functions": {
+        "scheduler": {
+          "cycles": 28320,
+          "calls": 2
+        },
+        "step": {
+          "cycles": 25716,
+          "calls": 4
+        },
+        "byte": {
+          "cycles": 14080,
+          "calls": 10
+        },
+        "word": {
+          "cycles": 6680,
+          "calls": 2
+        },
+        "rom_read": {
+          "cycles": 6280,
+          "calls": 10
+        },
+        "variable": {
+          "cycles": 504,
+          "calls": 2
+        },
+        "read_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "commit_word": {
+          "cycles": 152,
+          "calls": 2
+        }
+      }
+    },
+    "stack_32_words": {
+      "rust_total": 262692,
+      "c_total": 48020,
+      "functions": {
+        "scheduler": {
+          "cycles": 262116,
+          "calls": 2
+        },
+        "step": {
+          "cycles": 244028,
+          "calls": 34
+        },
+        "byte": {
+          "cycles": 139392,
+          "calls": 99
+        },
+        "word": {
+          "cycles": 106880,
+          "calls": 32
+        },
+        "rom_read": {
+          "cycles": 62172,
+          "calls": 99
+        },
+        "variable": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "read_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "commit_word": {
+          "cycles": 2432,
+          "calls": 32
+        }
+      }
+    }
+  }
+}

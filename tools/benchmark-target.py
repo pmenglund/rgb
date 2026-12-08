@@ -15,7 +15,7 @@ def word(value):
     return value.to_bytes(2, "little")
 
 
-def measure(path, symbols, case, case_name, baseline, marker):
+def measure(path, symbols, case, case_name, baseline, marker, profile=None):
     rom = path.read_bytes()
     origin = symbols[CASES[case][1]]
     code = bytes.fromhex(baseline["bytecode"])
@@ -54,7 +54,10 @@ def measure(path, symbols, case, case_name, baseline, marker):
         mem, regs = gb.memory, gb.register_file
 
         def enter(_):
-            nonlocal active
+            nonlocal active, profile
+            if profile is not None:
+                profile(gb)
+                profile = None
             sp = regs.SP
             if active or not floor < sp < 0xe000 or list(mem[sp:sp+2]) != list(word(ret)):
                 errors.append("unexpected stack at scheduler entry")

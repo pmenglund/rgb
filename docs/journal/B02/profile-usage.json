@@ -1,0 +1,37 @@
+{
+  "task_id": "B02",
+  "run_id": "lantern-profile",
+  "baseline_commit": "3e55a62",
+  "plan_commit": "ef40b4d",
+  "window_start_utc": "2026-12-08T14:25:21Z",
+  "window_end_utc": "2026-12-08T14:34:29Z",
+  "measured_total_tokens": 10511260,
+  "status": "partial",
+  "source": "Reported token deltas for this follow-up window only. Cached input counted once; final reporting excluded.",
+  "runs": [
+    {
+      "run": "main",
+      "events": 39,
+      "input_tokens": 8536163,
+      "cached_input_tokens": 8490112,
+      "output_tokens": 15540,
+      "total_tokens": 8551703
+    },
+    {
+      "run": "planner",
+      "events": 4,
+      "input_tokens": 847356,
+      "cached_input_tokens": 628992,
+      "output_tokens": 5295,
+      "total_tokens": 852651
+    },
+    {
+      "run": "qa",
+      "events": 6,
+      "input_tokens": 1100677,
+      "cached_input_tokens": 918912,
+      "output_tokens": 6229,
+      "total_tokens": 1106906
+    }
+  ]
+}
