@@ -1,0 +1,32 @@
+{
+  "task_id": "F01",
+  "run_id": "release-selection",
+  "selection_date": "2026-12-07",
+  "baseline_commit": "0301938a16ae5b4e144445e581f01b8af3cf2549",
+  "tool": "gh 2.97.0",
+  "gb_studio": {
+    "repository": "https://github.com/chrismaltby/gb-studio",
+    "tag": "v4.3.3",
+    "published_at": "2026-12-03T14:28:29Z",
+    "commit": "7d49d5d36739b3a68b2fc302019eb9bd473b93da"
+  },
+  "gbvm": {
+    "repository": "https://github.com/chrismaltby/gbvm",
+    "submodule_path": "appData/engine/gbvm",
+    "commit": "bd6f41cc5e05cbe6601dcc7f8e2db89bed527fe3",
+    "standalone_github_releases": 0
+  },
+  "verification_commands": [
+    "gh api repos/chrismaltby/gbvm/releases --jq 'map(.tag_name)'",
+    "gh api repos/chrismaltby/gb-studio/releases/latest --jq '[.tag_name,.published_at]'",
+    "gh api 'repos/chrismaltby/gb-studio/contents/.gitmodules?ref=v4.3.3' -H 'Accept: application/vnd.github.raw+json'",
+    "gh api 'repos/chrismaltby/gb-studio/git/trees/v4.3.3?recursive=1' --jq '.sha, (.tree[] | select(.mode==\"160000\") | [.path,.sha])'",
+    "gh api repos/chrismaltby/gbvm/commits/bd6f41cc5e05cbe6601dcc7f8e2db89bed527fe3 --jq .sha"
+  ],
+  "infrastructure": "Initial sandbox queries could not reach api.github.com. Read-only queries with network access succeeded.",
+  "owner_decision": "Select the latest released GBVM as of the selection date and defer physical Chromatic tests until the device is available.",
+  "next_step": "Identify the GBDK used by the selected release and continue F01.",
+  "total_tokens": null,
+  "elapsed_seconds": null,
+  "active_seconds": null
+}

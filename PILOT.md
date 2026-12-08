@@ -1,0 +1,43 @@
+# Pilot backlog
+
+F01 has a verified GBVM source pin. Every task must produce reproducible evidence and journal entries. Foundation freezes contracts before dependent implementations. Parallel tasks may start after foundation; independent feasibility work may start sooner without changing shared interfaces.
+
+## Reference selected on 2026-12-07
+
+The GBVM fork used by GB Studio has no standalone GitHub releases. The pilot uses the runtime shipped with GB Studio v4.3.3, the latest stable release on the selection date (published 2026-12-03). The release commit `7d49d5d36739b3a68b2fc302019eb9bd473b93da` pins `appData/engine/gbvm` to `bd6f41cc5e05cbe6601dcc7f8e2db89bed527fe3`. Use that exact revision for the C reference and compatibility inventory. [GB Studio release](https://github.com/chrismaltby/gb-studio/releases/tag/v4.3.3) · [GBVM commit](https://github.com/chrismaltby/gbvm/commit/bd6f41cc5e05cbe6601dcc7f8e2db89bed527fe3) · [F01 verification record](docs/journal/F01/release-selection.json)
+
+## Hardware availability
+
+Defer all physical Chromatic checks until the owner has the device available. This includes D01–D03 and the device runs for T02, V02, and the demo. Host testing, emulator testing, benchmarking, and preparation of the evidence package can proceed. Record Chromatic results as pending. The runtime verdict still needs an observed demo on the Chromatic, for which manual boot is acceptable. Unattended testing has a separate verdict.
+
+## Tasks
+
+| ID | Workstream / task | Depends on | Acceptance evidence | Total tokens |
+|---|---|---|---|---|
+| F01 | Foundation: record the selected GB Studio and GBVM pins, identify the corresponding GBDK revision, inventory licenses, settle workspace/contracts and CI setup | — | lock manifest, source/license inventory, interface ADRs, clean checkout validation | `null` |
+| T01 | Rust-GB feasibility in Codex Cloud; verify actual repositories/toolchain; minimal boot ROM | F01 | pinned compiler, reproducible ROM build, emulator boot | — |
+| T02 | Target graphics/input/VBlank smoke | T01 | deterministic ROM and emulator evidence; HIL evidence when available | — |
+| R01 | C oracle build, independent harness and trace schema | F01 | C reference runs, fault injection detects mismatch | — |
+| R02 | Extract opcode and subsystem inventory | F01 | complete machine-readable inventory, tests for extraction and drift | — |
+| V01 | Portable no_std core and basic instructions | F01,R02 | host tests, fixed memory, no allocator, implementation trace | — |
+| H01 | HAL and target boundaries | F01 | interface tests, fake HAL; target-specific implementation follows T01 | — |
+| Q01 | Differential tests and valid program generator | R01,R02 | deterministic seeded results, minimization, regression fixture | — |
+| B01 | C size/cycles/RAM baseline and proposed budgets | R01 | repeatable benchmark report, owner-approved material thresholds | — |
+| D01 | Chromatic capability discovery | F01 | CLI commands, cartridge safety, capture and reset/telemetry matrix | — |
+| D02 | Unattended HIL runner | D01 | deployment/readback or equivalent verification, crash recovery, queued job evidence | — |
+| V02 | Rust target integration | V01,H01,T02,Q01 | differential ROM tests, hardware run if available | — |
+| P01 | Demonstrator and regression replay | V02 | equivalent C/Rust demo, frame/state comparisons | — |
+| B02 | Compare performance and assess viability | B01,V02 | ROM/RAM/stack/cycles/frame report with limits | — |
+| D03 | HIL reliability and comparison | D02,V02 | target 100 consecutive infrastructure-success runs, deliberate failure detected, no manual step in measured run | — |
+| I01 | Integration and publication package | P01,B02 | independent review, evidence-backed dashboard and reproducible demo; record the device verdicts as evidence becomes available | — |
+
+## Token usage
+
+For each run, record the task ID, run ID, reported token total, and usage source in the [task journal](docs/PUBLICATION.md). Use the reported total or sum input and output tokens, counting cached input only once. If a session spans tasks, use the measured usage for each task's portion. Record `null` when that portion cannot be measured.
+
+At integration, update **Total tokens** from the journals for each ID. Count each run once, including failed attempts, retries, and reviews. Use `—` until the first run. If any run lacks a count, label the measured subtotal as partial (for example, `12,400 (2 of 3 runs measured)`). Use `null` when all counts are unavailable.
+
+## Gate rules
+Proposed pilot thresholds: all in-scope opcode cases and deterministic fixtures pass; zero unexplained divergence; all defined performance budgets pass or explicitly report no-go; device automation goal above is proposed, not yet demonstrated. Distinguish infrastructure unavailable from failed and passed. No complete feature claims based solely on code presence. Use a single entry command (e.g. `make verify`) to run build/test/report; define `make verify-hardware` separately for trusted runner. No scripts are implemented in this planning bundle.
+
+Parallel workstreams: toolchain, VM core, HAL, oracle/testing, benchmarks, hardware, licensing/provenance (foundation and ongoing), documentation/publication, integration. If compiler fails, keep host and oracle work moving while investigating alternatives; report feasibility decision before building a custom compiler.
