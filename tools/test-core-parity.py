@@ -70,7 +70,7 @@ def main():
             raise ValueError(f"incomplete execution: {spec['name']}")
         cases.append({"name":spec["name"], "bytecode":code.hex(), "executed":sorted(executed),
                       "events":len(c), "trace_sha256":hashlib.sha256(json.dumps(c, sort_keys=True).encode()).hexdigest()})
-    required = set(bytes.fromhex("04 05 06 07 08 0a 0b 0f 10 11 12 19 1a 1c 23 24 25 26 28 29 2b 2c 76 77"))
+    required = set(bytes.fromhex("04 05 06 07 08 0a 0b 0f 10 11 12 19 1a 1c 23 24 25 26 28 29 2b 2c 76 77 89 8a"))
     observed = {op for case in cases for op in case["executed"]}
     if required - observed:
         raise ValueError(f"missing portable opcodes {sorted(required - observed)}")

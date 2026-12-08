@@ -14,4 +14,7 @@ sh tools/prepare-target-workspace.sh native-rom "$scratch"
 (cd "$scratch/examples/native-rom" && CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="$scratch/target" cargo gb build)
 cmp examples/native-rom/Cargo.lock "$scratch/Cargo.lock"
 llvm=${RGB_LLVM_BIN:-$(rustc --print sysroot)/../llvm/bin}
-"${RGB_EMULATOR_PYTHON:-python3}" tools/test-native-parity.py "$oracle" "$scratch/examples/native-rom/target" "$llvm" "$evidence/native.json"
+python=${RGB_EMULATOR_PYTHON:-python3}
+"$python" tools/test-native-parity.py "$oracle" "$scratch/examples/native-rom/target" "$llvm" "$evidence/native.json"
+"$python" tools/gbvm-coverage.py --native "$evidence/native.json" > "$evidence/coverage.json"
+cmp "$evidence/coverage.json" docs/journal/V03/coverage.json

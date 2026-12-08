@@ -76,9 +76,14 @@ def compare_steps(rust, passes, c_events, c_origin, rust_origin):
         if e["opcode"] in (0x04, 0x0a):
             site = e["pc"] + (3 if e["opcode"] == 0x04 else 4)
             returns[c_origin + site] = rust_origin + site
-    for index, event in enumerate(c_steps):
+    index = 0
+    for event in c_events:
         for slot, value in event["globals_changed"]:
             globals_[slot] = returns.get(value, value)
+        if event["kind"] == "scheduler":
+            if index and rust[index - 1]["globals"] != globals_:
+                raise ValueError(f"global state mismatch at scheduler pass {event['scheduler_pass']}")
+            continue
         actual = rust[index]
         if (actual["pc"], actual["opcode"], actual["scheduler_pass"]) != (event["pc"], event["opcode"], event["scheduler_pass"]):
             raise ValueError(f"dispatch mismatch at instruction {index}")
@@ -87,10 +92,7 @@ def compare_steps(rust, passes, c_events, c_origin, rust_origin):
             stack = [returns.get(value, value) for value in event["stack"]]
             if (prior["next_pc"], prior["stack"], prior["globals"], prior["bank"], prior["lock"]) != (event["pc"], stack, globals_, event["script_bank"], event["lock"]):
                 raise ValueError(f"state mismatch before instruction {index}, opcode {event['opcode']:02x}")
-    for slot, value in c_events[-1]["globals_changed"]:
-        globals_[slot] = returns.get(value, value)
-    if rust[-1]["globals"] != globals_:
-        raise ValueError("final global state mismatch")
+        index += 1
     return globals_
 
 

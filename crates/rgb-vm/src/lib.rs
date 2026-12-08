@@ -33,6 +33,8 @@ pub enum Error {
     ZeroRandomLimit,
     #[cfg(feature = "extended")]
     MissingFrameClock,
+    #[cfg(feature = "extended")]
+    InvalidAccuracy(u8),
     Finished,
 }
 

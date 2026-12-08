@@ -33,7 +33,9 @@
     "GBVM-2C",
     "GBVM-54",
     "GBVM-76",
-    "GBVM-77"
+    "GBVM-77",
+    "GBVM-89",
+    "GBVM-8A"
   ],
   "emulator_parity": [
     "GBVM-00",
@@ -71,7 +73,9 @@
     "GBVM-2D",
     "GBVM-54",
     "GBVM-76",
-    "GBVM-77"
+    "GBVM-77",
+    "GBVM-89",
+    "GBVM-8A"
   ],
   "remaining": [
     "GBVM-0E",
@@ -159,8 +163,6 @@
     "GBVM-86",
     "GBVM-87",
     "GBVM-88",
-    "GBVM-89",
-    "GBVM-8A",
     "GBVM-8B",
     "GBVM-8C",
     "GBVM-8D",

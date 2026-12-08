@@ -6,6 +6,23 @@ use super::{commit_word, Cartridge, Error, Stream, Vm, Word, GLOBAL_WORDS, STACK
 // script_runner_init assigns the last slice of script_memory to context ID 1.
 pub(super) const STACK_BASE: usize = GLOBAL_WORDS + 15 * STACK_WORDS;
 
+// The pinned sine table is symmetric about quarter turns.
+const QUARTER_SINE: [i8; 65] = [
+    0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43, 46, 49, 51, 54, 57, 60, 63, 65, 68, 71,
+    73, 76, 78, 81, 83, 85, 88, 90, 92, 94, 96, 98, 100, 102, 104, 106, 107, 109, 111, 112, 113,
+    115, 116, 117, 118, 120, 121, 122, 122, 123, 124, 125, 125, 126, 126, 126, 127, 127, 127, 127,
+];
+
+fn sine(angle: u8) -> i16 {
+    let phase = angle & 127;
+    let value = i16::from(QUARTER_SINE[usize::from(phase.min(128 - phase))]);
+    if angle & 128 == 0 {
+        value
+    } else {
+        -value
+    }
+}
+
 impl Vm {
     pub(super) fn pop_count(&self, count: u8) -> Result<u8, Error> {
         self.depth.checked_sub(count).ok_or(Error::StackUnderflow)
@@ -240,6 +257,21 @@ impl Vm {
                     src = self.indirect(src)?;
                 }
                 write = Some((dest, self.read_word(src)));
+            }
+            0x89 | 0x8a => {
+                let accuracy = stream.byte()?;
+                if accuracy > 7 {
+                    return Err(Error::InvalidAccuracy(accuracy));
+                }
+                let angle_ref = self.variable(stream.word()? as i16)?;
+                let dest = self.variable(stream.word()? as i16)?;
+                let mut angle = self.read_word(angle_ref) as u8;
+                if opcode == 0x8a {
+                    angle = angle.wrapping_add(64);
+                }
+                let factor = sine(angle) >> (7 - accuracy);
+                let product = (self.read_word(dest) as i16).wrapping_mul(factor);
+                write = Some((dest, (product >> accuracy) as u16));
             }
             _ => return Err(Error::UnsupportedOpcode(opcode)),
         }

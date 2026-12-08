@@ -1,15 +1,15 @@
 {
   "c_rom_sha256": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
-  "rust_base_sha256": "0873e77f3ee4791c5f9d912935329c864c945583b789dd74f428469d90c54a93",
+  "rust_base_sha256": "c81b1ca64478adf2068236900bf827dfcfff81d970dc4f0159fb276f60e01d1e",
   "wait_frames_sha256": "3dc6f9f572c5108e26ff6167c735f7f10e39322216dab669161e3f27b72c2b8d",
   "native_entry_hits": [
     [
       0,
-      12002
+      12481
     ],
     [
       0,
-      12060
+      12539
     ],
     [
       2,
@@ -218,6 +218,36 @@
         9,
         20
       ]
+    },
+    {
+      "name": "scaled sine and cosine with accuracy 0",
+      "dispatches": 31,
+      "executed": [
+        0,
+        20,
+        137,
+        138
+      ]
+    },
+    {
+      "name": "scaled sine and cosine with accuracy 3",
+      "dispatches": 31,
+      "executed": [
+        0,
+        20,
+        137,
+        138
+      ]
+    },
+    {
+      "name": "scaled sine and cosine with accuracy 7",
+      "dispatches": 31,
+      "executed": [
+        0,
+        20,
+        137,
+        138
+      ]
     }
   ],
   "final_globals": [
@@ -228,5 +258,5 @@
   ],
   "rejected_corrupted_inline": true,
   "c_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d05110113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9",
-  "rust_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d2f1c0113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9"
+  "rust_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d30fb0113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9"
 }
