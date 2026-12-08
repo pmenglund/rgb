@@ -9,3 +9,5 @@ The package contains 66 gameplay frames captured from the production cartridge. 
 Architecture review identified Nintendo logo bytes in the pinned startup’s cartridge header. The evidence ZIP excludes cartridge binaries. The verified ROM is delivered separately for local play while the rights to redistribute its header remain unresolved.
 
 QA requested a durable media and delivery record. The run manifest now records the independent FFmpeg decode, and the build emits an external receipt with the ZIP checksum and file count. Keeping the receipt outside the archive avoids making its checksum depend on itself.
+
+A clean clone of `66f4cd7` reproduced the integrated candidate and its package. The external `delivery-receipt.json` identifies the archive after effort reconciliation. [Measured tokens](token-usage.json)

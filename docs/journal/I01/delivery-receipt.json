@@ -1,0 +1,7 @@
+{
+  "archive": "pilot.zip",
+  "archive_sha256": "0bfcc1ea6a388d24165eed54bc3f1335041fa61cd9ecc8c0c4322c3e0952e182",
+  "archived_files_including_manifest": 260,
+  "manifest_sha256": "88e08c00c4d6be574af67e64b911d1959035103cc7e7b94a6b018db43dad7829",
+  "production_rom_sha256": "691e7eac2418ada7cf7f3b43dea9303d235d741a8e51311ac46d47ba3919ac82"
+}

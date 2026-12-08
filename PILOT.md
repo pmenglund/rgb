@@ -29,7 +29,7 @@ Defer all physical Chromatic checks until the owner has the device available. Th
 | P01 | [Demonstrator and regression replay](docs/journal/P01/PROGRESS.md) | V02 | equivalent C/Rust demo, frame/state comparisons | [15,832,647 partial](docs/journal/P01/token-usage.json) |
 | B02 | [Compare performance and assess viability](docs/journal/B02/PROGRESS.md) | B01,V02 | ROM/RAM/stack/cycles/frame report with limits | [10,044,417 partial](docs/journal/B02/token-usage.json) |
 | D03 | HIL reliability and comparison | D02,V02 | target 100 consecutive infrastructure-success runs, deliberate failure detected, no manual step in measured run | — |
-| I01 | [Integration and publication package](docs/journal/I01/PROGRESS.md) | P01,B02 | independent review, evidence-backed dashboard and reproducible demo; record the device verdicts as evidence becomes available | — |
+| I01 | [Integration and publication package](docs/journal/I01/PROGRESS.md) | P01,B02 | independent review, evidence-backed dashboard and reproducible demo; record the device verdicts as evidence becomes available | [10,408,384 partial](docs/journal/I01/token-usage.json) |
 
 ## Token usage
 

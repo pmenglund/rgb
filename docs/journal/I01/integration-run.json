@@ -51,8 +51,15 @@
   "artifacts": {
     "dashboard.json": "23af41611425fbdb6fdc26ca50e87805f62b41528ed0ce4fa8da63715bc17468",
     "frames.json": "4d33b9e9511c2aef1ccc0b9ac6ddcddefbb5769727c77ad17379978100e6ceb5",
-    "replay.png": "5b4014a07b6a28353d3253632ac38eb6f2e7d977a091c9d5499dbf4a8b38b496"
+    "replay.png": "5b4014a07b6a28353d3253632ac38eb6f2e7d977a091c9d5499dbf4a8b38b496",
+    "effort.json": "7a28500c8bf4b80c72f7ea881dd7adecdea6cff4725779b8016a4ff0c3f9a830"
   },
   "result": "Local integration candidate verified. Emulator parity passed, approved performance gate failed and external checks are pending.",
-  "delivery_receipt": "delivery-receipt.json is stored beside the journal and deliberately excluded from the archive. It records the final ZIP checksum and entry count without introducing a checksum cycle."
+  "delivery_receipt": "delivery-receipt.json is stored beside the journal and deliberately excluded from the archive. It records the final ZIP checksum and entry count without introducing a checksum cycle.",
+  "result_commit": "66f4cd70a1442f9fe4339b253db894f913d40d51",
+  "ended_at_utc": "2026-12-08T05:03:04Z",
+  "elapsed_seconds": 757,
+  "measured_subtotal_tokens": 10408384,
+  "usage_source": "token-usage.json",
+  "clean_checkout": "A clean clone of 66f4cd7 completed make verify-pilot offline using the pinned tools and previously built verified C fixtures. Its package matched the independent local assembly byte-for-byte. Closing the task adds the final effort records to the package."
 }

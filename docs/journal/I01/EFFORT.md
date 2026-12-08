@@ -19,6 +19,6 @@ Token subtotals include measured input and output from each task window, includi
 | [P01](../P01/PROGRESS.md) | 23m 30s | 15,832,647 partial |
 | [B02](../B02/PROGRESS.md) | 13m 25s | 10,044,417 partial |
 | D03 | deferred | — |
-| I01 | open | — |
+| [I01](../I01/PROGRESS.md) | 12m 37s | 10,408,384 partial |
 
-Measured subtotal across nonoverlapping token windows: **121,211,087 tokens (partial)**. [Task windows and run breakdowns](effort.json)
+Measured subtotal across nonoverlapping token windows: **131,619,471 tokens (partial)**. [Task windows and run breakdowns](effort.json)

@@ -428,12 +428,50 @@
     },
     {
       "id": "I01",
-      "measured_tokens": null,
-      "elapsed_seconds": null,
-      "status": "open"
+      "measured_tokens": 10408384,
+      "elapsed_seconds": 757,
+      "status": "partial",
+      "result_commit": "66f4cd70a1442f9fe4339b253db894f913d40d51",
+      "started_at_utc": "2026-12-08T04:50:27Z",
+      "ended_at_utc": "2026-12-08T05:03:04Z",
+      "usage_source": "docs/journal/I01/token-usage.json",
+      "breakdown": [
+        {
+          "run": "main",
+          "events": 36,
+          "input_tokens": 5483952,
+          "cached_input_tokens": 5459584,
+          "output_tokens": 15126,
+          "total_tokens": 5499078
+        },
+        {
+          "run": "planner",
+          "events": 6,
+          "input_tokens": 893112,
+          "cached_input_tokens": 767232,
+          "output_tokens": 4691,
+          "total_tokens": 897803
+        },
+        {
+          "run": "qa",
+          "events": 15,
+          "input_tokens": 2379781,
+          "cached_input_tokens": 2347008,
+          "output_tokens": 9219,
+          "total_tokens": 2389000
+        },
+        {
+          "run": "architecture",
+          "events": 9,
+          "input_tokens": 1615128,
+          "cached_input_tokens": 1562368,
+          "output_tokens": 7375,
+          "total_tokens": 1622503
+        }
+      ]
     }
   ],
-  "partial_measured_tokens": 121211087,
-  "summed_elapsed_seconds": 10129,
-  "union_elapsed_seconds": 10129
+  "partial_measured_tokens": 131619471,
+  "summed_elapsed_seconds": 10886,
+  "union_elapsed_seconds": 10886
 }
