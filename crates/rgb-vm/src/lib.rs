@@ -23,6 +23,10 @@ mod mapper;
 #[cfg(feature = "extended")]
 pub mod motion;
 #[cfg(feature = "extended")]
+pub mod palette;
+#[cfg(feature = "extended")]
+mod printer;
+#[cfg(feature = "extended")]
 mod rpn;
 #[cfg(feature = "extended")]
 pub mod save;
@@ -151,6 +155,8 @@ pub struct Vm {
     #[cfg(feature = "extended")]
     graphics: graphics::Graphics,
     #[cfg(feature = "extended")]
+    palettes: palette::Palettes,
+    #[cfg(feature = "extended")]
     exception_bank: u8,
 }
 
@@ -191,6 +197,8 @@ impl Vm {
             world: motion::World::EMPTY,
             #[cfg(feature = "extended")]
             graphics: graphics::Graphics::EMPTY,
+            #[cfg(feature = "extended")]
+            palettes: palette::Palettes::EMPTY,
             #[cfg(feature = "extended")]
             exception_bank: 0,
         }
@@ -238,6 +246,7 @@ impl Vm {
             self.scenes = scene::Scenes::EMPTY;
             self.world = motion::World::EMPTY;
             self.graphics = graphics::Graphics::EMPTY;
+            self.palettes = palette::Palettes::EMPTY;
             self.exception_bank = 0;
         }
     }
@@ -499,6 +508,10 @@ impl Vm {
                     };
                 }
             }
+            #[cfg(feature = "extended")]
+            0x57 | 0x7c | 0x7e => self.palette_step(opcode, &mut stream)?,
+            #[cfg(feature = "extended")]
+            0x8c | 0x8d => write = Some(self.printer_step(opcode, &mut stream)?),
             #[cfg(feature = "extended")]
             0x36 | 0x38 | 0x39 | 0x46 | 0x47 | 0x4c | 0x4d | 0x4f | 0x50 | 0x56 | 0x5a | 0x5b
             | 0x5e | 0x84 | 0x87 => {

@@ -4,6 +4,77 @@
   "origin": 1235,
   "cases": [
     {
+      "name": "Super Game Boy one- and two-packet commands on P14 and P15",
+      "bytecode": "7e89123456789abcdeffedcba987654321187e9a07060504030201ff8100aa35557e370123456789abcdefaa5512345678abcd7e00",
+      "executed": [
+        0,
+        24,
+        126
+      ],
+      "events": 7,
+      "trace_sha256": "98bbf49cf60a36f91b8a3255aa498ce6f39dd8167be3a61500aaef95a4faa0bd"
+    },
+    {
+      "name": "persistent and committed palettes, white fades on dmg",
+      "bytecode": "7c0209e442214312348811ab0123456789cdef187c05031b3210327011322727124321000000007c0381e442214312348811ab0123456789cdef18570018570118570300",
+      "executed": [
+        0,
+        24,
+        87,
+        124
+      ],
+      "events": 16,
+      "trace_sha256": "76e7d3e3cb80af4366cbcfde14c657aad9aee84809ad31d1429b68b78ade3b67"
+    },
+    {
+      "name": "persistent and committed palettes, black fades on dmg",
+      "bytecode": "7c0209e442214312348811ab0123456789cdef187c05031b3210327011322727124321000000007c0381e442214312348811ab0123456789cdef18570018570118570300",
+      "executed": [
+        0,
+        24,
+        87,
+        124
+      ],
+      "events": 16,
+      "trace_sha256": "c51b2fd8c97b10964d23bcef3143258697f73f6baa4adfe4bbafff33247d0358"
+    },
+    {
+      "name": "persistent and committed palettes, white fades on cgb",
+      "bytecode": "7c0209e442214312348811ab0123456789cdef187c05031b3210327011322727124321000000007c0381e442214312348811ab0123456789cdef18570018570118570300",
+      "executed": [
+        0,
+        24,
+        87,
+        124
+      ],
+      "events": 16,
+      "trace_sha256": "433c7f1d09799e840547c11dc2267166e81c8e782d3ffdc968dacb40e56012f0"
+    },
+    {
+      "name": "persistent and committed palettes, black fades on cgb",
+      "bytecode": "7c0209e442214312348811ab0123456789cdef187c05031b3210327011322727124321000000007c0381e442214312348811ab0123456789cdef18570018570118570300",
+      "executed": [
+        0,
+        24,
+        87,
+        124
+      ],
+      "events": 16,
+      "trace_sha256": "665e789171ca0203c8edbd7b931ee6d760777fc13009bd3b915562e0241f68b7"
+    },
+    {
+      "name": "printer detection on an open cable, short overlay and two-row data packet",
+      "bytecode": "8c0500008d0301000001188d040200000200",
+      "executed": [
+        0,
+        24,
+        140,
+        141
+      ],
+      "events": 7,
+      "trace_sha256": "b0a15d8e2e13f27eed38e917b8dbdac7a62cb542b65199e3d032b40af8744a7e"
+    },
+    {
       "name": "overlay clear, border, autoscroll, scroll and show dmg",
       "bytecode": "470000040501021847030103050203184d000305020318460201101100",
       "executed": [

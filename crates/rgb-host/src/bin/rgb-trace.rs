@@ -27,6 +27,9 @@ fn run() -> Result<(), String> {
     let mut host = Host::new(&rom, &samples);
     let mut vm = Vm::new(0, origin);
     let mut observe_ui = false;
+    let mut observe_palette = false;
+    let mut observe_sgb = false;
+    let mut observe_serial = false;
     let mut observe_video = false;
     let mut observe_links = false;
     let mut observe_scene = false;
@@ -70,6 +73,21 @@ fn run() -> Result<(), String> {
                 width,
                 height,
             };
+            continue;
+        }
+        if let Some(style) = arg.strip_prefix("--palette=") {
+            observe_palette = true;
+            vm.palettes_mut().style = u8::from(style == "black");
+            vm.palettes_mut().speed_mask = 1;
+            host.write_memory(0xff40, 0xd1);
+            continue;
+        }
+        if arg == "--sgb" {
+            observe_sgb = true;
+            continue;
+        }
+        if arg == "--serial" {
+            observe_serial = true;
             continue;
         }
         if let Some(mode) = arg.strip_prefix("--video=") {
@@ -222,6 +240,44 @@ fn run() -> Result<(), String> {
                 payload.extend_from_slice(&e[..usize::from(len)]);
                 engine.push_str(&format!(r#","payload":{payload:?}"#));
             }
+        }
+        if observe_palette {
+            let p = vm.palettes();
+            let mut bytes = p.background.to_vec();
+            bytes.extend(p.sprites);
+            bytes.extend(p.dmg);
+            bytes.extend([p.running, p.speed_mask, p.timer, p.style]);
+            for addr in 0xff47..0xff4a {
+                bytes.push(host.read_memory(addr).unwrap());
+            }
+            if host.color_hardware() {
+                for b in host.color_palettes() {
+                    bytes.extend(b);
+                }
+            }
+            engine.push_str(&format!(r#","palette":{bytes:?}"#));
+        }
+        if observe_sgb {
+            let packets: Vec<_> = host
+                .events()
+                .iter()
+                .filter_map(|event| match event {
+                    rgb_host::Event::SgbPacket(packet) => Some(packet),
+                    _ => None,
+                })
+                .collect();
+            engine.push_str(&format!(r#","sgb":{packets:?}"#));
+        }
+        if observe_serial {
+            let bytes: Vec<_> = host
+                .events()
+                .iter()
+                .filter_map(|event| match event {
+                    rgb_host::Event::SerialByte(b) => Some(*b),
+                    _ => None,
+                })
+                .collect();
+            engine.push_str(&format!(r#","serial":{bytes:?}"#));
         }
         if observe_video {
             let mut bytes = Vec::new();

@@ -4,7 +4,7 @@ Work began at 18:47:26 UTC on 2026-12-08 from `33f71157d9109ea63645d009ee110355e
 
 ## Current coverage
 
-C comparisons cover **114 of 134** instructions on the emulated target and 111 on the host. The emulator also exercises original cartridge-native code. The per-platform [coverage report](coverage.json) lists all 20 remaining instructions.
+C comparisons cover **119 of 134** instructions on the emulated target and 116 on the host. The emulator also exercises original cartridge-native code. The per-platform [coverage report](coverage.json) lists all 15 remaining instructions.
 
 ## Initial coverage
 
@@ -74,3 +74,9 @@ Scene stack push, pop, pop-all and reset follow pinned MIT `src/core/vm_scene.c`
 The 63 portable programs now include sprite sheets, animation lookup tables, emotes, background assets, tile replacement, overlay scrolling and framed windows. They compare the full VRAM contents after scheduler passes on monochrome Game Boy and Game Boy Color. The CGB comparison uses a second reference built with GBVM's CGB configuration. Its Linux ROM SHA-256 is recorded in the host and target reports. A CGB header on the monochrome reference omits the conditional attribute writes and cannot validate this path.
 
 The port follows the pinned MIT source in `src/core/vm_actor.c`, `vm_ui.c`, `vm_scene.c`, `ui.c`, `vm_gameboy.c`, and `data_manager.c`. See the handler symbols in the instruction inventory. Rust implements the VRAM access and tile transfer loops.
+
+## Printer, palettes and Super Game Boy packets
+
+The printer fixtures compare the complete outgoing serial stream for detection and a two-row overlay on an open cable, along with the returned status words. The target port transmits packets over SB/SC and restores the serial interrupt enable bit. Monochrome and color fixtures compare palette buffers, hardware palette contents, fade state, and modal completion for black and white fades. The Super Game Boy fixtures decode the physical P14/P15 writes into command packets on both cartridge builds. These tests run in PyBoy. Physical printer output, LCD color and SNES reception remain unmeasured.
+
+The printer and palette logic follows `src/core/gbprinter.c`, `vm_gbprinter.c`, `vm_palette.c`, `palette.c`, `vm_gameboy.c:vm_fade`, and `fade_manager.c` from the pinned MIT engine. The Rust SGB transport implements the [Pan Docs command packet protocol](https://gbdev.io/pandocs/SGB_Command_Packet.html).

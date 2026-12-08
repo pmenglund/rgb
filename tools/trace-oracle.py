@@ -76,7 +76,36 @@ def video_state(mem, color):
     return out
 
 
-def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=None, observe_events=False, ui=False, rtc=False, music=(), save=False, scene=False, update_tail=None, collision=None, video=None, tilemap=None):
+def decode_sgb(pulses):
+    packets = []
+    for i in range(0, len(pulses), 260):
+        p = pulses[i:i+260]
+        if len(p)!=260 or p[:2]!=[0,48] or p[-2:]!=[32,48] or p[3::2]!=[48]*129:
+            raise ValueError("incomplete Super Game Boy packet")
+        bits = p[2:258:2]
+        if any(v not in (16,32) for v in bits):
+            raise ValueError("invalid P14/P15 bit")
+        packets.append([sum((bits[i+j]==16)<<j for j in range(8)) for i in range(0,128,8)])
+    return packets
+
+
+def palette_hardware(mem, color, clear=False):
+    out = []
+    for port in range(0xff47,0xff4a):
+        if clear: mem[port] = 0
+        out.append(mem[port])
+    if color:
+        for port in (0xff68,0xff6a):
+            saved = mem[port]
+            for i in range(64):
+                mem[port] = i
+                if clear: mem[port+1] = 0
+                out.append(mem[port+1])
+            mem[port] = saved
+    return out
+
+
+def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=None, observe_events=False, ui=False, rtc=False, music=(), save=False, scene=False, update_tail=None, collision=None, video=None, tilemap=None, serial=False, palette=None, sgb=False):
     if not 1 <= len(program) <= 256:
         raise ValueError("program must occupy 1 to 256 bytes")
     if version("pyboy") != json.loads((ROOT / "reference/rust-target.json").read_text())["emulator"]["version"]:
@@ -118,7 +147,29 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
     ui_fields = (("_win_pos_x", 5), ("_text_in_speed", 2), ("_text_render_base_addr", 2),
                  ("_text_scroll_addr", 5), ("_text_sound_mask", 4), ("_hide_sprites", 1),
                  ("_vwf_direction", 1), ("_ui_text_data", 256))
+    pulses = []
+    if sgb:
+        addr=symbols["_sgb_transfer"]
+        code=bytes(mem[0,addr:addr+96])
+        # LD (C),A inside the linked sender writes to P1 with C=0.
+        sites=[i for i,b in enumerate(code[:code.index(0xc9)]) if b==0xe2]
+        if len(sites)!=6:
+            raise ValueError("unknown C SGB transfer routine")
+        def pulse(_):
+            if machine.register_file.C != 0: raise ValueError("unexpected SGB register")
+            pulses.append(machine.register_file.A & 48)
+        for i in sites:
+            hooks.register(0,addr+i,pulse,None)
+    serial_data = []
     def observe_engine():
+        if sgb and events[-1]["kind"] == "scheduler":
+            events[-1]["sgb"] = decode_sgb(pulses)
+        if palette and events[-1]["kind"] == "scheduler":
+            fields = (("_BkgPalette",64),("_SprPalette",64),("_DMG_palette",3),("_fade_running",1),("_fade_frames_per_step",1),("_fade_timer",1),("_fade_style",1))
+            events[-1]["palette"] = [v for name,n in fields for v in mem[symbols[name]:symbols[name]+n]] + palette_hardware(mem,video=="cgb")
+        if serial and events[-1]["kind"] == "scheduler":
+            serial_data.extend(map(ord,machine._serial()))
+            events[-1]["serial"] = serial_data.copy()
         if video and events[-1]["kind"]=="scheduler":
             events[-1]["vram"]=video_state(mem,video=="cgb")
         if update_tail is not None:
@@ -152,6 +203,9 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
     def step(_):
         nonlocal sampled_frame, stack_base
         if not events:
+            if serial:
+                machine._serial()
+                serial_data.clear()
             if update_tail is not None:
                 mem[actor_address+44:actor_address+49]=[1,*(base+len(program)-update_tail).to_bytes(2,"little"),0,128]
             if collision:
@@ -210,6 +264,15 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
                 mem[symbols["__is_CGB"]]=int(video=="cgb")
                 mem[symbols["_overlay_priority"]], mem[symbols["_text_palette"]]=128,3
                 mem[symbols["_allocated_sprite_tiles"]]=16
+            if palette:
+                for name,n in (("_BkgPalette",64),("_SprPalette",64),("_DMG_palette",3)):
+                    a=symbols[name]
+                    mem[a:a+n]=[0]*n
+                mem[symbols["_fade_style"]]=int(palette=="black")
+                mem[symbols["_fade_frames_per_step"]]=1
+                mem[symbols["_fade_timer"]]=mem[symbols["_fade_running"]]=0
+                palette_hardware(mem, video=="cgb",clear=True)
+                mem[0xff40]=0xd1
             if tilemap:
                 w,h=tilemap
                 ptr=base+len(program)-2*w*h
@@ -300,6 +363,8 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
         hooks.register(0, symbols["_rgb_pass_end"], pass_end, None)
         for frame in range(1, 301):
             hooks.tick()
+            if serial:
+                serial_data.extend(map(ord,machine._serial()))
             if events and mem[symbols["_rgb_finished"]] == 1:
                 break
         else:

@@ -43,6 +43,21 @@ pub enum Register {
 }
 
 pub trait Cartridge {
+    /// Transmit a 128-bit Super Game Boy command packet on P14/P15.
+    fn sgb_packet(&mut self, _packet: &[u8; 16]) -> bool {
+        false
+    }
+    /// Clock one byte through the hardware serial port and sample its reply.
+    fn serial_exchange(&mut self, _byte: u8) -> Option<u8> {
+        None
+    }
+    /// Change the serial IRQ enable bit, returning its previous state.
+    fn serial_interrupt(&mut self, _enabled: bool) -> Option<bool> {
+        None
+    }
+    fn wait_vblank(&mut self) -> bool {
+        false
+    }
     fn color_hardware(&self) -> bool {
         false
     }

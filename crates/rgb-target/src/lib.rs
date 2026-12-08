@@ -159,7 +159,59 @@ impl Mbc5Rom {
 }
 
 #[cfg(target_arch = "sm83")]
+#[inline(never)]
+#[no_mangle]
+extern "C" fn rgb_sgb_pulse(lines: u8) {
+    unsafe {
+        write_volatile(0xff00 as *mut u8, lines);
+    }
+}
+
+#[cfg(target_arch = "sm83")]
 impl Cartridge for Mbc5Rom {
+    fn sgb_packet(&mut self, packet: &[u8; 16]) -> bool {
+        rgb_sgb_pulse(0);
+        rgb_sgb_pulse(0x30);
+        for &byte in packet {
+            for bit in 0..8 {
+                rgb_sgb_pulse(if byte & (1 << bit) == 0 { 0x20 } else { 0x10 });
+                rgb_sgb_pulse(0x30);
+            }
+        }
+        rgb_sgb_pulse(0x20);
+        rgb_sgb_pulse(0x30);
+        // Give the SNES over four 60-Hz frames to process each packet.
+        // DIV continues ticking when the LCD is off. KEY1 selects double speed.
+        let double_speed = self.color && unsafe { read_volatile(0xff4d as *const u8) } & 128 != 0;
+        for _ in 0..if double_speed { 10 } else { 5 } {
+            let start = unsafe { read_volatile(0xff04 as *const u8) };
+            while unsafe { read_volatile(0xff04 as *const u8) }.wrapping_sub(start) < 224 {}
+        }
+        true
+    }
+    fn serial_exchange(&mut self, byte: u8) -> Option<u8> {
+        unsafe {
+            write_volatile(0xff01 as *mut u8, byte);
+            write_volatile(0xff02 as *mut u8, 0x81);
+            while read_volatile(0xff02 as *const u8) & 0x80 != 0 {}
+            Some(read_volatile(0xff01 as *const u8))
+        }
+    }
+    fn serial_interrupt(&mut self, enabled: bool) -> Option<bool> {
+        unsafe {
+            let ie = 0xffff as *mut u8;
+            let previous = read_volatile(ie);
+            write_volatile(ie, (previous & !8) | (u8::from(enabled) << 3));
+            Some(previous & 8 != 0)
+        }
+    }
+    fn wait_vblank(&mut self) -> bool {
+        if unsafe { read_volatile(LCDC) } & 0x80 != 0 {
+            while unsafe { read_volatile(LY) } >= 144 {}
+            while unsafe { read_volatile(LY) } < 144 {}
+        }
+        true
+    }
     fn color_hardware(&self) -> bool {
         self.color
     }
@@ -199,9 +251,8 @@ impl Cartridge for Mbc5Rom {
         Some(unsafe { rgb_hal::CodeBanks::claim(self.bank_shadow) })
     }
     fn debug_break(&mut self, wait_for_vblank: bool) -> bool {
-        if wait_for_vblank && unsafe { read_volatile(LCDC) } & 0x80 != 0 {
-            while unsafe { read_volatile(LY) } >= 144 {}
-            while unsafe { read_volatile(LY) } < 144 {}
+        if wait_for_vblank {
+            self.wait_vblank();
         }
         unsafe {
             core::arch::asm!("ld b, b", options(nostack, preserves_flags));
@@ -227,7 +278,12 @@ impl Cartridge for Mbc5Rom {
             | 0xff10..=0xff45
             | 0xff47..=0xff4b
             | 0xff68..=0xff6b => {
-                unsafe { write_volatile(address as *mut u8, value) };
+                unsafe {
+                    if matches!(address, 0xff69 | 0xff6b) {
+                        while read_volatile(0xff41 as *const u8) & 2 != 0 {}
+                    }
+                    write_volatile(address as *mut u8, value)
+                };
                 true
             }
             _ => {

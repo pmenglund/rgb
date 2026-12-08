@@ -20,6 +20,8 @@ static mut NATIVE_EXCEPTION: [u8; 5] = [0; 5];
 #[no_mangle]
 static mut NATIVE_RAM_BANK: u8 = 0;
 #[no_mangle]
+static mut NATIVE_PALETTES: u16 = 0;
+#[no_mangle]
 static mut NATIVE_UI: u16 = 0;
 #[no_mangle]
 static mut NATIVE_MUSIC: [u8; 5] = [0; 5];
@@ -43,6 +45,18 @@ struct Rom {
     frame: u16,
 }
 impl Cartridge for Rom {
+    fn sgb_packet(&mut self, packet: &[u8; 16]) -> bool {
+        self.memory.sgb_packet(packet)
+    }
+    fn serial_exchange(&mut self, byte: u8) -> Option<u8> {
+        self.memory.serial_exchange(byte)
+    }
+    fn serial_interrupt(&mut self, enabled: bool) -> Option<bool> {
+        self.memory.serial_interrupt(enabled)
+    }
+    fn wait_vblank(&mut self) -> bool {
+        self.memory.wait_vblank()
+    }
     fn color_hardware(&self) -> bool {
         self.memory.color_hardware()
     }
@@ -146,6 +160,10 @@ fn main() -> ! {
         write_volatile(
             addr_of_mut!(NATIVE_ACTOR_HEADS),
             vm.actor_list_heads().as_ptr() as u16,
+        );
+        write_volatile(
+            addr_of_mut!(NATIVE_PALETTES),
+            vm.palettes() as *const _ as u16,
         );
         engine_ready();
         let [tile, attr, w, color] = read_volatile(core::ptr::addr_of!(NATIVE_GFX));

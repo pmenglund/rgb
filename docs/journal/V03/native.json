@@ -1,16 +1,16 @@
 {
   "c_rom_sha256": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
   "cgb_rom_sha256": "25749b1749f0d04bad2d317fb5561add2d2e20954ad2fe868f564d9e2e90cff6",
-  "rust_base_sha256": "7aaf4e3252ec63fc226c86aeb1b9366f70aef5c8e830e0980b644276e3c9636c",
+  "rust_base_sha256": "0c628ea6a9b2b4155152d2411ae51d8a1e6a9c1ea1c6eb10c9681b3d1f1851ac",
   "wait_frames_sha256": "3dc6f9f572c5108e26ff6167c735f7f10e39322216dab669161e3f27b72c2b8d",
   "native_entry_hits": [
     [
       0,
-      1449
+      1788
     ],
     [
       0,
-      1507
+      1846
     ],
     [
       2,
@@ -42,6 +42,65 @@
     "done"
   ],
   "core_cases": [
+    {
+      "name": "Super Game Boy one- and two-packet commands on P14 and P15",
+      "dispatches": 5,
+      "executed": [
+        0,
+        24,
+        126
+      ]
+    },
+    {
+      "name": "persistent and committed palettes, white fades on dmg",
+      "dispatches": 11,
+      "executed": [
+        0,
+        24,
+        87,
+        124
+      ]
+    },
+    {
+      "name": "persistent and committed palettes, black fades on dmg",
+      "dispatches": 11,
+      "executed": [
+        0,
+        24,
+        87,
+        124
+      ]
+    },
+    {
+      "name": "persistent and committed palettes, white fades on cgb",
+      "dispatches": 11,
+      "executed": [
+        0,
+        24,
+        87,
+        124
+      ]
+    },
+    {
+      "name": "persistent and committed palettes, black fades on cgb",
+      "dispatches": 11,
+      "executed": [
+        0,
+        24,
+        87,
+        124
+      ]
+    },
+    {
+      "name": "printer detection on an open cable, short overlay and two-row data packet",
+      "dispatches": 5,
+      "executed": [
+        0,
+        24,
+        140,
+        141
+      ]
+    },
     {
       "name": "overlay clear, border, autoscroll, scroll and show dmg",
       "dispatches": 8,
@@ -727,5 +786,5 @@
   ],
   "rejected_corrupted_inline": true,
   "c_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d05110113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9",
-  "rust_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d05e30113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9"
+  "rust_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d07360113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9"
 }

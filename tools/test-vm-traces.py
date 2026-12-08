@@ -31,6 +31,12 @@ def replay(binary, fixture, origin=0):
             initial.append(f"--update-tail={fixture['update_tail']}")
         if fixture.get("collision"):
             initial.append("--collision="+",".join(map(str,fixture["collision"])))
+        if fixture.get("palette"):
+            initial.append("--palette="+fixture["palette"])
+        if fixture.get("sgb"):
+            initial.append("--sgb")
+        if fixture.get("serial"):
+            initial.append("--serial")
         if fixture.get("video"):
             initial.append("--video="+fixture["video"])
         if fixture.get("tilemap"):

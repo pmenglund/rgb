@@ -3,6 +3,8 @@ use rgb_hal::{Cartridge, FrameIo, RomAddress, VideoWrite};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Event {
+    SerialByte(u8),
+    SgbPacket([u8; 16]),
     DebugBreak {
         wait_for_vblank: bool,
     },
@@ -26,6 +28,7 @@ pub struct Host<'a> {
     lcd_control: u8,
     master_volume: u8,
     memory: Box<[u8]>,
+    color_palettes: [[u8; 64]; 2],
     color_vram: Option<Box<[u8]>>,
     sram: Box<[u8]>,
     rtc: [u8; 5],
@@ -50,6 +53,7 @@ impl<'a> Host<'a> {
             lcd_control: 0x91,
             master_volume: 0,
             sram: vec![0; 4 * 8192].into_boxed_slice(),
+            color_palettes: [[0; 64]; 2],
             color_vram: None,
             memory: vec![0; 0x8000].into_boxed_slice(),
             rtc: [0; 5],
@@ -63,6 +67,9 @@ impl<'a> Host<'a> {
 
     pub fn set_color_hardware(&mut self, color: bool) {
         self.color_vram = color.then(|| vec![0; 8192].into_boxed_slice());
+    }
+    pub fn color_palettes(&self) -> &[[u8; 64]; 2] {
+        &self.color_palettes
     }
     pub fn vram(&self, bank: u8) -> Option<&[u8]> {
         match bank {
@@ -83,6 +90,24 @@ impl<'a> Host<'a> {
 }
 
 impl Cartridge for Host<'_> {
+    fn sgb_packet(&mut self, packet: &[u8; 16]) -> bool {
+        self.events.push(Event::SgbPacket(*packet));
+        true
+    }
+    fn serial_exchange(&mut self, byte: u8) -> Option<u8> {
+        self.events.push(Event::SerialByte(byte));
+        Some(0xff) // An open link cable clocks in ones.
+    }
+    fn serial_interrupt(&mut self, enabled: bool) -> Option<bool> {
+        let ie = &mut self.memory[0x7fff];
+        let previous = *ie;
+        *ie = (previous & !8) | (u8::from(enabled) << 3);
+        Some(previous & 8 != 0)
+    }
+    fn wait_vblank(&mut self) -> bool {
+        self.extra_vblanks = self.extra_vblanks.wrapping_add(1);
+        true
+    }
     fn color_hardware(&self) -> bool {
         self.color_vram.is_some()
     }
@@ -119,6 +144,10 @@ impl Cartridge for Host<'_> {
                 .sram
                 .get(usize::from(self.ram_bank & 3) * 8192 + usize::from(address - 0xa000))
                 .copied(),
+            0xff69 | 0xff6b => {
+                let index = self.memory[usize::from(address - 0x8001)] & 63;
+                Some(self.color_palettes[usize::from(address == 0xff6b)][usize::from(index)])
+            }
             0xff40 => Some(self.lcd_control),
             0xff24 => Some(self.master_volume),
             _ => self
@@ -132,6 +161,14 @@ impl Cartridge for Host<'_> {
             0xa000..=0xbfff => {
                 self.sram[usize::from(self.ram_bank & 3) * 8192 + usize::from(address - 0xa000)] =
                     value
+            }
+            0xff69 | 0xff6b => {
+                let index = &mut self.memory[usize::from(address - 0x8001)];
+                self.color_palettes[usize::from(address == 0xff6b)][usize::from(*index & 63)] =
+                    value;
+                if *index & 128 != 0 {
+                    *index = 128 | (index.wrapping_add(1) & 63);
+                }
             }
             0xff40 => self.lcd_control = value,
             0xff24 => self.master_volume = value,
