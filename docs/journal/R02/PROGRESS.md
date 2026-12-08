@@ -11,3 +11,7 @@ The assembler defines 134 bytecodes. The C dispatch table has 133 active handler
 ## 2026-12-08 UTC · Checked generator output and extraction failures
 
 We checked 522 generated assembly files and validated both compiled dispatch tables. QA found a macro name parsed with a trailing comma and a risk that readers could mistake fixed argument counts for whole instruction lengths. The inventory now marks inline payloads and uncharacterized lengths explicitly. It also tracks cross-instruction pilot behaviors separately. Ten regression tests passed on macOS and Linux. [Measured run](inventory-run.json)
+
+## 2026-12-08 UTC · Reproduced the committed inventory
+
+A clean clone of `6737735` reproduced the inventory, validated both reference ROMs and passed all ten tests on each host. Hosted CI remains pending. [Results](inventory-run.json) · [Token usage](token-usage.json)

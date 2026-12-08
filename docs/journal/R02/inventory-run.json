@@ -49,5 +49,16 @@
   "publication_observations": [
     "The C table size alone overcounts the 16 unassigned slots and omits the separate stop byte.",
     "The release\u2019s 522 generated assembly files use 114 different macro names, including shorthand forms."
-  ]
+  ],
+  "result_commit": "6737735656d1049692125c5fb3f1855b7c339cb4",
+  "ended_at_utc": "2026-12-08T02:46:11Z",
+  "elapsed_seconds": 559,
+  "measured_subtotal_tokens": 6934550,
+  "usage_source": "token-usage.json",
+  "clean_checkout": {
+    "commit": "6737735",
+    "darwin_arm64": "passed regeneration, linked table and ten tests",
+    "linux_x64_offline": "passed regeneration, linked table and ten tests",
+    "git_status_after": ""
+  }
 }

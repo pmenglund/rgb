@@ -1,0 +1,27 @@
+{
+  "task_id": "R02",
+  "run_id": "usage-reconciliation",
+  "measured_total_tokens": 6934550,
+  "status": "partial",
+  "window_start_utc": "2026-12-08T02:36:52Z",
+  "window_end_utc": "2026-12-08T02:46:11Z",
+  "source": "Main and task-agent token_count events reported within the task window. Cached input is included once; duplicate cumulative counters are skipped. Final reporting after the cutoff is excluded.",
+  "runs": [
+    {
+      "run": "main",
+      "events": 36,
+      "input_tokens": 5314383,
+      "cached_input_tokens": 5292544,
+      "output_tokens": 16904,
+      "total_tokens": 5331287
+    },
+    {
+      "run": "qa",
+      "events": 7,
+      "input_tokens": 1597249,
+      "cached_input_tokens": 1565184,
+      "output_tokens": 6014,
+      "total_tokens": 1603263
+    }
+  ]
+}
