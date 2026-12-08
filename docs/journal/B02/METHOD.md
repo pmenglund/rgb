@@ -10,7 +10,7 @@ The Rust test cartridge links the exact byte strings from the [C baseline](../B0
 
 ## Production replay
 
-The tester verifies the P01 ROM hashes and the absence of the replay-state symbol. It checks the full map, rendered pixels, controller sequence and one VBlank IRQ per measured frame against P01. Timing starts after the room is ready. Startup time is reported separately by P01.
+The tester verifies each production ROM against its recorded digest and checks that the replay-state symbol is absent. Both launch modes use the same P01 expectations for the full map, rendered pixels, controller sequence and one VBlank IRQ per measured frame. Timing starts after the room is ready. The replay records the boot frame separately.
 
 Each validated idle loop reads the LCD line register, compares it to 144, then executes a conditional branch. A callback at that branch credits the preceding load and comparison plus the taken or untaken branch cost, 32 or 28 T-cycles in total. All other cycles, including IRQ entry, service, game logic and drawing, count as active. The gate adds 64 cycles to each observation because either edge of a display interval can split a 32-cycle iteration. Polling the previous and next instructions separately could stall the pinned emulator when adjacent breakpoints were active. The branch-only measurement reproduced on both emulator hosts. The frame array index matches the P01 replay index.
 
