@@ -135,3 +135,28 @@ fn resetting_a_finished_vm_reuses_storage_and_clears_script_state() {
     assert!(vm.stack().is_empty());
     assert_eq!(vm.step(&mut rom, 0).unwrap().pc, 4);
 }
+
+#[test]
+fn launching_a_second_script_keeps_globals_and_discards_the_previous_stack() {
+    let mut vm = Vm::new(0, 0);
+    let mut rom = Bytes(&[
+        0x14, 0xab, 0xcd, 0, 7, 1, 0x12, 0x34, 0, // set global 7, push, stop
+        2, 1, // popping the old stack must fail
+        1, 0, 1, 0x13, 0, 7, 0xff, 0xff, 2, 1, 0, // push, copy global 7 to top, pop, stop
+    ]);
+    assert_eq!(vm.run_pass(&mut rom, 0, |_, _| {}), Ok(Pass::Done));
+    assert_eq!(vm.stack(), &[0x1234]);
+    vm.start_script(6, 9);
+    assert_eq!((vm.bank(), vm.pc()), (6, 9));
+    assert!(vm.stack().is_empty());
+    assert_eq!(vm.step(&mut rom, 0), Err(Error::StackUnderflow));
+    assert_eq!(vm.pc(), 9);
+    vm.start_script(7, 11);
+    vm.step(&mut rom, 0).unwrap();
+    assert_eq!(vm.stack(), &[1]);
+    vm.step(&mut rom, 0).unwrap();
+    assert_eq!(vm.stack(), &[0xabcd]);
+    assert_eq!(vm.run_pass(&mut rom, 0, |_, _| {}), Ok(Pass::Done));
+    assert!(vm.stack().is_empty());
+    assert_eq!(vm.globals()[7], 0xabcd);
+}

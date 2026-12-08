@@ -4,7 +4,7 @@ RGB aims to make the ModRetro Chromatic a Rust and Cargo game-development target
 
 ## Pilot results
 
-Lantern Room matched the C game across 66 emulator frames. The Rust implementation missed the approved CPU budget in two interpreter workloads and one gameplay frame. All memory budgets passed. Physical Chromatic and Cloud verification are pending. Run `make verify-pilot` with the pinned tools to rebuild the local evidence package. [Results and footage](docs/journal/I01/RESULTS.md) · [Compatibility](docs/journal/I01/DASHBOARD.md) · [Time and tokens](docs/journal/I01/EFFORT.md)
+Lantern Room matched the C game across 66 emulator frames. The Rust implementation missed the approved CPU budget in two interpreter workloads and one gameplay frame. All memory budgets passed. Physical Chromatic and Cloud verification are pending. To reproduce the published package and the original lantern profile, run `make verify-pilot` and `make verify-profile` at commit `f41e308`. On the follow-up branch, run `make verify-demo verify-viability` for the current game and interpreter measurements. [Results and footage](docs/journal/I01/RESULTS.md) · [Compatibility](docs/journal/I01/DASHBOARD.md) · [Time and tokens](docs/journal/I01/EFFORT.md)
 
 ## Play Lantern Room
 

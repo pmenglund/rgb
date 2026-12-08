@@ -17,13 +17,15 @@ build() {
     target="$dir/examples/vm-rom/target"
     python3 tools/vm-rom-layout.py "$llvm" "$target/rgb-vm-rom.elf" "$dir/layout.json"
 }
+journal=docs/journal/$(cat reference/vm-revision)
+jq --slurpfile builds "$journal/roms.json" '.rom_sha256 = $builds[0].vm_test_rom_sha256' docs/journal/V02/target-traces.json > "$scratch/expected.json"
 for run in first second; do
     dir="$scratch/$run"
     sh tools/prepare-target-workspace.sh vm-rom "$dir"
     build "$dir"
     "$python" tools/test-target-vm.py "$target/rgb-vm-rom.gb" "$dir/layout.json" "$dir/report.json"
-    cmp "$dir/report.json" docs/journal/V02/target-traces.json
-    cmp "$dir/layout.json" docs/journal/V02/target-layout.json
+    cmp "$dir/report.json" "$scratch/expected.json"
+    cmp "$dir/layout.json" "$journal/target-layout.json"
 done
 cmp "$scratch/first/examples/vm-rom/target/rgb-vm-rom.gb" "$scratch/second/examples/vm-rom/target/rgb-vm-rom.gb"
 for fault in all equal; do
