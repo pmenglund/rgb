@@ -66,5 +66,15 @@
   },
   "failed_approaches": [
     "Standalone example workspace: six independent directory builds produced two ROM hashes because three path dependencies were outside the workspace. The linked function order varied. The verifier groups all four crates into a shared workspace; four distinct checkout locations reproduced the reviewed ROM."
-  ]
+  ],
+  "result_commit": "524de8a806667343e4acc98b94b699c860ce986c",
+  "ended_at_utc": "2026-12-08T04:12:28Z",
+  "elapsed_seconds": 1254,
+  "measured_subtotal_tokens": 18094370,
+  "usage_source": "token-usage.json",
+  "clean_checkout": {
+    "commit": "524de8a",
+    "macos": "Fresh clone rebuilt two identical cartridges, compared the two C fixtures, exercised all physical port probes, and rejected both compiled missing-store variants.",
+    "linux": "Offline Linux x86-64 replayed the same Mac-built cartridge and matched all cases and port observations."
+  }
 }
