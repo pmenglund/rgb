@@ -39,5 +39,14 @@
   ],
   "limitations": [
     "The host adapter simulates a configurable VBlank write capacity. The physical cartridge adapter is pending V02."
-  ]
+  ],
+  "result_commit": "8378ee8f0ca12bef5d166b3247bab9dd80a1414a",
+  "ended_at_utc": "2026-12-08T02:51:53Z",
+  "elapsed_seconds": 332,
+  "measured_subtotal_tokens": 4414323,
+  "usage_source": "token-usage.json",
+  "clean_checkout": {
+    "darwin_arm64": "fresh clone passed workspace tests and SM83 release compilation",
+    "git_status_after": ""
+  }
 }

@@ -11,3 +11,7 @@ The host adapter distinguishes fixed and switchable ROM windows, holds controlle
 ## 2026-12-08 UTC · Made VBlank and bank selection observable
 
 Architecture review found that separate write and frame calls left the timing ambiguous. The caller now submits video updates at the end of a frame and learns exactly how many fit in VBlank. A test carries the unfinished write into the next frame. Banked reads also record the requested bank and the byte returned.
+
+## 2026-12-08 UTC · Reproduced the committed interface
+
+A clean clone of `8378ee8` passed the host contracts and compiled the portable HAL for SM83. The revised contracts also passed Linux Cargo 1.75 tests, format and lint. Hosted CI and the physical hardware adapter remain pending. [Results](hal-run.json) · [Token usage](token-usage.json)
