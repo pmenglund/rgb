@@ -26,7 +26,7 @@ Defer all physical Chromatic checks until the owner has the device available. Th
 | D01 | Chromatic capability discovery | F01 | CLI commands, cartridge safety, capture and reset/telemetry matrix | — |
 | D02 | Unattended HIL runner | D01 | deployment/readback or equivalent verification, crash recovery, queued job evidence | — |
 | V02 | [Rust target integration](docs/journal/V02/PROGRESS.md) | V01,H01,T02,Q01 | differential ROM tests, hardware run if available | [18,094,370 partial](docs/journal/V02/token-usage.json) |
-| P01 | [Demonstrator and regression replay](docs/journal/P01/PROGRESS.md) | V02 | equivalent C/Rust demo, frame/state comparisons | — |
+| P01 | [Demonstrator and regression replay](docs/journal/P01/PROGRESS.md) | V02 | equivalent C/Rust demo, frame/state comparisons | [15,832,647 partial](docs/journal/P01/token-usage.json) |
 | B02 | Compare performance and assess viability | B01,V02 | ROM/RAM/stack/cycles/frame report with limits | — |
 | D03 | HIL reliability and comparison | D02,V02 | target 100 consecutive infrastructure-success runs, deliberate failure detected, no manual step in measured run | — |
 | I01 | Integration and publication package | P01,B02 | independent review, evidence-backed dashboard and reproducible demo; record the device verdicts as evidence becomes available | — |

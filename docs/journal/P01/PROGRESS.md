@@ -13,3 +13,5 @@ C reached the playable room on emulator frame 74 and Rust on frame 85. After ali
 QA extended the replay to include walking into a pillar on frame 63. Architecture review found a direction held at power-on could move the Rust player one frame early. Both games now take their first controller sample after the first gameplay update. A separate boot test holds Right and checks the first three updates.
 
 The production cartridges omit the eight-byte replay snapshot and its per-frame writes. Both displayed the same 66 frames as the replay builds on Mac and offline Linux. The first fully rendered room appeared on physical frame 75 for C and 86 for Rust. B02 can use these production cartridges to measure gameplay.
+
+A clean clone of `530afd7` reproduced the playable ROM. QA and architecture rechecked their findings. Hosted CI, Codex Cloud and the physical Chromatic run remain pending. [Measured tokens](token-usage.json)
