@@ -50,5 +50,11 @@
     "report.json": "ca1946c7a9c0f8c6b266b29d223ff02b218a3451dec139f3e4b99e2cf65439ec",
     "intrinsic.json": "f3967a15b8b97a4557d738cf4838ebc5999a789ef4ca77e9c4822eaafd60f57a",
     "demo.json": "ccd25d38617327efc1e60b41efb95973259a20b35175769cf6657d821e50b02f"
-  }
+  },
+  "result_commit": "fd5b077884b794a87f8a4eb1eb7f8531468384a6",
+  "ended_at_utc": "2026-12-08T04:50:08Z",
+  "elapsed_seconds": 805,
+  "measured_subtotal_tokens": 10044417,
+  "usage_source": "token-usage.json",
+  "clean_checkout": "Clean clone of fd5b077 rebuilt the Rust target benchmark and production game, reproduced the full frame and intrinsic reports, independently reassessed the published evidence and rejected both fault controls."
 }

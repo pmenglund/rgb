@@ -18,3 +18,5 @@ Rust left seven full cartridge banks, 10,745 bytes in fixed ROM, and 6,517 bytes
 [Gate results](report.json) · [Every measured frame](demo.json) · [Intrinsic calls](intrinsic.json) · [Measurement method](METHOD.md)
 
 QA found that the assessor recognized a fresh single-host report but missed the C builds in the saved two-host evidence. The verifier now recalculates every gate from the publication files and compares the complete verdict. Architecture review confirmed the timing boundaries and the observed memory margins. [Run record](viability-run.json)
+
+A clean clone of `fd5b077` reproduced the observed no-go. [Measured tokens](token-usage.json)
