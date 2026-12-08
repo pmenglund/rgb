@@ -6,3 +6,7 @@ verify:
 	sh -n tools/test-reference-checks.sh
 	sh tools/test-reference-checks.sh
 	sh tools/verify-reference.sh
+
+.PHONY: verify-target
+verify-target:
+	sh tools/verify-target.sh

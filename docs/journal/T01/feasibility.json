@@ -1,0 +1,115 @@
+{
+  "task_id": "T01",
+  "started_at_utc": "2026-12-08T01:58:16Z",
+  "baseline_commit": "e27e96d",
+  "rust_gb_commit": "1f4c0856e13ec4d71f801899e0c64f78cd94e924",
+  "rust_z80_commit": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+  "llvm_z80_submodule": "3363179afe9a06272d1da3036476767a0232f4ba",
+  "compiler_target": "sm83-nintendo-none-elf",
+  "actual_cloud_probe": {
+    "status": "not run",
+    "environment": "rgb",
+    "observed": "After the owner's refresh, desktop listed rgb as ready and runnable. codex-cli 0.174.0 could list Cloud tasks but rejected the RGB configuration ID, short ID, label and repository-qualified label. No submission produced a task handle.",
+    "remote_branch_pushed": false
+  },
+  "local_experiments": {
+    "cargo_gb": "0.2.0 built from the pinned source using its tools/Cargo.lock.",
+    "native_bootstrap": {
+      "status": "pass",
+      "host": "aarch64-apple-darwin",
+      "cmake": "3.31.6",
+      "ninja": "1.11.1.4",
+      "bootstrap_rustc_commit": "e3feeb59cd1bdd011a2bfcc0747b55125d9b8527",
+      "jobs": 8,
+      "duration_seconds_reported_by_bootstrap": 602,
+      "rustc": "1.101.0-nightly (09f857042)",
+      "llvm": "23.1.5",
+      "target_library": "core and alloc",
+      "first_attempt": "CMake ran before the LLVM submodule checkout finished. After confirming the gitlink, bootstrap succeeded."
+    },
+    "emulator_calibration": {
+      "tool": "PyBoy 2.9.0 CGB headless with its bundled replacement boot ROM",
+      "language": "C",
+      "toolchain": "GBDK 4.5.0",
+      "rom_sha256": "b7380101c4dd0d0053545daf4001a87f34a73f877b5e269b6503a98362d56a9a",
+      "first_ready_frame": 67,
+      "challenge_bytes": [
+        18,
+        107
+      ],
+      "observed_replies": [
+        183,
+        206
+      ],
+      "platforms": [
+        "Apple Silicon macOS",
+        "linux/amd64 local Docker"
+      ],
+      "negative_control": "Changed control program XOR from 0xa5 to 0x5a. Emulator test exited 1 on first challenge (0x12 received reply 0x48)."
+    },
+    "rust_boot": {
+      "sha256": "41b491ae0f444715533d30b414fe01907ed18e4257ad1efda412c3300180275a",
+      "size_bytes": 32768,
+      "clean_builds_compared": 2,
+      "build_host": "aarch64-apple-darwin",
+      "emulator_hosts": [
+        "aarch64-apple-darwin",
+        "x86_64 Linux in local Docker"
+      ],
+      "emulator": "PyBoy 2.9.0",
+      "boot_frame": 67,
+      "challenge_bytes": [
+        18,
+        107
+      ],
+      "reply_bytes": [
+        183,
+        206
+      ],
+      "entry_address_hex": "01a1",
+      "entry_machine_code_hex": "3e 51 ea 02 c1 fa 00 c1 ee a5 ea 01 c1 c3 a6 01",
+      "local_rom_path": "examples/boot-rom/target/rgb-boot.gbc",
+      "local_symbols_path": "examples/boot-rom/target/rgb-boot.elf",
+      "artifact_command": "cd examples/boot-rom && cargo gb build"
+    },
+    "upstream_controls": {
+      "sprite": {
+        "outcome": "two fresh Rust builds matched",
+        "sha256": "d6f0546be78e89e93b48eabcd2adfa33e72aa71ea2830568677fdd0fa0ab0c01"
+      },
+      "template": "Failed linking precompiled GBDK objects. No claims are made for the optional gbdk-sys adapter."
+    },
+    "initial_fixture_failure": "An explicit abort profile conflicted with the SM83 target's immediate-abort ABI. Removing the override used the compiler's intended target default."
+  },
+  "total_tokens": null,
+  "run_id": "feasibility",
+  "branch": "task/T01-rust-boot",
+  "hypothesis": "The pinned Rust-GB toolchain can build an original cartridge that executes Rust on an emulated SM83.",
+  "reproduction": "BUILD.md",
+  "active_seconds": null,
+  "queue_seconds": null,
+  "usage_source": null,
+  "token_runs": [
+    {
+      "run_id": "implementation",
+      "total_tokens": null
+    },
+    {
+      "run_id": "qa-review",
+      "total_tokens": null
+    },
+    {
+      "run_id": "security-review",
+      "total_tokens": null
+    }
+  ],
+  "human_interventions": [
+    "Owner requested a second check of the RGB Cloud environment.",
+    "Owner requested local branches and deferred Chromatic testing."
+  ],
+  "publication_observations": [
+    "A compiler built from source in 602 seconds produced the same ROM from two clean builds.",
+    "The same Mac-built cartridge answered two fresh challenges on both macOS and Linux.",
+    "The pure Rust fixture linked even though the template using precompiled GBDK objects did not."
+  ]
+}

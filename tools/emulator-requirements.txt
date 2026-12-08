@@ -1,0 +1,12 @@
+# CPython 3.13 wheels for Linux x86-64 and Apple Silicon.
+pyboy==2.9.0 \
+    --hash=sha256:38fe24f44b9f8cff1e22e027a97af0818c57ac1ebbe62bc2e0cfbe4d6efdbd2a \
+    --hash=sha256:850b8b891b0329c0a08e3bafc74eb055d824df7aef903f9e7848c126494d0239
+numpy==2.5.5 \
+    --hash=sha256:e0cf407a83118faf0463ade48a4533982f1737c7c58aac29e08855f7d9ad2977 \
+    --hash=sha256:824025655df929268bfe6b47ed91a00d14209a6f760847cf150be446829e1ce4
+PySDL2==0.9.17 \
+    --hash=sha256:fe923dbf5c7b27bbc1eb2bf58abfa793f8f13fd7ae8b27b1bc2de49920bcbd41
+pysdl2-dll==2.32.10 \
+    --hash=sha256:5ccbd89cd2a032f4ac890606dfe5c33874c0e5e909b2e667438ad7d7fc7fcc5d \
+    --hash=sha256:1e6139e3ce832d95d8376b77f4c9288bef34d6b131f844f2a5fcc8873ce8e6da

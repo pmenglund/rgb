@@ -1,6 +1,6 @@
 # Third-party sources and notices
 
-RGB's original code uses MIT. F01 uses the components below to establish a reference build. Only the two linked MIT license texts are copied into this repository. Each downloaded package keeps its original notices in the temporary build directory. The reference ROM is used locally and discarded.
+RGB's original code uses MIT. F01 uses the components below to establish a reference build. RGB retains the linked MIT license texts in this repository. Each downloaded package keeps its original notices in the temporary build directory. The reference ROM is used locally and discarded.
 
 | Component at the locked revision | Files examined and terms | Pilot use |
 |---|---|---|
@@ -11,3 +11,9 @@ RGB's original code uses MIT. F01 uses the components below to establish a refer
 | GBDK 4.5.0 | The release overview identifies distinct terms for the runtime and makefiles (GPLv2 with linking exception), SDCC suite (multiple licenses), lcc driver (custom terms), ZX0 library (BSD-3-Clause), crash handler (zlib), png2asset (MIT), and other utilities. | Use the verified tool package locally or on hosted CI. Preserve its `gbdk/licenses/` directory. Keep GBDK implementation code outside the Rust port. [Release license overview](https://github.com/gbdk-2020/gbdk-2020/blob/5d955df81231a00b8ea23aa3e493f7b6d4aa8091/LICENSE) |
 
 The GBVM source archive and both GBDK packages are pinned by digest. The release tag identifies the published GBDK source tree. F01 has not reproduced the compiler binaries from source. Verify the individual file header, applicable license and retained notice before adding any further source-derived logic. [Reference lock](reference/lock.json) · [Licensing policy](docs/LICENSING.md)
+
+## Rust boot tooling
+
+The boot fixture depends on `gb-rt` and its entry-point macro from the pinned Rust-GB project. Its startup and linker scripts stay in the upstream package. The host-side `cargo-gb` utility packages the ROM. These components offer a choice of zlib, Apache-2.0 or MIT. RGB retains the MIT notice. Cargo records transitive dependencies in the fixture lockfile. [Rust-GB notice](LICENSES/Rust-GB-MIT.txt) · [Toolchain pins](reference/rust-target.json)
+
+Rust-Z80 and its LLVM submodule are external build dependencies. Keep their copyright files, the LLVM exceptions and the compiler runtime licenses with any toolchain distribution. The headless test imports PyBoy (LGPL-3.0-only) on the host. It uses PyBoy's bundled replacement boot ROM. No compiler binary, emulator, or game ROM is included in RGB.

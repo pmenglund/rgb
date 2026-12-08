@@ -1,0 +1,34 @@
+{
+  "target": "sm83-nintendo-none-elf",
+  "rust": {
+    "repository": "https://github.com/llvm-z80/rust-z80.git",
+    "commit": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+    "stage0_commit": "e3feeb59cd1bdd011a2bfcc0747b55125d9b8527",
+    "license": "MIT OR Apache-2.0; see upstream COPYRIGHT for exceptions"
+  },
+  "llvm": {
+    "repository": "https://github.com/llvm-z80/llvm-z80.git",
+    "gitlink": "src/llvm-project",
+    "commit": "3363179afe9a06272d1da3036476767a0232f4ba",
+    "license": "Apache-2.0 WITH LLVM-exception; see compiler-rt/lib/builtins/sm83/LICENSE for target runtime"
+  },
+  "rust_gb": {
+    "repository": "https://github.com/zlfn/rust-gb.git",
+    "commit": "1f4c0856e13ec4d71f801899e0c64f78cd94e924",
+    "packages": [
+      "cargo-gb",
+      "gb-rt",
+      "gb-rt-macros"
+    ],
+    "notice": "LICENSES/Rust-GB-MIT.txt"
+  },
+  "emulator": {
+    "name": "PyBoy",
+    "version": "2.9.0",
+    "license": "LGPL-3.0-only",
+    "wheels": "tools/emulator-requirements.txt"
+  },
+  "verified_boot_rom": {
+    "aarch64-apple-darwin": "41b491ae0f444715533d30b414fe01907ed18e4257ad1efda412c3300180275a"
+  }
+}
