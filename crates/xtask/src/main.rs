@@ -8,6 +8,7 @@ use std::process::{self, Command};
 const SCRIPT_TASKS: &[(&str, &str)] = &[
     ("demo", "tools/build-demo.sh"),
     ("pressure-plate", "tools/build-pressure-plate.sh"),
+    ("verify-live-screen", "tools/verify-live-screen.sh"),
     ("verify-starter", "tools/verify-starter.sh"),
     ("verify-pressure-plate", "tools/verify-pressure-plate.sh"),
     ("verify-target", "tools/verify-target.sh"),
@@ -113,7 +114,8 @@ fn main() -> io::Result<()> {
             );
             process::exit(1);
         }
-        println!("Created {}. From that directory run cargo gb build. See README.md to play and edit the game.", destination.display());
+        let directory = destination.display().to_string().replace('\'', "'\\''");
+        println!("Build and play your new game with\n  cd '{directory}'\n  ./play");
         return Ok(());
     }
     env::set_current_dir(root)?;

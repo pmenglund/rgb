@@ -19,9 +19,10 @@ From the RGB checkout, create a standalone copy of Pressure Plate. With the [SM8
 ```sh
 cargo xtask new-game ../my-game
 cd ../my-game
-cargo gb build
-EMULATOR="$(dirname "$RGB_EMULATOR_PYTHON")/pyboy" cargo gb run
+./play
 ```
+
+While playing, ask a local Codex chat in the new project “What’s on screen?” It can read the open Game Boy display as you move. To build just the cartridge, run `cargo gb build`.
 
 Open `src/game.rs` in your new game and move `PLATE` from `(7, 9)` to `(7, 8)`. Close the emulator and run the last command again. One press of Right now opens the door. To replay the original and edited game automatically, run `cargo xtask verify-starter` from RGB. [Starter guide](examples/pressure-plate-rom/starter-guide.md)
 

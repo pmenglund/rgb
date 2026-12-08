@@ -7,6 +7,7 @@ fn populate(root: &Path, dest: &Path) -> io::Result<()> {
     for dir in [
         "src",
         "assets",
+        "tools",
         "LICENSES",
         "crates/rgb-hal/src",
         "crates/rgb-target/src",
@@ -35,6 +36,9 @@ fn populate(root: &Path, dest: &Path) -> io::Result<()> {
         "crates/rgb-hal/src/lib.rs",
         "crates/rgb-target/Cargo.toml",
         "crates/rgb-target/src/lib.rs",
+        "tools/rgb-emulator",
+        "tools/rgb_screen.py",
+        "tools/frame_png.py",
         "LICENSE",
         "LICENSES/Rust-GB-MIT.txt",
         "LICENSES/Rust-MIT.txt",
@@ -42,6 +46,8 @@ fn populate(root: &Path, dest: &Path) -> io::Result<()> {
     ] {
         fs::copy(root.join(file), dest.join(file))?;
     }
+    fs::copy(game.join("starter-play.sh"), dest.join("play"))?;
+    fs::copy(game.join("starter-agents.md"), dest.join("AGENTS.md"))?;
     fs::copy(game.join("starter-guide.md"), dest.join("README.md"))?;
     fs::write(dest.join(".gitignore"), "/target/\n")
 }
