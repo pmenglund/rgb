@@ -213,6 +213,21 @@ impl Cartridge for Mbc5Rom {
             Some(previous & 8 != 0)
         }
     }
+    fn modal_input(&mut self) -> Option<u8> {
+        let port = 0xff00 as *mut u8;
+        unsafe {
+            write_volatile(port, 0x20);
+            read_volatile(port);
+            let directions = !read_volatile(port) & 15;
+            write_volatile(port, 0x10);
+            for _ in 0..4 {
+                read_volatile(port);
+            }
+            let buttons = !read_volatile(port) & 15;
+            write_volatile(port, 0x30);
+            Some(directions | (buttons << 4))
+        }
+    }
     fn wait_vblank(&mut self) -> bool {
         if unsafe { read_volatile(LCDC) } & 0x80 != 0 {
             while unsafe { read_volatile(LY) } >= 144 {}

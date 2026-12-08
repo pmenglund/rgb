@@ -37,7 +37,7 @@ def compare(actual, expected):
     if len(actual) != len(expected):
         raise ValueError("event count differs")
     for index, (rust, c) in enumerate(zip(actual, expected)):
-        for key in ("actor", "event_slots", "ui", "registers", "ram_bank", "scene", "payload", "links","vram","serial","palette","sgb","link_port","projectiles","camera"):
+        for key in ("actor", "event_slots", "ui", "registers", "ram_bank", "scene", "payload", "links","vram","serial","palette","sgb","link_port","projectiles","camera","dialog"):
             if key in c:
                 if rust.get(key) != c[key]:
                     raise ValueError(f"event {index} {key}: Rust {rust.get(key)}, C {c[key]}")
@@ -75,9 +75,9 @@ def main():
         fixture["events"] = spec.get("events", False)
         if "actor" in spec:
             fixture["actor"] = spec["actor"]
-        for key in ("update_tail","collision","video","tilemap","serial","palette","sgb","link","projectile_tail","camera"):
+        for key in ("update_tail","collision","video","tilemap","serial","palette","sgb","link","projectile_tail","camera","dialog"):
             if key in spec: fixture[key]=spec[key]
-        c = ORACLE["trace"](rom, symbols, code, [], fixture["joy0_by_frame"], logical_clock=spec.get("logical_clock", False), actor=spec.get("actor"), observe_events=fixture["events"], ui=fixture["ui"], rtc=fixture["rtc"], music=fixture["music"], save=fixture["save"], scene=fixture["scene"], update_tail=spec.get("update_tail"), collision=spec.get("collision"),video=spec.get("video"),tilemap=spec.get("tilemap"),serial=spec.get("serial", False),palette=spec.get("palette"),sgb=spec.get("sgb",False),link=spec.get("link"),projectile_tail=spec.get("projectile_tail"),camera=spec.get("camera",False))
+        c = ORACLE["trace"](rom, symbols, code, [], fixture["joy0_by_frame"], logical_clock=spec.get("logical_clock", False), actor=spec.get("actor"), observe_events=fixture["events"], ui=fixture["ui"], rtc=fixture["rtc"], music=fixture["music"], save=fixture["save"], scene=fixture["scene"], update_tail=spec.get("update_tail"), collision=spec.get("collision"),video=spec.get("video"),tilemap=spec.get("tilemap"),serial=spec.get("serial", False),palette=spec.get("palette"),sgb=spec.get("sgb",False),link=spec.get("link"),projectile_tail=spec.get("projectile_tail"),camera=spec.get("camera",False),dialog=spec.get("dialog"))
         rust = HOST["replay"](args.rust_binary.resolve(), fixture, origin)
         try:
             compare(rust, c)

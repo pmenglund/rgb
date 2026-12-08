@@ -59,6 +59,9 @@ pub trait Cartridge {
     fn serial_interrupt(&mut self, _enabled: bool) -> Option<bool> {
         None
     }
+    fn modal_input(&mut self) -> Option<u8> {
+        None
+    }
     fn wait_vblank(&mut self) -> bool {
         false
     }

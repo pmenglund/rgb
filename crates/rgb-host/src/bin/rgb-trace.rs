@@ -32,6 +32,7 @@ fn run() -> Result<(), String> {
     let mut link_peer: Option<Vec<Vec<u8>>> = None;
     let mut observe_projectiles = false;
     let mut observe_camera = false;
+    let mut observe_dialog = false;
     let mut observe_serial = false;
     let mut observe_video = false;
     let mut observe_links = false;
@@ -121,6 +122,24 @@ fn run() -> Result<(), String> {
             observe_camera = true;
             vm.camera_mut().settings = 63;
             vm.camera_mut().max = [128, 64];
+            continue;
+        }
+        if let Some(samples) = arg.strip_prefix("--dialog=") {
+            host.set_modal_samples(
+                samples
+                    .split(',')
+                    .map(str::parse::<u8>)
+                    .collect::<Result<Vec<u8>, _>>()
+                    .map_err(|e| e.to_string())?,
+            );
+            host.write_memory(0xff40, 0xd1);
+            vm.dialog_mut().fonts = rgb_vm::graphics::Far {
+                bank: 0,
+                address: limit as u16 - 3,
+            };
+            vm.dialog_mut().drawn = 1;
+            vm.ui_mut().sound_bank = 255;
+            observe_dialog = true;
             continue;
         }
         if arg == "--serial" {
@@ -259,7 +278,7 @@ fn run() -> Result<(), String> {
         }
         let input = host.joypad();
         let mut escaped = false;
-        let result = vm.trace_pass(&mut host, input, |vm| (changed(vm), vm.stack().to_vec(), vm.context_id(), vm.bank(), vm.lock_count(), engine_fields(vm)), |(changes,before,id,entry_bank,entry_lock,engine), step, _| {
+        let result = vm.trace_pass(&mut host, input, |vm| (changed(vm), vm.stack().to_vec(), vm.context_id(), vm.bank(), vm.lock_count(), engine_fields(vm),vm.effective_joy(input)), |(changes,before,id,entry_bank,entry_lock,engine,input), step, _| {
             if !(usize::from(origin)..limit).contains(&usize::from(step.pc)) {
                 escaped = true;
                 return;
@@ -365,6 +384,20 @@ fn run() -> Result<(), String> {
                 values.extend(r);
             }
             engine.push_str(&format!(r#","camera":{values:?}"#));
+        }
+        if observe_dialog {
+            let d = vm.dialog();
+            let mut values = vec![
+                d.options,
+                d.drawn,
+                d.fast,
+                d.font_index,
+                d.font_bank,
+                d.font[0],
+                d.font[1],
+            ];
+            values.extend(d.scratch);
+            engine.push_str(&format!(r#","dialog":{values:?}"#));
         }
         if observe_serial {
             let bytes: Vec<_> = host

@@ -15,6 +15,8 @@ pub mod actors;
 #[cfg(feature = "extended")]
 pub mod camera;
 #[cfg(feature = "extended")]
+pub mod dialog;
+#[cfg(feature = "extended")]
 pub mod events;
 #[cfg(feature = "extended")]
 pub mod graphics;
@@ -89,6 +91,10 @@ pub enum Error {
     InvalidActor(u8),
     #[cfg(feature = "extended")]
     InvalidProjectile(u8),
+    #[cfg(feature = "extended")]
+    InvalidGlyphWidth(u8),
+    #[cfg(feature = "extended")]
+    InvalidMenuIndex(u8),
     #[cfg(feature = "extended")]
     InvalidAnimation(u8),
     #[cfg(feature = "extended")]
@@ -171,6 +177,8 @@ pub struct Vm {
     #[cfg(feature = "extended")]
     camera: camera::Camera,
     #[cfg(feature = "extended")]
+    dialog: dialog::Dialog,
+    #[cfg(feature = "extended")]
     exception_bank: u8,
 }
 
@@ -219,6 +227,8 @@ impl Vm {
             projectiles: projectiles::Projectiles::EMPTY,
             #[cfg(feature = "extended")]
             camera: camera::Camera::EMPTY,
+            #[cfg(feature = "extended")]
+            dialog: dialog::Dialog::EMPTY,
             #[cfg(feature = "extended")]
             exception_bank: 0,
         }
@@ -272,6 +282,7 @@ impl Vm {
             self.link = link::Link::EMPTY;
             self.projectiles = projectiles::Projectiles::EMPTY;
             self.camera = camera::Camera::EMPTY;
+            self.dialog = dialog::Dialog::EMPTY;
             self.exception_bank = 0;
         }
     }
@@ -386,7 +397,7 @@ impl Vm {
         let result = self.schedule(|vm| vm.step(cart, joy0), &mut observe);
         #[cfg(feature = "extended")]
         if result == Ok(Pass::Idle) {
-            self.last_joy = joy0;
+            self.end_input_frame(joy0);
         }
         result
     }
@@ -411,7 +422,7 @@ impl Vm {
             &mut |_, _| {},
         )?;
         if pass == Pass::Idle {
-            self.last_joy = joy;
+            self.end_input_frame(joy);
         }
         Ok(pass)
     }
@@ -481,6 +492,8 @@ impl Vm {
             bank: self.bank,
             address: start,
         };
+        #[cfg(feature = "extended")]
+        let joy0 = self.effective_joy(joy0);
         let opcode = stream.byte()?;
         let mut outcome = Outcome::Continue;
         let mut write = None;
@@ -531,6 +544,15 @@ impl Vm {
                         parameters,
                         len,
                     };
+                }
+            }
+            #[cfg(feature = "extended")]
+            0x41 | 0x44 | 0x48 | 0x4b => {
+                let (w, repeat) = self.dialog_step(opcode, &mut stream, joy0)?;
+                write = w;
+                if repeat {
+                    stream.address = start;
+                    outcome = Outcome::Idle;
                 }
             }
             #[cfg(feature = "extended")]

@@ -4,7 +4,7 @@ Work began at 18:47:26 UTC on 2026-12-08 from `33f71157d9109ea63645d009ee110355e
 
 ## Current coverage
 
-C comparisons cover **125 of 134** instructions on the emulated target and 122 on the host. The emulator also exercises original cartridge-native code. The per-platform [coverage report](coverage.json) lists all 9 remaining instructions.
+C comparisons cover **129 of 134** instructions on the emulated target and 126 on the host. The emulator also exercises original cartridge-native code. The per-platform [coverage report](coverage.json) lists all 5 remaining instructions.
 
 ## Initial coverage
 
@@ -86,3 +86,7 @@ The printer and palette logic follows `src/core/gbprinter.c`, `vm_gbprinter.c`, 
 The 76 core programs compare cooperative link exchanges in both directions, clamped lengths and odd-length receives. The comparison harness supplies packet arrival and transmit completion at specified frames. A separate test clocks eight transfers between two Rust VMs and compares the delivered words. Camera comparisons cover animation across passes and compare repaint and pending column writes on DMG and CGB. Projectile comparisons inspect both definitions and the five live pool entries, including velocities, directional animation ranges, and list order after a sixth launch.
 
 The port follows the pinned GBVM MIT implementations in `src/core/vm_sio.c`, `sio.c`, `gb/interrupt_sio.s`, `vm_camera.c`, `scroll.c`, `vm_projectiles.c`, and `projectiles.c:projectile_launch`. Link transport can use the serial interrupt completion callback or poll SB/SC from the frame loop.
+
+## Fonts, dialogue and menus
+
+The renderer handles fixed and variable-width glyphs, control codes, wrapping tile IDs, left-to-right and right-to-left placement, and modal or cooperative input waits. The 82-program corpus includes menus with navigation and cancellation, modal text finalization, and rising button edges. The probes compare tile bitplanes, map cells, menu selection, font state and the inline instruction cursor. Modal tests supply the same pad samples at the hardware read boundary in both runtimes. Source symbols are `vm_display_text`, `vm_set_font`, `vm_choice`, `vm_overlay_wait` and the UI text, window and menu routines in the pinned MIT `src/core/ui.c` and `src/core/gb/ui_a.s`.

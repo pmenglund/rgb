@@ -26,6 +26,8 @@ pub enum Event {
 pub struct Host<'a> {
     rom: &'a [u8],
     samples: &'a [u8],
+    modal_samples: std::collections::VecDeque<u8>,
+    modal_held: Option<u8>,
     joypad: u8,
     frame: u32,
     extra_vblanks: u16,
@@ -51,6 +53,8 @@ impl<'a> Host<'a> {
         Self {
             rom,
             samples: remaining,
+            modal_samples: Default::default(),
+            modal_held: None,
             joypad: *joypad,
             frame: 0,
             extra_vblanks: 0,
@@ -69,6 +73,10 @@ impl<'a> Host<'a> {
         }
     }
 
+    pub fn set_modal_samples(&mut self, samples: impl IntoIterator<Item = u8>) {
+        self.modal_samples = samples.into_iter().collect();
+        self.modal_held = None;
+    }
     pub fn set_color_hardware(&mut self, color: bool) {
         self.color_vram = color.then(|| vec![0; 8192].into_boxed_slice());
     }
@@ -113,6 +121,12 @@ impl Cartridge for Host<'_> {
         let previous = *ie;
         *ie = (previous & !8) | (u8::from(enabled) << 3);
         Some(previous & 8 != 0)
+    }
+    fn modal_input(&mut self) -> Option<u8> {
+        if let Some(joy) = self.modal_samples.pop_front() {
+            self.modal_held = Some(joy);
+        }
+        Some(self.modal_held.unwrap_or(self.joypad))
     }
     fn wait_vblank(&mut self) -> bool {
         self.extra_vblanks = self.extra_vblanks.wrapping_add(1);

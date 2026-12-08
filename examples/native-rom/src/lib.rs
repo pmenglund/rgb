@@ -20,6 +20,12 @@ static mut NATIVE_EXCEPTION: [u8; 5] = [0; 5];
 #[no_mangle]
 static mut NATIVE_RAM_BANK: u8 = 0;
 #[no_mangle]
+static mut NATIVE_MODAL: [u8; 33] = [0; 33];
+#[no_mangle]
+static mut NATIVE_DIALOG: u16 = 0;
+#[no_mangle]
+static mut NATIVE_FONT_TABLE: u16 = 0;
+#[no_mangle]
 static mut NATIVE_CAMERA: u16 = 0;
 #[no_mangle]
 static mut NATIVE_PROJECTILES: u16 = 0;
@@ -49,6 +55,7 @@ static mut NATIVE: NativeRuntime = NativeRuntime::new(0xff90);
 struct Rom {
     memory: Mbc5Rom,
     frame: u16,
+    modal_pos: u8,
 }
 impl Cartridge for Rom {
     fn sgb_packet(&mut self, packet: &[u8; 16]) -> bool {
@@ -62,6 +69,17 @@ impl Cartridge for Rom {
     }
     fn serial_interrupt(&mut self, enabled: bool) -> Option<bool> {
         self.memory.serial_interrupt(enabled)
+    }
+    fn modal_input(&mut self) -> Option<u8> {
+        let samples = core::ptr::addr_of!(NATIVE_MODAL) as *const u8;
+        unsafe {
+            let len = read_volatile(samples);
+            if len == 0 {
+                return self.memory.modal_input();
+            }
+            self.modal_pos = self.modal_pos.saturating_add(1).min(len.min(32));
+            Some(read_volatile(samples.add(usize::from(self.modal_pos))))
+        }
     }
     fn wait_vblank(&mut self) -> bool {
         self.memory.wait_vblank()
@@ -180,7 +198,12 @@ fn main() -> ! {
             vm.projectiles() as *const _ as u16,
         );
         write_volatile(addr_of_mut!(NATIVE_CAMERA), vm.camera() as *const _ as u16);
+        write_volatile(addr_of_mut!(NATIVE_DIALOG), vm.dialog() as *const _ as u16);
         engine_ready();
+        vm.dialog_mut().fonts = rgb_vm::graphics::Far {
+            bank: 0,
+            address: read_volatile(core::ptr::addr_of!(NATIVE_FONT_TABLE)),
+        };
         let [tile, attr, w, color] = read_volatile(core::ptr::addr_of!(NATIVE_GFX));
         let gfx = vm.graphics_mut();
         gfx.tilemap = rgb_vm::graphics::Far {
@@ -212,6 +235,7 @@ fn main() -> ! {
                 .unwrap()
                 .with_color_hardware(color != 0),
             frame: 0,
+            modal_pos: 0,
         };
         loop {
             let joy = read_volatile(core::ptr::addr_of!(NATIVE_INPUT));

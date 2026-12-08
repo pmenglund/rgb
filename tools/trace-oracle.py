@@ -105,7 +105,7 @@ def palette_hardware(mem, color, clear=False):
     return out
 
 
-def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=None, observe_events=False, ui=False, rtc=False, music=(), save=False, scene=False, update_tail=None, collision=None, video=None, tilemap=None, serial=False, palette=None, sgb=False, link=None, projectile_tail=None, camera=False):
+def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=None, observe_events=False, ui=False, rtc=False, music=(), save=False, scene=False, update_tail=None, collision=None, video=None, tilemap=None, serial=False, palette=None, sgb=False, link=None, projectile_tail=None, camera=False, dialog=None):
     if not 1 <= len(program) <= 256:
         raise ValueError("program must occupy 1 to 256 bytes")
     if version("pyboy") != json.loads((ROOT / "reference/rust-target.json").read_text())["emulator"]["version"]:
@@ -160,8 +160,24 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
             pulses.append(machine.register_file.A & 48)
         for i in sites:
             hooks.register(0,addr+i,pulse,None)
+    if dialog is not None:
+        # Inject a logical pad sample as joypad() returns inside input_update.
+        # The original C code calculates the edge mask from that sample.
+        addr=symbols["_input_update"]
+        call=bytes([0xcd,*symbols["_joypad"].to_bytes(2,"little")])
+        off=bytes(mem[0,addr:addr+32]).index(call)+3
+        modal_pos=0
+        def sample_modal(_):
+            nonlocal modal_pos
+            if events:
+                machine.register_file.A=dialog[min(modal_pos,len(dialog)-1)]
+                modal_pos+=1
+        hooks.register(0,addr+off,sample_modal,None)
     serial_data = []
     def observe_engine():
+        if dialog is not None and events[-1]["kind"]=="scheduler":
+            fields=(("_text_options",1),("_text_drawn",1),("_text_ff",1),("_vwf_current_font_idx",1),("_vwf_current_font_bank",1),("_vwf_current_font_desc",2),("_vwf_tile_data",32))
+            events[-1]["dialog"]=[v for name,n in fields for v in mem[symbols[name]:symbols[name]+n]]
         if camera and events[-1]["kind"]=="scheduler":
             fields=(("_camera_x",8),("_camera_settings",1),("_scroll_x",4),("_scroll_x_min",4),("_scroll_x_max",4),("_scroll_offset_x",2),("_pending_h_x",6),("_parallax_rows",18))
             events[-1]["camera"]=[v for name,n in fields for v in mem[symbols[name]:symbols[name]+n]]
@@ -299,6 +315,15 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
                 mem[symbols["__is_CGB"]]=int(video=="cgb")
                 mem[symbols["_overlay_priority"]], mem[symbols["_text_palette"]]=128,3
                 mem[symbols["_allocated_sprite_tiles"]]=16
+            if dialog is not None:
+                table=symbols["_ui_fonts"]
+                mem[0,table:table+3]=list(program[-3:])
+                for name,n in (("_text_options",1),("_text_drawn",1),("_text_ff",1),("_vwf_current_font_desc",8),("_vwf_current_font_idx",1),("_vwf_current_font_bank",1),("_vwf_tile_data",32)):
+                    a=symbols[name]
+                    mem[a:a+n]=[0]*n
+                mem[symbols["_text_drawn"]]=1
+                mem[symbols["_text_sound_bank"]]=255
+                mem[0xff40]=0xd1
             if palette:
                 for name,n in (("_BkgPalette",64),("_SprPalette",64),("_DMG_palette",3)):
                     a=symbols[name]
@@ -329,6 +354,8 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
             mem[symbols["_joypads"] + 1] = sample
             mem[symbols["_last_joy"]] = inputs[min(logical_frame - 1, len(inputs) - 1)] if logical_frame else 0
             mem[symbols["_frame_joy"]] = sample
+            if dialog is not None:
+                mem[symbols["_joy_pressed"]]=sample & ~mem[symbols["_last_joy"]]
             sampled_frame = logical_frame
         ctx = machine.register_file.D << 8 | machine.register_file.E
         pc = word(ctx) - base

@@ -116,7 +116,7 @@ impl NativeRuntime {
             )
         })?;
         if result == Pass::Idle {
-            vm.last_joy = joy0;
+            vm.end_input_frame(joy0);
         }
         Ok(result)
     }
