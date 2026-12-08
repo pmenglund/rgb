@@ -3,6 +3,8 @@ verify:
 	cargo fmt --all --check
 	cargo clippy --workspace --all-targets --locked --offline -- -D warnings
 	sh -n tools/verify-reference.sh
+	sh -n tools/verify-oracle.sh
+	jq -e . compatibility/trace-v1.schema.json reference/oracle/builds.json compatibility/fixtures/*.json >/dev/null
 	sh -n tools/test-reference-checks.sh
 	sh tools/test-reference-checks.sh
 	sh tools/verify-reference.sh
@@ -10,3 +12,7 @@ verify:
 .PHONY: verify-target
 verify-target:
 	sh tools/verify-target.sh
+
+.PHONY: verify-oracle
+verify-oracle:
+	sh tools/verify-oracle.sh

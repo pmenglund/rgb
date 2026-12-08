@@ -1,0 +1,115 @@
+{
+  "id": "input-and-exception",
+  "bytecode": "540000071854000007270001",
+  "initial_globals": [
+    [
+      7,
+      16
+    ]
+  ],
+  "joy0_by_frame": [
+    16,
+    1
+  ],
+  "expected": [
+    {
+      "pc": 0,
+      "opcode": 84,
+      "joy0": 16,
+      "globals_changed": [],
+      "logical_frame": 0,
+      "scheduler_pass": 0,
+      "kind": "instruction",
+      "context": 1,
+      "script_bank": 0,
+      "stack": [],
+      "lock": 0,
+      "writes": [
+        [
+          "globals",
+          14,
+          16
+        ],
+        [
+          "globals",
+          15,
+          0
+        ]
+      ]
+    },
+    {
+      "pc": 4,
+      "globals_changed": [],
+      "logical_frame": 0,
+      "scheduler_pass": 0,
+      "kind": "instruction",
+      "context": 1,
+      "script_bank": 0,
+      "opcode": 24,
+      "stack": [],
+      "lock": 0,
+      "joy0": 16,
+      "writes": []
+    },
+    {
+      "result": "idle",
+      "logical_frame": 0,
+      "scheduler_pass": 0,
+      "kind": "scheduler",
+      "exception": 0,
+      "globals_changed": []
+    },
+    {
+      "pc": 5,
+      "logical_frame": 1,
+      "joy0": 1,
+      "scheduler_pass": 1,
+      "kind": "instruction",
+      "context": 1,
+      "script_bank": 0,
+      "opcode": 84,
+      "stack": [],
+      "lock": 0,
+      "globals_changed": [],
+      "writes": [
+        [
+          "globals",
+          14,
+          1
+        ],
+        [
+          "globals",
+          15,
+          0
+        ]
+      ]
+    },
+    {
+      "pc": 9,
+      "globals_changed": [
+        [
+          7,
+          1
+        ]
+      ],
+      "logical_frame": 1,
+      "scheduler_pass": 1,
+      "kind": "instruction",
+      "context": 1,
+      "script_bank": 0,
+      "opcode": 39,
+      "stack": [],
+      "lock": 0,
+      "joy0": 1,
+      "writes": []
+    },
+    {
+      "result": "exception",
+      "exception": 1,
+      "logical_frame": 1,
+      "scheduler_pass": 1,
+      "kind": "scheduler",
+      "globals_changed": []
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "symbols": [
+    "_rgb_program",
+    "_rgb_pass_end",
+    "_rgb_result",
+    "_rgb_finished",
+    "_VM_STEP",
+    "_script_memory",
+    "_vm_lock_state",
+    "_vm_exception_code",
+    "_joypads",
+    "_vm_push",
+    "_vm_set",
+    "_vm_input_get"
+  ],
+  "roms": {
+    "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa": {
+      "_rgb_program": 1235,
+      "_rgb_pass_end": 6058,
+      "_rgb_result": 49341,
+      "_rgb_finished": 49342,
+      "_VM_STEP": 9676,
+      "_script_memory": 50333,
+      "_vm_lock_state": 50323,
+      "_vm_exception_code": 50325,
+      "_joypads": 56085,
+      "_vm_push": 157696,
+      "_vm_set": 159301,
+      "_vm_input_get": 225400
+    },
+    "77b273422ee446ab8dda9fb4ca13cc11d374ab511f64ad6d72d483344e14237b": {
+      "_rgb_program": 1145,
+      "_rgb_pass_end": 4687,
+      "_rgb_result": 49329,
+      "_rgb_finished": 49330,
+      "_VM_STEP": 9676,
+      "_script_memory": 50333,
+      "_vm_lock_state": 50323,
+      "_vm_exception_code": 50325,
+      "_joypads": 56126,
+      "_vm_push": 157696,
+      "_vm_set": 159301,
+      "_vm_input_get": 225379
+    }
+  },
+  "hosts": {
+    "linux-x64": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
+    "darwin-arm64": "77b273422ee446ab8dda9fb4ca13cc11d374ab511f64ad6d72d483344e14237b"
+  }
+}

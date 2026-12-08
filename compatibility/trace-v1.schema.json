@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RGB C oracle trace v1",
+  "$defs": {
+    "globals": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 767
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "instruction": {
+      "type": "object",
+      "properties": {
+        "scheduler_pass": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "logical_frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "emulator_frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "globals_changed": {
+          "$ref": "#/$defs/globals"
+        },
+        "kind": {
+          "const": "instruction"
+        },
+        "context": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "script_bank": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "pc": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "opcode": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "stack": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "maxItems": 64
+        },
+        "joy0": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "lock": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "writes": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "enum": [
+                  "stack",
+                  "globals"
+                ]
+              },
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1535
+              },
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              }
+            ],
+            "minItems": 3,
+            "maxItems": 3
+          }
+        }
+      },
+      "required": [
+        "scheduler_pass",
+        "logical_frame",
+        "emulator_frame",
+        "globals_changed",
+        "kind",
+        "context",
+        "script_bank",
+        "pc",
+        "opcode",
+        "stack",
+        "joy0",
+        "lock",
+        "writes"
+      ],
+      "additionalProperties": false
+    },
+    "scheduler": {
+      "type": "object",
+      "properties": {
+        "scheduler_pass": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "logical_frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "emulator_frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "globals_changed": {
+          "$ref": "#/$defs/globals"
+        },
+        "kind": {
+          "const": "scheduler"
+        },
+        "result": {
+          "enum": [
+            "done",
+            "idle",
+            "busy",
+            "exception"
+          ]
+        },
+        "exception": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
+      },
+      "required": [
+        "scheduler_pass",
+        "logical_frame",
+        "emulator_frame",
+        "globals_changed",
+        "kind",
+        "result",
+        "exception"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "fixture": {
+      "type": "string"
+    },
+    "rom_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "bytecode": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{2}){1,256}$"
+    },
+    "initial_globals": {
+      "$ref": "#/$defs/globals"
+    },
+    "rng_seed": {
+      "const": 1
+    },
+    "joy0_by_frame": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      },
+      "minItems": 1
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/instruction"
+          },
+          {
+            "$ref": "#/$defs/scheduler"
+          }
+        ]
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "schema_version",
+    "fixture",
+    "rom_sha256",
+    "bytecode",
+    "initial_globals",
+    "rng_seed",
+    "joy0_by_frame",
+    "events"
+  ],
+  "additionalProperties": false
+}

@@ -6,6 +6,8 @@ jobs:
   reference:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      EMULATOR_IMAGE: python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -20,3 +22,30 @@ jobs:
             --security-opt no-new-privileges --tmpfs /tmp:exec,mode=1777 \
             --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/rgb,readonly" \
             --mount "type=bind,src=$RUNNER_TEMP/rgb-inputs,dst=/inputs,readonly" rgb-verify
+      - name: Build the C oracle offline
+        run: |
+          mkdir "$RUNNER_TEMP/rgb-oracle"
+          docker run --rm --network none --read-only --cap-drop ALL \
+            --user "$(id -u):$(id -g)" --security-opt no-new-privileges --tmpfs /tmp:exec,mode=1777 \
+            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/rgb,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/rgb-inputs,dst=/inputs,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/rgb-oracle,dst=/out" \
+            rgb-verify sh tools/verify-reference.sh --build-oracle /out
+      - name: Prepare pinned emulator wheels
+        run: |
+          mkdir "$RUNNER_TEMP/rgb-wheels"
+          docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" --tmpfs /tmp:exec,mode=1777 \
+            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/rgb,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/rgb-wheels,dst=/wheels" "$EMULATOR_IMAGE" \
+            python -m pip download --no-cache-dir --only-binary=:all: --require-hashes \
+              -r /rgb/tools/emulator-requirements.txt -d /wheels
+      - name: Replay C interpreter traces offline
+        run: |
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" --tmpfs /tmp:exec,mode=1777 -w /rgb \
+            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/rgb,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/rgb-wheels,dst=/wheels,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/rgb-oracle,dst=/out,readonly" \
+            -e RGB_EMULATOR_PYTHON=/tmp/emu/bin/python -e RGB_ORACLE_DIR=/out "$EMULATOR_IMAGE" \
+            sh -ec 'python -m venv /tmp/emu && /tmp/emu/bin/pip install --no-index --find-links=/wheels --require-hashes -r tools/emulator-requirements.txt && sh tools/verify-oracle.sh'

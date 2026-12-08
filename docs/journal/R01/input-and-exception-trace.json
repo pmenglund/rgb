@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "fixture": "input-and-exception",
+  "rom_sha256": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
+  "initial_globals": [
+    [
+      7,
+      16
+    ]
+  ],
+  "rng_seed": 1,
+  "joy0_by_frame": [
+    16,
+    1
+  ],
+  "bytecode": "540000071854000007270001",
+  "events": [
+    {
+      "kind": "instruction",
+      "scheduler_pass": 0,
+      "emulator_frame": 70,
+      "logical_frame": 0,
+      "joy0": 16,
+      "context": 1,
+      "script_bank": 0,
+      "pc": 0,
+      "opcode": 84,
+      "writes": [
+        [
+          "globals",
+          14,
+          16
+        ],
+        [
+          "globals",
+          15,
+          0
+        ]
+      ],
+      "stack": [],
+      "globals_changed": [],
+      "lock": 0
+    },
+    {
+      "kind": "instruction",
+      "scheduler_pass": 0,
+      "emulator_frame": 70,
+      "logical_frame": 0,
+      "joy0": 16,
+      "context": 1,
+      "script_bank": 0,
+      "pc": 4,
+      "opcode": 24,
+      "writes": [],
+      "stack": [],
+      "globals_changed": [],
+      "lock": 0
+    },
+    {
+      "kind": "scheduler",
+      "scheduler_pass": 0,
+      "emulator_frame": 70,
+      "logical_frame": 0,
+      "result": "idle",
+      "exception": 0,
+      "globals_changed": []
+    },
+    {
+      "kind": "instruction",
+      "scheduler_pass": 1,
+      "emulator_frame": 70,
+      "logical_frame": 1,
+      "joy0": 1,
+      "context": 1,
+      "script_bank": 0,
+      "pc": 5,
+      "opcode": 84,
+      "writes": [
+        [
+          "globals",
+          14,
+          1
+        ],
+        [
+          "globals",
+          15,
+          0
+        ]
+      ],
+      "stack": [],
+      "globals_changed": [],
+      "lock": 0
+    },
+    {
+      "kind": "instruction",
+      "scheduler_pass": 1,
+      "emulator_frame": 70,
+      "logical_frame": 1,
+      "joy0": 1,
+      "context": 1,
+      "script_bank": 0,
+      "pc": 9,
+      "opcode": 39,
+      "writes": [],
+      "stack": [],
+      "globals_changed": [
+        [
+          7,
+          1
+        ]
+      ],
+      "lock": 0
+    },
+    {
+      "kind": "scheduler",
+      "scheduler_pass": 1,
+      "emulator_frame": 70,
+      "logical_frame": 1,
+      "result": "exception",
+      "exception": 1,
+      "globals_changed": []
+    }
+  ]
+}

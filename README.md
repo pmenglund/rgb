@@ -15,3 +15,7 @@ This command checks compilation and linking. Emulator execution, runtime compari
 ## Verify the Rust boot ROM
 
 With the pinned SM83 compiler, cargo-gb and PyBoy installed, run `make verify-target`. It compares two independent cartridge builds and tests the program's replies in a headless emulator. [Tool setup](docs/journal/T01/BUILD.md) · [T01 progress](docs/journal/T01/PROGRESS.md)
+
+## Compare VM behavior
+
+Run `make verify-oracle` with the pinned emulator to replay the C interpreter and test fault detection. [Build and trace instructions](reference/oracle/README.md)

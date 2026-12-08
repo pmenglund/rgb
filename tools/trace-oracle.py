@@ -1,0 +1,180 @@
+"""Observe an original script executing in the pinned Game Boy C interpreter."""
+
+import argparse
+import hashlib
+import json
+import re
+from importlib.metadata import version
+from pathlib import Path
+
+from pyboy import PyBoy
+
+ROOT = Path(__file__).resolve().parents[1]
+RUNNER = ("done", "idle", "busy", "exception")
+
+
+def read_symbols(path):
+    symbols = {}
+    for line in path.read_text().splitlines():
+        match = re.match(r"\s*([0-9A-Fa-f]{8})\s+(_\w+)\s+", line)
+        if match:
+            symbols[match[2]] = int(match[1], 16)
+    return symbols
+
+
+def trace(rom, symbols, program, initial, inputs):
+    if not 1 <= len(program) <= 256:
+        raise ValueError("program must occupy 1 to 256 bytes")
+    if version("pyboy") != json.loads((ROOT / "reference/rust-target.json").read_text())["emulator"]["version"]:
+        raise ValueError("unexpected PyBoy version")
+    machine = PyBoy(str(rom), window="null", sound_emulated=False, cgb=False, log_level="ERROR")
+    machine.set_emulation_speed(0)
+    mem = machine.memory
+    events = []
+    globals_before = [0] * 768
+    base = symbols["_rgb_program"]
+    heap = symbols["_script_memory"]
+    stack_base = None
+    frame = 0
+    pass_number = 0
+    logical_frame = 0
+    sampled_frame = -1
+
+    def word(addr):
+        return mem[addr] | (mem[addr + 1] << 8)
+
+    def variable_changes():
+        current = mem[heap:heap + 1536]
+        changes = []
+        for index, old in enumerate(globals_before):
+            new = current[index * 2] | (current[index * 2 + 1] << 8)
+            if old != new:
+                changes.append([index, new])
+                globals_before[index] = new
+        return changes
+
+    def step(_):
+        nonlocal sampled_frame, stack_base
+        if not events:
+            for index, value in initial:
+                if not 0 <= index < 768 or not 0 <= value <= 65535:
+                    raise ValueError("initial global outside the VM word range")
+                mem[heap + 2 * index] = value & 255
+                mem[heap + 2 * index + 1] = value >> 8
+                globals_before[index] = value
+        if sampled_frame != logical_frame:
+            sample = inputs[min(logical_frame, len(inputs) - 1)]
+            mem[symbols["_joypads"] + 1] = sample
+            sampled_frame = logical_frame
+        ctx = machine.register_file.D << 8 | machine.register_file.E
+        pc = word(ctx) - base
+        sp, bottom = word(ctx + 8), word(ctx + 10)
+        stack_base = bottom
+        if not 0 <= pc < len(program) or not 0 <= sp - bottom <= 128 or (sp - bottom) % 2:
+            raise ValueError("C interpreter escaped the fixture or its context stack")
+        if len(events) >= 4096:
+            raise ValueError("instruction trace exceeded its event budget")
+        events.append(dict(kind="instruction", scheduler_pass=pass_number, emulator_frame=frame,
+                           logical_frame=logical_frame, joy0=mem[symbols["_joypads"] + 1],
+                           context=mem[ctx + 12], script_bank=mem[ctx + 2], pc=pc,
+                           opcode=mem[0, base + pc],
+                           writes=[] if mem[0, base + pc] in (0, 1, 2, 0x13, 0x18, 0x27, 0x54) else None,
+                           stack=[word(a) for a in range(bottom, sp, 2)],
+                           globals_changed=variable_changes(), lock=mem[symbols["_vm_lock_state"]]))
+
+    def pass_end(_):
+        nonlocal pass_number, logical_frame
+        result = RUNNER[mem[symbols["_rgb_result"]]]
+        events.append(dict(kind="scheduler", scheduler_pass=pass_number, emulator_frame=frame,
+                           logical_frame=logical_frame, result=result, exception=mem[symbols["_vm_exception_code"]],
+                           globals_changed=variable_changes()))
+        pass_number += 1
+        if result == "idle":
+            logical_frame += 1
+
+    # Offsets in the pinned SDCC output, checked against the actual store
+    # opcode before registering a breakpoint. The CPU then executes the store.
+    def store_byte(opcode):
+        registers = machine.register_file
+        if opcode == 0x12:  # LD (DE),A
+            addr, value = registers.D << 8 | registers.E, registers.A
+        elif opcode == 0x02:  # LD (BC),A
+            addr, value = registers.B << 8 | registers.C, registers.A
+        else:  # LD (HL+),A or LD (HL),B
+            addr = registers.HL
+            value = registers.A if opcode == 0x22 else registers.B
+        if heap <= addr < heap + 1536:
+            region, offset = "globals", addr - heap
+        elif stack_base is not None and stack_base <= addr < stack_base + 128:
+            region, offset = "stack", addr - stack_base
+        else:
+            raise ValueError("script write outside the observed globals and stack")
+        events[-1]["writes"].append([region, offset, value])
+
+    try:
+        for symbol, offset, opcode in (
+            ("_vm_push", 28, 0x12), ("_vm_push", 31, 0x12),
+            ("_vm_set", 100, 0x22), ("_vm_set", 101, 0x70),
+            ("_vm_input_get", 47, 0x02), ("_vm_input_get", 50, 0x02),
+        ):
+            bank, address = divmod(symbols[symbol], 65536)
+            if mem[bank, address + offset] != opcode:
+                raise ValueError(f"unexpected store in {symbol}+{offset}")
+            machine.hook_register(bank, address + offset, store_byte, opcode)
+        if base + 256 > 0x4000:
+            raise ValueError("expected fixture storage in fixed ROM")
+        mem[0, base:base + len(program)] = list(program)
+        machine.hook_register(0, symbols["_VM_STEP"], step, None)
+        machine.hook_register(0, symbols["_rgb_pass_end"], pass_end, None)
+        for frame in range(1, 301):
+            machine.tick(1, False, False)
+            if events and mem[symbols["_rgb_finished"]] == 1:
+                break
+        else:
+            raise ValueError("C oracle did not finish within 300 frames")
+    finally:
+        machine.stop(save=False)
+    return events
+
+
+def check(events, expected):
+    if len(events) != len(expected):
+        raise ValueError(f"expected {len(expected)} events, observed {len(events)}")
+    for index, (event, fields) in enumerate(zip(events, expected)):
+        observed_fields = set(event) - {"emulator_frame"}
+        if set(fields) != observed_fields:
+            raise ValueError(f"event {index} expected fields differ from the trace contract")
+        for key, wanted in fields.items():
+            if event.get(key) != wanted:
+                raise ValueError(f"event {index}, {key}: expected {wanted}, observed {event.get(key)}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("build", type=Path, help="directory containing the C oracle ROM and linker map")
+    parser.add_argument("fixture", type=Path)
+    parser.add_argument("--check", action="store_true", help="compare observed events with the fixture")
+    args = parser.parse_args()
+    rom = args.build / "rom.gb"
+    symbols = read_symbols(args.build / "rom.map")
+    fixture = json.loads(args.fixture.read_text())
+    program = bytes.fromhex(fixture["bytecode"])
+    initial = fixture.get("initial_globals", [])
+    inputs = fixture.get("joy0_by_frame", [0])
+    if not inputs or any(type(value) is not int or not 0 <= value <= 255 for value in inputs):
+        raise ValueError("expected a nonempty sequence of joypad bytes")
+    digest = hashlib.sha256(rom.read_bytes()).hexdigest()
+    lock = json.loads((ROOT / "reference/oracle/builds.json").read_text())
+    relevant = {name: symbols[name] for name in lock["symbols"]}
+    if relevant != lock["roms"].get(digest):
+        raise ValueError("unrecognized C oracle ROM or mismatched linker symbols")
+    events = trace(rom, symbols, program, initial, inputs)
+    if args.check:
+        check(events, fixture["expected"])
+    print(json.dumps(dict(schema_version=1, fixture=fixture["id"],
+                          rom_sha256=digest, initial_globals=initial, rng_seed=1, joy0_by_frame=inputs,
+                          bytecode=program.hex(), events=events), indent=2))
+
+
+if __name__ == "__main__":
+    main()

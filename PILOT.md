@@ -14,10 +14,10 @@ Defer all physical Chromatic checks until the owner has the device available. Th
 
 | ID | Workstream / task | Depends on | Acceptance evidence | Total tokens |
 |---|---|---|---|---|
-| F01 | [Foundation](docs/journal/F01/PROGRESS.md): record the selected GB Studio and GBVM pins, identify the corresponding GBDK revision, inventory licenses, settle workspace/contracts and CI setup | — | lock manifest, source/license inventory, interface ADRs, clean checkout validation | `null` |
-| T01 | [Rust-GB feasibility](docs/journal/T01/PROGRESS.md) in Codex Cloud; verify actual repositories/toolchain; minimal boot ROM | F01 | pinned compiler, reproducible ROM build, emulator boot | `null` |
+| F01 | [Foundation](docs/journal/F01/PROGRESS.md): record the selected GB Studio and GBVM pins, identify the corresponding GBDK revision, inventory licenses, settle workspace/contracts and CI setup | — | lock manifest, source/license inventory, interface ADRs, clean checkout validation | [10,658,038 partial](docs/journal/F01/token-usage.json) |
+| T01 | [Rust-GB feasibility](docs/journal/T01/PROGRESS.md) in Codex Cloud; verify actual repositories/toolchain; minimal boot ROM | F01 | pinned compiler, reproducible ROM build, emulator boot | [19,147,422 partial](docs/journal/T01/token-usage.json) |
 | T02 | Target graphics/input/VBlank smoke | T01 | deterministic ROM and emulator evidence; HIL evidence when available | — |
-| R01 | C oracle build, independent harness and trace schema | F01 | C reference runs, fault injection detects mismatch | — |
+| R01 | [C oracle build, independent harness and trace schema](docs/journal/R01/PROGRESS.md) | F01 | C reference runs, fault injection detects mismatch | `null` |
 | R02 | Extract opcode and subsystem inventory | F01 | complete machine-readable inventory, tests for extraction and drift | — |
 | V01 | Portable no_std core and basic instructions | F01,R02 | host tests, fixed memory, no allocator, implementation trace | — |
 | H01 | HAL and target boundaries | F01 | interface tests, fake HAL; target-specific implementation follows T01 | — |

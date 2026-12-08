@@ -3,11 +3,17 @@
 set -eu
 
 destination=''
+mode=reference
 if [ "$#" -ne 0 ]; then
-    if [ "$#" -ne 2 ] || [ "$1" != --fetch-only ] || [ -z "$2" ]; then
-        echo "Usage: sh tools/verify-reference.sh [--fetch-only DIRECTORY]" >&2
+    if [ "$#" -ne 2 ] || [ -z "$2" ]; then
+        echo "Usage: sh tools/verify-reference.sh [--fetch-only DIRECTORY | --build-oracle DIRECTORY]" >&2
         exit 2
     fi
+    case "$1" in
+        --fetch-only) mode=fetch ;;
+        --build-oracle) mode=oracle ;;
+        *) echo "Unknown reference build option: $1" >&2; exit 2 ;;
+    esac
     destination=$2
 fi
 
@@ -62,7 +68,7 @@ package=$(jq -er --arg p "$platform" '.gbdk.archives[$p].name' "$lock")
 fetch_checked "$package" "https://github.com/gbdk-2020/gbdk-2020/releases/download/$tag/$package" \
     "$(jq -er --arg p "$platform" '.gbdk.archives[$p].sha256' "$lock")"
 
-if [ -n "$destination" ]; then
+if [ "$mode" = fetch ]; then
     mkdir -p "$destination"
     cp "$scratch/$source_name" "$scratch/$package" "$destination/"
     exit 0
@@ -73,6 +79,9 @@ tar -xzf "$scratch/$package" -C "$scratch"
 source_dir="$scratch/gbvm-$vm"
 cmp "$source_dir/LICENSE" LICENSES/GBVM-MIT.txt
 "$scratch/gbdk/bin/sdcc" --version
+if [ "$mode" = oracle ]; then
+    cp reference/oracle/test.c "$source_dir/test/test1/test.c"
+fi
 if ! make -C "$source_dir/test/test1" GBDK="$scratch/gbdk" > "$scratch/build.log" 2>&1; then
     tail -n 50 "$scratch/build.log" >&2
     exit 1
@@ -81,5 +90,10 @@ rom="$source_dir/test/test1/build/rom.gb"
 test -s "$rom"
 printf 'GBVM test1 reference ROM (SHA-256): '
 shasum -a 256 "$rom" | cut -d ' ' -f 1
+if [ "$mode" = oracle ]; then
+    mkdir -p "$destination"
+    cp "$rom" "$source_dir/test/test1/build/rom.map" "$destination/"
+    exit 0
+fi
 expected=$(jq -er --arg p "$platform" '.test1_rom_sha256[$p]' "$lock")
 (cd "$source_dir/test/test1/build" && printf '%s  rom.gb\n' "$expected" | shasum -a 256 -c -)

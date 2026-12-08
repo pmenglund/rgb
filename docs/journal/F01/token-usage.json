@@ -1,0 +1,45 @@
+{
+  "task_id": "F01",
+  "run_id": "usage-reconciliation",
+  "measured_total_tokens": 10658038,
+  "status": "partial",
+  "source": "Timestamped Codex token_count usage events in the local main and task-agent sessions. No conversation content is included.",
+  "scope": "Main model responses reported inside the UTC window and dedicated review sessions. Cached input is included once in input_tokens. Identical cumulative counters count once. Excludes unassigned shared work and infrastructure.",
+  "window_start_utc": "2026-12-08T01:35:14Z",
+  "window_end_utc": "2026-12-08T01:52:28Z",
+  "runs": [
+    {
+      "run": "main",
+      "events": 79,
+      "input_tokens": 9506978,
+      "cached_input_tokens": 9451520,
+      "output_tokens": 26172,
+      "total_tokens": 9533150
+    },
+    {
+      "run": "qa",
+      "events": 4,
+      "input_tokens": 550330,
+      "cached_input_tokens": 409088,
+      "output_tokens": 3017,
+      "total_tokens": 553347
+    },
+    {
+      "run": "security",
+      "events": 3,
+      "input_tokens": 402009,
+      "cached_input_tokens": 379008,
+      "output_tokens": 2311,
+      "total_tokens": 404320
+    },
+    {
+      "run": "foundation-planning",
+      "events": 2,
+      "input_tokens": 163600,
+      "cached_input_tokens": 79104,
+      "output_tokens": 3621,
+      "total_tokens": 167221
+    }
+  ],
+  "exclusions": "F01 release selection took place during shared design work and has no isolated measurement."
+}

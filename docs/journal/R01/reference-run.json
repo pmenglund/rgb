@@ -1,0 +1,47 @@
+{
+  "task_id": "R01",
+  "run_id": "reference-run",
+  "started_at_utc": "2026-12-08T02:23:17Z",
+  "baseline_commit": "37cc5b6f31342daa56a0ac9b6e55b5945c2e670d",
+  "hypothesis": "The emulator can observe the pinned C interpreter at VM_STEP without changing its handlers.",
+  "total_tokens": null,
+  "usage_source": null,
+  "commands": [
+    "sh tools/verify-reference.sh --build-oracle <output>",
+    "RGB_ORACLE_DIR=<output> RGB_EMULATOR_PYTHON=<emulator>/bin/python make verify-oracle",
+    "make verify"
+  ],
+  "reproduction": "../../../reference/oracle/README.md",
+  "linux_container_recipe": "../../../.github/workflows/foundation.yml",
+  "builds": {
+    "linux-x64": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
+    "darwin-arm64": "77b273422ee446ab8dda9fb4ca13cc11d374ab511f64ad6d72d483344e14237b"
+  },
+  "compiler": "GBDK 4.5.0 / SDCC 4.5.1 #15267",
+  "emulator": "PyBoy 2.9.0, DMG mode, packaged replacement boot ROM",
+  "tests": {
+    "stack-and-wait": {
+      "trace": "stack-and-wait-trace.json",
+      "sha256": "9d9980720300ff17e19ae60b83229f08c63a9a0598d74eff229a4d021c4c0d92",
+      "identical_events_across_build_hosts": true
+    },
+    "input-and-exception": {
+      "trace": "input-and-exception-trace.json",
+      "sha256": "b72f1fae4f06dfdaa35342b71a55673bcb3e628622b537b358a4fc0c55f0b4b2",
+      "identical_events_across_build_hosts": true
+    }
+  },
+  "failures": [
+    "The unmodified upstream test1 booted but never entered VM_STEP.",
+    "The first driver gave the fixed-bank script bank metadata of 1. QA caught the inconsistency; both builds and fixtures were corrected to bank 0."
+  ],
+  "review": "QA requested actual memory writes, complete semantic assertions, bank consistency, independent build verification and evidence closeout.",
+  "active_seconds": null,
+  "queue_seconds": null,
+  "human_interventions": [],
+  "publication_observations": [
+    "The shipped test fixture links the C runtime but never executes the VM.",
+    "A changed literal becomes visible in the first stack byte written by the CPU.",
+    "The input fixture observes a write even when the global retains its previous value."
+  ]
+}

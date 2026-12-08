@@ -1,0 +1,123 @@
+{
+  "id": "stack-and-wait",
+  "bytecode": "01123413ffff000702011800",
+  "expected": [
+    {
+      "pc": 0,
+      "opcode": 1,
+      "stack": [],
+      "globals_changed": [],
+      "logical_frame": 0,
+      "scheduler_pass": 0,
+      "kind": "instruction",
+      "context": 1,
+      "script_bank": 0,
+      "lock": 0,
+      "joy0": 0,
+      "writes": [
+        [
+          "stack",
+          0,
+          52
+        ],
+        [
+          "stack",
+          1,
+          18
+        ]
+      ]
+    },
+    {
+      "pc": 3,
+      "opcode": 19,
+      "stack": [
+        4660
+      ],
+      "globals_changed": [],
+      "logical_frame": 0,
+      "scheduler_pass": 0,
+      "kind": "instruction",
+      "context": 1,
+      "script_bank": 0,
+      "lock": 0,
+      "joy0": 0,
+      "writes": [
+        [
+          "globals",
+          14,
+          52
+        ],
+        [
+          "globals",
+          15,
+          18
+        ]
+      ]
+    },
+    {
+      "pc": 8,
+      "opcode": 2,
+      "stack": [
+        4660
+      ],
+      "globals_changed": [
+        [
+          7,
+          4660
+        ]
+      ],
+      "logical_frame": 0,
+      "scheduler_pass": 0,
+      "kind": "instruction",
+      "context": 1,
+      "script_bank": 0,
+      "lock": 0,
+      "joy0": 0,
+      "writes": []
+    },
+    {
+      "pc": 10,
+      "opcode": 24,
+      "stack": [],
+      "globals_changed": [],
+      "logical_frame": 0,
+      "scheduler_pass": 0,
+      "kind": "instruction",
+      "context": 1,
+      "script_bank": 0,
+      "lock": 0,
+      "joy0": 0,
+      "writes": []
+    },
+    {
+      "result": "idle",
+      "logical_frame": 0,
+      "scheduler_pass": 0,
+      "kind": "scheduler",
+      "exception": 0,
+      "globals_changed": []
+    },
+    {
+      "pc": 11,
+      "opcode": 0,
+      "stack": [],
+      "globals_changed": [],
+      "logical_frame": 1,
+      "scheduler_pass": 1,
+      "kind": "instruction",
+      "context": 1,
+      "script_bank": 0,
+      "lock": 0,
+      "joy0": 0,
+      "writes": []
+    },
+    {
+      "result": "done",
+      "logical_frame": 1,
+      "scheduler_pass": 1,
+      "kind": "scheduler",
+      "exception": 0,
+      "globals_changed": []
+    }
+  ]
+}
