@@ -5,6 +5,8 @@ use std::process::{self, Command};
 
 const SCRIPT_TASKS: &[(&str, &str)] = &[
     ("demo", "tools/build-demo.sh"),
+    ("pressure-plate", "tools/build-pressure-plate.sh"),
+    ("verify-pressure-plate", "tools/verify-pressure-plate.sh"),
     ("verify-target", "tools/verify-target.sh"),
     ("verify-oracle", "tools/verify-oracle.sh"),
     ("verify-generated", "tools/verify-generated.sh"),

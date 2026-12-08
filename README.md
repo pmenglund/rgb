@@ -12,6 +12,10 @@ Physical Chromatic and Cloud verification are pending. The historical `cargo xta
 
 Build the Rust demo with `cargo xtask demo` using the pinned SM83 toolchain. Open `target/p01/rust/lantern-room.gb` in a Game Boy emulator. Move with the directional pad and press A beside the lantern to light it. [Setup and game source](examples/demo-rom/README.md) · [C and Rust replay](docs/journal/P01/PROGRESS.md)
 
+## Play Pressure Plate
+
+Open a gate by stepping on its switch, then walk through to the other side. Build the standalone Rust game with `cargo xtask pressure-plate` and open `target/p02/pressure-plate.gb` in an emulator. Run `cargo xtask verify-pressure-plate` to replay the interaction. [Play and edit the game](examples/pressure-plate-rom/README.md)
+
 ## Verify a checkout
 
 Run `cargo xtask verify` at the repository root on Linux x86-64 or an Apple Silicon Mac. Install Rust and Cargo 1.75 or later with rustfmt and Clippy, plus Python 3, jq, curl, tar and shasum. The upstream C reference build also requires GNU Make. Run `cargo xtask --help` to list project tasks. Give the build a writable temporary directory. The dependency-free Rust crate currently builds with `no_std`. V01 adds VM behavior.

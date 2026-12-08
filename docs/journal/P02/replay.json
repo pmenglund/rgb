@@ -1,0 +1,207 @@
+{
+  "rom_sha256": "c944ab717a86ab5479155267736d33a2c7d2424194c3addb6e679ad57eb34cb3",
+  "boot_frame": 91,
+  "checks": [
+    {
+      "checkpoint": "start",
+      "player": [
+        6,
+        8
+      ],
+      "door_open": false,
+      "screen_sha256": "71e0f5e5e4cb451d9fac1980bdc3a12f3d3956c82f7cbd4d0931399282d5456f"
+    },
+    {
+      "checkpoint": "approach",
+      "player": [
+        7,
+        8
+      ],
+      "door_open": false,
+      "screen_sha256": "27b81dbe09b5ae51fd6e02eb85036dc9fe29c8fb222229a2e07ff25d52848474"
+    },
+    {
+      "checkpoint": "beside-door",
+      "player": [
+        8,
+        8
+      ],
+      "door_open": false,
+      "screen_sha256": "e2d3c889d786a6860b64ea77c6be83ca01f9c491361317f46876eff736be9645"
+    },
+    {
+      "checkpoint": "closed-door-blocks",
+      "player": [
+        8,
+        8
+      ],
+      "door_open": false,
+      "screen_sha256": "e2d3c889d786a6860b64ea77c6be83ca01f9c491361317f46876eff736be9645"
+    },
+    {
+      "checkpoint": "turn-back",
+      "player": [
+        7,
+        8
+      ],
+      "door_open": false,
+      "screen_sha256": "27b81dbe09b5ae51fd6e02eb85036dc9fe29c8fb222229a2e07ff25d52848474"
+    },
+    {
+      "checkpoint": "plate-opens-door",
+      "player": [
+        7,
+        9
+      ],
+      "door_open": true,
+      "screen_sha256": "987de66022dac14489895c181db81ab0b277277b85b4feb8bc63efb2c126d900"
+    },
+    {
+      "checkpoint": "leave-plate",
+      "player": [
+        7,
+        8
+      ],
+      "door_open": true,
+      "screen_sha256": "4edd62c0159f5039fe375d2377f52705f1b5964a2a5825856279cb9c131bf4b1"
+    },
+    {
+      "checkpoint": "return-to-door",
+      "player": [
+        8,
+        8
+      ],
+      "door_open": true,
+      "screen_sha256": "cdcb51aa90ffbac3924c8864b0a482fc29df0bda5e350d46d309dd3004b39025"
+    },
+    {
+      "checkpoint": "cross-door",
+      "player": [
+        9,
+        8
+      ],
+      "door_open": true,
+      "screen_sha256": "f200d6318181427c39bf168959ae7f9c1e5409561f2d5ccd60057c1294126e2a"
+    },
+    {
+      "checkpoint": "through-door",
+      "player": [
+        10,
+        8
+      ],
+      "door_open": true,
+      "screen_sha256": "a519b40cd27afa3906f3dfc5c90e86608fc047e5bd42ed76e89a4613e42d71e6"
+    },
+    {
+      "checkpoint": "beside-wall",
+      "player": [
+        10,
+        7
+      ],
+      "door_open": true,
+      "screen_sha256": "9acd8f3ade0bc87acf59ecaa132f8e603ad6a3b197a22c249fc623b31477fe2a"
+    },
+    {
+      "checkpoint": "wall-still-blocks",
+      "player": [
+        10,
+        7
+      ],
+      "door_open": true,
+      "screen_sha256": "9acd8f3ade0bc87acf59ecaa132f8e603ad6a3b197a22c249fc623b31477fe2a"
+    },
+    {
+      "checkpoint": "east-aisle-1",
+      "player": [
+        11,
+        7
+      ],
+      "door_open": true,
+      "screen_sha256": "a4cb1fd739cac9c7d70d2d8ba97814b1145f326f79c43baad1df4d118645a980"
+    },
+    {
+      "checkpoint": "east-aisle-2",
+      "player": [
+        12,
+        7
+      ],
+      "door_open": true,
+      "screen_sha256": "7377f30aacd95a5f906d08ed06ac1264602a88e3eb673f22951f2f2d846bddf9"
+    },
+    {
+      "checkpoint": "east-aisle-3",
+      "player": [
+        13,
+        7
+      ],
+      "door_open": true,
+      "screen_sha256": "2c1ddf33b34f1221a2976218a0a268254434c4491c384c292e948fc67ada7dd8"
+    },
+    {
+      "checkpoint": "turn-north",
+      "player": [
+        14,
+        7
+      ],
+      "door_open": true,
+      "screen_sha256": "551b7935856479f92aeeeebd5c899ec8fcdf4716a83ca42a81785b59585c92c3"
+    },
+    {
+      "checkpoint": "north-aisle-1",
+      "player": [
+        14,
+        6
+      ],
+      "door_open": true,
+      "screen_sha256": "a1d0fe86538f6f772eb2b162ca27e0c90b38134985480c98f477bc90887704b1"
+    },
+    {
+      "checkpoint": "north-aisle-2",
+      "player": [
+        14,
+        5
+      ],
+      "door_open": true,
+      "screen_sha256": "82378e675b528eb9283e459709b2107087aa62f4a8b66165d2a562f9f22353a8"
+    },
+    {
+      "checkpoint": "beside-pillar",
+      "player": [
+        14,
+        4
+      ],
+      "door_open": true,
+      "screen_sha256": "e19cb94cc1fcb1dfef0f7971e5f770e352815c869c3e20662636851d4137bfbc"
+    },
+    {
+      "checkpoint": "pillar-blocks",
+      "player": [
+        14,
+        4
+      ],
+      "door_open": true,
+      "screen_sha256": "e19cb94cc1fcb1dfef0f7971e5f770e352815c869c3e20662636851d4137bfbc"
+    }
+  ],
+  "directions": [
+    "right",
+    "right",
+    "right",
+    "left",
+    "down",
+    "up",
+    "right",
+    "right",
+    "right",
+    "up",
+    "left",
+    "right",
+    "right",
+    "right",
+    "right",
+    "up",
+    "up",
+    "up",
+    "right"
+  ]
+}
