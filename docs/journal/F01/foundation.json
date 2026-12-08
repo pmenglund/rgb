@@ -47,6 +47,19 @@
       "rom_bytes_differ": 23906,
       "example_symbol": "___bank_cursor_image is 3 on macOS and 4 on Linux.",
       "interpretation": "ROM placement differs. Runtime equivalence was not tested."
+    },
+    "clean_checkout": {
+      "commit": "8abbcef4df8a082b5abbce5bfe671997b3a5a91e",
+      "git_status_porcelain_after": "",
+      "commands": [
+        "git clone --no-local --branch task/F01-foundation /path/to/rgb clean-checkout",
+        "cd clean-checkout",
+        "RGB_ARCHIVE_DIR=/path/to/mac-inputs CARGO_TARGET_DIR=/tmp/rgb-target make verify",
+        "Run hardened_recipe in reproduce_linux with this checkout and the Linux input directory."
+      ],
+      "darwin_arm64_exit_code": 0,
+      "linux_x86_64_offline_container_exit_code": 0,
+      "hosted_ci": "pending"
     }
   },
   "failed_attempts": [
@@ -81,9 +94,9 @@
   "user_interventions": [
     "Requested that the F01 branch remain local, so hosted GitHub Actions status stays pending."
   ],
-  "result_commit": null,
-  "ended_at_utc": null,
-  "elapsed_seconds": null,
+  "result_commit": "8abbcef4df8a082b5abbce5bfe671997b3a5a91e",
+  "ended_at_utc": "2026-12-08T01:52:17Z",
+  "elapsed_seconds": 1023,
   "review": {
     "qa": "Require the measured ROM digest, exercise failure paths in CI, label uncertain input licenses, and verify a clean clone of the result commit.",
     "security": "Run CI compilation after verified downloads in an unprivileged, network-disabled container."

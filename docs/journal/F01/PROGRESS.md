@@ -23,3 +23,7 @@ A second build reproduced each platform's hash. The linker received identical ob
 ## 2026-12-08 UTC · Reviewed the foundation checks
 
 Independent QA review added checks for damaged inputs and unexpected output, and explicit reuse restrictions for bundled files with unresolved provenance. Security review led to a separate download step so hosted CI can run the compiler offline. The remaining local check is a fresh clone of the result commit.
+
+## 2026-12-08 UTC · Passed clean-checkout verification
+
+A fresh clone of commit `8abbcef` passed `make verify` on Apple Silicon and in the offline Linux x64 container. Both builds reproduced their expected ROM digest and left the checkout clean. The foundation work is ready locally. Hosted CI and integration remain pending. Chromatic testing is deferred. [Results and reproduction commands](foundation.json)
