@@ -15,3 +15,7 @@ The Cloud job launcher rejected the default environment listed by the desktop ap
 The pinned compiler built in 10 minutes and 2 seconds on Apple Silicon. Two clean builds produced identical 32 KiB cartridges. The Rust entry signaled ready on frame 67 and answered both challenges correctly in headless macOS and Linux emulators. The upstream Rust-only sprite example also built twice with identical output. The upstream template that links precompiled GBDK objects failed at link time.
 
 Desktop now lists the RGB Cloud environment as ready. The CLI rejected its name and identifiers, so the Cloud build remains pending. Local Linux emulator execution used the Mac-built cartridge. [Build evidence](feasibility.json) · [Reproduction](BUILD.md)
+
+## 2026-12-08 UTC · Replayed the committed local result
+
+A clean clone of `76d8015` reproduced the cartridge and detected both a damaged title and the wrong answer from a deliberately changed Rust build. QA and security review led to those controls and to checks for the compiler, linker, packager and emulator used for the test. The Linux emulator replay also passed. The Cloud build remains open. R01 can use the verified C reference while T02 waits. Token usage for these runs is unavailable. [Measurements](feasibility.json)

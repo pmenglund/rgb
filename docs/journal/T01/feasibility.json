@@ -10,7 +10,12 @@
     "status": "not run",
     "environment": "rgb",
     "observed": "After the owner's refresh, desktop listed rgb as ready and runnable. codex-cli 0.174.0 could list Cloud tasks but rejected the RGB configuration ID, short ID, label and repository-qualified label. No submission produced a task handle.",
-    "remote_branch_pushed": false
+    "remote_branch_pushed": false,
+    "launcher_attempts": [
+      "codex cloud list",
+      "codex cloud exec --env <desktop configuration ID> <T01 probe>",
+      "Retried the same command with the short ID, rgb and pmenglund/rgb."
+    ]
   },
   "local_experiments": {
     "cargo_gb": "0.2.0 built from the pinned source using its tools/Cargo.lock.",
@@ -111,5 +116,18 @@
     "A compiler built from source in 602 seconds produced the same ROM from two clean builds.",
     "The same Mac-built cartridge answered two fresh challenges on both macOS and Linux.",
     "The pure Rust fixture linked even though the template using precompiled GBDK objects did not."
-  ]
+  ],
+  "ended_at_utc": "2026-12-08T02:22:59Z",
+  "elapsed_seconds": 1483,
+  "result_commit": "76d8015a9ffe633bbbc00f3478f4f0cec2442d8b",
+  "status": "Local run verified; Codex Cloud run pending.",
+  "clean_checkout": {
+    "verification": "make verify-target",
+    "exit_code": 0,
+    "git_status_porcelain_after": ""
+  },
+  "review": {
+    "qa": "Added boot-probe negative controls, a stage-zero lock check, reproducible Linux instructions, and a clean-clone replay. Hold dependent T02 until Cloud runs.",
+    "security": "Check source cleanliness, compiler and linker build hashes, packager installation revision, emulator identity and the host-specific ROM digest."
+  }
 }
