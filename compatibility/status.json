@@ -232,7 +232,10 @@
       "tests": "../crates/rgb-vm/tests/core.rs",
       "host_differential": "pass",
       "qualification": "Q01 single-context seeded fixtures",
-      "generated_evidence": "../docs/journal/Q01/seeded-results.json"
+      "generated_evidence": "../docs/journal/Q01/seeded-results.json",
+      "target_emulator": "pass",
+      "target_evidence": "../docs/journal/P01/comparison.json",
+      "target_qualification": "Two immediate assignments in the lantern script, observed through gameplay state and output."
     },
     "GBVM-18": {
       "scope": "single-context pilot subset",

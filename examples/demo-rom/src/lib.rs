@@ -1,0 +1,147 @@
+#![no_std]
+#![feature(asm_experimental_arch)]
+
+use core::ptr::{addr_of_mut, write_volatile};
+use rgb_hal::{FrameIo, VideoAddress, VideoWrite};
+use rgb_target::{Dmg, FixedScript};
+use rgb_vm::{Pass, Vm};
+
+include!(concat!(env!("OUT_DIR"), "/positions.rs"));
+static TILES: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/tiles.bin"));
+static CELLS: &[u8; 360] = include_bytes!(concat!(env!("OUT_DIR"), "/cells.bin"));
+#[no_mangle]
+static ROOM_SCRIPT: [u8; 12] = *include_bytes!(concat!(env!("OUT_DIR"), "/script.bin"));
+#[cfg(room_replay)]
+#[no_mangle]
+static mut ROOM_STATE: [u8; 8] = [0; 8];
+static mut VM: Vm = Vm::new(0, 0);
+
+fn cell(x: u8, y: u8) -> u16 {
+    0x9800 + u16::from(y) * 32 + u16::from(x)
+}
+
+fn tile(x: u8, y: u8) -> u8 {
+    CELLS[usize::from(y) * 20 + usize::from(x)]
+}
+
+fn put(address: u16, value: u8) -> VideoWrite {
+    VideoWrite {
+        address: VideoAddress::new(address).unwrap(),
+        value,
+    }
+}
+
+fn draw_room(port: &mut Dmg) {
+    port.end_frame(&[put(0xff40, 0)]);
+    for (i, value) in TILES.iter().enumerate() {
+        port.end_frame(&[put(0x8000 + i as u16, *value)]);
+    }
+    for y in 0..18 {
+        for x in 0..20 {
+            let value = if (x, y) == (PLAYER_X, PLAYER_Y) {
+                2
+            } else if (x, y) == (LANTERN_X, LANTERN_Y) {
+                3
+            } else {
+                tile(x, y)
+            };
+            port.end_frame(&[put(cell(x, y), value)]);
+        }
+    }
+    port.end_frame(&[
+        put(0xff42, 0),
+        put(0xff43, 0),
+        put(0xff47, 0xe4),
+        put(0xff40, 0x91),
+    ]);
+}
+
+#[gb_rt::entry]
+fn main() -> ! {
+    // This cartridge owns the LCD and JOYP. The sole VBlank handler is gb-rt's RETI.
+    let mut port = unsafe { Dmg::claim() };
+    draw_room(&mut port);
+    unsafe {
+        write_volatile(0xff0f as *mut u8, 0);
+        write_volatile(0xffff as *mut u8, 1);
+        core::arch::asm!("ei", options(nostack));
+    }
+    let mut script = FixedScript::linked(&ROOM_SCRIPT).unwrap();
+    let vm = unsafe { &mut *addr_of_mut!(VM) };
+    let (mut x, mut y) = (PLAYER_X, PLAYER_Y);
+    let mut previous = 0;
+    let mut light = 0;
+    let mut active = false;
+    let mut pad = 0;
+    #[cfg(room_replay)]
+    let mut frame = 0u8;
+    loop {
+        let fresh = pad & !previous;
+        previous = pad;
+        let (old_x, old_y, old_light) = (x, y, light);
+        let next = match fresh & 15 {
+            1 => (x + 1, y),
+            2 => (x - 1, y),
+            4 => (x, y - 1),
+            8 => (x, y + 1),
+            _ => (x, y),
+        };
+        let blocked = next != (x, y)
+            && (matches!(tile(next.0, next.1), 1 | 7) || next == (LANTERN_X, LANTERN_Y));
+        if !blocked {
+            (x, y) = next;
+        }
+        if fresh & 16 != 0
+            && light == 0
+            && !active
+            && x.abs_diff(LANTERN_X) + y.abs_diff(LANTERN_Y) == 1
+        {
+            vm.reset(0, script.origin());
+            active = true;
+        }
+        if active {
+            loop {
+                match vm.run_pass(&mut script, pad, |_, _| {}).unwrap() {
+                    Pass::Busy => continue,
+                    Pass::Idle => break,
+                    Pass::Done => {
+                        active = false;
+                        break;
+                    }
+                    Pass::Exception { .. } => panic!(),
+                }
+            }
+            light = vm.globals()[0] as u8;
+        }
+        let mut writes = [put(0x9800, 0); 3];
+        let mut count = 0;
+        if (old_x, old_y) != (x, y) {
+            writes[0] = put(cell(old_x, old_y), tile(old_x, old_y));
+            writes[1] = put(cell(x, y), 2);
+            count = 2;
+        }
+        if light != old_light {
+            writes[count] = put(cell(LANTERN_X, LANTERN_Y), 3 + light);
+            count += 1;
+        }
+        if port.end_frame(&writes[..count]) != count {
+            panic!();
+        }
+        #[cfg(room_replay)]
+        unsafe {
+            frame = frame.wrapping_add(1);
+            write_volatile(
+                addr_of_mut!(ROOM_STATE),
+                [x, y, blocked as u8, light, active as u8, pad, frame, 0xa7],
+            )
+        };
+        pad = port.joypad();
+    }
+}
+
+#[panic_handler]
+fn panic(_: &core::panic::PanicInfo) -> ! {
+    loop {
+        core::hint::spin_loop();
+    }
+}

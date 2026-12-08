@@ -2,6 +2,10 @@
 
 RGB aims to make the ModRetro Chromatic a Rust and Cargo game-development target. The pilot compares a Rust port with the GBVM shipped by GB Studio 4.3.3. Follow each active step from the [pilot backlog](PILOT.md). [Intent](INTENT.md) · [Architecture](ARCHITECTURE.md) · [F01 progress](docs/journal/F01/PROGRESS.md)
 
+## Play Lantern Room
+
+Build the Rust demo with `make demo` using the pinned SM83 toolchain. Open `target/p01/rust/lantern-room.gb` in a Game Boy emulator. Move with the directional pad and press A beside the lantern to light it. [Setup and game source](examples/demo-rom/README.md) · [C and Rust replay](docs/journal/P01/PROGRESS.md)
+
 ## Verify a checkout
 
 Run `make verify` at the repository root on Linux x86-64 or an Apple Silicon Mac. Install Rust and Cargo 1.75 or later with rustfmt and Clippy, GNU Make, jq, curl, tar and shasum. Give the build a writable temporary directory. The dependency-free Rust crate currently builds with `no_std`. V01 adds VM behavior.

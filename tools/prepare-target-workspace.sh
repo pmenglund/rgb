@@ -1,0 +1,24 @@
+#!/bin/sh
+# Keep all path dependencies in the workspace so Cargo hashes stay path independent.
+set -eu
+example=$1
+dir=$2
+case "$example" in vm-rom|demo-rom) ;; *) exit 2 ;; esac
+src="examples/$example"
+mkdir -p "$dir/$src" "$dir/crates"
+cp -R crates/rgb-hal crates/rgb-vm crates/rgb-target "$dir/crates/"
+cp -R "$src/src" "$src/header.toml" "$dir/$src/"
+sed '/^\[workspace\]/,$d' "$src/Cargo.toml" > "$dir/$src/Cargo.toml"
+cat > "$dir/Cargo.toml" <<TOML
+[workspace]
+resolver = "2"
+members = ["crates/*", "$src"]
+TOML
+sed -n '/^\[profile.release\]/,$p' "$src/Cargo.toml" >> "$dir/Cargo.toml"
+cp "$src/Cargo.lock" "$dir/Cargo.lock"
+if [ "$example" = demo-rom ]; then
+    mkdir -p "$dir/demo" "$dir/tools"
+    cp "$src/build.rs" "$dir/$src/"
+    cp demo/room.json "$dir/demo/"
+    cp tools/room-assets.py "$dir/tools/"
+fi

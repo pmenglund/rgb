@@ -1,0 +1,79 @@
+{
+  "task_id": "P01",
+  "run_id": "demo",
+  "started_at_utc": "2026-12-08T04:13:08Z",
+  "baseline_commit": "695f5d4",
+  "plan_commit": "07b55db",
+  "dependencies": [
+    "V02 local"
+  ],
+  "hypothesis": "Matched native movement and drawing plus the same GBVM lantern script produce the same map, state and visible pixels frame by frame.",
+  "targets": [
+    "DMG emulation on Apple Silicon",
+    "DMG emulation on offline Linux x86-64"
+  ],
+  "toolchain_locks": [
+    "reference/lock.json",
+    "reference/rust-target.json"
+  ],
+  "commands": [
+    "make demo",
+    "make verify-demo",
+    "make verify-target-vm",
+    "make verify-input",
+    "make verify-vm",
+    "make verify-generated"
+  ],
+  "results": {
+    "cartridge_bytes": 131072,
+    "replay_frames": 66,
+    "rust": {
+      "boot_frame": 85,
+      "rom_sha256": "be20bdfaa5367d6e2cf5b0fe97c624449424acaa57084e4ed23a095769f1fbcf"
+    },
+    "C_builds": {
+      "linux-x64": {
+        "boot_frame": 74,
+        "rom_sha256": "aac654b66acc9e3fac428bb589cb61457e72a064a3cb5bb192b29989974ad21a"
+      },
+      "darwin-arm64": {
+        "boot_frame": 74,
+        "rom_sha256": "f064bf53f499f0b42de821618317f418fd039422d232da2fa7ca742039132ada"
+      }
+    },
+    "script_hex": "140001000018140002000000",
+    "negative_controls": [
+      "walk into the lantern",
+      "walk into a pillar",
+      "change the second script assignment"
+    ],
+    "production": {
+      "rust": {
+        "boot_frame": 86,
+        "rom_sha256": "691e7eac2418ada7cf7f3b43dea9303d235d741a8e51311ac46d47ba3919ac82"
+      },
+      "c_builds": {
+        "linux-x64": {
+          "boot_frame": 75,
+          "rom_sha256": "3eb170926ea68d91c72cb83f5aa1ddaae779e1a93bc39c45e87b138e95dc2d1e"
+        },
+        "darwin-arm64": {
+          "boot_frame": 75,
+          "rom_sha256": "0cb02cc6a917134fe4208321b8687e377322fb07a6fbaf86a85afd385fd77df5"
+        }
+      }
+    },
+    "boot_held_right": "First gameplay update neutral. The second moves right once. Continuing to hold on the third leaves the player in place.",
+    "regression_control": "The pre-fix Rust ROM failed the boot-held check on update 1 (x=7 with Right sampled). The corrected C and Rust builds agreed at x=6 on update 1 and x=7 on updates 2 and 3."
+  },
+  "artifacts": {
+    "comparison.json": "ed50489720cfa9bcdce9ec9633bf42c22365e5467644a2176789570cfd3d2c65",
+    "lit-lantern.png": "a44a403c848b59a09065862a6b6f1b2f04aa2d3a2c9013989d239d1974486332"
+  },
+  "provenance": "Original RGB tiles, geometry, script, C and Rust shells. C links the pinned MIT GBVM and other upstream test1 inputs under the existing local-only reference policy. Rust uses the pinned gb-rt startup notice. Source interface: include/vm.h at bd6f41cc5e05cbe6601dcc7f8e2db89bed527fe3 (script_runner_init, script_execute, script_runner_update, script_memory).",
+  "cloud": null,
+  "hosted_ci": null,
+  "chromatic": null,
+  "active_seconds": null,
+  "total_tokens": null
+}

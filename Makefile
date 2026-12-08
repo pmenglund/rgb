@@ -38,3 +38,11 @@ verify-input:
 .PHONY: verify-target-vm
 verify-target-vm:
 	sh tools/verify-target-vm.sh
+
+.PHONY: demo
+demo:
+	sh tools/build-demo.sh
+
+.PHONY: verify-demo
+verify-demo:
+	sh tools/verify-demo.sh

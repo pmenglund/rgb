@@ -1,0 +1,23 @@
+[package]
+name = "lantern-room"
+version = "0.0.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+rgb-hal = { path = "../../crates/rgb-hal" }
+rgb-target = { path = "../../crates/rgb-target" }
+rgb-vm = { path = "../../crates/rgb-vm" }
+gb-rt = { git = "https://github.com/zlfn/rust-gb", rev = "1f4c0856e13ec4d71f801899e0c64f78cd94e924" }
+
+# This cartridge is a consumer of the SM83 compiler. Keep the host workspace
+# usable with the Rust version documented in the project README.
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = "fat"

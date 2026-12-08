@@ -19,19 +19,7 @@ build() {
 }
 for run in first second; do
     dir="$scratch/$run"
-    mkdir -p "$dir/examples/vm-rom" "$dir/crates"
-    cp -R crates/rgb-hal crates/rgb-vm crates/rgb-target "$dir/crates/"
-    cp -R examples/vm-rom/src examples/vm-rom/header.toml "$dir/examples/vm-rom/"
-    # Cargo hashes out-of-workspace path dependencies by absolute path. Put
-    # all four packages in one workspace so equivalent checkouts link alike.
-    sed '/^\[workspace\]/,$d' examples/vm-rom/Cargo.toml > "$dir/examples/vm-rom/Cargo.toml"
-    cat > "$dir/Cargo.toml" <<'TOML'
-[workspace]
-resolver = "2"
-members = ["crates/*", "examples/vm-rom"]
-TOML
-    sed -n '/^\[profile.release\]/,$p' examples/vm-rom/Cargo.toml >> "$dir/Cargo.toml"
-    cp examples/vm-rom/Cargo.lock "$dir/Cargo.lock"
+    sh tools/prepare-target-workspace.sh vm-rom "$dir"
     build "$dir"
     "$python" tools/test-target-vm.py "$target/rgb-vm-rom.gb" "$dir/layout.json" "$dir/report.json"
     cmp "$dir/report.json" docs/journal/V02/target-traces.json
