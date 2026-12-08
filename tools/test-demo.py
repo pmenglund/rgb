@@ -38,7 +38,7 @@ def c_layout(directory):
     return {"state": symbols.get("_room_state"), "script": symbols["_room_script"]}
 
 
-def replay(rom_path, layout, capture=None, production=False):
+def replay(rom_path, layout, capture=None, production=False, observer=None):
     rom = rom_path.read_bytes()
     script = bytes.fromhex(SPEC["script"])
     origin = layout["script"]
@@ -78,6 +78,8 @@ def replay(rom_path, layout, capture=None, production=False):
                 raise ValueError("game did not reach the room")
             gb.tick(2, True, False)
             base = None if production else gb.memory[state_ptr + 6]
+            if observer:
+                observer.arm(gb)
             pad = 0
             for i, new_pad in enumerate(masks):
                 for bit, name in enumerate(BUTTONS):
@@ -85,7 +87,11 @@ def replay(rom_path, layout, capture=None, production=False):
                         (gb.button_press if new_pad & (1 << bit) else gb.button_release)(name)
                 pad = new_pad
                 interrupts.clear()
+                if observer:
+                    observer.begin(gb)
                 gb.tick(1, True, False)
+                if observer:
+                    observer.end(gb)
                 if len(interrupts) != 1 or not 144 <= interrupts[0] <= 153:
                     raise ValueError(f"frame {i}: expected one physical VBlank interrupt, got {interrupts}")
                 # Input sampled in VBlank affects the following update. Its
@@ -112,6 +118,8 @@ def replay(rom_path, layout, capture=None, production=False):
                 frames.append({"frame": i, "pad": pad, "state": state, "vblank_interrupts": len(interrupts),
                                "map_sha256": hashlib.sha256(actual.tobytes()).hexdigest(),
                                "pixels_sha256": hashlib.sha256(pixels.tobytes()).hexdigest()})
+            if observer:
+                observer.finish(gb)
             if not lit_captured:
                 raise ValueError("replay did not display the completed event")
         finally:

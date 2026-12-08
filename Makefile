@@ -46,3 +46,7 @@ demo:
 .PHONY: verify-demo
 verify-demo:
 	sh tools/verify-demo.sh
+
+.PHONY: verify-viability
+verify-viability:
+	sh tools/verify-viability.sh

@@ -3,7 +3,7 @@
 set -eu
 example=$1
 dir=$2
-case "$example" in vm-rom|demo-rom) ;; *) exit 2 ;; esac
+case "$example" in vm-rom|demo-rom|bench-rom) ;; *) exit 2 ;; esac
 src="examples/$example"
 mkdir -p "$dir/$src" "$dir/crates"
 cp -R crates/rgb-hal crates/rgb-vm crates/rgb-target "$dir/crates/"

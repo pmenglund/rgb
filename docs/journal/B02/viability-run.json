@@ -1,0 +1,54 @@
+{
+  "task_id": "B02",
+  "run_id": "viability",
+  "started_at_utc": "2026-12-08T04:36:43Z",
+  "baseline_commit": "72af953",
+  "plan_commit": "d0773c7",
+  "dependencies": [
+    "B01",
+    "V02",
+    "P01"
+  ],
+  "hypothesis": "The current Rust VM and game retain the CPU and memory headroom approved in B01.",
+  "targets": [
+    "Apple Silicon macOS",
+    "offline local Linux x86-64 emulator"
+  ],
+  "toolchain_locks": [
+    "reference/lock.json",
+    "reference/rust-target.json"
+  ],
+  "commands": [
+    "make verify-viability",
+    "make verify-demo",
+    "make verify-target-vm",
+    "make verify-input",
+    "make verify-generated",
+    "make verify-vm",
+    "cargo fmt --all --check",
+    "cargo test --workspace --locked --offline",
+    "cargo clippy --workspace --all-targets --locked --offline -- -D warnings"
+  ],
+  "result": "Local performance fail. Two intrinsic workloads and one physical demo frame exceeded the material CPU budget. All memory limits passed.",
+  "failed_approaches": [
+    "Adjacent emulator breakpoints could stall instruction-level polling. Guard both polling loops and observe their branches instead.",
+    "Used the callee-cleanup convention confirmed in the linked SM83 disassembly.",
+    "Refreshed the example lockfile to Cargo canonical package order."
+  ],
+  "negative_controls": [
+    "Flipped a linked byte of the eight-word copy workload",
+    "Changed the immediate operand of the Rust LY loop"
+  ],
+  "human_interventions": [],
+  "provenance": "Original RGB measurement code. Intrinsic bytecode and limits from B01, ROMs and frame expectations from P01. The pin, source notices and toolchain remain as recorded in those journals.",
+  "hosted_ci": null,
+  "cloud": null,
+  "chromatic": null,
+  "total_tokens": null,
+  "active_seconds": null,
+  "artifacts": {
+    "report.json": "ca1946c7a9c0f8c6b266b29d223ff02b218a3451dec139f3e4b99e2cf65439ec",
+    "intrinsic.json": "f3967a15b8b97a4557d738cf4838ebc5999a789ef4ca77e9c4822eaafd60f57a",
+    "demo.json": "ccd25d38617327efc1e60b41efb95973259a20b35175769cf6657d821e50b02f"
+  }
+}
