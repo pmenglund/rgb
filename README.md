@@ -20,6 +20,12 @@ To prepare the two inputs on a supported host, run `sh tools/verify-reference.sh
 
 This command checks compilation and linking. Emulator execution, runtime comparisons and physical Chromatic testing have separate entries in the backlog. [Foundation contracts](docs/adr/0001-foundation.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
+### Pull request checks
+
+Before merging a PR, open its **Checks** tab and confirm that **Foundation / reference** passed for the latest revision. GitHub runs the Rust workspace checks, builds the pinned C reference, replays emulator traces and checks generated programs against the C interpreter. A new commit triggers a fresh run on the proposed merge. Pushes to `main` also run the workflow.
+
+To have GitHub block merges until CI passes, enable **Require status checks to pass before merging** for `main` and select the `reference` check from GitHub Actions. Private repositories need a GitHub plan that supports branch protection.
+
 ## Verify the Rust boot ROM
 
 With the pinned SM83 compiler, cargo-gb and PyBoy installed, run `make verify-target`. It compares two independent cartridge builds and tests the program's replies in a headless emulator. [Tool setup](docs/journal/T01/BUILD.md) · [T01 progress](docs/journal/T01/PROGRESS.md)

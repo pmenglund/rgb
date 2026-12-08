@@ -1,0 +1,31 @@
+{
+  "task": "F01",
+  "run": "pr-ci",
+  "agent": "Codex",
+  "baseline": "f41e3082d1ec5c8aaec22db2f73f8a47606e6602",
+  "goal": "Show the reference check on each proposed merge and let reviewers identify the result to require.",
+  "hypothesis": "Foundation already tests the required code. Scoping push runs to main avoids duplicate builds for same-repository pull requests.",
+  "local_validation": {
+    "start_utc": "2026-12-08T15:43:56Z",
+    "end_utc": "2026-12-08T15:45:20Z",
+    "wall_seconds": 84,
+    "tools": ["Linux x86_64", "Cargo and rustc 1.75.0", "actionlint 1.7.7"],
+    "commands": [
+      "RGB_ARCHIVE_DIR=/workspace/rgb-inputs make verify",
+      "actionlint .github/workflows/foundation.yml",
+      "git diff --check"
+    ],
+    "outcome": "All three commands passed. The reference ROM reproduced the locked Linux digest.",
+    "rom_sha256": "ff8f94f593eba93225d23a677571d12a97c1e1e3987780c100b974c7e6b38d5b",
+    "retry": "Used the checksum-verified actionlint release after the local go command did not support install."
+  },
+  "observations": [
+    "The baseline Foundation run passed on main, including emulator replay and generated parity checks.",
+    "At setup time main was unprotected. GitHub reported that rules for this private repository require a plan upgrade."
+  ],
+  "baseline_evidence": "https://github.com/pmenglund/rgb/actions/runs/48086353854",
+  "human_interventions": [],
+  "active_seconds": null,
+  "queue_seconds": null,
+  "total_tokens": null
+}
