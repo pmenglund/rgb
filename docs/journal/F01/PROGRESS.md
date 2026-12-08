@@ -27,3 +27,7 @@ Independent QA review added checks for damaged inputs and unexpected output, and
 ## 2026-12-08 UTC · Passed clean-checkout verification
 
 A fresh clone of commit `8abbcef` passed `make verify` on Apple Silicon and in the offline Linux x64 container. Both builds reproduced their expected ROM digest and left the checkout clean. The foundation work is ready locally. Hosted CI and integration remain pending. Chromatic testing is deferred. [Results and reproduction commands](foundation.json)
+
+## 2026-12-08 UTC · Pull request validation
+
+Foundation passed on GitHub's Linux runner for `f41e308`. The PR workflow now cancels superseded runs and keeps a separate check on pushes to `main`. Local verification reproduced the Linux reference ROM. GitHub reported that the current plan for this private repository does not support required checks, so reviewers must confirm the result before accepting a PR. [Setup evidence](pr-ci.json)
