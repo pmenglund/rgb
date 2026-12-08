@@ -1,0 +1,67 @@
+{
+  "task_id": "V02",
+  "run_id": "target",
+  "started_at_utc": "2026-12-08T03:51:34Z",
+  "baseline_commit": "b96f99c",
+  "plan_commit": "f1095b2",
+  "hypothesis": "The fixed-memory Rust VM can link into a cartridge and execute the same fixture bytes and effects as GBVM on the SM83.",
+  "dependencies": [
+    "V01",
+    "H01",
+    "T02 local",
+    "Q01"
+  ],
+  "target": "sm83-nintendo-none-elf",
+  "toolchain_lock": "reference/rust-target.json",
+  "emulator": "PyBoy 2.9.0 in DMG mode",
+  "commands": [
+    "make verify-target-vm",
+    "make verify-input",
+    "make verify-generated",
+    "make verify-vm",
+    "cargo fmt --all --check",
+    "cargo test --workspace --locked --offline",
+    "cargo clippy --workspace --all-targets --locked --offline -- -D warnings",
+    "cargo build -p rgb-vm -p rgb-target -p rgb-hal --release --target sm83-nintendo-none-elf --locked --offline"
+  ],
+  "results": {
+    "booted_rom_sha256": "c2ddacc675430c61b8c0458507ff9af8f2ed407a35355b2319679eb2f541c26a",
+    "repeated_clean_builds": 2,
+    "matched_target_events": 13,
+    "case_count": 2,
+    "linux_replay": "The same Mac-built cartridge and ELF layout matched the full report in locally hosted offline x86-64 Linux.",
+    "negative_control": "Two mutants omit all global stores or only equal-value global stores. The verifier checks actual SM83 byte stores.",
+    "static_wram_bytes": 1758,
+    "static_to_stack_top_bytes": 6434,
+    "video_writes_per_frame": [
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ]
+  },
+  "artifacts": {
+    "target-traces.json": "d82df21f66d57cd5f4c266a8b35c3b1323e98e5ec5272324480e8b258157f692",
+    "target-layout.json": "cd34b1ba946b04284dd841e46ee8ba6a8b9155238d6c83dd85008a2f3ade5591"
+  },
+  "provenance": "Original RGB MMIO based on the project\u2019s T02 src/lib.rs read/write/next_vblank routines at b96f99c, MIT. The unchanged V01 VM records upstream provenance separately. The linked gb-rt dependency uses LICENSES/Rust-GB-MIT.txt.",
+  "limitations": [
+    "Two fixed-ROM fixtures in a single VM context.",
+    "Semantic cartridge includes a test handshake and observation hooks. Comparable performance requires a separate uninstrumented build."
+  ],
+  "human_interventions": [
+    "Owner allowed local target testing while the T01 Cloud build remains pending."
+  ],
+  "hosted_ci": null,
+  "cloud": null,
+  "chromatic": null,
+  "total_tokens": null,
+  "active_seconds": null,
+  "review": {
+    "architecture": "Use const-initialized static VM storage and reset in place. Expose complete/window-ended/unsupported results on frame submission. Unsafe MMIO ownership is restricted to the startup path.",
+    "qa": "Observe both physical bytes of each script write, including equal values, test every joypad bit, long partially applied VBlank batches and rejected addresses, and update seven opcode statuses from measured traces."
+  }
+}

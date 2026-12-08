@@ -1,0 +1,10 @@
+[package]
+name = "rgb-target"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MIT"
+publish = false
+
+[dependencies]
+rgb-hal = { path = "../rgb-hal" }

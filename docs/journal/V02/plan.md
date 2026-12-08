@@ -15,4 +15,4 @@ The trace cartridge is for semantics. B02 needs a separate uninstrumented timing
 
 ## Progress
 
-Plan accepted for implementation. The starting tree has a host-tested VM and a Rust input cartridge. The VM has yet to execute inside a cartridge.
+The adapter, cartridge and independent C comparison have passed locally. The tests cover both physical byte stores for each script write, including a write of the same value. A separate cartridge case covers nine button samples and a 32-write batch that spans seven VBlanks. QA and architecture feedback led to static VM initialization, explicit unsupported-address reporting and additional physical-store checks. Clean-checkout verification and final logging follow the code commit.

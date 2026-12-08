@@ -121,3 +121,17 @@ fn jump_sets_an_absolute_big_endian_address_from_nonzero_pc() {
     assert_eq!((jump.pc, jump.opcode), (0x4020, 0x09));
     assert_eq!((vm.bank(), vm.pc()), (7, 0x1234));
 }
+
+#[test]
+fn resetting_a_finished_vm_reuses_storage_and_clears_script_state() {
+    let mut rom = Bytes(&[1, 0x12, 0x34, 0, 0]);
+    let mut vm = Vm::new(0, 0);
+    vm.globals_mut()[767] = 123;
+    assert_eq!(vm.run_pass(&mut rom, 0, |_, _| {}), Ok(Pass::Done));
+    assert_eq!(vm.stack(), &[0x1234]);
+    vm.reset(7, 4);
+    assert_eq!((vm.bank(), vm.pc()), (7, 4));
+    assert!(vm.globals().iter().all(|&word| word == 0));
+    assert!(vm.stack().is_empty());
+    assert_eq!(vm.step(&mut rom, 0).unwrap().pc, 4);
+}

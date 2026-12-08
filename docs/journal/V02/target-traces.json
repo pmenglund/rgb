@@ -1,0 +1,604 @@
+{
+  "rom_sha256": "c2ddacc675430c61b8c0458507ff9af8f2ed407a35355b2319679eb2f541c26a",
+  "cases": [
+    {
+      "case": "stack-and-wait",
+      "bytecode_sha256": "f497f8166b30eb5ad0cf2950037107056e7504846058cc8596abd1dc072f10e3",
+      "c_rom_sha256": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
+      "target_events": [
+        {
+          "kind": "instruction",
+          "pc": 0,
+          "opcode": 1,
+          "joy0": 0,
+          "script_bank": 0,
+          "context": 1,
+          "lock": 0,
+          "stack": [],
+          "write": [
+            "stack",
+            0,
+            4660
+          ],
+          "logical_frame": 0,
+          "scheduler_pass": 0,
+          "globals_changed": []
+        },
+        {
+          "kind": "instruction",
+          "pc": 3,
+          "opcode": 19,
+          "joy0": 0,
+          "script_bank": 0,
+          "context": 1,
+          "lock": 0,
+          "stack": [
+            4660
+          ],
+          "write": [
+            "globals",
+            7,
+            4660
+          ],
+          "logical_frame": 0,
+          "scheduler_pass": 0,
+          "globals_changed": []
+        },
+        {
+          "kind": "instruction",
+          "pc": 8,
+          "opcode": 2,
+          "joy0": 0,
+          "script_bank": 0,
+          "context": 1,
+          "lock": 0,
+          "stack": [
+            4660
+          ],
+          "write": null,
+          "logical_frame": 0,
+          "scheduler_pass": 0,
+          "globals_changed": [
+            [
+              7,
+              4660
+            ]
+          ]
+        },
+        {
+          "kind": "instruction",
+          "pc": 10,
+          "opcode": 24,
+          "joy0": 0,
+          "script_bank": 0,
+          "context": 1,
+          "lock": 0,
+          "stack": [],
+          "write": null,
+          "logical_frame": 0,
+          "scheduler_pass": 0,
+          "globals_changed": []
+        },
+        {
+          "kind": "scheduler",
+          "result": "idle",
+          "exception": 0,
+          "logical_frame": 0,
+          "scheduler_pass": 0,
+          "globals_changed": []
+        },
+        {
+          "kind": "instruction",
+          "pc": 11,
+          "opcode": 0,
+          "joy0": 0,
+          "script_bank": 0,
+          "context": 1,
+          "lock": 0,
+          "stack": [],
+          "write": null,
+          "logical_frame": 1,
+          "scheduler_pass": 1,
+          "globals_changed": []
+        },
+        {
+          "kind": "scheduler",
+          "result": "done",
+          "exception": 0,
+          "logical_frame": 1,
+          "scheduler_pass": 1,
+          "globals_changed": []
+        }
+      ],
+      "physical_stores_by_instruction": [
+        [
+          [
+            "stack",
+            0,
+            52
+          ],
+          [
+            "stack",
+            1,
+            18
+          ]
+        ],
+        [
+          [
+            "globals",
+            14,
+            52
+          ],
+          [
+            "globals",
+            15,
+            18
+          ]
+        ],
+        [],
+        [],
+        []
+      ],
+      "video_writes": [
+        [
+          39168,
+          53,
+          145,
+          1
+        ],
+        [
+          39169,
+          118,
+          147,
+          1
+        ]
+      ]
+    },
+    {
+      "case": "input-and-exception",
+      "bytecode_sha256": "2ae7b84b8ffb3c5fca8494281febe962d8e5b1897fec8b794d0cc62916d08766",
+      "c_rom_sha256": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
+      "target_events": [
+        {
+          "kind": "instruction",
+          "pc": 0,
+          "opcode": 84,
+          "joy0": 16,
+          "script_bank": 0,
+          "context": 1,
+          "lock": 0,
+          "stack": [],
+          "write": [
+            "globals",
+            7,
+            16
+          ],
+          "logical_frame": 0,
+          "scheduler_pass": 0,
+          "globals_changed": []
+        },
+        {
+          "kind": "instruction",
+          "pc": 4,
+          "opcode": 24,
+          "joy0": 16,
+          "script_bank": 0,
+          "context": 1,
+          "lock": 0,
+          "stack": [],
+          "write": null,
+          "logical_frame": 0,
+          "scheduler_pass": 0,
+          "globals_changed": []
+        },
+        {
+          "kind": "scheduler",
+          "result": "idle",
+          "exception": 0,
+          "logical_frame": 0,
+          "scheduler_pass": 0,
+          "globals_changed": []
+        },
+        {
+          "kind": "instruction",
+          "pc": 5,
+          "opcode": 84,
+          "joy0": 1,
+          "script_bank": 0,
+          "context": 1,
+          "lock": 0,
+          "stack": [],
+          "write": [
+            "globals",
+            7,
+            1
+          ],
+          "logical_frame": 1,
+          "scheduler_pass": 1,
+          "globals_changed": []
+        },
+        {
+          "kind": "instruction",
+          "pc": 9,
+          "opcode": 39,
+          "joy0": 1,
+          "script_bank": 0,
+          "context": 1,
+          "lock": 0,
+          "stack": [],
+          "write": null,
+          "logical_frame": 1,
+          "scheduler_pass": 1,
+          "globals_changed": [
+            [
+              7,
+              1
+            ]
+          ]
+        },
+        {
+          "kind": "scheduler",
+          "result": "exception",
+          "exception": 1,
+          "logical_frame": 1,
+          "scheduler_pass": 1,
+          "globals_changed": []
+        }
+      ],
+      "physical_stores_by_instruction": [
+        [
+          [
+            "globals",
+            14,
+            16
+          ],
+          [
+            "globals",
+            15,
+            0
+          ]
+        ],
+        [],
+        [
+          [
+            "globals",
+            14,
+            1
+          ],
+          [
+            "globals",
+            15,
+            0
+          ]
+        ],
+        []
+      ],
+      "video_writes": [
+        [
+          39168,
+          53,
+          145,
+          1
+        ],
+        [
+          39169,
+          118,
+          147,
+          1
+        ]
+      ]
+    }
+  ],
+  "port_probe": {
+    "joypad": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32,
+      64,
+      128,
+      17
+    ],
+    "writes_per_frame": [
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    "observed_video_stores": [
+      [
+        76,
+        39168,
+        1,
+        145,
+        1,
+        true
+      ],
+      [
+        76,
+        39169,
+        2,
+        147,
+        1,
+        true
+      ],
+      [
+        76,
+        39170,
+        3,
+        148,
+        1,
+        true
+      ],
+      [
+        76,
+        39171,
+        4,
+        150,
+        1,
+        true
+      ],
+      [
+        76,
+        39172,
+        5,
+        151,
+        1,
+        true
+      ],
+      [
+        77,
+        39173,
+        6,
+        145,
+        1,
+        true
+      ],
+      [
+        77,
+        39174,
+        7,
+        147,
+        1,
+        true
+      ],
+      [
+        77,
+        39175,
+        8,
+        148,
+        1,
+        true
+      ],
+      [
+        77,
+        39176,
+        9,
+        150,
+        1,
+        true
+      ],
+      [
+        77,
+        39177,
+        10,
+        151,
+        1,
+        true
+      ],
+      [
+        78,
+        39178,
+        11,
+        145,
+        1,
+        true
+      ],
+      [
+        78,
+        39179,
+        12,
+        147,
+        1,
+        true
+      ],
+      [
+        78,
+        39180,
+        13,
+        148,
+        1,
+        true
+      ],
+      [
+        78,
+        39181,
+        14,
+        150,
+        1,
+        true
+      ],
+      [
+        78,
+        39182,
+        15,
+        151,
+        1,
+        true
+      ],
+      [
+        79,
+        39183,
+        16,
+        145,
+        1,
+        true
+      ],
+      [
+        79,
+        39184,
+        17,
+        147,
+        1,
+        true
+      ],
+      [
+        79,
+        39185,
+        18,
+        148,
+        1,
+        true
+      ],
+      [
+        79,
+        39186,
+        19,
+        150,
+        1,
+        true
+      ],
+      [
+        79,
+        39187,
+        20,
+        151,
+        1,
+        true
+      ],
+      [
+        80,
+        39188,
+        21,
+        145,
+        1,
+        true
+      ],
+      [
+        80,
+        39189,
+        22,
+        147,
+        1,
+        true
+      ],
+      [
+        80,
+        39190,
+        23,
+        148,
+        1,
+        true
+      ],
+      [
+        80,
+        39191,
+        24,
+        150,
+        1,
+        true
+      ],
+      [
+        80,
+        39192,
+        25,
+        151,
+        1,
+        true
+      ],
+      [
+        81,
+        39193,
+        26,
+        145,
+        1,
+        true
+      ],
+      [
+        81,
+        39194,
+        27,
+        147,
+        1,
+        true
+      ],
+      [
+        81,
+        39195,
+        28,
+        148,
+        1,
+        true
+      ],
+      [
+        81,
+        39196,
+        29,
+        150,
+        1,
+        true
+      ],
+      [
+        81,
+        39197,
+        30,
+        151,
+        1,
+        true
+      ],
+      [
+        82,
+        39198,
+        31,
+        145,
+        1,
+        true
+      ],
+      [
+        82,
+        39199,
+        32,
+        147,
+        1,
+        true
+      ],
+      [
+        83,
+        39200,
+        67,
+        145,
+        1,
+        true
+      ],
+      [
+        84,
+        65344,
+        0,
+        145,
+        1,
+        true
+      ],
+      [
+        85,
+        39202,
+        103,
+        0,
+        0,
+        false
+      ],
+      [
+        85,
+        65344,
+        145,
+        0,
+        0,
+        false
+      ]
+    ]
+  }
+}

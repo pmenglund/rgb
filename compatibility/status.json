@@ -161,7 +161,9 @@
         }
       ],
       "qualification": "Q01 single-context seeded fixtures",
-      "generated_evidence": "../docs/journal/Q01/seeded-results.json"
+      "generated_evidence": "../docs/journal/Q01/seeded-results.json",
+      "target_emulator": "pass",
+      "target_evidence": "../docs/journal/V02/target-traces.json"
     },
     "GBVM-01": {
       "scope": "single-context pilot subset",
@@ -176,7 +178,9 @@
         }
       ],
       "qualification": "Q01 single-context seeded fixtures",
-      "generated_evidence": "../docs/journal/Q01/seeded-results.json"
+      "generated_evidence": "../docs/journal/Q01/seeded-results.json",
+      "target_emulator": "pass",
+      "target_evidence": "../docs/journal/V02/target-traces.json"
     },
     "GBVM-02": {
       "scope": "single-context pilot subset",
@@ -191,7 +195,9 @@
         }
       ],
       "qualification": "Q01 single-context seeded fixtures",
-      "generated_evidence": "../docs/journal/Q01/seeded-results.json"
+      "generated_evidence": "../docs/journal/Q01/seeded-results.json",
+      "target_emulator": "pass",
+      "target_evidence": "../docs/journal/V02/target-traces.json"
     },
     "GBVM-09": {
       "scope": "single-context pilot subset",
@@ -215,7 +221,9 @@
         }
       ],
       "qualification": "Q01 single-context seeded fixtures",
-      "generated_evidence": "../docs/journal/Q01/seeded-results.json"
+      "generated_evidence": "../docs/journal/Q01/seeded-results.json",
+      "target_emulator": "pass",
+      "target_evidence": "../docs/journal/V02/target-traces.json"
     },
     "GBVM-14": {
       "scope": "single-context pilot subset",
@@ -243,7 +251,9 @@
         }
       ],
       "qualification": "Q01 single-context seeded fixtures",
-      "generated_evidence": "../docs/journal/Q01/seeded-results.json"
+      "generated_evidence": "../docs/journal/Q01/seeded-results.json",
+      "target_emulator": "pass",
+      "target_evidence": "../docs/journal/V02/target-traces.json"
     },
     "GBVM-27": {
       "scope": "single-context pilot subset",
@@ -258,7 +268,9 @@
         }
       ],
       "qualification": "Q01 single-context seeded fixtures",
-      "generated_evidence": "../docs/journal/Q01/seeded-results.json"
+      "generated_evidence": "../docs/journal/Q01/seeded-results.json",
+      "target_emulator": "pass",
+      "target_evidence": "../docs/journal/V02/target-traces.json"
     },
     "GBVM-54": {
       "scope": "single-context pilot subset",
@@ -273,7 +285,9 @@
         }
       ],
       "qualification": "Q01 single-context seeded fixtures",
-      "generated_evidence": "../docs/journal/Q01/seeded-results.json"
+      "generated_evidence": "../docs/journal/Q01/seeded-results.json",
+      "target_emulator": "pass",
+      "target_evidence": "../docs/journal/V02/target-traces.json"
     }
   }
 }

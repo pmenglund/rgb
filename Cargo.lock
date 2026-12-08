@@ -15,6 +15,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "rgb-target"
+version = "0.0.0"
+dependencies = [
+ "rgb-hal",
+]
+
+[[package]]
 name = "rgb-vm"
 version = "0.0.0"
 dependencies = [

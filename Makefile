@@ -34,3 +34,7 @@ verify-benchmark:
 .PHONY: verify-input
 verify-input:
 	sh tools/verify-input.sh
+
+.PHONY: verify-target-vm
+verify-target-vm:
+	sh tools/verify-target-vm.sh

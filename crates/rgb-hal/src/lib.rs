@@ -72,9 +72,39 @@ pub struct VideoWrite {
 /// Input stays stable throughout a logical frame. At its end the target waits
 /// for VBlank and applies the supplied prefix of writes in order while access
 /// is legal. The return value is the number applied. The caller owns the
-/// remaining suffix and may submit it next frame. On return joypad() supplies
+/// remaining suffix. Use end_frame_checked to identify a permanently unsupported
+/// address before retrying next frame. On return joypad() supplies
 /// the new frame's decoded input. A busy VM pass does not end a frame.
 pub trait FrameIo {
+    /// False for permanently unavailable registers on this hardware.
+    fn supports_video(&self, _address: VideoAddress) -> bool {
+        true
+    }
+
+    /// Distinguish a permanent address mismatch from a prefix to retry.
+    fn end_frame_checked(&mut self, writes: &[VideoWrite]) -> FrameResult {
+        let applied = self.end_frame(writes);
+        let status = match writes.get(applied) {
+            None => FrameStatus::Complete,
+            Some(next) if self.supports_video(next.address) => FrameStatus::WindowEnded,
+            Some(next) => FrameStatus::Unsupported(next.address),
+        };
+        FrameResult { applied, status }
+    }
+
     fn joypad(&self) -> u8;
     fn end_frame(&mut self, writes: &[VideoWrite]) -> usize;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FrameStatus {
+    Complete,
+    WindowEnded,
+    Unsupported(VideoAddress),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FrameResult {
+    pub applied: usize,
+    pub status: FrameStatus,
 }

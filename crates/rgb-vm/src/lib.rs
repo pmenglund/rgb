@@ -70,6 +70,17 @@ impl Vm {
         }
     }
 
+    /// Reuse statically allocated VM storage for a new script. Target callers
+    /// can const-initialize a single Vm and reset it without moving its arrays.
+    pub fn reset(&mut self, bank: u8, pc: u16) {
+        self.bank = bank;
+        self.pc = pc;
+        self.globals.fill(0);
+        self.stack.fill(0);
+        self.depth = 0;
+        self.finished = false;
+    }
+
     pub fn pc(&self) -> u16 {
         self.pc
     }
@@ -216,8 +227,8 @@ impl Vm {
         }
         if let Some((word, value)) = write {
             match word {
-                Word::Global(index) => self.globals[usize::from(index)] = value,
-                Word::Stack(index) => self.stack[usize::from(index)] = value,
+                Word::Global(index) => commit_word(&mut self.globals[usize::from(index)], value),
+                Word::Stack(index) => commit_word(&mut self.stack[usize::from(index)], value),
             }
         }
         self.pc = stream.address;
@@ -228,6 +239,13 @@ impl Vm {
             outcome,
         })
     }
+}
+
+// Keep the two linked byte stores observable, including repeated equal values.
+#[inline(never)]
+#[export_name = "rgb_vm_commit_word"]
+fn commit_word(slot: &mut u16, value: u16) {
+    *slot = value;
 }
 
 struct Stream<'a, C> {
