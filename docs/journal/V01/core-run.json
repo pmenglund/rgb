@@ -52,5 +52,15 @@
   },
   "failed_approaches": [
     "The initial trace checked reported writes but omitted independent changes to globals and three context fields."
-  ]
+  ],
+  "result_commit": "764d5bbb0735955cc9289dd35f887708ea3f6cf1",
+  "ended_at_utc": "2026-12-08T03:02:21Z",
+  "elapsed_seconds": 608,
+  "measured_subtotal_tokens": 7901169,
+  "usage_source": "token-usage.json",
+  "clean_checkout": {
+    "darwin_arm64": "fixed differential replay, workspace tests and SM83 release build passed",
+    "linux_x64": "fixed differential replay, workspace tests and clippy passed offline",
+    "git_status_after": ""
+  }
 }
