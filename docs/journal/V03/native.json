@@ -1,15 +1,15 @@
 {
   "c_rom_sha256": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
-  "rust_base_sha256": "771b8af0524ed98d0c5a41efde6f60fe677a7e014bbb547979291f3df36c6dc2",
+  "rust_base_sha256": "0873e77f3ee4791c5f9d912935329c864c945583b789dd74f428469d90c54a93",
   "wait_frames_sha256": "3dc6f9f572c5108e26ff6167c735f7f10e39322216dab669161e3f27b72c2b8d",
   "native_entry_hits": [
     [
       0,
-      12045
+      12002
     ],
     [
       0,
-      12103
+      12060
     ],
     [
       2,
@@ -25,6 +25,16 @@
     ]
   ],
   "instruction_count": 12,
+  "executed": [
+    0,
+    1,
+    6,
+    13,
+    19,
+    20,
+    27,
+    45
+  ],
   "scheduler_results": [
     "idle",
     "idle",
@@ -218,5 +228,5 @@
   ],
   "rejected_corrupted_inline": true,
   "c_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d05110113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9",
-  "rust_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d2f470113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9"
+  "rust_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d2f1c0113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9"
 }

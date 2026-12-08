@@ -37,3 +37,7 @@ During bring-up the target linker required LLVM's leading underscore on exported
 [GBVM MIT notice](../../../LICENSES/GBVM-MIT.txt) · [Build pins](../../../reference/rust-target.json)
 
 The published Lantern Room ROM rebuilt to SHA-256 `691e7eac2418ada7cf7f3b43dea9303d235d741a8e51311ac46d47ba3919ac82`. The legacy T01 verification wrapper requires a reviewed Linux boot-ROM digest, which is absent on this baseline. The dedicated V03 emulator check builds and tests the target independently.
+
+The direct V02 Linux build reproduced both archived layout and trace reports byte for byte. It also reproduced the recorded target cartridge SHA-256 `c2ddacc675430c61b8c0458507ff9af8f2ed407a35355b2319679eb2f541c26a`. A fresh checkout reproduced the V03 target report before the final coverage fields were added.
+
+The implementation checkpoint reached 36 verified opcodes at 19:08:39 UTC, 21 minutes and 13 seconds after work began. [Per-platform opcode IDs and remaining inventory](coverage.json)

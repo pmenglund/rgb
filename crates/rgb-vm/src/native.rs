@@ -96,7 +96,6 @@ impl NativeRuntime {
                 Word::Stack(i) => vm.stack.as_mut_ptr().add(i.into()),
             };
             nparams = stream.byte()?;
-            vm.pop_count(nparams)?;
             frame as u16
         } else {
             0

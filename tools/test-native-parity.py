@@ -87,6 +87,10 @@ def compare_steps(rust, passes, c_events, c_origin, rust_origin):
             stack = [returns.get(value, value) for value in event["stack"]]
             if (prior["next_pc"], prior["stack"], prior["globals"], prior["bank"], prior["lock"]) != (event["pc"], stack, globals_, event["script_bank"], event["lock"]):
                 raise ValueError(f"state mismatch before instruction {index}, opcode {event['opcode']:02x}")
+    for slot, value in c_events[-1]["globals_changed"]:
+        globals_[slot] = returns.get(value, value)
+    if rust[-1]["globals"] != globals_:
+        raise ValueError("final global state mismatch")
     return globals_
 
 
@@ -166,7 +170,7 @@ def main():
         core_cases.append({"name": case["name"], "dispatches": len(events), "executed": executed})
     report = dict(c_rom_sha256=digest, rust_base_sha256=hashlib.sha256(rust_rom).hexdigest(),
                   wait_frames_sha256=hashlib.sha256(routine).hexdigest(), native_entry_hits=hits,
-                  instruction_count=len(rust), scheduler_results=passes, core_cases=core_cases,
+                  instruction_count=len(rust), executed=sorted({e["opcode"] for e in rust}), scheduler_results=passes, core_cases=core_cases,
                   final_globals=globals_[:4], rejected_corrupted_inline=True, c_bytecode=c_code.hex(), rust_bytecode=r_code.hex())
     args.report.write_text(json.dumps(report, indent=2)+"\n")
     print(f"{len(rust)} matching dispatches; entered original wait_frames {hits.count(invoke)} times")
