@@ -1,7 +1,17 @@
 //! Fixed-memory interpreter for the pilot's single-context GBVM programs.
 #![no_std]
+#![cfg_attr(
+    all(feature = "native-sm83", target_arch = "sm83"),
+    feature(asm_experimental_arch)
+)]
+
+#[cfg(all(feature = "native-sm83", target_arch = "sm83"))]
+pub mod native;
 
 use rgb_hal::{Cartridge, RomAddress};
+
+#[cfg(feature = "extended")]
+mod instructions;
 
 pub const GLOBAL_WORDS: usize = 768;
 pub const STACK_WORDS: usize = 64;
@@ -10,12 +20,19 @@ pub const INSTRUCTIONS_PER_PASS: usize = 17;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Error {
-    MissingByte { bank: u8, address: u16 },
+    MissingByte {
+        bank: u8,
+        address: u16,
+    },
     UnsupportedOpcode(u8),
     InvalidVariable(i16),
     StackOverflow,
     StackUnderflow,
     InvalidJoypad(u8),
+    #[cfg(feature = "extended")]
+    ZeroRandomLimit,
+    #[cfg(feature = "extended")]
+    MissingFrameClock,
     Finished,
 }
 
@@ -56,6 +73,12 @@ pub struct Vm {
     stack: [u16; STACK_WORDS],
     depth: u8,
     finished: bool,
+    #[cfg(feature = "extended")]
+    lock_count: u8,
+    #[cfg(feature = "extended")]
+    loaded: bool,
+    #[cfg(feature = "extended")]
+    rng: u16,
 }
 
 impl Vm {
@@ -67,6 +90,12 @@ impl Vm {
             stack: [0; STACK_WORDS],
             depth: 0,
             finished: false,
+            #[cfg(feature = "extended")]
+            lock_count: 0,
+            #[cfg(feature = "extended")]
+            loaded: false,
+            #[cfg(feature = "extended")]
+            rng: 1,
         }
     }
 
@@ -79,6 +108,23 @@ impl Vm {
         self.stack.fill(0);
         self.depth = 0;
         self.finished = false;
+        #[cfg(feature = "extended")]
+        {
+            self.lock_count = 0;
+            self.loaded = false;
+            self.rng = 1;
+        }
+    }
+
+    #[cfg(feature = "extended")]
+    pub fn lock_count(&self) -> u8 {
+        self.lock_count
+    }
+
+    /// Signal the successful restoration of a saved game to VM_POLL_LOADED.
+    #[cfg(feature = "extended")]
+    pub fn mark_loaded(&mut self) {
+        self.loaded = true;
     }
 
     pub fn pc(&self) -> u16 {
@@ -104,6 +150,12 @@ impl Vm {
                 .map(Word::Stack)
                 .map_err(|_| Error::InvalidVariable(index));
         }
+        #[cfg(feature = "extended")]
+        if let Some(offset) = (index as usize).checked_sub(instructions::STACK_BASE) {
+            if offset < STACK_WORDS {
+                return Ok(Word::Stack(offset as u8));
+            }
+        }
         if (index as usize) < GLOBAL_WORDS {
             Ok(Word::Global(index as u16))
         } else {
@@ -127,11 +179,19 @@ impl Vm {
         joy0: u8,
         mut observe: impl FnMut(Step, &Self),
     ) -> Result<Pass, Error> {
+        self.schedule(|vm| vm.step(cart, joy0), &mut observe)
+    }
+
+    fn schedule(
+        &mut self,
+        mut execute: impl FnMut(&mut Self) -> Result<Step, Error>,
+        observe: &mut impl FnMut(Step, &Self),
+    ) -> Result<Pass, Error> {
         if self.finished {
             return Ok(Pass::Done);
         }
         for _ in 0..INSTRUCTIONS_PER_PASS {
-            let step = self.step(cart, joy0)?;
+            let step = execute(self)?;
             observe(step, self);
             match step.outcome {
                 Outcome::Continue => {}
@@ -149,6 +209,10 @@ impl Vm {
                     });
                 }
             }
+        }
+        #[cfg(feature = "extended")]
+        if self.lock_count != 0 {
+            return Ok(Pass::Idle);
         }
         Ok(Pass::Busy)
     }
@@ -171,6 +235,10 @@ impl Vm {
         match opcode {
             0x00 => {
                 self.finished = true;
+                #[cfg(feature = "extended")]
+                {
+                    self.lock_count = 0;
+                }
                 stream.address = start;
                 outcome = Outcome::Done;
             }
@@ -223,6 +291,9 @@ impl Vm {
                 };
                 write = Some((target, u16::from(value)));
             }
+            #[cfg(feature = "extended")]
+            _ => write = self.extended_step(opcode, &mut stream)?,
+            #[cfg(not(feature = "extended"))]
             _ => return Err(Error::UnsupportedOpcode(opcode)),
         }
         if let Some((word, value)) = write {

@@ -35,6 +35,8 @@ fn run() -> Result<(), String> {
             .ok_or("initial global out of range")?;
         *slot = value.parse::<u16>().map_err(|e| e.to_string())?;
     }
+    let mut entry_lock = vm.lock_count();
+    let mut entry_bank = vm.bank();
     let mut frame = 0;
     let mut globals = *vm.globals();
     let mut changes: Vec<[usize; 2]> = Vec::new();
@@ -52,8 +54,10 @@ fn run() -> Result<(), String> {
                 Some((Word::Stack(i), value)) => format!(r#"["stack",{i},{value}]"#),
                 None => "null".into(),
             };
-            println!(r#"{{"kind":"instruction","scheduler_pass":{pass},"logical_frame":{frame},"pc":{},"opcode":{},"joy0":{input},"stack":{before:?},"globals_changed":{changes:?},"script_bank":{},"context":1,"lock":0,"write":{write}}}"#,
-                     step.pc - origin, step.opcode, vm.bank());
+            println!(r#"{{"kind":"instruction","scheduler_pass":{pass},"logical_frame":{frame},"pc":{},"opcode":{},"joy0":{input},"stack":{before:?},"globals_changed":{changes:?},"script_bank":{},"context":1,"lock":{entry_lock},"write":{write}}}"#,
+                     step.pc - origin, step.opcode, entry_bank);
+            entry_lock = vm.lock_count();
+            entry_bank = vm.bank();
             changes.clear();
             for (index, (old, new)) in globals.iter_mut().zip(vm.globals()).enumerate() {
                 if *old != *new {

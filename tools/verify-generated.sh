@@ -55,3 +55,4 @@ for difference in (fault["minimal_difference"], direct["failure"]["difference"])
         raise SystemExit("minimized mutant replay did not reproduce the same field and opcode")
 print("Caught the dropped global store and reproduced the minimized regression")
 PY
+"$python" tools/test-core-parity.py "$build" "$binary" "$evidence/core.json"

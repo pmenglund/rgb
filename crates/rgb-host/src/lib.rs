@@ -50,6 +50,10 @@ impl<'a> Host<'a> {
 }
 
 impl Cartridge for Host<'_> {
+    fn frame_counter(&self) -> Option<u16> {
+        Some(self.frame as u16)
+    }
+
     fn read_rom(&mut self, location: RomAddress) -> Option<u8> {
         let offset =
             usize::from(location.mapped_bank()) * 0x4000 + usize::from(location.address() & 0x3fff);

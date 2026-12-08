@@ -1,0 +1,39 @@
+# GBVM instruction parity
+
+Work began at 18:47:26 UTC on 2026-12-08 from `33f71157d9109ea63645d009ee110355e17cf103`. The denominator is the 134 defined opcodes in the GB Studio 4.3.3 inventory. This branch extends the nine-opcode pilot; the three published pilot cartridges still select the original feature set.
+
+## Coverage
+
+The extended Rust VM adds 24 portable opcodes covering calls, returns, branches, stack references, indirect variables, rate limiting, random numbers, locks, polling the load flag, and bulk word operations. The host and the SM83 cartridge each run the fixture programs against the pinned C oracle. The clock test supplies identical VBlank counts. The random generator uses a 16-bit linear recurrence inferred from seeded C runs at 0, 1, 2, 3, 255, 256, 65535 and 21930. The fixtures also exercise range reduction, overflow and reseeding.
+
+Three additional opcodes run original cartridge machine code on SM83. The inline program returns through `VM_ENDASM`. The native call reads the selected bank through GBDK's shadow and writes through the context's stack pointer. The invoke fixture links the pinned SDCC bytes of `wait_frames` at their original bank and address in the Rust test image. PyBoy breaks at the three routine entry points. The test checks instruction order, stack, committed globals, bank, resume PC, scheduler results and argument cleanup. A changed inline immediate must cause an observable state mismatch.
+
+This brings the implementation to **36/134**. The Rust host has C parity fixtures for 33 opcodes. The Rust target has C parity fixtures for 36, including the previously host-only absolute jump. Validation applies to the recorded cases. The pilot's physical-store checks remain enabled for its original instructions. The new comparisons inspect committed memory and execution boundaries. The timing observations are logical scheduler passes. Hardware cycles and physical devices have separate evidence requirements.
+
+The current extension runs a single script context. Existing cartridges may contain references to additional engine symbols and memory layouts. Linking the original native routine requires those references to resolve in the target image. The remaining 98 opcodes include the RPN evaluator, concurrent threads and instructions that depend on engine state such as actors, scenes, UI, sound, storage and peripherals.
+
+[Portable cases](../../../compatibility/programs/core.json) · [Host results](core.json) · [Target results](native.json) · [Pinned opcode and handler inventory](../../../compatibility/opcodes.jsonl)
+
+## Reproduction
+
+Run these commands from the repository root in the pinned build environment. Use host Cargo for the first four commands. For the last command put the pinned SM83 compiler and cargo-gb on PATH. The verification scripts accept the documented `RGB_ORACLE_DIR`, `RGB_EMULATOR_PYTHON`, `RGB_LLVM_BIN` and `RGB_EVIDENCE_DIR` overrides.
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked --offline -- -D warnings
+cargo test --workspace --locked --offline
+sh tools/verify-generated.sh
+sh tools/verify-native.sh
+```
+
+The Foundation workflow runs the host replay against a fresh C build. The native check uses the pinned Rust-Z80 toolchain. The runtime and fixtures build offline once the verified inputs are present. The generated cartridge containing GBDK code stays in a temporary directory. The committed reports contain observations and digests.
+
+## Source and troubleshooting
+
+Source-derived behavior uses the MIT-licensed GBVM commit `bd6f41cc5e05cbe6601dcc7f8e2db89bed527fe3`. The instruction inventory identifies the source symbol and declaration line for each bytecode. The context layout and native update convention come from `include/vm.h` (`SCRIPT_CTX`, `FAR_CALL_EX`, `SCRIPT_UPDATE_FN`), the inline return sequence from `include/vm.i` (`VM_ENDASM`), and native dispatch from `src/core/vm.c` (`vm_asm`, `vm_call_native`, `vm_invoke`, `VM_STEP`). The native ABI shim is assembled by LLVM and linked directly into the Rust cartridge. The GBDK binary routine is obtained at test time from a digest-verified C ROM.
+
+During bring-up the target linker required LLVM's leading underscore on exported assembly labels. The linker folded two identical trace hooks into one address; distinct status values now keep both observations available. A PyBoy breakpoint changes the opcode byte visible to a data read, so the banked data fixture reads the adjacent unhooked bytes. The owner selected original target execution for native calls. Active time and token usage were unavailable.
+
+[GBVM MIT notice](../../../LICENSES/GBVM-MIT.txt) · [Build pins](../../../reference/rust-target.json)
+
+The published Lantern Room ROM rebuilt to SHA-256 `691e7eac2418ada7cf7f3b43dea9303d235d741a8e51311ac46d47ba3919ac82`. The legacy T01 verification wrapper requires a reviewed Linux boot-ROM digest, which is absent on this baseline. The dedicated V03 emulator check builds and tests the target independently.

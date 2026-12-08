@@ -108,3 +108,49 @@ impl FrameIo for Dmg {
         applied
     }
 }
+
+/// MBC5 cartridge ROM accessed through the pinned GBDK 8-bit bank convention.
+#[cfg(target_arch = "sm83")]
+pub struct Mbc5Rom {
+    bank_shadow: *mut u8,
+    banks: u16,
+}
+
+#[cfg(target_arch = "sm83")]
+impl Mbc5Rom {
+    /// # Safety
+    /// The caller owns the mapper and the linked GBDK bank shadow for the
+    /// adapter's lifetime. Its code and callers must be in fixed ROM during
+    /// reads, with mapper-changing interrupts excluded. The high bank bit
+    /// must be clear. Pass the bank count from the linked cartridge header.
+    pub unsafe fn claim(bank_shadow: u16, banks: u16) -> Option<Self> {
+        if !(2..=256).contains(&banks) || !(0xff80..=0xfffe).contains(&bank_shadow) {
+            return None;
+        }
+        Some(Self {
+            bank_shadow: bank_shadow as *mut u8,
+            banks,
+        })
+    }
+}
+
+#[cfg(target_arch = "sm83")]
+impl Cartridge for Mbc5Rom {
+    fn read_rom(&mut self, location: RomAddress) -> Option<u8> {
+        let bank = location.mapped_bank();
+        if u16::from(bank) >= self.banks {
+            return None;
+        }
+        let address = location.address() as *const u8;
+        unsafe {
+            if location.address() < 0x4000 {
+                return Some(read_volatile(address));
+            }
+            let saved = read_volatile(self.bank_shadow);
+            write_volatile(0x2000 as *mut u8, bank);
+            let value = read_volatile(address);
+            write_volatile(0x2000 as *mut u8, saved);
+            Some(value)
+        }
+    }
+}

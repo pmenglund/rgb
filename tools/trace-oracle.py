@@ -22,7 +22,7 @@ def read_symbols(path):
     return symbols
 
 
-def trace(rom, symbols, program, initial, inputs):
+def trace(rom, symbols, program, initial, inputs, *, logical_clock=False):
     if not 1 <= len(program) <= 256:
         raise ValueError("program must occupy 1 to 256 bytes")
     if version("pyboy") != json.loads((ROOT / "reference/rust-target.json").read_text())["emulator"]["version"]:
@@ -111,7 +111,17 @@ def trace(rom, symbols, program, initial, inputs):
             raise ValueError("script write outside the observed globals and stack")
         events[-1]["writes"].append([region, offset, value])
 
+    def sample_clock(_):
+        # An explicit input for rate-limit comparisons, analogous to joypad
+        # injection. Preserve the C implementation of the rate calculation.
+        addr = symbols["_sys_time"]
+        mem[addr] = logical_frame & 255
+        mem[addr + 1] = (logical_frame >> 8) & 255
+
     try:
+        if logical_clock:
+            bank, address = divmod(symbols["_vm_rate_limit_const"], 65536)
+            machine.hook_register(bank, address, sample_clock, None)
         for symbol, offset, opcode in (
             ("_vm_push", 28, 0x12), ("_vm_push", 31, 0x12),
             ("_vm_set", 100, 0x22), ("_vm_set", 101, 0x70),

@@ -1,0 +1,222 @@
+{
+  "c_rom_sha256": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
+  "rust_base_sha256": "771b8af0524ed98d0c5a41efde6f60fe677a7e014bbb547979291f3df36c6dc2",
+  "wait_frames_sha256": "3dc6f9f572c5108e26ff6167c735f7f10e39322216dab669161e3f27b72c2b8d",
+  "native_entry_hits": [
+    [
+      0,
+      12045
+    ],
+    [
+      0,
+      12103
+    ],
+    [
+      2,
+      26841
+    ],
+    [
+      2,
+      26841
+    ],
+    [
+      2,
+      26841
+    ]
+  ],
+  "instruction_count": 12,
+  "scheduler_results": [
+    "idle",
+    "idle",
+    "done"
+  ],
+  "core_cases": [
+    {
+      "name": "nested calls and argument cleanup",
+      "dispatches": 9,
+      "executed": [
+        0,
+        1,
+        2,
+        4,
+        5,
+        10,
+        11,
+        17,
+        19
+      ]
+    },
+    {
+      "name": "indirection and absolute stack reference",
+      "dispatches": 11,
+      "executed": [
+        0,
+        1,
+        16,
+        18,
+        19,
+        20,
+        25,
+        40,
+        41,
+        44
+      ]
+    },
+    {
+      "name": "loop takes branch then cleans up",
+      "dispatches": 5,
+      "executed": [
+        0,
+        1,
+        7
+      ]
+    },
+    {
+      "name": "switch selects second inline little-endian entry",
+      "dispatches": 4,
+      "executed": [
+        0,
+        1,
+        8,
+        20
+      ]
+    },
+    {
+      "name": "switch falls through",
+      "dispatches": 4,
+      "executed": [
+        0,
+        1,
+        8,
+        20
+      ]
+    },
+    {
+      "name": "far data in fixed window",
+      "dispatches": 3,
+      "executed": [
+        0,
+        6
+      ]
+    },
+    {
+      "name": "signed register and immediate conditions",
+      "dispatches": 6,
+      "executed": [
+        0,
+        1,
+        15,
+        20,
+        26
+      ]
+    },
+    {
+      "name": "false branch also releases arguments",
+      "dispatches": 4,
+      "executed": [
+        0,
+        1,
+        20,
+        26
+      ]
+    },
+    {
+      "name": "bulk fill and copy between stack and globals",
+      "dispatches": 8,
+      "executed": [
+        0,
+        18,
+        118,
+        119
+      ]
+    },
+    {
+      "name": "recursive lock spanning a scheduling quantum",
+      "dispatches": 23,
+      "executed": [
+        0,
+        18,
+        24,
+        37,
+        38
+      ]
+    },
+    {
+      "name": "poll loaded flag twice on cold boot",
+      "dispatches": 4,
+      "executed": [
+        0,
+        20,
+        43
+      ]
+    },
+    {
+      "name": "seeded random sequence 0000",
+      "dispatches": 8,
+      "executed": [
+        0,
+        1,
+        35,
+        36
+      ]
+    },
+    {
+      "name": "seeded random sequence 0001",
+      "dispatches": 8,
+      "executed": [
+        0,
+        1,
+        35,
+        36
+      ]
+    },
+    {
+      "name": "seeded random sequence 55aa",
+      "dispatches": 8,
+      "executed": [
+        0,
+        1,
+        35,
+        36
+      ]
+    },
+    {
+      "name": "seeded random sequence ffff",
+      "dispatches": 8,
+      "executed": [
+        0,
+        1,
+        35,
+        36
+      ]
+    },
+    {
+      "name": "rate limit skips while deadline is in the future",
+      "dispatches": 8,
+      "executed": [
+        0,
+        20,
+        24,
+        28
+      ]
+    },
+    {
+      "name": "unconditional jump skips assignment",
+      "dispatches": 3,
+      "executed": [
+        0,
+        9,
+        20
+      ]
+    }
+  ],
+  "final_globals": [
+    4951,
+    9217,
+    48879,
+    63740
+  ],
+  "rejected_corrupted_inline": true,
+  "c_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d05110113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9",
+  "rust_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d2f470113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9"
+}

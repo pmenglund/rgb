@@ -38,6 +38,11 @@ impl RomAddress {
 pub trait Cartridge {
     /// Returns None when the selected ROM bank or byte is unavailable.
     fn read_rom(&mut self, location: RomAddress) -> Option<u8>;
+
+    /// Snapshot of the game platform's wrapping 16-bit VBlank clock.
+    fn frame_counter(&self) -> Option<u16> {
+        None
+    }
 }
 
 /// A CPU address for a byte of video RAM, OAM, or a pilot video register.

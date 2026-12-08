@@ -1,0 +1,218 @@
+{
+  "c_rom_sha256": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
+  "origin": 1235,
+  "cases": [
+    {
+      "name": "nested calls and argument cleanup",
+      "bytecode": "0112340404da000a04e003050111fffc13ffff000702010b00",
+      "executed": [
+        0,
+        1,
+        2,
+        4,
+        5,
+        10,
+        11,
+        17,
+        19
+      ],
+      "events": 10,
+      "trace_sha256": "6bc62f7852d78ecc309f34cc9fef4bcadfb72e459d2a303b11c3ad3ba5283995"
+    },
+    {
+      "name": "indirection and absolute stack reference",
+      "bytecode": "01abcd2cffff29ffff00031412340004280004ffff10ffff190000000712fe120113ffff000800",
+      "executed": [
+        0,
+        1,
+        16,
+        18,
+        19,
+        20,
+        25,
+        40,
+        41,
+        44
+      ],
+      "events": 12,
+      "trace_sha256": "168643cea5673a742e580b84d28bd400702151e93cde9cf62be911b6c26c2400"
+    },
+    {
+      "name": "loop takes branch then cleans up",
+      "bytecode": "010002070104d6ffff00",
+      "executed": [
+        0,
+        1,
+        7
+      ],
+      "events": 6,
+      "trace_sha256": "b0ab11976886a4aa8717782903220e105fa0e1dc505b495bc89d0f6b2787ab64"
+    },
+    {
+      "name": "switch selects second inline little-endian entry",
+      "bytecode": "01ff80080102ffff8000e30480ffe904140001000700140002000700",
+      "executed": [
+        0,
+        1,
+        8,
+        20
+      ],
+      "events": 5,
+      "trace_sha256": "335c3d2ecf49b3d9a5dc9f3c2bb8074b04f052f654f04e87400c7efafe2eef08"
+    },
+    {
+      "name": "switch falls through",
+      "bytecode": "018000080101ffff3412e5041400aa00010000",
+      "executed": [
+        0,
+        1,
+        8,
+        20
+      ],
+      "events": 5,
+      "trace_sha256": "c938f814598f45b1f69fee7dfd5466a7956b4f44de76e33064c4eb49cc8c7a5e"
+    },
+    {
+      "name": "far data in fixed window",
+      "bytecode": "0604e2020000000604e202010001003412",
+      "executed": [
+        0,
+        6
+      ],
+      "events": 4,
+      "trace_sha256": "1cc82df7b32c592a88d04b43dad81e6778cc08ab56d5731c0adf020fab54ae12"
+    },
+    {
+      "name": "signed register and immediate conditions",
+      "bytecode": "01ffff0100010f0104e3fffffffe02001a0104edffffffff010014cafe000700",
+      "executed": [
+        0,
+        1,
+        15,
+        20,
+        26
+      ],
+      "events": 7,
+      "trace_sha256": "8f98ff296e32268f06ab93ba129257f7990b25525d98580ddaa9d3e6528e228a"
+    },
+    {
+      "name": "false branch also releases arguments",
+      "bytecode": "01ffff1a0104e40000ffff0514cafe000700",
+      "executed": [
+        0,
+        1,
+        20,
+        26
+      ],
+      "events": 5,
+      "trace_sha256": "582168f4f40ea116c933344b82cd70d6b28a03bdf9622faa79d023815b3cbe28"
+    },
+    {
+      "name": "bulk fill and copy between stack and globals",
+      "bytecode": "1204760004cafefffc770004fffc00027600001234000277000000000003760004123400067700040006fffc00",
+      "executed": [
+        0,
+        18,
+        118,
+        119
+      ],
+      "events": 9,
+      "trace_sha256": "3535d828d9562e3906a0f018a739b1da712b719369c1ccb4f078771f5be9c70a"
+    },
+    {
+      "name": "recursive lock spanning a scheduling quantum",
+      "bytecode": "2625251200120012001200120012001200120012001200120012001200120012002618262600",
+      "executed": [
+        0,
+        18,
+        24,
+        37,
+        38
+      ],
+      "events": 26,
+      "trace_sha256": "c8c23ad71527e8d0381dd53011a25884ee07c39177db97c87b927afcbb2717df"
+    },
+    {
+      "name": "poll loaded flag twice on cold boot",
+      "bytecode": "14123400032b00032b000400",
+      "executed": [
+        0,
+        20,
+        43
+      ],
+      "events": 5,
+      "trace_sha256": "d49a6b991568765e87e3bfb0b0cf33bbfea3058dbadad159d25e61e3f6368176"
+    },
+    {
+      "name": "seeded random sequence 0000",
+      "bytecode": "01000023ffff24ffff00000000240101fffe000124ffff0000000223ffff24ffff0000000300",
+      "executed": [
+        0,
+        1,
+        35,
+        36
+      ],
+      "events": 9,
+      "trace_sha256": "92b8fd6583417b86c493d65dde3d4bac844a53d9cbe5350725810460ed06103f"
+    },
+    {
+      "name": "seeded random sequence 0001",
+      "bytecode": "01000123ffff24ffff00000000240101fffe000124ffff0000000223ffff24ffff0000000300",
+      "executed": [
+        0,
+        1,
+        35,
+        36
+      ],
+      "events": 9,
+      "trace_sha256": "cf146fc8649f13af4e26f69cc3ccccba696f54c8dd307fa8826c7302ab35652f"
+    },
+    {
+      "name": "seeded random sequence 55aa",
+      "bytecode": "0155aa23ffff24ffff00000000240101fffe000124ffff0000000223ffff24ffff0000000300",
+      "executed": [
+        0,
+        1,
+        35,
+        36
+      ],
+      "events": 9,
+      "trace_sha256": "e45facec7b719920cafcf064d42b2a9033ac565d875c8564ae39b550af2b33c4"
+    },
+    {
+      "name": "seeded random sequence ffff",
+      "bytecode": "01ffff23ffff24ffff00000000240101fffe000124ffff0000000223ffff24ffff0000000300",
+      "executed": [
+        0,
+        1,
+        35,
+        36
+      ],
+      "events": 9,
+      "trace_sha256": "c71b01cac1ba38d32d27e8a09df3e1f26436b1066b512d6ac82ef9895c53b93e"
+    },
+    {
+      "name": "rate limit skips while deadline is in the future",
+      "bytecode": "1c04e1000000021c04e2000000020018181c04e10000ffff1c04e10000000114cafe000100",
+      "executed": [
+        0,
+        20,
+        24,
+        28
+      ],
+      "events": 11,
+      "trace_sha256": "4d54889e82e7d42408dd16d7f27af3c7f72d91b842577052a3094b8609547dd5"
+    },
+    {
+      "name": "unconditional jump skips assignment",
+      "bytecode": "0904db1412340000145678000100",
+      "executed": [
+        0,
+        9,
+        20
+      ],
+      "events": 4,
+      "trace_sha256": "51719a9c2b2c605f84a8e9bf246580d29aac79c0f418def8ec9713a786970e9e"
+    }
+  ]
+}

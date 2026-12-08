@@ -1,0 +1,19 @@
+[
+  {"name":"nested calls and argument cleanup","code":"01 1234 04 @outer 00 outer: 0a @inner 03 05 01 inner: 11 fffc 13 ffff 0007 02 01 0b 00","expect":[4,5,10,11,17]},
+  {"name":"indirection and absolute stack reference","code":"01 abcd 2c ffff 29 ffff 0003 14 1234 0004 28 0004 ffff 10 ffff 19 0000 0007 12 fe 12 01 13 ffff 0008 00","expect":[16,18,25,40,41,44]},
+  {"name":"loop takes branch then cleans up","code":"01 0002 again: 07 01 @again ffff 00","expect":[7]},
+  {"name":"switch selects second inline little-endian entry","code":"01 ff80 08 01 02 ffff 8000 &trap 80ff &hit trap: 14 0001 0007 00 hit: 14 0002 0007 00","expect":[8]},
+  {"name":"switch falls through","code":"01 8000 08 01 01 ffff 3412 &trap 14 00aa 0001 00 trap: 00","expect":[8]},
+  {"name":"far data in fixed window","code":"06 @data 02 00 0000 06 @data 02 01 0001 00 data: 3412","expect":[6]},
+  {"name":"signed register and immediate conditions","code":"01 ffff 01 0001 0f 01 @less ffff fffe 02 00 less: 1a 01 @equal ffff ffff 01 00 equal: 14 cafe 0007 00","expect":[15,26]},
+  {"name":"false branch also releases arguments","code":"01 ffff 1a 01 @end 0000 ffff 05 14 cafe 0007 end: 00","expect":[26]},
+  {"name":"bulk fill and copy between stack and globals","code":"12 04 76 0004 cafe fffc 77 0004 fffc 0002 76 0000 1234 0002 77 0000 0000 0003 76 0004 1234 0006 77 0004 0006 fffc 00","expect":[118,119]},
+  {"name":"recursive lock spanning a scheduling quantum","code":"26 25 25 12 00 12 00 12 00 12 00 12 00 12 00 12 00 12 00 12 00 12 00 12 00 12 00 12 00 12 00 12 00 26 18 26 26 00","expect":[37,38]},
+  {"name":"poll loaded flag twice on cold boot","code":"14 1234 0003 2b 0003 2b 0004 00","expect":[43]},
+  {"name":"seeded random sequence 0000","code":"01 0000 23 ffff 24 ffff 0000 0000 24 0101 fffe 0001 24 ffff 0000 0002 23 ffff 24 ffff 0000 0003 00","expect":[35,36]},
+  {"name":"seeded random sequence 0001","code":"01 0001 23 ffff 24 ffff 0000 0000 24 0101 fffe 0001 24 ffff 0000 0002 23 ffff 24 ffff 0000 0003 00","expect":[35,36]},
+  {"name":"seeded random sequence 55aa","code":"01 55aa 23 ffff 24 ffff 0000 0000 24 0101 fffe 0001 24 ffff 0000 0002 23 ffff 24 ffff 0000 0003 00","expect":[35,36]},
+  {"name":"seeded random sequence ffff","code":"01 ffff 23 ffff 24 ffff 0000 0000 24 0101 fffe 0001 24 ffff 0000 0002 23 ffff 24 ffff 0000 0003 00","expect":[35,36]},
+  {"name":"rate limit skips while deadline is in the future","code":"1c @trap 0000 0002 1c @early 0000 0002 trap: 00 early: 18 18 1c @trap 0000 ffff 1c @trap 0000 0001 14 cafe 0001 00","expect":[28],"logical_clock":true},
+  {"name":"unconditional jump skips assignment","code":"09 @end 14 1234 0000 end: 14 5678 0001 00","expect":[9]}
+]
