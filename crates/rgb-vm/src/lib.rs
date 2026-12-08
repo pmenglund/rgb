@@ -70,13 +70,17 @@ impl Vm {
         }
     }
 
-    /// Reuse statically allocated VM storage for a new script. Target callers
-    /// can const-initialize a single Vm and reset it without moving its arrays.
+    /// Clear all game globals and stack storage, then start at the given entry.
     pub fn reset(&mut self, bank: u8, pc: u16) {
-        self.bank = bank;
-        self.pc = pc;
         self.globals.fill(0);
         self.stack.fill(0);
+        self.start_script(bank, pc);
+    }
+
+    /// Start a script with the existing game globals and an empty logical stack.
+    pub fn start_script(&mut self, bank: u8, pc: u16) {
+        self.bank = bank;
+        self.pc = pc;
         self.depth = 0;
         self.finished = false;
     }
@@ -267,6 +271,14 @@ impl<C: Cartridge> Stream<'_, C> {
     }
 
     fn word(&mut self) -> Result<u16, Error> {
-        Ok(u16::from_be_bytes([self.byte()?, self.byte()?]))
+        let bank = self.bank;
+        let address = self.address;
+        let start = RomAddress::new(bank, address).ok_or(Error::MissingByte { bank, address })?;
+        let value = self
+            .cart
+            .read_rom_be_u16(start)
+            .map_err(|address| Error::MissingByte { bank, address })?;
+        self.address += 2;
+        Ok(value)
     }
 }

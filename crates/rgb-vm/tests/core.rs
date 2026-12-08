@@ -135,3 +135,112 @@ fn resetting_a_finished_vm_reuses_storage_and_clears_script_state() {
     assert!(vm.stack().is_empty());
     assert_eq!(vm.step(&mut rom, 0).unwrap().pc, 4);
 }
+
+#[test]
+fn launching_a_second_script_keeps_globals_and_discards_the_previous_stack() {
+    let mut vm = Vm::new(0, 0);
+    let mut rom = Bytes(&[
+        0x14, 0xab, 0xcd, 0, 7, 1, 0x12, 0x34, 0, // set global 7, push, stop
+        2, 1, // popping the old stack must fail
+        1, 0, 1, 0x13, 0, 7, 0xff, 0xff, 2, 1, 0, // push, copy global 7 to top, pop, stop
+    ]);
+    assert_eq!(vm.run_pass(&mut rom, 0, |_, _| {}), Ok(Pass::Done));
+    assert_eq!(vm.stack(), &[0x1234]);
+    vm.start_script(6, 9);
+    assert_eq!((vm.bank(), vm.pc()), (6, 9));
+    assert!(vm.stack().is_empty());
+    assert_eq!(vm.step(&mut rom, 0), Err(Error::StackUnderflow));
+    assert_eq!(vm.pc(), 9);
+    vm.start_script(7, 11);
+    vm.step(&mut rom, 0).unwrap();
+    assert_eq!(vm.stack(), &[1]);
+    vm.step(&mut rom, 0).unwrap();
+    assert_eq!(vm.stack(), &[0xabcd]);
+    assert_eq!(vm.run_pass(&mut rom, 0, |_, _| {}), Ok(Pass::Done));
+    assert!(vm.stack().is_empty());
+    assert_eq!(vm.globals()[7], 0xabcd);
+}
+
+struct ObservedRom<'a> {
+    origin: u16,
+    bytes: &'a [u8],
+    reads: Vec<(u8, u16)>,
+}
+
+impl Cartridge for ObservedRom<'_> {
+    fn read_rom(&mut self, location: RomAddress) -> Option<u8> {
+        self.reads
+            .push((location.mapped_bank(), location.address()));
+        let offset = location.address().checked_sub(self.origin)?;
+        self.bytes.get(usize::from(offset)).copied()
+    }
+}
+
+#[test]
+fn operands_cross_rom_windows_in_order_and_stop_at_the_first_missing_byte() {
+    for (origin, bytes, missing, reads) in [
+        (
+            0x3ffe,
+            &[1, 0x12, 0x34][..],
+            None,
+            vec![(0, 0x3ffe), (0, 0x3fff), (7, 0x4000)],
+        ),
+        (
+            0x3ffe,
+            &[1][..],
+            Some(0x3fff),
+            vec![(0, 0x3ffe), (0, 0x3fff)],
+        ),
+        (
+            0x3ffe,
+            &[1, 0x12][..],
+            Some(0x4000),
+            vec![(0, 0x3ffe), (0, 0x3fff), (7, 0x4000)],
+        ),
+        (
+            0x7ffe,
+            &[1, 0x12][..],
+            Some(0x8000),
+            vec![(7, 0x7ffe), (7, 0x7fff)],
+        ),
+        (0x7fff, &[1][..], Some(0x8000), vec![(7, 0x7fff)]),
+    ] {
+        let mut rom = ObservedRom {
+            origin,
+            bytes,
+            reads: vec![],
+        };
+        let mut vm = Vm::new(7, origin);
+        vm.globals_mut()[7] = 42;
+        let result = vm.step(&mut rom, 0);
+        assert_eq!(rom.reads, reads);
+        if let Some(address) = missing {
+            assert_eq!(result, Err(Error::MissingByte { bank: 7, address }));
+            assert_eq!(vm.pc(), origin);
+            assert!(vm.stack().is_empty());
+        } else {
+            assert_eq!(result.unwrap().write, Some((Word::Stack(0), 0x1234)));
+            assert_eq!(vm.pc(), 0x4001);
+        }
+        assert_eq!(vm.globals()[7], 42);
+    }
+}
+
+#[test]
+fn decoding_only_reads_the_bytes_needed_by_the_instruction() {
+    for (bytes, reads) in [
+        (&[0][..], 1),
+        (&[0x80][..], 1),
+        (&[0x27, 2, 1, 0xab, 0xcd][..], 3),
+        (&[0x13, 0xff, 0xff, 0, 0][..], 3), // invalid source before destination
+    ] {
+        let mut rom = ObservedRom {
+            origin: 0,
+            bytes,
+            reads: vec![],
+        };
+        let mut vm = Vm::new(0, 0);
+        let _ = vm.step(&mut rom, 0);
+        assert_eq!(rom.reads, (0..reads).map(|i| (0, i)).collect::<Vec<_>>());
+    }
+}

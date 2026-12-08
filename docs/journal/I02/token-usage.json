@@ -1,0 +1,29 @@
+{
+  "task_id": "I02",
+  "baseline_commit": "c4374cd",
+  "window_start_utc": "2026-12-08T16:15:36Z",
+  "window_end_utc": "2026-12-08T16:22:57Z",
+  "elapsed_seconds": 441,
+  "active_seconds": null,
+  "measured_total_tokens": 6889342,
+  "status": "partial",
+  "source": "Distinct reported token deltas for this task window. Cached inputs are included once. Final reporting and commit bookkeeping follow the cutoff.",
+  "runs": [
+    {
+      "run": "main",
+      "events": 36,
+      "input_tokens": 5999698,
+      "cached_input_tokens": 5964800,
+      "output_tokens": 10807,
+      "total_tokens": 6010505
+    },
+    {
+      "run": "qa",
+      "events": 11,
+      "input_tokens": 872177,
+      "cached_input_tokens": 844288,
+      "output_tokens": 6660,
+      "total_tokens": 878837
+    }
+  ]
+}

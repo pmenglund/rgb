@@ -4,7 +4,9 @@ RGB aims to make the ModRetro Chromatic a Rust and Cargo game-development target
 
 ## Pilot results
 
-Lantern Room matched the C game across 66 emulator frames. The Rust implementation missed the approved CPU budget in two interpreter workloads and one gameplay frame. All memory budgets passed. Physical Chromatic and Cloud verification are pending. Run `cargo xtask verify-pilot` with the pinned tools to rebuild the local evidence package. [Results and footage](docs/journal/I01/RESULTS.md) · [Compatibility](docs/journal/I01/DASHBOARD.md) · [Time and tokens](docs/journal/I01/EFFORT.md)
+The optimized Rust game matches C across 66 emulator frames. The lantern uses 15,804 active cycles against a 56,179-cycle budget. The copy and stack benchmarks still exceed that limit. Run `cargo xtask verify-demo verify-benchmark verify-viability` with the pinned tools to reproduce the current measurements. [Measured CPU and memory](docs/journal/V04/PROGRESS.md)
+
+Physical Chromatic and Cloud verification are pending. The historical `cargo xtask verify-pilot` and `cargo xtask verify-profile` commands reproduce the original pre-optimization results from local Git history. [Results and footage](docs/journal/I01/RESULTS.md) · [Compatibility](docs/journal/I01/DASHBOARD.md) · [Time and tokens](docs/journal/I01/EFFORT.md)
 
 ## Play Lantern Room
 

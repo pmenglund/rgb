@@ -96,6 +96,9 @@ fn main() -> io::Result<()> {
             "verify" => verify()?,
             "verify-vm" => verify_vm()?,
             name => match SCRIPT_TASKS.iter().find(|(task, _)| *task == name) {
+                Some((_, script)) if matches!(name, "verify-pilot" | "verify-profile") => {
+                    run(Command::new("python3").args(["tools/reproduce-pilot.py", script]))?;
+                }
                 Some((_, script)) => run(Command::new("sh").arg(script))?,
                 None => {
                     eprintln!("Unknown task '{name}'. Run cargo xtask --help to list tasks.");
