@@ -33,6 +33,8 @@ def replay(binary, fixture, origin=0):
             initial.append("--collision="+",".join(map(str,fixture["collision"])))
         if fixture.get("palette"):
             initial.append("--palette="+fixture["palette"])
+        if "audio" in fixture:
+            initial.append("--audio="+str(fixture["audio"]))
         if "dialog" in fixture:
             initial.append("--dialog="+",".join(map(str,fixture["dialog"])))
         if fixture.get("camera"):

@@ -105,12 +105,12 @@ def palette_hardware(mem, color, clear=False):
     return out
 
 
-def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=None, observe_events=False, ui=False, rtc=False, music=(), save=False, scene=False, update_tail=None, collision=None, video=None, tilemap=None, serial=False, palette=None, sgb=False, link=None, projectile_tail=None, camera=False, dialog=None):
+def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=None, observe_events=False, ui=False, rtc=False, music=(), save=False, scene=False, update_tail=None, collision=None, video=None, tilemap=None, serial=False, palette=None, sgb=False, link=None, projectile_tail=None, camera=False, dialog=None, audio=None):
     if not 1 <= len(program) <= 256:
         raise ValueError("program must occupy 1 to 256 bytes")
     if version("pyboy") != json.loads((ROOT / "reference/rust-target.json").read_text())["emulator"]["version"]:
         raise ValueError("unexpected PyBoy version")
-    machine = PyBoy(mapper_image(rom, rtc, save, video=="cgb"), window="null", sound_emulated=ui, sound_volume=0, cgb=video=="cgb", log_level="ERROR")
+    machine = PyBoy(mapper_image(rom, rtc, save, video=="cgb"), window="null", sound_emulated=bool(ui or audio is not None), sound_volume=0, cgb=video=="cgb", log_level="ERROR")
     machine.set_emulation_speed(0)
     hooks = Hooks(machine)
     mem = machine.memory
@@ -173,8 +173,34 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
                 machine.register_file.A=dialog[min(modal_pos,len(dialog)-1)]
                 modal_pos+=1
         hooks.register(0,addr+off,sample_modal,None)
+    if audio:
+        # Append calls to the original timer service to the test runner's
+        # pass-end marker. Keep its original counter update and return.
+        a=symbols["_rgb_pass_end"]
+        marker=bytes(mem[0,a:a+8])
+        counter=symbols["_rgb_passes"].to_bytes(2,"little")
+        if marker!=b"\xfa"+counter+b"\x3c\xea"+counter+b"\xc9":
+            raise ValueError("unrecognized reference pass marker")
+        calls=(b"\xcd"+symbols["_music_play_isr"].to_bytes(2,"little"))*audio
+        body=marker[:-1]+calls+b"\xc9"
+        dest=base+256-len(body)
+        if base+len(program)>dest: raise ValueError("audio fixture exceeds runner storage")
+        mem[0,dest:dest+len(body)]=list(body)
+        mem[0,a:a+3]=[0xc3,*dest.to_bytes(2,"little")]
     serial_data = []
     def observe_engine():
+        if audio is not None and events[-1]["kind"]=="scheduler":
+            a=symbols["_music_current_track_bank"]
+            b=symbols["_sfx_play_bank"]
+            m=symbols["_hUGE_mute_mask"]
+            v=list(mem[a:a+11])+list(mem[b:b+4])+list(mem[m:m+7])+[mem[symbols["_hUGE_current_wave"]]]
+            for i in (3,5,12):
+                p=v[i]|(v[i+1]<<8)
+                if base<=p<base+len(program): v[i:i+2]=(p-base).to_bytes(2,"little")
+            for i in range(4):
+                start=m+7+16*i
+                v+=list(mem[start:start+6])
+            events[-1]["audio"]=v+[mem[a] for a in (0xff12,0xff17,0xff21,0xff24,0xff25)]
         if dialog is not None and events[-1]["kind"]=="scheduler":
             fields=(("_text_options",1),("_text_drawn",1),("_text_ff",1),("_vwf_current_font_idx",1),("_vwf_current_font_bank",1),("_vwf_current_font_desc",2),("_vwf_tile_data",32))
             events[-1]["dialog"]=[v for name,n in fields for v in mem[symbols[name]:symbols[name]+n]]
@@ -315,6 +341,13 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
                 mem[symbols["__is_CGB"]]=int(video=="cgb")
                 mem[symbols["_overlay_priority"]], mem[symbols["_text_palette"]]=128,3
                 mem[symbols["_allocated_sprite_tiles"]]=16
+            if audio is not None:
+                a=symbols["_music_current_track_bank"];mem[a:a+11]=[255]+[0]*10
+                a=symbols["_sfx_play_bank"];mem[a:a+4]=[255,0,0,0]
+                a=symbols["_hUGE_mute_mask"];mem[a:a+7]=[0]*7
+                mem[symbols["_hUGE_current_wave"]]=0
+                mem[0xff26]=0x80
+                for a in (0xff12,0xff17,0xff21,0xff24,0xff25): mem[a]=0
             if dialog is not None:
                 table=symbols["_ui_fonts"]
                 mem[0,table:table+3]=list(program[-3:])

@@ -1,16 +1,16 @@
 {
   "c_rom_sha256": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
   "cgb_rom_sha256": "25749b1749f0d04bad2d317fb5561add2d2e20954ad2fe868f564d9e2e90cff6",
-  "rust_base_sha256": "dda9ba5e98c8b7734e4c982e45f425f76f3b7f35d86b13807cf44bf6112988b7",
+  "rust_base_sha256": "635453f00825d80d7a7977b270120a4f3b410f25e90dd6276f2483df3caf122f",
   "wait_frames_sha256": "3dc6f9f572c5108e26ff6167c735f7f10e39322216dab669161e3f27b72c2b8d",
   "native_entry_hits": [
     [
       0,
-      2535
+      2924
     ],
     [
       0,
-      2593
+      2982
     ],
     [
       2,
@@ -42,6 +42,80 @@
     "done"
   ],
   "core_cases": [
+    {
+      "name": "hUGE arpeggio, slides and vibrato",
+      "dispatches": 11,
+      "executed": [
+        0,
+        24,
+        96,
+        97
+      ]
+    },
+    {
+      "name": "hUGE tone portamento, delay, cut and pan",
+      "dispatches": 11,
+      "executed": [
+        0,
+        24,
+        96,
+        97
+      ]
+    },
+    {
+      "name": "hUGE duty, volume slide, channel volume and tempo",
+      "dispatches": 11,
+      "executed": [
+        0,
+        24,
+        96,
+        97
+      ]
+    },
+    {
+      "name": "hUGE subpattern note, channel duty and row jump",
+      "dispatches": 11,
+      "executed": [
+        0,
+        24,
+        96,
+        97
+      ]
+    },
+    {
+      "name": "hUGE song init, four-channel notes, mute, position and stop",
+      "dispatches": 13,
+      "executed": [
+        0,
+        24,
+        96,
+        97,
+        98,
+        103
+      ]
+    },
+    {
+      "name": "priority and skipped ticks in the sound effect stream",
+      "dispatches": 11,
+      "executed": [
+        0,
+        24,
+        102
+      ]
+    },
+    {
+      "name": "pending track deduplication, mute and stop before service",
+      "dispatches": 9,
+      "executed": [
+        0,
+        24,
+        96,
+        97,
+        98,
+        102,
+        103
+      ]
+    },
     {
       "name": "font descriptor, glyph bitplanes, tile rollover and modal text dmg",
       "dispatches": 12,
@@ -103,6 +177,15 @@
       "dispatches": 7,
       "executed": [
         0,
+        68
+      ]
+    },
+    {
+      "name": "display text preserves the current A-button edge for overlay wait",
+      "dispatches": 3,
+      "executed": [
+        0,
+        65,
         68
       ]
     },
@@ -912,6 +995,16 @@
         1,
         67
       ]
+    },
+    {
+      "name": "hUGE cartridge routine receives native channel and effect argument",
+      "dispatches": 11,
+      "executed": [
+        0,
+        24,
+        96,
+        97
+      ]
     }
   ],
   "final_globals": [
@@ -922,5 +1015,5 @@
   ],
   "rejected_corrupted_inline": true,
   "c_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d05110113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9",
-  "rust_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d0a210113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9"
+  "rust_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d0ba60113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9"
 }

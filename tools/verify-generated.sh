@@ -56,5 +56,5 @@ for difference in (fault["minimal_difference"], direct["failure"]["difference"])
 print("Caught the dropped global store and reproduced the minimized regression")
 PY
 "$python" tools/test-core-parity.py "$build" "$binary" "$evidence/core.json"
-"$python" tools/gbvm-coverage.py --core "$evidence/core.json" > "$evidence/coverage.json"
+"$python" tools/gbvm-coverage.py --require-complete --core "$evidence/core.json" > "$evidence/coverage.json"
 cmp "$evidence/coverage.json" docs/journal/V03/coverage.json

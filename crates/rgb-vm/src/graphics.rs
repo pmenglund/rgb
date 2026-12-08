@@ -21,7 +21,7 @@ impl Far {
                 address: self.address,
             })
     }
-    fn word(self, cart: &mut impl Cartridge) -> Result<u16, Error> {
+    pub(super) fn word(self, cart: &mut impl Cartridge) -> Result<u16, Error> {
         Ok(u16::from_le_bytes([
             self.byte(cart)?,
             self.at(1).byte(cart)?,

@@ -116,11 +116,22 @@ pub struct Mbc5Rom {
     bank_shadow: *mut u8,
     banks: u16,
     color: bool,
+    native_music: bool,
     work_ram: Option<&'static mut [u8]>,
 }
 
 #[cfg(target_arch = "sm83")]
 impl Mbc5Rom {
+    /// Enable calls to original hUGETracker routines linked into this cartridge.
+    ///
+    /// # Safety
+    /// All routine table entries reachable from song data must be trusted
+    /// SM83 code with the hUGE ABI. Exclude mapper-changing interrupts and
+    /// nested playback while a routine is executing.
+    pub unsafe fn with_native_music_routines(mut self) -> Self {
+        self.native_music = true;
+        self
+    }
     pub fn with_color_hardware(mut self, color: bool) -> Self {
         self.color = color;
         self
@@ -154,6 +165,7 @@ impl Mbc5Rom {
             banks,
             work_ram: None,
             color: false,
+            native_music: false,
         })
     }
 }
@@ -186,6 +198,21 @@ impl Cartridge for Mbc5Rom {
         for _ in 0..if double_speed { 10 } else { 5 } {
             let start = unsafe { read_volatile(0xff04 as *const u8) };
             while unsafe { read_volatile(0xff04 as *const u8) }.wrapping_sub(start) < 224 {}
+        }
+        true
+    }
+    fn music_routine(&mut self, bank: u8, address: u16, tick: u8, channel: u8, param: u8) -> bool {
+        if !self.native_music || address == 0 || address >= 0x8000 || u16::from(bank) >= self.banks
+        {
+            return false;
+        }
+        unsafe {
+            core::ptr::write_volatile(core::ptr::addr_of_mut!(rgb_music_target), address);
+            core::ptr::write_volatile(
+                core::ptr::addr_of_mut!(rgb_music_args),
+                [tick, channel, param],
+            );
+            self.code_banks().unwrap().run(bank, || rgb_music_call());
         }
         true
     }
@@ -368,3 +395,42 @@ impl Cartridge for Mbc5Rom {
         }
     }
 }
+
+#[cfg(target_arch = "sm83")]
+#[no_mangle]
+static mut rgb_music_target: u16 = 0;
+#[cfg(target_arch = "sm83")]
+#[no_mangle]
+static mut rgb_music_args: [u8; 3] = [0; 3];
+#[cfg(target_arch = "sm83")]
+extern "C" {
+    fn rgb_music_call();
+}
+#[cfg(target_arch = "sm83")]
+core::arch::global_asm!(
+    r#"
+.section .text.rgb_music_call, "ax"
+.globl _rgb_music_call
+_rgb_music_call:
+    push bc
+    push de
+    ld hl, _rgb_music_args
+    ld a, (hl+)
+    ld d, (hl)
+    inc hl
+    ld e, (hl)
+    ld b, d
+    ld c, e
+    push af
+    ld hl, _rgb_music_target
+    ld a, (hl+)
+    ld h, (hl)
+    ld l, a
+    pop af
+    or a
+    rst 0x20
+    pop de
+    pop bc
+    ret
+"#
+);

@@ -33,6 +33,7 @@ fn run() -> Result<(), String> {
     let mut observe_projectiles = false;
     let mut observe_camera = false;
     let mut observe_dialog = false;
+    let mut audio_ticks: Option<u8> = None;
     let mut observe_serial = false;
     let mut observe_video = false;
     let mut observe_links = false;
@@ -140,6 +141,10 @@ fn run() -> Result<(), String> {
             vm.dialog_mut().drawn = 1;
             vm.ui_mut().sound_bank = 255;
             observe_dialog = true;
+            continue;
+        }
+        if let Some(ticks) = arg.strip_prefix("--audio=") {
+            audio_ticks = Some(ticks.parse::<u8>().map_err(|e| e.to_string())?);
             continue;
         }
         if arg == "--serial" {
@@ -399,6 +404,40 @@ fn run() -> Result<(), String> {
             values.extend(d.scratch);
             engine.push_str(&format!(r#","dialog":{values:?}"#));
         }
+        if audio_ticks.is_some() {
+            let a = vm.audio();
+            let pointer = |p: u16| {
+                if p >= origin && usize::from(p) < limit {
+                    p - origin
+                } else {
+                    p
+                }
+            };
+            let mut v = vec![a.bank, a.mute, a.effective];
+            v.extend(pointer(a.next).to_le_bytes());
+            v.extend(pointer(a.current).to_le_bytes());
+            v.extend([a.counter, a.pause, a.global, a.priority, a.sfx_bank]);
+            v.extend(pointer(a.sample).to_le_bytes());
+            v.push(a.skip);
+            let t = &a.tracker;
+            v.extend([
+                t.muted,
+                t.counter,
+                t.tick_index,
+                t.row_break,
+                t.next_order,
+                t.row,
+                t.order,
+                t.wave,
+            ]);
+            for channel in t.channel_state() {
+                v.extend(channel);
+            }
+            for i in [0xff12, 0xff17, 0xff21, 0xff24, 0xff25] {
+                v.push(host.read_memory(i).unwrap());
+            }
+            engine.push_str(&format!(r#","audio":{v:?}"#));
+        }
         if observe_serial {
             let bytes: Vec<_> = host
                 .events()
@@ -429,6 +468,12 @@ fn run() -> Result<(), String> {
         println!(
             r#"{{"kind":"scheduler","scheduler_pass":{pass},"logical_frame":{frame},"result":"{name}","globals_changed":{changes:?},"exception":{code}{engine}}}"#
         );
+        if matches!(result, Pass::Idle | Pass::Busy) {
+            for _ in 0..audio_ticks.unwrap_or(0) {
+                vm.update_audio(&mut host)
+                    .map_err(|e| format!("audio update: {e:?}"))?;
+            }
+        }
         match result {
             Pass::Idle => {
                 host.end_frame(&[]);

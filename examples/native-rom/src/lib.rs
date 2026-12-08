@@ -20,6 +20,14 @@ static mut NATIVE_EXCEPTION: [u8; 5] = [0; 5];
 #[no_mangle]
 static mut NATIVE_RAM_BANK: u8 = 0;
 #[no_mangle]
+static mut NATIVE_AUDIO: u16 = 0;
+#[no_mangle]
+static mut NATIVE_CHANNELS: u16 = 0;
+#[no_mangle]
+static mut NATIVE_TRACKER: u16 = 0;
+#[no_mangle]
+static mut NATIVE_AUDIO_TICKS: u8 = 0;
+#[no_mangle]
 static mut NATIVE_MODAL: [u8; 33] = [0; 33];
 #[no_mangle]
 static mut NATIVE_DIALOG: u16 = 0;
@@ -60,6 +68,9 @@ struct Rom {
 impl Cartridge for Rom {
     fn sgb_packet(&mut self, packet: &[u8; 16]) -> bool {
         self.memory.sgb_packet(packet)
+    }
+    fn music_routine(&mut self, bank: u8, address: u16, tick: u8, ch: u8, param: u8) -> bool {
+        self.memory.music_routine(bank, address, tick, ch, param)
     }
     fn serial_start(&mut self, byte: u8, internal: bool) -> bool {
         self.memory.serial_start(byte, internal)
@@ -199,6 +210,15 @@ fn main() -> ! {
         );
         write_volatile(addr_of_mut!(NATIVE_CAMERA), vm.camera() as *const _ as u16);
         write_volatile(addr_of_mut!(NATIVE_DIALOG), vm.dialog() as *const _ as u16);
+        write_volatile(addr_of_mut!(NATIVE_AUDIO), vm.audio() as *const _ as u16);
+        write_volatile(
+            addr_of_mut!(NATIVE_TRACKER),
+            &vm.audio().tracker as *const _ as u16,
+        );
+        write_volatile(
+            addr_of_mut!(NATIVE_CHANNELS),
+            vm.audio().tracker.channel_address() as u16,
+        );
         engine_ready();
         vm.dialog_mut().fonts = rgb_vm::graphics::Far {
             bank: 0,
@@ -233,7 +253,8 @@ fn main() -> ! {
         let mut rom = Rom {
             memory: Mbc5Rom::claim(0xff90, banks)
                 .unwrap()
-                .with_color_hardware(color != 0),
+                .with_color_hardware(color != 0)
+                .with_native_music_routines(),
             frame: 0,
             modal_pos: 0,
         };
@@ -301,6 +322,13 @@ fn main() -> ! {
             };
             write_volatile(addr_of_mut!(NATIVE_PASS), code);
             native_pass_end();
+            if matches!(result, Ok(Pass::Idle | Pass::Busy)) {
+                for _ in 0..read_volatile(core::ptr::addr_of!(NATIVE_AUDIO_TICKS)) {
+                    if vm.update_audio(&mut rom).is_err() {
+                        fail();
+                    }
+                }
+            }
             match result {
                 Ok(Pass::Done | Pass::Exception { .. }) => break,
                 Ok(Pass::Idle) => {

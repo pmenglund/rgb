@@ -16,6 +16,7 @@ pub struct Dialog {
     pub game_time: u8,
     pub(super) modal_held: u8,
     pub(super) modal_override: bool,
+    previous_input: u8,
     previous_tile: u8,
     previous_bank: u8,
     tile: u8,
@@ -46,6 +47,7 @@ impl Dialog {
         game_time: 0,
         modal_held: 0,
         modal_override: false,
+        previous_input: 0,
         previous_tile: 0,
         previous_bank: 0,
         tile: 0,
@@ -134,6 +136,7 @@ impl Vm {
     }
     pub(super) fn end_input_frame(&mut self, sample: u8) {
         self.last_joy = self.effective_joy(sample);
+        self.dialog.previous_input = self.last_joy;
         self.dialog.modal_override = false;
     }
     pub fn dialog(&self) -> &Dialog {
@@ -420,8 +423,11 @@ impl Vm {
                 return Ok(());
             }
             loop {
-                self.draw_char(cart, pressed)?;
+                let sounded = self.draw_char(cart, pressed)?;
                 if self.dialog.drawn != 0 || (self.dialog.fast == 0 && self.dialog.speed != 0) {
+                    if sounded && self.ui.sound_bank != 255 {
+                        self.text_sound(cart)?;
+                    }
                     break;
                 }
             }
@@ -465,6 +471,7 @@ impl Vm {
         let next = cart.modal_input().ok_or(Error::UnmappedAddress(0xff00))?;
         let pressed = next & !*held;
         self.last_joy = *held;
+        self.dialog.previous_input = *held;
         self.dialog.modal_held = next;
         self.dialog.modal_override = true;
         *held = next;
@@ -575,7 +582,10 @@ impl Vm {
             0x44 => {
                 let flags = s.byte()?;
                 if s.byte()? == 0 {
-                    return Ok((None, self.wait_needed(flags, held & !self.last_joy)));
+                    return Ok((
+                        None,
+                        self.wait_needed(flags, held & !self.dialog.previous_input),
+                    ));
                 }
                 let mut pressed = self.modal_keys(s.cart, &mut held)?;
                 while self.wait_needed(flags, pressed) {

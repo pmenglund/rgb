@@ -23,8 +23,8 @@ def word(mem, addr):
     return mem[addr] | mem[addr + 1] << 8
 
 
-def run_target(path, symbols, program, targets, actor=None, observe_events=False, inputs=(0,), ui=False, rtc=False, music=(), save=False, scene=False, update_tail=None, collision=None, video=None, tilemap=None, serial=False, palette=None, sgb=False, link=None, projectile_tail=None, camera=False, dialog=None):
-    machine = PyBoy(ORACLE["mapper_image"](path, rtc, save, video=="cgb"), window="null", sound_emulated=ui, sound_volume=0, cgb=video=="cgb", log_level="ERROR")
+def run_target(path, symbols, program, targets, actor=None, observe_events=False, inputs=(0,), ui=False, rtc=False, music=(), save=False, scene=False, update_tail=None, collision=None, video=None, tilemap=None, serial=False, palette=None, sgb=False, link=None, projectile_tail=None, camera=False, dialog=None, audio=None):
+    machine = PyBoy(ORACLE["mapper_image"](path, rtc, save, video=="cgb"), window="null", sound_emulated=bool(ui or audio is not None), sound_volume=0, cgb=video=="cgb", log_level="ERROR")
     machine.set_emulation_speed(0)
     hooks = ORACLE["Hooks"](machine)
     mem = machine.memory
@@ -52,6 +52,10 @@ def run_target(path, symbols, program, targets, actor=None, observe_events=False
         if serial:
             machine._serial()
             serial_data.clear()
+        if audio is not None:
+            mem[symbols["_NATIVE_AUDIO_TICKS"]]=audio
+            mem[0xff26]=0x80
+            for a in (0xff12,0xff17,0xff21,0xff24,0xff25):mem[a]=0
         if dialog is not None:
             a=symbols["_NATIVE_MODAL"]
             mem[a:a+len(dialog)+1]=[len(dialog),*dialog]
@@ -165,6 +169,17 @@ def run_target(path, symbols, program, targets, actor=None, observe_events=False
                 observed["exception"] = mem[ptr]
                 addr = word(mem,ptr+3)
                 observed["payload"] = [mem[ptr+1], *mem[addr:addr+mem[ptr+2]]]
+            if audio is not None:
+                a=word(mem,symbols["_NATIVE_AUDIO"]);m=word(mem,symbols["_NATIVE_TRACKER"])
+                v=list(mem[a:a+15])+list(mem[m:m+8])
+                for i in (3,5,12):
+                    p=v[i]|(v[i+1]<<8)
+                    if origin<=p<origin+len(program):v[i:i+2]=(p-origin).to_bytes(2,"little")
+                channel=word(mem,symbols["_NATIVE_CHANNELS"])
+                for i in range(4):
+                    start=channel+10*i
+                    v+=list(mem[start:start+6])
+                observed["audio"]=v+[mem[a] for a in (0xff12,0xff17,0xff21,0xff24,0xff25)]
             if dialog is not None:
                 a=word(mem,symbols["_NATIVE_DIALOG"])
                 observed["dialog"]=list(mem[a:a+7])+list(mem[a+13:a+45])
@@ -241,7 +256,7 @@ def compare_steps(rust, passes, c_events, c_origin, rust_origin, programs=None):
             globals_[slot] = returns.get(value, value)
         if event["kind"] == "scheduler":
             scheduler = passes[event["scheduler_pass"]]
-            for key in ("exception","payload","scene","actor","ui","event_slots","links","vram","serial","palette","sgb","link_port","projectiles","camera","dialog"):
+            for key in ("exception","payload","scene","actor","ui","event_slots","links","vram","serial","palette","sgb","link_port","projectiles","camera","dialog","audio"):
                 if key in event and scheduler.get(key,0) != event[key]:
                     raise ValueError(f"{key} mismatch at pass {event['scheduler_pass']}")
             if "registers" in event and rust[index-1]["registers"] != event["registers"]:
@@ -326,12 +341,18 @@ def main():
     dmg = c_rom, c_symbols, digest
     cgb = ORACLE["load_oracle"](args.oracle / "cgb")
     core_cases = []
-    for case in json.loads((TOOLS.parent / "compatibility/programs/core.json").read_text()):
+    programs = TOOLS.parent / "compatibility/programs"
+    cases = json.loads((programs / "core.json").read_text()) + json.loads((programs / "native-audio.json").read_text())
+    for case in cases:
         c_rom, c_symbols, _ = cgb if case.get("video") == "cgb" else dmg
         c_program = CORE["assemble"](case["code"], c_symbols["_rgb_program"])
         r_program = CORE["assemble"](case["code"], symbols["_NATIVE_PROGRAM"])
-        c_trace = ORACLE["trace"](c_rom, c_symbols, c_program, [], case.get("inputs", [0]), logical_clock=case.get("logical_clock", False), actor=case.get("actor"), observe_events=case.get("events", False), ui=case.get("ui", False), rtc=case.get("rtc", False), music=case.get("music", []), save=case.get("save", False), scene=case.get("scene", False), update_tail=case.get("update_tail"), collision=case.get("collision"),video=case.get("video"),tilemap=case.get("tilemap"),serial=case.get("serial",False),palette=case.get("palette"),sgb=case.get("sgb",False),link=case.get("link"),projectile_tail=case.get("projectile_tail"),camera=case.get("camera",False),dialog=case.get("dialog"))
-        events, _, schedule = run_target(args.target / "rgb-native-rom.gb", symbols, r_program, [], actor=case.get("actor"), observe_events=case.get("events", False), inputs=case.get("inputs", [0]), ui=case.get("ui", False), rtc=case.get("rtc", False), music=case.get("music", []), save=case.get("save", False), scene=case.get("scene", False), update_tail=case.get("update_tail"), collision=case.get("collision"),video=case.get("video"),tilemap=case.get("tilemap"),serial=case.get("serial",False),palette=case.get("palette"),sgb=case.get("sgb",False),link=case.get("link"),projectile_tail=case.get("projectile_tail"),camera=case.get("camera",False),dialog=case.get("dialog"))
+        options = CORE["case_options"](case)
+        inputs = case.get("inputs", [0])
+        c_trace = ORACLE["trace"](c_rom, c_symbols, c_program, [], inputs,
+                                  logical_clock=case.get("logical_clock", False), **options)
+        events, _, schedule = run_target(args.target / "rgb-native-rom.gb", symbols, r_program,
+                                         [], inputs=inputs, **options)
         try:
             compare_steps(events, schedule, c_trace, c_symbols["_rgb_program"], symbols["_NATIVE_PROGRAM"], (c_program, r_program))
         except ValueError as exc:

@@ -83,8 +83,13 @@
     "GBVM-5D",
     "GBVM-5E",
     "GBVM-5F",
+    "GBVM-60",
+    "GBVM-61",
+    "GBVM-62",
     "GBVM-63",
     "GBVM-65",
+    "GBVM-66",
+    "GBVM-67",
     "GBVM-68",
     "GBVM-69",
     "GBVM-6A",
@@ -214,8 +219,13 @@
     "GBVM-5D",
     "GBVM-5E",
     "GBVM-5F",
+    "GBVM-60",
+    "GBVM-61",
+    "GBVM-62",
     "GBVM-63",
     "GBVM-65",
+    "GBVM-66",
+    "GBVM-67",
     "GBVM-68",
     "GBVM-69",
     "GBVM-6A",
@@ -259,13 +269,7 @@
     "GBVM-94",
     "GBVM-95"
   ],
-  "remaining": [
-    "GBVM-60",
-    "GBVM-61",
-    "GBVM-62",
-    "GBVM-66",
-    "GBVM-67"
-  ],
+  "remaining": [],
   "evidence": {
     "host": [
       "../Q01/seeded-results.json",

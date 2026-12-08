@@ -13,6 +13,8 @@ use rgb_hal::{Cartridge, RomAddress};
 #[cfg(feature = "extended")]
 pub mod actors;
 #[cfg(feature = "extended")]
+pub mod audio;
+#[cfg(feature = "extended")]
 pub mod camera;
 #[cfg(feature = "extended")]
 pub mod dialog;
@@ -44,6 +46,8 @@ pub mod scene;
 mod text;
 #[cfg(feature = "extended")]
 mod threads;
+#[cfg(feature = "extended")]
+pub mod tracker;
 #[cfg(feature = "extended")]
 pub mod ui;
 
@@ -95,6 +99,10 @@ pub enum Error {
     InvalidGlyphWidth(u8),
     #[cfg(feature = "extended")]
     InvalidMenuIndex(u8),
+    #[cfg(feature = "extended")]
+    InvalidNote(u8),
+    #[cfg(feature = "extended")]
+    UnboundMusicRoutine(u16),
     #[cfg(feature = "extended")]
     InvalidAnimation(u8),
     #[cfg(feature = "extended")]
@@ -179,6 +187,8 @@ pub struct Vm {
     #[cfg(feature = "extended")]
     dialog: dialog::Dialog,
     #[cfg(feature = "extended")]
+    audio: audio::Audio,
+    #[cfg(feature = "extended")]
     exception_bank: u8,
 }
 
@@ -230,6 +240,8 @@ impl Vm {
             #[cfg(feature = "extended")]
             dialog: dialog::Dialog::EMPTY,
             #[cfg(feature = "extended")]
+            audio: audio::Audio::EMPTY,
+            #[cfg(feature = "extended")]
             exception_bank: 0,
         }
     }
@@ -246,6 +258,8 @@ impl Vm {
             vm.write_bytes(0, 1);
             core::ptr::addr_of_mut!((*vm).threads).write(threads::Threads::new(pc, bank));
             (*vm).projectiles.reset_pool();
+            (*vm).audio.bank = 255;
+            (*vm).audio.sfx_bank = 255;
             (*vm).link.exchange = 15;
             (*vm).bank = bank;
             (*vm).pc = pc;
@@ -283,6 +297,7 @@ impl Vm {
             self.projectiles = projectiles::Projectiles::EMPTY;
             self.camera = camera::Camera::EMPTY;
             self.dialog = dialog::Dialog::EMPTY;
+            self.audio = audio::Audio::EMPTY;
             self.exception_bank = 0;
         }
     }
@@ -546,6 +561,8 @@ impl Vm {
                     };
                 }
             }
+            #[cfg(feature = "extended")]
+            0x60..=0x62 | 0x66 | 0x67 => self.audio_step(opcode, &mut stream)?,
             #[cfg(feature = "extended")]
             0x41 | 0x44 | 0x48 | 0x4b => {
                 let (w, repeat) = self.dialog_step(opcode, &mut stream, joy0)?;

@@ -16,5 +16,5 @@ cmp examples/native-rom/Cargo.lock "$scratch/Cargo.lock"
 llvm=${RGB_LLVM_BIN:-$(rustc --print sysroot)/../llvm/bin}
 python=${RGB_EMULATOR_PYTHON:-python3}
 "$python" tools/test-native-parity.py "$oracle" "$scratch/examples/native-rom/target" "$llvm" "$evidence/native.json"
-"$python" tools/gbvm-coverage.py --native "$evidence/native.json" > "$evidence/coverage.json"
+"$python" tools/gbvm-coverage.py --require-complete --native "$evidence/native.json" > "$evidence/coverage.json"
 cmp "$evidence/coverage.json" docs/journal/V03/coverage.json

@@ -4,6 +4,94 @@
   "origin": 1235,
   "cases": [
     {
+      "name": "hUGE arpeggio, slides and vibrato",
+      "bytecode": "6004e1011818181818181818610002f604f704f904fb04fd042f0535053b055405410502ff040b05170523050c10001500355a00005a00000c10001501025a00005a00000c10001502045a00005a00000c10001504325a00005a00000080f3000080002000000080a20000800000123456789abcdef00123456789abcdef26110200007be0247ae025c9",
+      "executed": [
+        0,
+        24,
+        96,
+        97
+      ],
+      "events": 20,
+      "trace_sha256": "03bbea0b44efab9afb2f003bff7eac2597f83d4f3989addd7c7d52017d1e4657"
+    },
+    {
+      "name": "hUGE tone portamento, delay, cut and pan",
+      "bytecode": "6004e1011818181818181818610002f604f704f904fb04fd042f0535053b055405410502ff040b05170523050c10001503325a00005a00000c10001507015a00005a00000c1000150e015a00005a00000c10001508355a00005a00000080f3000080002000000080a20000800000123456789abcdef00123456789abcdef26110200007be0247ae025c9",
+      "executed": [
+        0,
+        24,
+        96,
+        97
+      ],
+      "events": 20,
+      "trace_sha256": "7eeff011b67947090b8aae0e20a7e37fb1a9413f974764c42724857c98781066"
+    },
+    {
+      "name": "hUGE duty, volume slide, channel volume and tempo",
+      "bytecode": "6004e1011818181818181818610002f604f704f904fb04fd042f0535053b055405410502ff040b05170523050c10001509025a00005a00000c1000150a215a00005a00000c1000150c095a00005a00000c1000150f035a00005a00000080f3000080002000000080a20000800000123456789abcdef00123456789abcdef26110200007be0247ae025c9",
+      "executed": [
+        0,
+        24,
+        96,
+        97
+      ],
+      "events": 20,
+      "trace_sha256": "f03c333785c8ccdae33bd07d88f6b4b3010a26a7f830990a3e6bc9b1bfb74f07"
+    },
+    {
+      "name": "hUGE subpattern note, channel duty and row jump",
+      "bytecode": "6004e1011818181818181818610002f604f704f904fb04fd042f0535053b055405410502ff040b05170523050c1000150b015a00005a00000c1000150d025a00005a00000c10001505335a00005a00000c10001508355a00005a00000080f3510580002000510580a25105800000123456789abcdef00123456789abcdef26110200007be0247ae025c9",
+      "executed": [
+        0,
+        24,
+        96,
+        97
+      ],
+      "events": 20,
+      "trace_sha256": "361acdfb8837b1b8448505825f2d9684e9a663e976c88b56b628cef47c3afcbf"
+    },
+    {
+      "name": "hUGE song init, four-channel notes, mute, position and stop",
+      "bytecode": "6004e90118181818186202186004e901672a0118610002fe04ff04ff04ff04ff0416051c052205000028050201050c10005a05355a08445a0f0100c2015a00005a00000080f3000080002000000080a20000800000123456789abcdef00123456789abcdef",
+      "executed": [
+        0,
+        24,
+        96,
+        97,
+        98,
+        103
+      ],
+      "events": 21,
+      "trace_sha256": "51da5c4a7c674a997c253bdb8c88660e32098b33cde9ba2302e8b48e889c4079"
+    },
+    {
+      "name": "priority and skipped ticks in the sound effect stream",
+      "bytecode": "66040104ed011866000804f40118181866080804f401181818001138a313c10107013b8137c00107",
+      "executed": [
+        0,
+        24,
+        102
+      ],
+      "events": 19,
+      "trace_sha256": "13d2e6dcf4f000a24098c110f65e565ed466cb5d3d84a76f670969d99b6c457c"
+    },
+    {
+      "name": "pending track deduplication, mute and stop before service",
+      "bytecode": "620a60456703660404444407620260456703186727076100",
+      "executed": [
+        0,
+        24,
+        96,
+        97,
+        98,
+        102,
+        103
+      ],
+      "events": 11,
+      "trace_sha256": "d9d56e901562677a4136f43ca932dcb6686bc33f1f361d533ca15a3b0feee835"
+    },
+    {
       "name": "font descriptor, glyph bitplanes, tile rollover and modal text dmg",
       "bytecode": "85014b00400041420a4200413300440201184000030303080241420401020503004134004402011841ff0100010307050b050d0500000100050681244228812442288124422881244228bdf0aa5512345678123456781234567801ff04",
       "executed": [
@@ -78,6 +166,17 @@
       ],
       "events": 12,
       "trace_sha256": "8dbb9684c7e6581fab3f016d97713b457506f08208dc37e01eec938e4f5f5065"
+    },
+    {
+      "name": "display text preserves the current A-button edge for overlay wait",
+      "bytecode": "410000440400000103e204e604e80400000100050681244228812442288124422881244228bdf0aa5512345678123456781234567801da04",
+      "executed": [
+        0,
+        65,
+        68
+      ],
+      "events": 4,
+      "trace_sha256": "ecb1d526573ef0912817a564949f5865b5fad083c98ea6f73ce7460c205b8602"
     },
     {
       "name": "camera clamping, queued scroll column, repaint and waitable motion dmg",

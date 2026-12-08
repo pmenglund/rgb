@@ -59,6 +59,17 @@ pub trait Cartridge {
     fn serial_interrupt(&mut self, _enabled: bool) -> Option<bool> {
         None
     }
+    /// Dispatch a cartridge-provided tracker routine through its linked ABI.
+    fn music_routine(
+        &mut self,
+        _bank: u8,
+        _address: u16,
+        _tick: u8,
+        _channel: u8,
+        _param: u8,
+    ) -> bool {
+        false
+    }
     fn modal_input(&mut self) -> Option<u8> {
         None
     }

@@ -4,7 +4,7 @@ Work began at 18:47:26 UTC on 2026-12-08 from `33f71157d9109ea63645d009ee110355e
 
 ## Current coverage
 
-C comparisons cover **129 of 134** instructions on the emulated target and 126 on the host. The emulator also exercises original cartridge-native code. The per-platform [coverage report](coverage.json) lists all 5 remaining instructions.
+Every one of the **134 defined instructions** has a Rust handler and a passing comparison with the pinned C implementation on an emulated Game Boy. The host covers **131**. The three target-only handlers execute original SM83 code supplied by the cartridge for `VM_ASM`, `VM_INVOKE` and `VM_CALL_NATIVE`. Both verification scripts enforce the counts from observed instruction traces. [Coverage by instruction](coverage.json) · [Host comparisons](core.json) · [Emulator comparisons](native.json)
 
 ## Initial coverage
 
@@ -90,3 +90,15 @@ The port follows the pinned GBVM MIT implementations in `src/core/vm_sio.c`, `si
 ## Fonts, dialogue and menus
 
 The renderer handles fixed and variable-width glyphs, control codes, wrapping tile IDs, left-to-right and right-to-left placement, and modal or cooperative input waits. The 82-program corpus includes menus with navigation and cancellation, modal text finalization, and rising button edges. The probes compare tile bitplanes, map cells, menu selection, font state and the inline instruction cursor. Modal tests supply the same pad samples at the hardware read boundary in both runtimes. Source symbols are `vm_display_text`, `vm_set_font`, `vm_choice`, `vm_overlay_wait` and the UI text, window and menu routines in the pinned MIT `src/core/ui.c` and `src/core/gb/ui_a.s`.
+
+## Music and sound playback
+
+Rust implements the five remaining audio handlers, the timer-driven sound-effect player, and hUGETracker playback used by the pinned GB Studio build. The port follows `src/core/vm_music.c`, `music_manager.c:music_play_isr` and `sfx_player.c:sfx_play_isr` in the locked MIT GBVM source. The tracker follows the vendored public-domain hUGEDriver, including its note table, four channel types, subpatterns, effects and cartridge callbacks. The alternate GBT Player configuration has separate compatibility requirements. [Source pin](../../../reference/lock.json) · [Driver provenance](../../../THIRD_PARTY_NOTICES.md#rust-hugetracker-playback)
+
+In the audio fixtures both runtimes service a prescribed number of timer ticks between scheduler passes. The C fixture calls the linked, unmodified music interrupt routine. The comparisons inspect Game Boy sound registers, channel periods, slide targets, note triggers, mute state, playback position and SFX priority. A target-only song supplies its own SM83 callback and writes two sound registers using the arguments received from each driver. These are register and state comparisons in PyBoy. Physical audio output and physical peripherals remain unmeasured. [Portable programs](../../../compatibility/programs/core.json) · [Cartridge callback](../../../compatibility/programs/native-audio.json)
+
+## Final verification
+
+Local verification finished on 2026-12-08 at 21:02:47 UTC, 2 hours 15 minutes 21 seconds after the recorded start. Active time was unmeasured. The owner selected original cartridge routine execution on target and Rust implementations for the instruction handlers.
+
+All 90 shared fixture programs matched C on the host and in the Game Boy emulator. The emulator also matched the target-only tracker callback and the three native instructions. Both negative controls detected the deliberately introduced divergences. The seeded replay matched across 32 programs and 830 dispatches on each of two runs. Formatting, Clippy and workspace tests passed. The pilot ROM rebuilt to its published SHA-256, `691e7eac2418ada7cf7f3b43dea9303d235d741a8e51311ac46d47ba3919ac82`. The separate extended test cartridge occupied 16,319 of 16,384 bytes in fixed ROM.

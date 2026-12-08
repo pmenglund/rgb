@@ -37,7 +37,7 @@ def compare(actual, expected):
     if len(actual) != len(expected):
         raise ValueError("event count differs")
     for index, (rust, c) in enumerate(zip(actual, expected)):
-        for key in ("actor", "event_slots", "ui", "registers", "ram_bank", "scene", "payload", "links","vram","serial","palette","sgb","link_port","projectiles","camera","dialog"):
+        for key in ("actor", "event_slots", "ui", "registers", "ram_bank", "scene", "payload", "links","vram","serial","palette","sgb","link_port","projectiles","camera","dialog","audio"):
             if key in c:
                 if rust.get(key) != c[key]:
                     raise ValueError(f"event {index} {key}: Rust {rust.get(key)}, C {c[key]}")
@@ -51,6 +51,16 @@ def compare(actual, expected):
         for key in c.keys() - {"emulator_frame", "writes"}:
             if rust[key] != c[key]:
                 raise ValueError(f"event {index} {key}: Rust {rust[key]}, C {c[key]}")
+
+
+def case_options(case):
+    options = {key: case[key] for key in (
+        "actor", "ui", "rtc", "music", "save", "scene", "update_tail", "collision",
+        "video", "tilemap", "serial", "palette", "sgb", "link", "projectile_tail",
+        "camera", "dialog", "audio",
+    ) if key in case}
+    options["observe_events"] = case.get("events", False)
+    return options
 
 
 def main():
@@ -67,17 +77,9 @@ def main():
         origin = symbols["_rgb_program"]
         code = assemble(spec["code"], origin)
         fixture = {"bytecode": code.hex(), "joy0_by_frame": spec.get("inputs", [0])}
-        fixture["ui"] = spec.get("ui", False)
-        fixture["music"] = spec.get("music", [])
-        fixture["scene"] = spec.get("scene", False)
-        fixture["save"] = spec.get("save", False)
-        fixture["rtc"] = spec.get("rtc", False)
-        fixture["events"] = spec.get("events", False)
-        if "actor" in spec:
-            fixture["actor"] = spec["actor"]
-        for key in ("update_tail","collision","video","tilemap","serial","palette","sgb","link","projectile_tail","camera","dialog"):
-            if key in spec: fixture[key]=spec[key]
-        c = ORACLE["trace"](rom, symbols, code, [], fixture["joy0_by_frame"], logical_clock=spec.get("logical_clock", False), actor=spec.get("actor"), observe_events=fixture["events"], ui=fixture["ui"], rtc=fixture["rtc"], music=fixture["music"], save=fixture["save"], scene=fixture["scene"], update_tail=spec.get("update_tail"), collision=spec.get("collision"),video=spec.get("video"),tilemap=spec.get("tilemap"),serial=spec.get("serial", False),palette=spec.get("palette"),sgb=spec.get("sgb",False),link=spec.get("link"),projectile_tail=spec.get("projectile_tail"),camera=spec.get("camera",False),dialog=spec.get("dialog"))
+        fixture.update(spec)
+        c = ORACLE["trace"](rom, symbols, code, [], fixture["joy0_by_frame"],
+                            logical_clock=spec.get("logical_clock", False), **case_options(spec))
         rust = HOST["replay"](args.rust_binary.resolve(), fixture, origin)
         try:
             compare(rust, c)
