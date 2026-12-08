@@ -1,4 +1,4 @@
-.section .text.rgb_native, "ax"
+.section .text.rrt0, "ax"
 ; GBDK banked oldcall presents its first argument at SP+6. All bridge
 ; functions have zero LLVM arguments and leave callee-saved registers intact.
 .macro load_word symbol

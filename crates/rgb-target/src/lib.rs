@@ -136,6 +136,16 @@ impl Mbc5Rom {
 
 #[cfg(target_arch = "sm83")]
 impl Cartridge for Mbc5Rom {
+    fn read_register(&self, register: rgb_hal::Register) -> Option<u8> {
+        Some(unsafe { read_volatile(register as u16 as *const u8) })
+    }
+    fn write_register(&mut self, register: rgb_hal::Register, value: u8) -> bool {
+        unsafe { write_volatile(register as u16 as *mut u8, value) };
+        true
+    }
+    // The pinned linker places startup sections in the fixed window.
+    #[inline(never)]
+    #[link_section = ".text.rrt0"]
     fn read_rom(&mut self, location: RomAddress) -> Option<u8> {
         let bank = location.mapped_bank();
         if u16::from(bank) >= self.banks {

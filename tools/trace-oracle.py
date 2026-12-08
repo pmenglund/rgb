@@ -22,12 +22,12 @@ def read_symbols(path):
     return symbols
 
 
-def trace(rom, symbols, program, initial, inputs, *, logical_clock=False):
+def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=None, observe_events=False, ui=False):
     if not 1 <= len(program) <= 256:
         raise ValueError("program must occupy 1 to 256 bytes")
     if version("pyboy") != json.loads((ROOT / "reference/rust-target.json").read_text())["emulator"]["version"]:
         raise ValueError("unexpected PyBoy version")
-    machine = PyBoy(str(rom), window="null", sound_emulated=False, cgb=False, log_level="ERROR")
+    machine = PyBoy(str(rom), window="null", sound_emulated=ui, sound_volume=0, cgb=False, log_level="ERROR")
     machine.set_emulation_speed(0)
     mem = machine.memory
     events = []
@@ -53,9 +53,42 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False):
                 globals_before[index] = new
         return changes
 
+    # Packed actor_t has a 38-byte prefix through animations, and 56 bytes
+    # total in the pinned SDCC build. Verify the stride against the map.
+    if actor is not None:
+        if not 0 <= actor < 21 or symbols["_actors_active_head"] - symbols["_actors"] != 21 * 56:
+            raise ValueError("unexpected actor layout")
+        actor_address = symbols["_actors"] + actor * 56
+
+    ui_fields = (("_win_pos_x", 5), ("_text_in_speed", 2), ("_text_render_base_addr", 2),
+                 ("_text_scroll_addr", 5), ("_text_sound_mask", 4), ("_hide_sprites", 1),
+                 ("_vwf_direction", 1), ("_ui_text_data", 256))
+    def observe_engine():
+        if ui:
+            events[-1]["ui"] = [v for symbol, size in ui_fields for v in mem[symbols[symbol]:symbols[symbol]+size]]
+            if events[-1]["kind"] == "scheduler":
+                events[-1]["registers"] = [mem[0xff40], mem[0xff24]]
+        if observe_events:
+            fields = (("_input_events", 40), ("_input_slots", 8), ("_timer_events", 20),
+                      ("_timer_values", 8), ("_music_events", 20))
+            events[-1]["event_slots"] = [
+                value for symbol, size in fields for value in mem[symbols[symbol]:symbols[symbol]+size]
+            ]
+        if actor is not None:
+            events[-1]["actor"] = list(mem[actor_address:actor_address + 38])
+
     def step(_):
         nonlocal sampled_frame, stack_base
         if not events:
+            if ui:
+                for symbol, size in ui_fields:
+                    mem[symbols[symbol]:symbols[symbol]+size] = [0] * size
+                mem[symbols["_vwf_direction"]] = int(ui == "rtl")
+                mem[symbols["_text_in_speed"]] = 2
+                mem[symbols["_text_out_speed"]] = 4
+                mem[0xff40], mem[0xff26], mem[0xff24] = 0xd1, 0x80, 0
+            if actor is not None:
+                mem[actor_address:actor_address + 38] = [0] * 22 + [v for i in range(8) for v in (3*i, 3*i+2)]
             for index, value in initial:
                 if not 0 <= index < 768 or not 0 <= value <= 65535:
                     raise ValueError("initial global outside the VM word range")
@@ -65,6 +98,8 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False):
         if sampled_frame != logical_frame:
             sample = inputs[min(logical_frame, len(inputs) - 1)]
             mem[symbols["_joypads"] + 1] = sample
+            mem[symbols["_last_joy"]] = inputs[min(logical_frame - 1, len(inputs) - 1)] if logical_frame else 0
+            mem[symbols["_frame_joy"]] = sample
             sampled_frame = logical_frame
         ctx = machine.register_file.D << 8 | machine.register_file.E
         pc = word(ctx) - base
@@ -82,12 +117,15 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False):
                            stack=[word(a) for a in range(bottom, sp, 2)],
                            globals_changed=variable_changes(), lock=mem[symbols["_vm_lock_state"]]))
 
+        observe_engine()
+
     def pass_end(_):
         nonlocal pass_number, logical_frame
         result = RUNNER[mem[symbols["_rgb_result"]]]
         events.append(dict(kind="scheduler", scheduler_pass=pass_number, emulator_frame=frame,
                            logical_frame=logical_frame, result=result, exception=mem[symbols["_vm_exception_code"]],
                            globals_changed=variable_changes()))
+        observe_engine()
         pass_number += 1
         if result == "idle":
             logical_frame += 1

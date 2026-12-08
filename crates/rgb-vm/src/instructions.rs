@@ -42,7 +42,7 @@ impl Vm {
 
     // A stack-relative operand selects the start once. The C routines then
     // increment a word pointer, including when the span extends past SP.
-    fn span(&self, index: i16, count: u16) -> Result<Word, Error> {
+    pub(super) fn span(&self, index: i16, count: u16) -> Result<Word, Error> {
         let start = self.variable(index)?;
         let (offset, len) = match start {
             Word::Global(i) => (usize::from(i), GLOBAL_WORDS),
@@ -273,6 +273,16 @@ impl Vm {
                 let product = (self.read_word(dest) as i16).wrapping_mul(factor);
                 write = Some((dest, (product >> accuracy) as u16));
             }
+            0x32 | 0x34 | 0x35 | 0x37 | 0x3a | 0x3c..=0x3f | 0x75 | 0x83 | 0x86 | 0x93..=0x95 => {
+                write = self.actor_step(opcode, stream)?;
+            }
+            0x53 | 0x55 | 0x58 | 0x59 | 0x5f | 0x65 | 0x72 | 0x73 => {
+                self.event_step(opcode, stream)?
+            }
+            0x42 | 0x45 | 0x4e | 0x51 | 0x5d | 0x63 | 0x85 | 0x8b => {
+                self.ui_step(opcode, stream)?
+            }
+            0x40 | 0x43 => self.load_text(opcode, stream)?,
             _ => return Err(Error::UnsupportedOpcode(opcode)),
         }
         Ok(write)
@@ -281,7 +291,7 @@ impl Vm {
 
 impl Word {
     // Called only with offsets validated by Vm::span.
-    fn offset(self, offset: u16) -> Self {
+    pub(super) fn offset(self, offset: u16) -> Self {
         match self {
             Self::Global(i) => Self::Global(i + offset),
             Self::Stack(i) => Self::Stack(i + offset as u8),

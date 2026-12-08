@@ -11,7 +11,15 @@ pub mod native;
 use rgb_hal::{Cartridge, RomAddress};
 
 #[cfg(feature = "extended")]
+pub mod actors;
+#[cfg(feature = "extended")]
+pub mod events;
+#[cfg(feature = "extended")]
 mod instructions;
+#[cfg(feature = "extended")]
+mod text;
+#[cfg(feature = "extended")]
+pub mod ui;
 
 pub const GLOBAL_WORDS: usize = 768;
 pub const STACK_WORDS: usize = 64;
@@ -34,7 +42,19 @@ pub enum Error {
     #[cfg(feature = "extended")]
     MissingFrameClock,
     #[cfg(feature = "extended")]
+    UnavailableRegister(rgb_hal::Register),
+    #[cfg(feature = "extended")]
     InvalidAccuracy(u8),
+    #[cfg(feature = "extended")]
+    TextOverflow,
+    #[cfg(feature = "extended")]
+    MissingTextArgument,
+    #[cfg(feature = "extended")]
+    InvalidActor(u8),
+    #[cfg(feature = "extended")]
+    InvalidAnimation(u8),
+    #[cfg(feature = "extended")]
+    EmptyAnimation,
     Finished,
 }
 
@@ -81,6 +101,14 @@ pub struct Vm {
     loaded: bool,
     #[cfg(feature = "extended")]
     rng: u16,
+    #[cfg(feature = "extended")]
+    actors: [actors::Actor; actors::MAX_ACTORS],
+    #[cfg(feature = "extended")]
+    events: events::Events,
+    #[cfg(feature = "extended")]
+    ui: ui::Ui,
+    #[cfg(feature = "extended")]
+    last_joy: u8,
 }
 
 impl Vm {
@@ -98,6 +126,14 @@ impl Vm {
             loaded: false,
             #[cfg(feature = "extended")]
             rng: 1,
+            #[cfg(feature = "extended")]
+            actors: [actors::Actor::EMPTY; actors::MAX_ACTORS],
+            #[cfg(feature = "extended")]
+            events: events::Events::EMPTY,
+            #[cfg(feature = "extended")]
+            ui: ui::Ui::EMPTY,
+            #[cfg(feature = "extended")]
+            last_joy: 0,
         }
     }
 
@@ -115,6 +151,10 @@ impl Vm {
             self.lock_count = 0;
             self.loaded = false;
             self.rng = 1;
+            self.actors.fill(actors::Actor::EMPTY);
+            self.events = events::Events::EMPTY;
+            self.ui = ui::Ui::EMPTY;
+            self.last_joy = 0;
         }
     }
 
@@ -181,7 +221,12 @@ impl Vm {
         joy0: u8,
         mut observe: impl FnMut(Step, &Self),
     ) -> Result<Pass, Error> {
-        self.schedule(|vm| vm.step(cart, joy0), &mut observe)
+        let pass = self.schedule(|vm| vm.step(cart, joy0), &mut observe)?;
+        #[cfg(feature = "extended")]
+        if pass == Pass::Idle {
+            self.last_joy = joy0;
+        }
+        Ok(pass)
     }
 
     fn schedule(
@@ -281,6 +326,14 @@ impl Vm {
                         parameters,
                         len,
                     };
+                }
+            }
+            #[cfg(feature = "extended")]
+            0x52 => {
+                let mask = stream.byte()?;
+                if joy0 == self.last_joy || joy0 & mask == 0 {
+                    stream.address = start;
+                    outcome = Outcome::Idle;
                 }
             }
             0x54 => {

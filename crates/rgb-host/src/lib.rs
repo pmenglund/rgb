@@ -19,6 +19,8 @@ pub struct Host<'a> {
     samples: &'a [u8],
     joypad: u8,
     frame: u32,
+    lcd_control: u8,
+    master_volume: u8,
     vblank_capacity: usize,
     events: Vec<Event>,
 }
@@ -33,6 +35,8 @@ impl<'a> Host<'a> {
             samples: remaining,
             joypad: *joypad,
             frame: 0,
+            lcd_control: 0x91,
+            master_volume: 0,
             vblank_capacity: usize::MAX,
             events: Vec::new(),
         }
@@ -50,6 +54,19 @@ impl<'a> Host<'a> {
 }
 
 impl Cartridge for Host<'_> {
+    fn read_register(&self, register: rgb_hal::Register) -> Option<u8> {
+        Some(match register {
+            rgb_hal::Register::LcdControl => self.lcd_control,
+            rgb_hal::Register::MasterVolume => self.master_volume,
+        })
+    }
+    fn write_register(&mut self, register: rgb_hal::Register, value: u8) -> bool {
+        match register {
+            rgb_hal::Register::LcdControl => self.lcd_control = value,
+            rgb_hal::Register::MasterVolume => self.master_volume = value,
+        }
+        true
+    }
     fn frame_counter(&self) -> Option<u16> {
         Some(self.frame as u16)
     }

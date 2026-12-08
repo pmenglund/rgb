@@ -23,14 +23,33 @@ def word(mem, addr):
     return mem[addr] | mem[addr + 1] << 8
 
 
-def run_target(path, symbols, program, targets):
-    machine = PyBoy(str(path), window="null", sound_emulated=False, cgb=False, log_level="ERROR")
+def run_target(path, symbols, program, targets, actor=None, observe_events=False, inputs=(0,), ui=False):
+    machine = PyBoy(str(path), window="null", sound_emulated=ui, sound_volume=0, cgb=False, log_level="ERROR")
     machine.set_emulation_speed(0)
     mem = machine.memory
     origin = symbols["_NATIVE_PROGRAM"]
     events = []
     calls = []
     passes = []
+
+    def hook_resident(name, callback):
+        address = symbols[name]
+        machine.hook_register(int(address >= 0x4000), address, callback, None)
+
+    def actor_address():
+        return word(mem, symbols["_NATIVE_ACTORS"]) + 38 * actor
+
+    frame = 0
+    def setup(_):
+        if ui:
+            addr = word(mem, symbols["_NATIVE_UI"])
+            mem[addr+5:addr+7] = [2, 4]
+            mem[addr+19] = int(ui == "rtl")
+            mem[0xff40], mem[0xff26], mem[0xff24] = 0xd1, 0x80, 0
+        mem[symbols["_NATIVE_INPUT"]] = inputs[0]
+        if actor is not None:
+            addr = actor_address() + 22
+            mem[addr:addr+16] = [v for i in range(8) for v in (3*i, 3*i+2)]
 
     def published(_):
         rec = symbols["_NATIVE_RECORD"]
@@ -41,12 +60,28 @@ def run_target(path, symbols, program, targets):
                            stack=[word(mem, slot+2*i) for i in range(depth)],
                            globals=[word(mem, heap+2*i) for i in range(768)], scheduler_pass=scheduler_pass, lock=lock))
 
+        if ui:
+            addr = word(mem, symbols["_NATIVE_UI"])
+            events[-1]["ui"] = list(mem[addr:addr+276])
+            events[-1]["registers"] = [mem[0xff40], mem[0xff24]]
+        if observe_events:
+            addr = word(mem, symbols["_NATIVE_EVENT_SLOTS"])
+            events[-1]["event_slots"] = list(mem[addr:addr+96])
+        if actor is not None:
+            addr = actor_address()
+            events[-1]["actor"] = list(mem[addr:addr+38])
+
     try:
+        hook_resident("_engine_ready", setup)
         mem[0, origin:origin + len(program)] = list(program)
-        machine.hook_register(0, symbols["_native_publish"], published, None)
+        hook_resident("_native_publish", published)
         def pass_end(_):
+            nonlocal frame
+            if mem[symbols["_NATIVE_PASS"]] == 1:
+                frame += 1
+                mem[symbols["_NATIVE_INPUT"]] = inputs[min(frame, len(inputs) - 1)]
             passes.append(("done", "idle", "busy")[mem[symbols["_NATIVE_PASS"]]])
-        machine.hook_register(0, symbols["_native_pass_end"], pass_end, None)
+        hook_resident("_native_pass_end", pass_end)
         for bank, addr in targets:
             machine.hook_register(bank, addr, calls.append, [bank, addr])
         for _ in range(300):
@@ -61,7 +96,7 @@ def run_target(path, symbols, program, targets):
         machine.stop(save=False)
 
 
-def compare_steps(rust, passes, c_events, c_origin, rust_origin):
+def compare_steps(rust, passes, c_events, c_origin, rust_origin, programs=None):
     c_steps = [e for e in c_events if e["kind"] == "instruction"]
     expected_passes = [e["result"] for e in c_events if e["kind"] == "scheduler"]
     if passes != expected_passes:
@@ -73,6 +108,13 @@ def compare_steps(rust, passes, c_events, c_origin, rust_origin):
     # actual return sites for this fixture between the two link layouts.
     returns = {}
     for e in c_steps:
+        if e["opcode"] == 1 and programs is not None:
+            off = e["pc"] + 1
+            left, right = (int.from_bytes(code[off:off+2], "big") for code in programs)
+            if left != right:
+                if left - c_origin != right - rust_origin or not 0 <= left - c_origin < len(programs[0]):
+                    raise ValueError("fixture constant differs beyond relocation")
+                returns[left] = right
         if e["opcode"] in (0x04, 0x0a):
             site = e["pc"] + (3 if e["opcode"] == 0x04 else 4)
             returns[c_origin + site] = rust_origin + site
@@ -81,6 +123,8 @@ def compare_steps(rust, passes, c_events, c_origin, rust_origin):
         for slot, value in event["globals_changed"]:
             globals_[slot] = returns.get(value, value)
         if event["kind"] == "scheduler":
+            if "registers" in event and rust[index-1]["registers"] != event["registers"]:
+                raise ValueError(f"peripheral register mismatch at pass {event['scheduler_pass']}")
             if index and rust[index - 1]["globals"] != globals_:
                 raise ValueError(f"global state mismatch at scheduler pass {event['scheduler_pass']}")
             continue
@@ -89,6 +133,9 @@ def compare_steps(rust, passes, c_events, c_origin, rust_origin):
             raise ValueError(f"dispatch mismatch at instruction {index}")
         if index:
             prior = rust[index-1]
+            for key in ("actor", "event_slots", "ui"):
+                if key in event and prior[key] != event[key]:
+                    raise ValueError(f"{key} mismatch before instruction {index}")
             stack = [returns.get(value, value) for value in event["stack"]]
             if (prior["next_pc"], prior["stack"], prior["globals"], prior["bank"], prior["lock"]) != (event["pc"], stack, globals_, event["script_bank"], event["lock"]):
                 raise ValueError(f"state mismatch before instruction {index}, opcode {event['opcode']:02x}")
@@ -160,10 +207,10 @@ def main():
     for case in json.loads((TOOLS.parent / "compatibility/programs/core.json").read_text()):
         c_program = CORE["assemble"](case["code"], c_symbols["_rgb_program"])
         r_program = CORE["assemble"](case["code"], symbols["_NATIVE_PROGRAM"])
-        c_trace = ORACLE["trace"](c_rom, c_symbols, c_program, [], [0], logical_clock=case.get("logical_clock", False))
-        events, _, schedule = run_target(args.target / "rgb-native-rom.gb", symbols, r_program, [])
+        c_trace = ORACLE["trace"](c_rom, c_symbols, c_program, [], case.get("inputs", [0]), logical_clock=case.get("logical_clock", False), actor=case.get("actor"), observe_events=case.get("events", False), ui=case.get("ui", False))
+        events, _, schedule = run_target(args.target / "rgb-native-rom.gb", symbols, r_program, [], actor=case.get("actor"), observe_events=case.get("events", False), inputs=case.get("inputs", [0]), ui=case.get("ui", False))
         try:
-            compare_steps(events, schedule, c_trace, c_symbols["_rgb_program"], symbols["_NATIVE_PROGRAM"])
+            compare_steps(events, schedule, c_trace, c_symbols["_rgb_program"], symbols["_NATIVE_PROGRAM"], (c_program, r_program))
         except ValueError as exc:
             raise ValueError(f"{case['name']}: {exc}") from exc
         executed = sorted({e["opcode"] for e in events})

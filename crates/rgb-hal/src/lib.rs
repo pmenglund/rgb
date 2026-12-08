@@ -35,7 +35,21 @@ impl RomAddress {
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(u16)]
+pub enum Register {
+    LcdControl = 0xff40,
+    MasterVolume = 0xff24,
+}
+
 pub trait Cartridge {
+    fn read_register(&self, _register: Register) -> Option<u8> {
+        None
+    }
+    fn write_register(&mut self, _register: Register, _value: u8) -> bool {
+        false
+    }
+
     /// Returns None when the selected ROM bank or byte is unavailable.
     fn read_rom(&mut self, location: RomAddress) -> Option<u8>;
 

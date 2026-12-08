@@ -5,7 +5,16 @@ use rgb_target::Mbc5Rom;
 use rgb_vm::{native::NativeRuntime, Pass, Vm};
 
 #[no_mangle]
+#[link_section = ".text.rrt0"]
 static NATIVE_PROGRAM: [u8; 256] = [0; 256];
+#[no_mangle]
+static mut NATIVE_UI: u16 = 0;
+#[no_mangle]
+static mut NATIVE_INPUT: u8 = 0;
+#[no_mangle]
+static mut NATIVE_EVENT_SLOTS: u16 = 0;
+#[no_mangle]
+static mut NATIVE_ACTORS: u16 = 0;
 #[no_mangle]
 static mut NATIVE_STATE: u8 = 0;
 #[no_mangle]
@@ -20,6 +29,13 @@ struct Rom {
     frame: u16,
 }
 impl Cartridge for Rom {
+    fn read_register(&self, register: rgb_hal::Register) -> Option<u8> {
+        self.memory.read_register(register)
+    }
+    fn write_register(&mut self, register: rgb_hal::Register, value: u8) -> bool {
+        self.memory.write_register(register, value)
+    }
+
     fn frame_counter(&self) -> Option<u16> {
         Some(self.frame)
     }
@@ -44,12 +60,30 @@ extern "C" fn native_pass_end() {
     }
 }
 
+#[no_mangle]
+#[inline(never)]
+extern "C" fn engine_ready() {
+    unsafe {
+        write_volatile(addr_of_mut!(NATIVE_STATE), 5);
+    }
+}
+
 #[gb_rt::entry]
 fn main() -> ! {
     unsafe {
+        // The reset mapping on MBC5 selects bank 1. Publish it to the
+        // GBDK-compatible mapper shadow before running cartridge bytecode.
+        write_volatile(0xff90 as *mut u8, 1);
         let vm = &mut *addr_of_mut!(VM);
         let native = &mut *addr_of_mut!(NATIVE);
         native.reset(vm, 0, NATIVE_PROGRAM.as_ptr() as u16);
+        write_volatile(addr_of_mut!(NATIVE_ACTORS), vm.actors().as_ptr() as u16);
+        write_volatile(
+            addr_of_mut!(NATIVE_EVENT_SLOTS),
+            vm.events() as *const _ as u16,
+        );
+        write_volatile(addr_of_mut!(NATIVE_UI), vm.ui() as *const _ as u16);
+        engine_ready();
         let mut pass = 0;
         let banks = 2u16 << read_volatile(0x148 as *const u8);
         let mut rom = Rom {
@@ -57,7 +91,8 @@ fn main() -> ! {
             frame: 0,
         };
         loop {
-            let result = native.run_cartridge_pass(vm, &mut rom, 0, |step, state| {
+            let joy = read_volatile(core::ptr::addr_of!(NATIVE_INPUT));
+            let result = native.run_cartridge_pass(vm, &mut rom, joy, |step, state| {
                 write_volatile(
                     addr_of_mut!(NATIVE_RECORD),
                     [

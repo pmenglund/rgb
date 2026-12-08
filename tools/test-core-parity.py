@@ -37,6 +37,11 @@ def compare(actual, expected):
     if len(actual) != len(expected):
         raise ValueError("event count differs")
     for index, (rust, c) in enumerate(zip(actual, expected)):
+        for key in ("actor", "event_slots", "ui", "registers"):
+            if key in c:
+                if rust.get(key) != c[key]:
+                    raise ValueError(f"event {index} {key}: Rust {rust.get(key)}, C {c[key]}")
+                c = {k: v for k, v in c.items() if k != key}
         # Keep the pilot's physical-store checks wherever the oracle has probes.
         if c.get("writes", []) is not None:
             HOST["compare"]([rust], [c])
@@ -59,7 +64,11 @@ def main():
     for spec in json.loads((ROOT / "compatibility/programs/core.json").read_text()):
         code = assemble(spec["code"], origin)
         fixture = {"bytecode": code.hex(), "joy0_by_frame": spec.get("inputs", [0])}
-        c = ORACLE["trace"](rom, symbols, code, [], fixture["joy0_by_frame"], logical_clock=spec.get("logical_clock", False))
+        fixture["ui"] = spec.get("ui", False)
+        fixture["events"] = spec.get("events", False)
+        if "actor" in spec:
+            fixture["actor"] = spec["actor"]
+        c = ORACLE["trace"](rom, symbols, code, [], fixture["joy0_by_frame"], logical_clock=spec.get("logical_clock", False), actor=spec.get("actor"), observe_events=fixture["events"], ui=fixture["ui"])
         rust = HOST["replay"](args.rust_binary.resolve(), fixture, origin)
         try:
             compare(rust, c)

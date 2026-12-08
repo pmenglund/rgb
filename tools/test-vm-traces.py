@@ -13,6 +13,12 @@ def replay(binary, fixture, origin=0):
         program.write_bytes(bytes.fromhex(fixture["bytecode"]))
         samples = ",".join(map(str, fixture.get("joy0_by_frame", [0])))
         initial = [f"{i}={word}" for i, word in fixture.get("initial_globals", [])]
+        if fixture.get("ui"):
+            initial.append("--ui-rtl" if fixture["ui"] == "rtl" else "--ui")
+        if fixture.get("events"):
+            initial.append("--events")
+        if "actor" in fixture:
+            initial.append(f"--actor={fixture['actor']}")
         result = subprocess.run([binary, program, str(origin), samples, *initial],
                                 capture_output=True, text=True, timeout=15)
         if result.returncode:

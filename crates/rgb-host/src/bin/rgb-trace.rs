@@ -1,5 +1,5 @@
 //! Replay one original script on the portable core and emit JSON Lines.
-use rgb_hal::FrameIo;
+use rgb_hal::{Cartridge, FrameIo, Register};
 use rgb_host::Host;
 use rgb_vm::{Pass, Vm, Word};
 use std::{env, fs};
@@ -26,7 +26,31 @@ fn run() -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     let mut host = Host::new(&rom, &samples);
     let mut vm = Vm::new(0, origin);
+    let mut observe_ui = false;
+    let mut observe_events = false;
+    let mut observed_actor = None;
     for arg in &args[3..] {
+        if arg == "--ui" || arg == "--ui-rtl" {
+            vm.ui_mut().text_direction = u8::from(arg == "--ui-rtl");
+            observe_ui = true;
+            vm.ui_mut().in_speed = 2;
+            vm.ui_mut().out_speed = 4;
+            host.write_register(Register::LcdControl, 0xd1);
+            continue;
+        }
+        if arg == "--events" {
+            observe_events = true;
+            continue;
+        }
+        if let Some(id) = arg.strip_prefix("--actor=") {
+            let id = id.parse::<usize>().map_err(|e| e.to_string())?;
+            let actor = vm.actors_mut().get_mut(id).ok_or("actor out of range")?;
+            for (i, range) in actor.animations.iter_mut().enumerate() {
+                *range = [3 * i as u8, 3 * i as u8 + 2];
+            }
+            observed_actor = Some(id);
+            continue;
+        }
         let (index, value) = arg.split_once('=').ok_or("expected INDEX=WORD")?;
         let index = index.parse::<usize>().map_err(|e| e.to_string())?;
         let slot = vm
@@ -35,6 +59,26 @@ fn run() -> Result<(), String> {
             .ok_or("initial global out of range")?;
         *slot = value.parse::<u16>().map_err(|e| e.to_string())?;
     }
+    let engine_fields = |vm: &Vm| {
+        let mut fields = String::new();
+        if let Some(i) = observed_actor {
+            fields.push_str(&format!(r#","actor":{:?}"#, vm.actors()[i].state_bytes()));
+        }
+        if observe_ui {
+            let mut ui = vm.ui().state_bytes().to_vec();
+            ui.push(vm.ui().text_direction);
+            ui.extend_from_slice(&vm.ui().text);
+            fields.push_str(&format!(r#","ui":{ui:?}"#));
+        }
+        if observe_events {
+            fields.push_str(&format!(
+                r#","event_slots":{:?}"#,
+                vm.events().state_bytes()
+            ));
+        }
+        fields
+    };
+    let mut engine = engine_fields(&vm);
     let mut entry_lock = vm.lock_count();
     let mut entry_bank = vm.bank();
     let mut frame = 0;
@@ -54,8 +98,9 @@ fn run() -> Result<(), String> {
                 Some((Word::Stack(i), value)) => format!(r#"["stack",{i},{value}]"#),
                 None => "null".into(),
             };
-            println!(r#"{{"kind":"instruction","scheduler_pass":{pass},"logical_frame":{frame},"pc":{},"opcode":{},"joy0":{input},"stack":{before:?},"globals_changed":{changes:?},"script_bank":{},"context":1,"lock":{entry_lock},"write":{write}}}"#,
+            println!(r#"{{"kind":"instruction","scheduler_pass":{pass},"logical_frame":{frame},"pc":{},"opcode":{},"joy0":{input},"stack":{before:?},"globals_changed":{changes:?},"script_bank":{},"context":1,"lock":{entry_lock},"write":{write}{engine}}}"#,
                      step.pc - origin, step.opcode, entry_bank);
+            engine = engine_fields(vm);
             entry_lock = vm.lock_count();
             entry_bank = vm.bank();
             changes.clear();
@@ -77,9 +122,15 @@ fn run() -> Result<(), String> {
             Pass::Done => ("done", 0),
             Pass::Exception { code, .. } => ("exception", code),
         };
+        if observe_ui {
+            let lcd = host.read_register(Register::LcdControl).unwrap();
+            let volume = host.read_register(Register::MasterVolume).unwrap();
+            engine.push_str(&format!(r#","registers":[{lcd},{volume}]"#));
+        }
         println!(
-            r#"{{"kind":"scheduler","scheduler_pass":{pass},"logical_frame":{frame},"result":"{name}","globals_changed":{changes:?},"exception":{code}}}"#
+            r#"{{"kind":"scheduler","scheduler_pass":{pass},"logical_frame":{frame},"result":"{name}","globals_changed":{changes:?},"exception":{code}{engine}}}"#
         );
+        engine = engine_fields(&vm);
         changes.clear();
         match result {
             Pass::Idle => {

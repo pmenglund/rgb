@@ -49,9 +49,25 @@ impl NativeRuntime {
         self.context[offset..offset + 2].copy_from_slice(&value.to_le_bytes());
     }
 
+    #[inline(always)]
     unsafe fn select_bank(&self, bank: u8) {
         write_volatile(self.bank_shadow, bank);
         write_volatile(0x2000 as *mut u8, bank);
+    }
+
+    // A call may replace the upper window while the ordinary interpreter
+    // lives there. Switch, execute and restore entirely within fixed ROM.
+    #[inline(never)]
+    #[link_section = ".text.rrt0"]
+    unsafe fn call_selected(&self, opcode: u8, bank: u8) {
+        let saved = read_volatile(self.bank_shadow);
+        self.select_bank(bank);
+        match opcode {
+            0x1b => rgb_native_inline(),
+            0x2d => rgb_native_call(),
+            _ => rgb_native_invoke(),
+        }
+        self.select_bank(saved);
     }
 
     /// Execute one scheduler pass, including original native cartridge routines.
@@ -69,7 +85,11 @@ impl NativeRuntime {
         joy0: u8,
         mut observe: impl FnMut(Step, &Vm),
     ) -> Result<Pass, Error> {
-        vm.schedule(|vm| self.step(vm, cart, joy0), &mut observe)
+        let result = vm.schedule(|vm| self.step(vm, cart, joy0), &mut observe)?;
+        if result == Pass::Idle {
+            vm.last_joy = joy0;
+        }
+        Ok(result)
     }
 
     unsafe fn step(
@@ -126,14 +146,7 @@ impl NativeRuntime {
         } else {
             bank
         };
-        let saved = read_volatile(self.bank_shadow);
-        self.select_bank(bank);
-        match opcode {
-            0x1b => rgb_native_inline(),
-            0x2d => rgb_native_call(),
-            _ => rgb_native_invoke(),
-        }
-        self.select_bank(saved);
+        self.call_selected(opcode, bank);
         let sp = self.word(8);
         let delta = sp.checked_sub(base).ok_or(Error::StackUnderflow)?;
         if delta > STACK_WORDS as u16 * 2 || delta % 2 != 0 {

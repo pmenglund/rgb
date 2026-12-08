@@ -1,15 +1,15 @@
 {
   "c_rom_sha256": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
-  "rust_base_sha256": "c81b1ca64478adf2068236900bf827dfcfff81d970dc4f0159fb276f60e01d1e",
+  "rust_base_sha256": "1a667cbeb32798187d52f146d1ddb4ad5e167918a9cf2cddaab532687b40a650",
   "wait_frames_sha256": "3dc6f9f572c5108e26ff6167c735f7f10e39322216dab669161e3f27b72c2b8d",
   "native_entry_hits": [
     [
       0,
-      12481
+      690
     ],
     [
       0,
-      12539
+      748
     ],
     [
       2,
@@ -248,6 +248,144 @@
         137,
         138
       ]
+    },
+    {
+      "name": "actor position, signed bounds, masked flags and speed",
+      "dispatches": 15,
+      "executed": [
+        0,
+        20,
+        53,
+        55,
+        58,
+        61,
+        62,
+        63
+      ]
+    },
+    {
+      "name": "actor animation, direction and frame offset",
+      "dispatches": 12,
+      "executed": [
+        0,
+        1,
+        20,
+        50,
+        52,
+        60,
+        117,
+        131,
+        134,
+        149
+      ]
+    },
+    {
+      "name": "actor turns toward destination and honors movement interruption",
+      "dispatches": 12,
+      "executed": [
+        0,
+        20,
+        53,
+        63,
+        147,
+        148
+      ]
+    },
+    {
+      "name": "input attachment, rebinding and masked detach",
+      "dispatches": 7,
+      "executed": [
+        0,
+        83,
+        85,
+        95
+      ]
+    },
+    {
+      "name": "timer initialization, wrapped slots, stop and reset",
+      "dispatches": 8,
+      "executed": [
+        0,
+        88,
+        89,
+        114,
+        115
+      ]
+    },
+    {
+      "name": "music event routine registration and replacement",
+      "dispatches": 4,
+      "executed": [
+        0,
+        101
+      ]
+    },
+    {
+      "name": "input wait across held, released and newly pressed buttons",
+      "dispatches": 9,
+      "executed": [
+        0,
+        20,
+        24,
+        82
+      ]
+    },
+    {
+      "name": "overlay position, speed aliases and instant moves",
+      "dispatches": 6,
+      "executed": [
+        0,
+        66,
+        69
+      ]
+    },
+    {
+      "name": "window and background map addresses, scroll and text sound",
+      "dispatches": 6,
+      "executed": [
+        0,
+        78,
+        133,
+        139
+      ]
+    },
+    {
+      "name": "hardware sprite controls and stereo volume",
+      "dispatches": 12,
+      "executed": [
+        0,
+        24,
+        81,
+        93,
+        99
+      ]
+    },
+    {
+      "name": "inline formatted text left to right",
+      "dispatches": 4,
+      "executed": [
+        0,
+        1,
+        64
+      ]
+    },
+    {
+      "name": "inline formatted text right to left",
+      "dispatches": 4,
+      "executed": [
+        0,
+        1,
+        64
+      ]
+    },
+    {
+      "name": "banked text with stack arguments and cleanup",
+      "dispatches": 6,
+      "executed": [
+        0,
+        1,
+        67
+      ]
     }
   ],
   "final_globals": [
@@ -258,5 +396,5 @@
   ],
   "rejected_corrupted_inline": true,
   "c_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d05110113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9",
-  "rust_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d30fb0113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9"
+  "rust_bytecode": "0100011bf8022a666f110a00192a666f3657233613e1e713ffff00002d02ec0113ffff0001140002ffff0dffff0168d9020668da0201000314beef000200f8062a666f110a00192a666ff090223624c9"
 }

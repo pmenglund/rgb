@@ -249,6 +249,170 @@
       ],
       "events": 33,
       "trace_sha256": "4498ed106f917307e059ae5f19259b2492d5f8d6cabd22f6bbd6897dbf0a9c8c"
+    },
+    {
+      "name": "actor position, signed bounds, masked flags and speed",
+      "bytecode": "140114000014fffa000114abcd000214ff1000031401020004370000350000140000000114000000023a00003e8300003d0700003fffa500003f3c18000000",
+      "executed": [
+        0,
+        20,
+        53,
+        55,
+        58,
+        61,
+        62,
+        63
+      ],
+      "events": 16,
+      "trace_sha256": "0b329565a1f6adca516d22d689e1bd4ac49be6bf8338122c6b24c327b6ce020a"
+    },
+    {
+      "name": "actor animation, direction and frame offset",
+      "bytecode": "01ff0101000b3203fffe75fffe83fffe3c0004fffe860005fffe95fffe1400060001340001fffe340001fffe00",
+      "executed": [
+        0,
+        1,
+        20,
+        50,
+        52,
+        60,
+        117,
+        131,
+        134,
+        149
+      ],
+      "events": 13,
+      "trace_sha256": "6005b5c2ecdfe9d4507183f0f284be3ae340db711d5300c220b17971b3b484fa"
+    },
+    {
+      "name": "actor turns toward destination and honors movement interruption",
+      "bytecode": "14010000011404000002350000140500000193000014030000029400003f80800000140000000193000094000000",
+      "executed": [
+        0,
+        20,
+        53,
+        63,
+        147,
+        148
+      ],
+      "events": 13,
+      "trace_sha256": "a52c3f20542c2ec42f03742fb5f6028b77d098e6b7b49b6d1c4570b4c53b3c98"
+    },
+    {
+      "name": "input attachment, rebinding and masked detach",
+      "bytecode": "554567050055712309095380a55303335f045f0000",
+      "executed": [
+        0,
+        83,
+        85,
+        95
+      ],
+      "events": 8,
+      "trace_sha256": "89a411c4bd74e0dfb27c8e9ced46130f2ca721b82b4751336547fac510b630df"
+    },
+    {
+      "name": "timer initialization, wrapped slots, stop and reset",
+      "bytecode": "5855000300586810050559c70059240572047300730100",
+      "executed": [
+        0,
+        88,
+        89,
+        114,
+        115
+      ],
+      "events": 9,
+      "trace_sha256": "3e9726afb3651fefdc4f3f390dceeba8744b32b02ba45aae8eacbc0744105e56"
+    },
+    {
+      "name": "music event routine registration and replacement",
+      "bytecode": "65410105006540100607654020010300",
+      "executed": [
+        0,
+        101
+      ],
+      "events": 5,
+      "trace_sha256": "d8fcf613c0c2ca8ef59273321b13a9094eddb455294dc4d1a6f7e3895f05dadc"
+    },
+    {
+      "name": "input wait across held, released and newly pressed buttons",
+      "bytecode": "5210185210141234000000",
+      "executed": [
+        0,
+        20,
+        24,
+        82
+      ],
+      "events": 15,
+      "trace_sha256": "030b8c132380e66b94fe9c0d1fe39f74737de09697668a6fe88850c7baaf5446"
+    },
+    {
+      "name": "overlay position, speed aliases and instant moves",
+      "bytecode": "42ff2345ff020345fe100a45fd01024503070900",
+      "executed": [
+        0,
+        66,
+        69
+      ],
+      "events": 7,
+      "trace_sha256": "26777c086044080e5ec9c5540de6ea06b3d35240f18c22f1253492ae16723afd"
+    },
+    {
+      "name": "window and background map addresses, scroll and text sound",
+      "bytecode": "850085014e00120d08114e01040305078b0c52710300",
+      "executed": [
+        0,
+        78,
+        133,
+        139
+      ],
+      "events": 7,
+      "trace_sha256": "7f0ac9d6a070014a72aecbf5d76b076b757ec860e6aece586c71e7f176e145cc"
+    },
+    {
+      "name": "hardware sprite controls and stereo volume",
+      "bytecode": "5182185d01186373185100185d0018631700",
+      "executed": [
+        0,
+        24,
+        81,
+        93,
+        99
+      ],
+      "events": 18,
+      "trace_sha256": "fdfa2421c31126698b3978ac260e786fe7e44bf7a2d98dc40108fccc1fd054c7"
+    },
+    {
+      "name": "inline formatted text left to right",
+      "bytecode": "0180000100414007fefffefffefffeffffffffffffff73747220256420254432202544372025443120256320256620257420252520253f20250000",
+      "executed": [
+        0,
+        1,
+        64
+      ],
+      "events": 5,
+      "trace_sha256": "24c4db0b27a74ec495ead080205b5b8c69d9d81a7eb78b10862f001f94783531"
+    },
+    {
+      "name": "inline formatted text right to left",
+      "bytecode": "0180000100414007fefffefffefffeffffffffffffff73747220256420254432202544372025443120256320256620257420252520253f20250000",
+      "executed": [
+        0,
+        1,
+        64
+      ],
+      "events": 5,
+      "trace_sha256": "7e51e97fc72bb1dfdd08c9fae55de39fd9fe2eb5f925d23084edf3ed8a241f24"
+    },
+    {
+      "name": "banked text with stack arguments and cleanup",
+      "bytecode": "0100fe01ffa30104e2010003430300256420256300",
+      "executed": [
+        0,
+        1,
+        67
+      ],
+      "events": 7,
+      "trace_sha256": "437c5a325bf3ea7814dfcf35829eb905478c16e61b2aa43d6e06461ddee35114"
     }
   ]
 }
