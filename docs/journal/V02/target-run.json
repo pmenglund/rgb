@@ -63,5 +63,8 @@
   "review": {
     "architecture": "Use const-initialized static VM storage and reset in place. Expose complete/window-ended/unsupported results on frame submission. Unsafe MMIO ownership is restricted to the startup path.",
     "qa": "Observe both physical bytes of each script write, including equal values, test every joypad bit, long partially applied VBlank batches and rejected addresses, and update seven opcode statuses from measured traces."
-  }
+  },
+  "failed_approaches": [
+    "Standalone example workspace: six independent directory builds produced two ROM hashes because three path dependencies were outside the workspace. The linked function order varied. The verifier groups all four crates into a shared workspace; four distinct checkout locations reproduced the reviewed ROM."
+  ]
 }

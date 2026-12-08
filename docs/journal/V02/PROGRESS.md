@@ -13,3 +13,5 @@ Run `make verify-target-vm` with the [T01 compiler and emulator](../T01/BUILD.md
 [Target traces](target-traces.json) · [Memory layout](target-layout.json) · [Run record](target-run.json)
 
 The review added direct checks on both CPU byte stores for each script word. This catches a missing write even when the value in RAM would stay the same. The target adapter also sampled each of the eight buttons and an A+Right chord. It applied a 32-write video batch over seven VBlanks in order and distinguished addresses unavailable on monochrome hardware from writes that can be retried next frame.
+
+A clean checkout exposed two byte layouts for the same code. Cargo included absolute paths when identifying the three local crates outside the example’s workspace, which changed the order of linked functions. The verifier now builds the cartridge and its path dependencies as members of a single temporary workspace. Four independent checkout paths produced the same crate identities and ROM digest. Both versions of the deliberate fault still have to fail.
