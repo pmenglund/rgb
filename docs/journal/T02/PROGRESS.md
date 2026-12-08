@@ -30,3 +30,5 @@ docker run --rm --platform linux/amd64 --network none --read-only --cap-drop ALL
     /tmp/emulator/bin/python tools/test-input-rom.py /input.gb /tmp/replay.json
     cmp /tmp/replay.json docs/journal/T02/replay.json'
 ```
+
+A clean checkout of `b8d19f7` reproduced the result. QA identified a missing check on the saved screenshot. Verification now compares each independent capture with the committed image. [Measured token usage](token-usage.json)

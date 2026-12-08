@@ -49,5 +49,14 @@
       "ValueError: unexpected tile writes on hold",
       "ValueError: gameplay tile write outside VBlank"
     ]
+  },
+  "result_commit": "b8d19f70a17642aff46fee3a7c119aa49a481fd2",
+  "ended_at_utc": "2026-12-08T03:50:48Z",
+  "elapsed_seconds": 462,
+  "measured_subtotal_tokens": 5853123,
+  "usage_source": "token-usage.json",
+  "clean_checkout": {
+    "macos": "Fresh clone of b8d19f7 ran make verify-input. Both ROMs, traces and screenshots matched, and the two deliberate faults were rejected.",
+    "linux": "The offline Linux emulator reproduced the full report for the Mac-built cartridge."
   }
 }
