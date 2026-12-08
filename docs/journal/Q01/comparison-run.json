@@ -70,5 +70,14 @@
   "publication": {
     "local_reports": "Both build reports and the fault are checked in.",
     "hosted_artifacts": "Deferred with hosted CI and the owner's local-only branch decision."
+  },
+  "result_commit": "da604e724979a20fb11b2b739b1614743ab9a7d6",
+  "ended_at_utc": "2026-12-08T03:11:49Z",
+  "elapsed_seconds": 556,
+  "measured_subtotal_tokens": 9300704,
+  "usage_source": "token-usage.json",
+  "clean_checkout": {
+    "mac": "recompiled the correct and faulty binaries and passed both seeded runs plus both direct regression replays",
+    "git_status_after": ""
   }
 }

@@ -11,3 +11,7 @@ All 32 generated programs matched both C cartridge builds across 830 executed in
 ## 2026-12-08 UTC · Validated the saved regression and corpus
 
 QA found that hand-edited regression cases could contain out-of-range variables or a nonterminating final instruction. The harness rejects those inputs before execution. It now checks every seed against the saved result for its ROM and runs the four-instruction regression directly against both the correct and faulty binaries. The original and reduced failures first diverge in committed globals at the POP instruction. [Mac-built ROM results](mac-build-results.json) · [Linux-built ROM results](seeded-results.json)
+
+## 2026-12-08 UTC · Reproduced the committed differential suite
+
+A fresh local checkout of `da604e7` rebuilt both Rust binaries, matched the reviewed seed corpus twice, and reproduced the minimized failure. The final offline Linux CI-equivalent run also passed. Selected JSON reports are saved locally. Hosted CI and artifact retention remain pending. [Results](comparison-run.json) · [Token usage](token-usage.json)
