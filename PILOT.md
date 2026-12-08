@@ -14,7 +14,7 @@ Defer all physical Chromatic checks until the owner has the device available. Th
 
 | ID | Workstream / task | Depends on | Acceptance evidence | Total tokens |
 |---|---|---|---|---|
-| F01 | Foundation: record the selected GB Studio and GBVM pins, identify the corresponding GBDK revision, inventory licenses, settle workspace/contracts and CI setup | — | lock manifest, source/license inventory, interface ADRs, clean checkout validation | `null` |
+| F01 | [Foundation](docs/journal/F01/PROGRESS.md): record the selected GB Studio and GBVM pins, identify the corresponding GBDK revision, inventory licenses, settle workspace/contracts and CI setup | — | lock manifest, source/license inventory, interface ADRs, clean checkout validation | `null` |
 | T01 | Rust-GB feasibility in Codex Cloud; verify actual repositories/toolchain; minimal boot ROM | F01 | pinned compiler, reproducible ROM build, emulator boot | — |
 | T02 | Target graphics/input/VBlank smoke | T01 | deterministic ROM and emulator evidence; HIL evidence when available | — |
 | R01 | C oracle build, independent harness and trace schema | F01 | C reference runs, fault injection detects mismatch | — |
