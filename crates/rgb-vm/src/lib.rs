@@ -15,6 +15,8 @@ pub mod actors;
 #[cfg(feature = "extended")]
 pub mod events;
 #[cfg(feature = "extended")]
+pub mod graphics;
+#[cfg(feature = "extended")]
 mod instructions;
 #[cfg(feature = "extended")]
 mod mapper;
@@ -147,6 +149,8 @@ pub struct Vm {
     #[cfg(feature = "extended")]
     world: motion::World,
     #[cfg(feature = "extended")]
+    graphics: graphics::Graphics,
+    #[cfg(feature = "extended")]
     exception_bank: u8,
 }
 
@@ -185,6 +189,8 @@ impl Vm {
             scenes: scene::Scenes::EMPTY,
             #[cfg(feature = "extended")]
             world: motion::World::EMPTY,
+            #[cfg(feature = "extended")]
+            graphics: graphics::Graphics::EMPTY,
             #[cfg(feature = "extended")]
             exception_bank: 0,
         }
@@ -231,6 +237,7 @@ impl Vm {
             self.ram_bank = 0;
             self.scenes = scene::Scenes::EMPTY;
             self.world = motion::World::EMPTY;
+            self.graphics = graphics::Graphics::EMPTY;
             self.exception_bank = 0;
         }
     }
@@ -490,6 +497,16 @@ impl Vm {
                         parameters,
                         len,
                     };
+                }
+            }
+            #[cfg(feature = "extended")]
+            0x36 | 0x38 | 0x39 | 0x46 | 0x47 | 0x4c | 0x4d | 0x4f | 0x50 | 0x56 | 0x5a | 0x5b
+            | 0x5e | 0x84 | 0x87 => {
+                let (w, repeat) = self.video_step(opcode, &mut stream)?;
+                write = w;
+                if repeat {
+                    outcome = Outcome::Idle;
+                    stream.address = start;
                 }
             }
             #[cfg(feature = "extended")]

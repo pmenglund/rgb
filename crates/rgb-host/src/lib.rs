@@ -26,6 +26,7 @@ pub struct Host<'a> {
     lcd_control: u8,
     master_volume: u8,
     memory: Box<[u8]>,
+    color_vram: Option<Box<[u8]>>,
     sram: Box<[u8]>,
     rtc: [u8; 5],
     rtc_latched: [u8; 5],
@@ -49,6 +50,7 @@ impl<'a> Host<'a> {
             lcd_control: 0x91,
             master_volume: 0,
             sram: vec![0; 4 * 8192].into_boxed_slice(),
+            color_vram: None,
             memory: vec![0; 0x8000].into_boxed_slice(),
             rtc: [0; 5],
             rtc_latched: [0; 5],
@@ -59,6 +61,16 @@ impl<'a> Host<'a> {
         }
     }
 
+    pub fn set_color_hardware(&mut self, color: bool) {
+        self.color_vram = color.then(|| vec![0; 8192].into_boxed_slice());
+    }
+    pub fn vram(&self, bank: u8) -> Option<&[u8]> {
+        match bank {
+            0 => Some(&self.memory[..8192]),
+            1 => self.color_vram.as_deref(),
+            _ => None,
+        }
+    }
     /// Bound writes per VBlank for a deterministic short-window test.
     pub fn with_vblank_capacity(mut self, writes: usize) -> Self {
         self.vblank_capacity = writes;
@@ -71,6 +83,31 @@ impl<'a> Host<'a> {
 }
 
 impl Cartridge for Host<'_> {
+    fn color_hardware(&self) -> bool {
+        self.color_vram.is_some()
+    }
+    fn read_vram(&mut self, bank: u8, address: u16) -> Option<u8> {
+        self.vram(bank)?
+            .get(usize::from(address.checked_sub(0x8000)?))
+            .copied()
+    }
+    fn write_vram(&mut self, bank: u8, address: u16, value: u8) -> bool {
+        if !(0x8000..0xa000).contains(&address) {
+            return false;
+        }
+        let slot = usize::from(address - 0x8000);
+        match bank {
+            0 => self.memory[slot] = value,
+            1 => {
+                let Some(bytes) = self.color_vram.as_mut() else {
+                    return false;
+                };
+                bytes[slot] = value;
+            }
+            _ => return false,
+        }
+        true
+    }
     fn debug_break(&mut self, wait_for_vblank: bool) -> bool {
         self.events.push(Event::DebugBreak { wait_for_vblank });
         self.extra_vblanks = self.extra_vblanks.wrapping_add(u16::from(wait_for_vblank));

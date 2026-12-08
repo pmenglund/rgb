@@ -27,6 +27,7 @@ fn run() -> Result<(), String> {
     let mut host = Host::new(&rom, &samples);
     let mut vm = Vm::new(0, origin);
     let mut observe_ui = false;
+    let mut observe_video = false;
     let mut observe_links = false;
     let mut observe_scene = false;
     let mut observe_mapper = false;
@@ -68,6 +69,32 @@ fn run() -> Result<(), String> {
                 address,
                 width,
                 height,
+            };
+            continue;
+        }
+        if let Some(mode) = arg.strip_prefix("--video=") {
+            observe_video = true;
+            host.set_color_hardware(mode == "cgb");
+            host.write_register(Register::LcdControl, 0x51);
+            vm.graphics_mut().overlay_attribute = 0x83;
+            vm.graphics_mut().allocated_sprite_tiles = 16;
+            continue;
+        }
+        if let Some(dim) = arg.strip_prefix("--tilemap=") {
+            let (w, h) = dim.split_once(',').ok_or("invalid map dimensions")?;
+            let width: u8 = w.parse().map_err(|_| "width")?;
+            let height: u8 = h.parse().map_err(|_| "height")?;
+            let n = u16::from(width) * u16::from(height);
+            let addr = limit as u16 - 2 * n;
+            let g = vm.graphics_mut();
+            g.width = width;
+            g.tilemap = rgb_vm::graphics::Far {
+                bank: 1,
+                address: addr,
+            };
+            g.attributes = rgb_vm::graphics::Far {
+                bank: 1,
+                address: addr + n,
             };
             continue;
         }
@@ -195,6 +222,17 @@ fn run() -> Result<(), String> {
                 payload.extend_from_slice(&e[..usize::from(len)]);
                 engine.push_str(&format!(r#","payload":{payload:?}"#));
             }
+        }
+        if observe_video {
+            let mut bytes = Vec::new();
+            for b in 0..=u8::from(host.color_hardware()) {
+                for (i, &v) in host.vram(b).unwrap().iter().enumerate() {
+                    if v != 0 {
+                        bytes.push([usize::from(b) * 8192 + i, usize::from(v)]);
+                    }
+                }
+            }
+            engine.push_str(&format!(r#","vram":{bytes:?}"#));
         }
         if observe_ui {
             let lcd = host.read_register(Register::LcdControl).unwrap();

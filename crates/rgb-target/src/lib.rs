@@ -115,11 +115,16 @@ impl FrameIo for Dmg {
 pub struct Mbc5Rom {
     bank_shadow: *mut u8,
     banks: u16,
+    color: bool,
     work_ram: Option<&'static mut [u8]>,
 }
 
 #[cfg(target_arch = "sm83")]
 impl Mbc5Rom {
+    pub fn with_color_hardware(mut self, color: bool) -> Self {
+        self.color = color;
+        self
+    }
     /// Map game-owned WRAM at its linked CPU address for GBVM memory operands.
     pub fn with_work_ram(mut self, ram: &'static mut [u8]) -> Option<Self> {
         let addr = ram.as_ptr() as usize;
@@ -148,12 +153,48 @@ impl Mbc5Rom {
             bank_shadow: bank_shadow as *mut u8,
             banks,
             work_ram: None,
+            color: false,
         })
     }
 }
 
 #[cfg(target_arch = "sm83")]
 impl Cartridge for Mbc5Rom {
+    fn color_hardware(&self) -> bool {
+        self.color
+    }
+    fn read_vram(&mut self, bank: u8, address: u16) -> Option<u8> {
+        if !(0x8000..0xa000).contains(&address) || bank > u8::from(self.color) {
+            return None;
+        }
+        unsafe {
+            if self.color {
+                write_volatile(0xff4f as *mut u8, bank);
+            }
+            while read_volatile(0xff41 as *const u8) & 2 != 0 {}
+            let value = read_volatile(address as *const u8);
+            if self.color {
+                write_volatile(0xff4f as *mut u8, 0);
+            }
+            Some(value)
+        }
+    }
+    fn write_vram(&mut self, bank: u8, address: u16, value: u8) -> bool {
+        if !(0x8000..0xa000).contains(&address) || bank > u8::from(self.color) {
+            return false;
+        }
+        unsafe {
+            if self.color {
+                write_volatile(0xff4f as *mut u8, bank);
+            }
+            while read_volatile(0xff41 as *const u8) & 2 != 0 {}
+            write_volatile(address as *mut u8, value);
+            if self.color {
+                write_volatile(0xff4f as *mut u8, 0);
+            }
+        }
+        true
+    }
     fn code_banks(&self) -> Option<rgb_hal::CodeBanks> {
         Some(unsafe { rgb_hal::CodeBanks::claim(self.bank_shadow) })
     }

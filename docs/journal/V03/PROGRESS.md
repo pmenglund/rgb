@@ -4,7 +4,7 @@ Work began at 18:47:26 UTC on 2026-12-08 from `33f71157d9109ea63645d009ee110355e
 
 ## Current coverage
 
-C comparisons cover **99 of 134** instructions on the emulated target and 96 on the host. The emulator also exercises original cartridge-native code. The per-platform [coverage report](coverage.json) lists all 35 remaining instructions.
+C comparisons cover **114 of 134** instructions on the emulated target and 111 on the host. The emulator also exercises original cartridge-native code. The per-platform [coverage report](coverage.json) lists all 20 remaining instructions.
 
 ## Initial coverage
 
@@ -68,3 +68,9 @@ The native build now uses a 128 KiB ROM with a fixed trampoline, dispatch in ban
 
 
 Scene stack push, pop, pop-all and reset follow pinned MIT `src/core/vm_scene.c`. Popping restores player coordinates and direction and raises the original change-scene exception. Both targets compare the three payload bytes and parameter bank with C. Movement, activation, cancellation and update scripts follow `src/core/vm_actor.c`, `src/core/actor.c`, `src/core/collision.c` and `include/linked_list.h`. The fixtures inspect actor state, active/inactive list links, thread handles and scheduler waits. Collision cases include actual nonzero map tiles and a collidable player. The Rust cartridge executes movement in bank 5. Separate engine input, timer and music update entry points dispatch cooperative scripts with the handle lifecycle specified by `src/core/events.c` and `src/core/music_manager.c`.
+
+## Tiles, sprites and overlays
+
+The 63 portable programs now include sprite sheets, animation lookup tables, emotes, background assets, tile replacement, overlay scrolling and framed windows. They compare the full VRAM contents after scheduler passes on monochrome Game Boy and Game Boy Color. The CGB comparison uses a second reference built with GBVM's CGB configuration. Its Linux ROM SHA-256 is recorded in the host and target reports. A CGB header on the monochrome reference omits the conditional attribute writes and cannot validate this path.
+
+The port follows the pinned MIT source in `src/core/vm_actor.c`, `vm_ui.c`, `vm_scene.c`, `ui.c`, `vm_gameboy.c`, and `data_manager.c`. See the handler symbols in the instruction inventory. Rust implements the VRAM access and tile transfer loops.

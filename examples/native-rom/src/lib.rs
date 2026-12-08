@@ -8,6 +8,8 @@ use rgb_vm::{native::NativeRuntime, Pass, Vm};
 #[link_section = ".text.rrt0"]
 static NATIVE_PROGRAM: [u8; 256] = [0; 256];
 #[no_mangle]
+static mut NATIVE_GFX: [u16; 4] = [0; 4];
+#[no_mangle]
 static mut NATIVE_WORLD_MAP: [u16; 3] = [0; 3];
 #[no_mangle]
 static mut NATIVE_ACTOR_HEADS: u16 = 0;
@@ -41,6 +43,16 @@ struct Rom {
     frame: u16,
 }
 impl Cartridge for Rom {
+    fn color_hardware(&self) -> bool {
+        self.memory.color_hardware()
+    }
+    fn read_vram(&mut self, b: u8, a: u16) -> Option<u8> {
+        self.memory.read_vram(b, a)
+    }
+    fn write_vram(&mut self, b: u8, a: u16, v: u8) -> bool {
+        self.memory.write_vram(b, a, v)
+    }
+
     fn code_banks(&self) -> Option<rgb_hal::CodeBanks> {
         self.memory.code_banks()
     }
@@ -136,6 +148,19 @@ fn main() -> ! {
             vm.actor_list_heads().as_ptr() as u16,
         );
         engine_ready();
+        let [tile, attr, w, color] = read_volatile(core::ptr::addr_of!(NATIVE_GFX));
+        let gfx = vm.graphics_mut();
+        gfx.tilemap = rgb_vm::graphics::Far {
+            bank: 1,
+            address: tile,
+        };
+        gfx.attributes = rgb_vm::graphics::Far {
+            bank: 1,
+            address: attr,
+        };
+        gfx.width = w as u8;
+        gfx.overlay_attribute = 0x83;
+        gfx.allocated_sprite_tiles = 16;
         let [address, w, h] = read_volatile(core::ptr::addr_of!(NATIVE_WORLD_MAP));
         vm.world_mut().collision = rgb_vm::motion::CollisionMap {
             bank: 0,
@@ -150,7 +175,9 @@ fn main() -> ! {
         let mut pass = 0;
         let banks = 2u16 << read_volatile(0x148 as *const u8);
         let mut rom = Rom {
-            memory: Mbc5Rom::claim(0xff90, banks).unwrap(),
+            memory: Mbc5Rom::claim(0xff90, banks)
+                .unwrap()
+                .with_color_hardware(color != 0),
             frame: 0,
         };
         loop {

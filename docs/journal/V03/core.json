@@ -1,7 +1,152 @@
 {
   "c_rom_sha256": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
+  "cgb_rom_sha256": "25749b1749f0d04bad2d317fb5561add2d2e20954ad2fe868f564d9e2e90cff6",
   "origin": 1235,
   "cases": [
+    {
+      "name": "overlay clear, border, autoscroll, scroll and show dmg",
+      "bytecode": "470000040501021847030103050203184d000305020318460201101100",
+      "executed": [
+        0,
+        24,
+        70,
+        71,
+        77
+      ],
+      "events": 12,
+      "trace_sha256": "adc79be2510423307ad27b63421439bfb520817dfb567401866d4d522b05feda"
+    },
+    {
+      "name": "overlay clear, border, autoscroll, scroll and show cgb",
+      "bytecode": "470000040501021847030103050203184d000305020318460201101100",
+      "executed": [
+        0,
+        24,
+        70,
+        71,
+        77
+      ],
+      "events": 12,
+      "trace_sha256": "3cfb1add70c2905e7d0fe4183ba5f371c8e260e4e74d13ba0964bece9ac6c5d9"
+    },
+    {
+      "name": "map lookup, subrectangle and wrapped window dmg",
+      "bytecode": "140001000014000200015a0000000100024f010102031f1f181400040003140005000414000200051400020006140001000714000000084c0003000102030405060708090a0b0c080901001001020304050607",
+      "executed": [
+        0,
+        20,
+        24,
+        76,
+        79,
+        90
+      ],
+      "events": 15,
+      "trace_sha256": "f1de854ad0e7560c2a94ce8797601bbf2dae10cb75e57805e5555289cc58e3fd"
+    },
+    {
+      "name": "map lookup, subrectangle and wrapped window cgb",
+      "bytecode": "140001000014000200015a0000000100024f010102031f1f181400040003140005000414000200051400020006140001000714000000084c0003000102030405060708090a0b0c080901001001020304050607",
+      "executed": [
+        0,
+        20,
+        24,
+        76,
+        79,
+        90
+      ],
+      "events": 15,
+      "trace_sha256": "55988a461911afd3b6eea1c8ab196b9639bc3f64d2ab6f4f8dc95f116df69d63"
+    },
+    {
+      "name": "background tiles and map with base index dmg",
+      "bytecode": "14000300005004f9010000185604f9010001000100001814080500025b0100010519010002000202010705021905012b05012f050100123456789abcdef00123456789abcdef01002233445566778899aabbccddeeff11220307050a0810070a",
+      "executed": [
+        0,
+        20,
+        24,
+        80,
+        86,
+        91
+      ],
+      "events": 11,
+      "trace_sha256": "193ccf731e167e51669948476d39a6d66953db0f65224227c5266699a06076f9"
+    },
+    {
+      "name": "background tiles and map with base index cgb",
+      "bytecode": "14000300005004f9010000185604f9010001000100001814080500025b0100010519010002000202010705021905012b05012f050100123456789abcdef00123456789abcdef01002233445566778899aabbccddeeff11220307050a0810070a",
+      "executed": [
+        0,
+        20,
+        24,
+        80,
+        86,
+        91
+      ],
+      "events": 11,
+      "trace_sha256": "4fc6f2d4f2610408523dfad2cb92eff273e8df4ffcfecb3c51288df554736695"
+    },
+    {
+      "name": "replace tile at scene coordinates dmg",
+      "bytecode": "5e000004dc010101000100123456789abcdef00123456789abcdef0102030400000008",
+      "executed": [
+        0,
+        94
+      ],
+      "events": 3,
+      "trace_sha256": "b51e779f611af2eb2c8a0ca4b4ab450809e7923a63988f151834a4ffa30e8a31"
+    },
+    {
+      "name": "replace tile at scene coordinates cgb",
+      "bytecode": "5e000004dc010101000100123456789abcdef00123456789abcdef0102030400000008",
+      "executed": [
+        0,
+        94
+      ],
+      "events": 3,
+      "trace_sha256": "066823588530b76adfc28a6a737f04b3b8b7174c99a0b656ab6df20f811e51c5"
+    },
+    {
+      "name": "sprite sheet, animation lookup, replacement and variable far pointer dmg",
+      "bytecode": "14000100003804fa010000188400010000390100053901050000180100010104fa87fffe00000001000000001505110500001f00e0ff3f0001270501390500000100020304060708131415161718191a1b1c1d1e0100123456789abcdef00123456789abcdef01002233445566778899aabbccddeeff1122",
+      "executed": [
+        0,
+        1,
+        20,
+        24,
+        56,
+        57,
+        132,
+        135
+      ],
+      "events": 13,
+      "trace_sha256": "d3c47e9b94ee96c86d9d2c6b1164579b8de55256bc065066ca861ff042d6c1a3"
+    },
+    {
+      "name": "sprite sheet, animation lookup, replacement and variable far pointer cgb",
+      "bytecode": "14000100003804fa010000188400010000390100053901050000180100010104fa87fffe00000001000000001505110500001f00e0ff3f0001270501390500000100020304060708131415161718191a1b1c1d1e0100123456789abcdef00123456789abcdef01002233445566778899aabbccddeeff1122",
+      "executed": [
+        0,
+        1,
+        20,
+        24,
+        56,
+        57,
+        132,
+        135
+      ],
+      "events": 13,
+      "trace_sha256": "db71f1b1cfd7bd775d161474d14e7bf5d31146663f89bc38fbc4253859fad383"
+    },
+    {
+      "name": "emote loads four tiles and releases the actor after sixty frames dmg",
+      "bytecode": "3604da010000000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40",
+      "executed": [
+        0,
+        54
+      ],
+      "events": 121,
+      "trace_sha256": "c2bf58d1cebe6cb5dc7e91736483428e5917d04cff28b6edfe947890adb3473c"
+    },
     {
       "name": "actor activation starts an update, termination publishes its handle and restart reuses it",
       "bytecode": "140001000031000018740000188e0000183300001831000018180018141234000400",

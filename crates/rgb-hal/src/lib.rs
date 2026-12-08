@@ -43,6 +43,19 @@ pub enum Register {
 }
 
 pub trait Cartridge {
+    fn color_hardware(&self) -> bool {
+        false
+    }
+    fn read_vram(&mut self, bank: u8, address: u16) -> Option<u8> {
+        if bank == 0 && (0x8000..0xa000).contains(&address) {
+            self.read_memory(address)
+        } else {
+            None
+        }
+    }
+    fn write_vram(&mut self, bank: u8, address: u16, value: u8) -> bool {
+        bank == 0 && (0x8000..0xa000).contains(&address) && self.write_memory(address, value)
+    }
     #[cfg(target_arch = "sm83")]
     fn code_banks(&self) -> Option<CodeBanks> {
         None

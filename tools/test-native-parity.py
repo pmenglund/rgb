@@ -23,9 +23,10 @@ def word(mem, addr):
     return mem[addr] | mem[addr + 1] << 8
 
 
-def run_target(path, symbols, program, targets, actor=None, observe_events=False, inputs=(0,), ui=False, rtc=False, music=(), save=False, scene=False, update_tail=None, collision=None):
-    machine = PyBoy(ORACLE["mapper_image"](path, rtc, save), window="null", sound_emulated=ui, sound_volume=0, cgb=False, log_level="ERROR")
+def run_target(path, symbols, program, targets, actor=None, observe_events=False, inputs=(0,), ui=False, rtc=False, music=(), save=False, scene=False, update_tail=None, collision=None, video=None, tilemap=None):
+    machine = PyBoy(ORACLE["mapper_image"](path, rtc, save, video=="cgb"), window="null", sound_emulated=ui, sound_volume=0, cgb=video=="cgb", log_level="ERROR")
     machine.set_emulation_speed(0)
+    hooks = ORACLE["Hooks"](machine)
     mem = machine.memory
     origin = symbols["_NATIVE_PROGRAM"]
     events = []
@@ -34,7 +35,7 @@ def run_target(path, symbols, program, targets, actor=None, observe_events=False
 
     def hook_resident(name, callback):
         address = symbols[name]
-        machine.hook_register(int(address >= 0x4000), address, callback, None)
+        hooks.register(int(address >= 0x4000), address, callback, None)
 
     def actor_address():
         return word(mem, symbols["_NATIVE_ACTORS"]) + 56 * actor
@@ -61,6 +62,12 @@ def run_target(path, symbols, program, targets, actor=None, observe_events=False
             mem[addr+5:addr+7] = [2, 4]
             mem[addr+19] = int(ui == "rtl")
             mem[0xff40], mem[0xff26], mem[0xff24] = 0xd1, 0x80, 0
+        if video:
+            ORACLE["clear_video"](mem,video=="cgb")
+            w,h=tilemap or (0,0)
+            addr=origin+len(program)-2*w*h
+            ptr=symbols["_NATIVE_GFX"]
+            mem[ptr:ptr+8]=[*addr.to_bytes(2,"little"),*(addr+w*h).to_bytes(2,"little"),w,0,int(video=="cgb"),0]
         mem[symbols["_NATIVE_INPUT"]] = inputs[0]
         if actor is not None:
             addr = actor_address() + 22
@@ -122,12 +129,14 @@ def run_target(path, symbols, program, targets, actor=None, observe_events=False
                 observed["exception"] = mem[ptr]
                 addr = word(mem,ptr+3)
                 observed["payload"] = [mem[ptr+1], *mem[addr:addr+mem[ptr+2]]]
+            if video:
+                observed["vram"]=ORACLE["video_state"](mem,video=="cgb")
             passes.append(observed)
         hook_resident("_native_pass_end", pass_end)
         for bank, addr in targets:
-            machine.hook_register(bank, addr, calls.append, [bank, addr])
+            hooks.register(bank, addr, calls.append, [bank, addr])
         for _ in range(300):
-            machine.tick(1, False, False)
+            hooks.tick()
             state = mem[symbols["_NATIVE_STATE"]]
             if state == 2:
                 return events, calls, passes
@@ -166,7 +175,7 @@ def compare_steps(rust, passes, c_events, c_origin, rust_origin, programs=None):
             globals_[slot] = returns.get(value, value)
         if event["kind"] == "scheduler":
             scheduler = passes[event["scheduler_pass"]]
-            for key in ("exception","payload","scene","actor","ui","event_slots","links"):
+            for key in ("exception","payload","scene","actor","ui","event_slots","links","vram"):
                 if key in event and scheduler.get(key,0) != event[key]:
                     raise ValueError(f"{key} mismatch at pass {event['scheduler_pass']}")
             if "registers" in event and rust[index-1]["registers"] != event["registers"]:
@@ -248,12 +257,15 @@ def main():
     globals_ = compare_steps(rust, passes, c_events, c_symbols["_rgb_program"], symbols["_NATIVE_PROGRAM"])
     if hits != [inline, callee, invoke, invoke, invoke] or globals_[:4] != [0x1357, 0x2401, 0xbeef, int.from_bytes(routine[1:3], "little")] or rust[-1]["stack"]:
         raise ValueError(f"native execution or cleanup missing: hits={hits}, globals={globals_[:3]}")
+    dmg = c_rom, c_symbols, digest
+    cgb = ORACLE["load_oracle"](args.oracle / "cgb")
     core_cases = []
     for case in json.loads((TOOLS.parent / "compatibility/programs/core.json").read_text()):
+        c_rom, c_symbols, _ = cgb if case.get("video") == "cgb" else dmg
         c_program = CORE["assemble"](case["code"], c_symbols["_rgb_program"])
         r_program = CORE["assemble"](case["code"], symbols["_NATIVE_PROGRAM"])
-        c_trace = ORACLE["trace"](c_rom, c_symbols, c_program, [], case.get("inputs", [0]), logical_clock=case.get("logical_clock", False), actor=case.get("actor"), observe_events=case.get("events", False), ui=case.get("ui", False), rtc=case.get("rtc", False), music=case.get("music", []), save=case.get("save", False), scene=case.get("scene", False), update_tail=case.get("update_tail"), collision=case.get("collision"))
-        events, _, schedule = run_target(args.target / "rgb-native-rom.gb", symbols, r_program, [], actor=case.get("actor"), observe_events=case.get("events", False), inputs=case.get("inputs", [0]), ui=case.get("ui", False), rtc=case.get("rtc", False), music=case.get("music", []), save=case.get("save", False), scene=case.get("scene", False), update_tail=case.get("update_tail"), collision=case.get("collision"))
+        c_trace = ORACLE["trace"](c_rom, c_symbols, c_program, [], case.get("inputs", [0]), logical_clock=case.get("logical_clock", False), actor=case.get("actor"), observe_events=case.get("events", False), ui=case.get("ui", False), rtc=case.get("rtc", False), music=case.get("music", []), save=case.get("save", False), scene=case.get("scene", False), update_tail=case.get("update_tail"), collision=case.get("collision"),video=case.get("video"),tilemap=case.get("tilemap"))
+        events, _, schedule = run_target(args.target / "rgb-native-rom.gb", symbols, r_program, [], actor=case.get("actor"), observe_events=case.get("events", False), inputs=case.get("inputs", [0]), ui=case.get("ui", False), rtc=case.get("rtc", False), music=case.get("music", []), save=case.get("save", False), scene=case.get("scene", False), update_tail=case.get("update_tail"), collision=case.get("collision"),video=case.get("video"),tilemap=case.get("tilemap"))
         try:
             compare_steps(events, schedule, c_trace, c_symbols["_rgb_program"], symbols["_NATIVE_PROGRAM"], (c_program, r_program))
         except ValueError as exc:
@@ -264,7 +276,7 @@ def main():
         if not set(case["expect"]) <= set(executed):
             raise ValueError(f"target missed opcode in {case['name']}")
         core_cases.append({"name": case["name"], "dispatches": len(events), "executed": executed})
-    report = dict(c_rom_sha256=digest, rust_base_sha256=hashlib.sha256(rust_rom).hexdigest(),
+    report = dict(c_rom_sha256=digest, cgb_rom_sha256=cgb[2], rust_base_sha256=hashlib.sha256(rust_rom).hexdigest(),
                   wait_frames_sha256=hashlib.sha256(routine).hexdigest(), native_entry_hits=hits,
                   instruction_count=len(rust), executed=sorted({e["opcode"] for e in rust}), scheduler_results=[p["result"] for p in passes], core_cases=core_cases,
                   final_globals=globals_[:4], rejected_corrupted_inline=True, c_bytecode=c_code.hex(), rust_bytecode=r_code.hex())

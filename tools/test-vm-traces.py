@@ -31,6 +31,10 @@ def replay(binary, fixture, origin=0):
             initial.append(f"--update-tail={fixture['update_tail']}")
         if fixture.get("collision"):
             initial.append("--collision="+",".join(map(str,fixture["collision"])))
+        if fixture.get("video"):
+            initial.append("--video="+fixture["video"])
+        if fixture.get("tilemap"):
+            initial.append("--tilemap="+",".join(map(str,fixture["tilemap"])))
         result = subprocess.run([binary, program, str(origin), samples, *initial],
                                 capture_output=True, text=True, timeout=15)
         if result.returncode:

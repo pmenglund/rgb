@@ -37,7 +37,7 @@ def compare(actual, expected):
     if len(actual) != len(expected):
         raise ValueError("event count differs")
     for index, (rust, c) in enumerate(zip(actual, expected)):
-        for key in ("actor", "event_slots", "ui", "registers", "ram_bank", "scene", "payload", "links"):
+        for key in ("actor", "event_slots", "ui", "registers", "ram_bank", "scene", "payload", "links","vram"):
             if key in c:
                 if rust.get(key) != c[key]:
                     raise ValueError(f"event {index} {key}: Rust {rust.get(key)}, C {c[key]}")
@@ -59,9 +59,12 @@ def main():
         parser.add_argument(arg, type=Path)
     args = parser.parse_args()
     rom, symbols, digest = ORACLE["load_oracle"](args.oracle)
-    origin = symbols["_rgb_program"]
+    dmg = rom, symbols, digest
+    cgb = ORACLE["load_oracle"](args.oracle / "cgb")
     cases = []
     for spec in json.loads((ROOT / "compatibility/programs/core.json").read_text()):
+        rom, symbols, _ = cgb if spec.get("video") == "cgb" else dmg
+        origin = symbols["_rgb_program"]
         code = assemble(spec["code"], origin)
         fixture = {"bytecode": code.hex(), "joy0_by_frame": spec.get("inputs", [0])}
         fixture["ui"] = spec.get("ui", False)
@@ -72,9 +75,9 @@ def main():
         fixture["events"] = spec.get("events", False)
         if "actor" in spec:
             fixture["actor"] = spec["actor"]
-        for key in ("update_tail","collision"):
+        for key in ("update_tail","collision","video","tilemap"):
             if key in spec: fixture[key]=spec[key]
-        c = ORACLE["trace"](rom, symbols, code, [], fixture["joy0_by_frame"], logical_clock=spec.get("logical_clock", False), actor=spec.get("actor"), observe_events=fixture["events"], ui=fixture["ui"], rtc=fixture["rtc"], music=fixture["music"], save=fixture["save"], scene=fixture["scene"], update_tail=spec.get("update_tail"), collision=spec.get("collision"))
+        c = ORACLE["trace"](rom, symbols, code, [], fixture["joy0_by_frame"], logical_clock=spec.get("logical_clock", False), actor=spec.get("actor"), observe_events=fixture["events"], ui=fixture["ui"], rtc=fixture["rtc"], music=fixture["music"], save=fixture["save"], scene=fixture["scene"], update_tail=spec.get("update_tail"), collision=spec.get("collision"),video=spec.get("video"),tilemap=spec.get("tilemap"))
         rust = HOST["replay"](args.rust_binary.resolve(), fixture, origin)
         try:
             compare(rust, c)
@@ -89,7 +92,7 @@ def main():
     observed = {op for case in cases for op in case["executed"]}
     if required - observed:
         raise ValueError(f"missing portable opcodes {sorted(required - observed)}")
-    args.report.write_text(json.dumps({"c_rom_sha256":digest, "origin":origin, "cases":cases},indent=2)+"\n")
+    args.report.write_text(json.dumps({"c_rom_sha256":digest, "cgb_rom_sha256":cgb[2], "origin":dmg[1]["_rgb_program"], "cases":cases},indent=2)+"\n")
     print(f"{len(cases)} core programs matched the pinned C interpreter")
 
 

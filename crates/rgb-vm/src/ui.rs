@@ -22,6 +22,7 @@ pub struct Ui {
     pub hide_sprites: u8,
     pub text_direction: u8,
     pub text: [u8; 256],
+    pub text_fill: u8,
 }
 impl Ui {
     pub const EMPTY: Self = Self {
@@ -43,6 +44,7 @@ impl Ui {
         hide_sprites: 0,
         text_direction: 0,
         text: [0; 256],
+        text_fill: 0,
     };
     pub fn state_bytes(&self) -> [u8; 19] {
         let [rl, rh] = self.render_base.to_le_bytes();
@@ -72,7 +74,7 @@ impl Ui {
     }
 }
 
-fn read_lcdc(cart: &impl Cartridge) -> Result<u8, Error> {
+pub(super) fn read_lcdc(cart: &impl Cartridge) -> Result<u8, Error> {
     cart.read_register(Register::LcdControl)
         .ok_or(Error::UnavailableRegister(Register::LcdControl))
 }
@@ -84,7 +86,7 @@ fn write_register(cart: &mut impl Cartridge, reg: Register, value: u8) -> Result
     }
 }
 
-fn map_address(lcdc: u8, window: bool) -> u16 {
+pub(super) fn map_address(lcdc: u8, window: bool) -> u16 {
     if lcdc & if window { 0x40 } else { 0x08 } == 0 {
         0x9800
     } else {

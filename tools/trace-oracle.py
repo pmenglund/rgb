@@ -13,6 +13,27 @@ ROOT = Path(__file__).resolve().parents[1]
 RUNNER = ("done", "idle", "busy", "exception")
 
 
+class Hooks:
+    """Propagate Python callback failures across PyBoy's Cython boundary."""
+    def __init__(self, machine):
+        self.machine = machine
+        self.error = None
+
+    def register(self, bank, address, callback, context):
+        def checked(value):
+            if self.error is None:
+                try:
+                    callback(value)
+                except Exception as exc:
+                    self.error = exc
+        self.machine.hook_register(bank, address, checked, context)
+
+    def tick(self):
+        self.machine.tick(1, False, False)
+        if self.error is not None:
+            raise self.error
+
+
 def read_symbols(path):
     symbols = {}
     for line in path.read_text().splitlines():
@@ -22,25 +43,47 @@ def read_symbols(path):
     return symbols
 
 
-def mapper_image(rom, rtc, save=False):
-    if not rtc and not save:
+def mapper_image(rom, rtc, save=False, color=False):
+    if not rtc and not save and not color:
         return str(rom)
     from io import BytesIO
     image = bytearray(rom.read_bytes())
     # Fit an MBC3 + RTC + battery to each independently linked test ROM.
-    image[0x147], image[0x149] = (0x10 if rtc else 0x1b), 3
+    if rtc or save:
+        image[0x147], image[0x149] = (0x10 if rtc else 0x1b), 3
+    if color:
+        image[0x143] = 0x80
     image[0x14d] = -(sum(image[0x134:0x14d]) + 25) & 255
     image[0x14e:0x150] = ((sum(image[:0x14e]) + sum(image[0x150:])) & 65535).to_bytes(2, "big")
     return BytesIO(image)
 
 
-def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=None, observe_events=False, ui=False, rtc=False, music=(), save=False, scene=False, update_tail=None, collision=None):
+def clear_video(mem, color):
+    mem[0xff40] = 0x51
+    for bank in range(1 + int(color)):
+        if color:
+            mem[bank, 0x8000:0x9fff] = [0] * 8191
+            mem[bank, 0x9fff] = 0
+        else:
+            mem[0x8000:0xa000] = [0]*8192
+
+
+def video_state(mem, color):
+    out = []
+    for bank in range(1 + int(color)):
+        data = [*mem[bank, 0x8000:0x9fff], mem[bank, 0x9fff]] if color else mem[0x8000:0xa000]
+        out.extend([bank*8192+i,b] for i,b in enumerate(data) if b)
+    return out
+
+
+def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=None, observe_events=False, ui=False, rtc=False, music=(), save=False, scene=False, update_tail=None, collision=None, video=None, tilemap=None):
     if not 1 <= len(program) <= 256:
         raise ValueError("program must occupy 1 to 256 bytes")
     if version("pyboy") != json.loads((ROOT / "reference/rust-target.json").read_text())["emulator"]["version"]:
         raise ValueError("unexpected PyBoy version")
-    machine = PyBoy(mapper_image(rom, rtc, save), window="null", sound_emulated=ui, sound_volume=0, cgb=False, log_level="ERROR")
+    machine = PyBoy(mapper_image(rom, rtc, save, video=="cgb"), window="null", sound_emulated=ui, sound_volume=0, cgb=video=="cgb", log_level="ERROR")
     machine.set_emulation_speed(0)
+    hooks = Hooks(machine)
     mem = machine.memory
     events = []
     globals_before = [0] * 768
@@ -76,6 +119,8 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
                  ("_text_scroll_addr", 5), ("_text_sound_mask", 4), ("_hide_sprites", 1),
                  ("_vwf_direction", 1), ("_ui_text_data", 256))
     def observe_engine():
+        if video and events[-1]["kind"]=="scheduler":
+            events[-1]["vram"]=video_state(mem,video=="cgb")
         if update_tail is not None:
             start=symbols["_actors"]
             def link(ptr): return 1+(ptr-start)//56 if ptr else 0
@@ -160,6 +205,19 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
                 mem[heap + 2 * index] = value & 255
                 mem[heap + 2 * index + 1] = value >> 8
                 globals_before[index] = value
+            if video:
+                clear_video(mem,video=="cgb")
+                mem[symbols["__is_CGB"]]=int(video=="cgb")
+                mem[symbols["_overlay_priority"]], mem[symbols["_text_palette"]]=128,3
+                mem[symbols["_allocated_sprite_tiles"]]=16
+            if tilemap:
+                w,h=tilemap
+                ptr=base+len(program)-2*w*h
+                for symbol,value in (("_image_ptr",ptr),("_image_attr_ptr",ptr+w*h)):
+                    a=symbols[symbol]
+                    mem[a:a+2]=list(value.to_bytes(2,"little"))
+                mem[symbols["_image_tile_width"]],mem[symbols["_image_tile_height"]]=w,h
+                mem[symbols["_image_bank"]],mem[symbols["_image_attr_bank"]]=1,1
         if sampled_frame != logical_frame:
             sample = inputs[min(logical_frame, len(inputs) - 1)]
             mem[symbols["_joypads"] + 1] = sample
@@ -224,7 +282,7 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
     try:
         if logical_clock:
             bank, address = divmod(symbols["_vm_rate_limit_const"], 65536)
-            machine.hook_register(bank, address, sample_clock, None)
+            hooks.register(bank, address, sample_clock, None)
         for symbol, offset, opcode in (
             ("_vm_push", 28, 0x12), ("_vm_push", 31, 0x12),
             ("_vm_set", 100, 0x22), ("_vm_set", 101, 0x70),
@@ -234,14 +292,14 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
             bank, address = divmod(symbols[symbol], 65536)
             if mem[bank, address + offset] != opcode:
                 raise ValueError(f"unexpected store in {symbol}+{offset}")
-            machine.hook_register(bank, address + offset, store_byte, opcode)
+            hooks.register(bank, address + offset, store_byte, opcode)
         if base + 256 > 0x4000:
             raise ValueError("expected fixture storage in fixed ROM")
         mem[0, base:base + len(program)] = list(program)
-        machine.hook_register(0, symbols["_VM_STEP"], step, None)
-        machine.hook_register(0, symbols["_rgb_pass_end"], pass_end, None)
+        hooks.register(0, symbols["_VM_STEP"], step, None)
+        hooks.register(0, symbols["_rgb_pass_end"], pass_end, None)
         for frame in range(1, 301):
-            machine.tick(1, False, False)
+            hooks.tick()
             if events and mem[symbols["_rgb_finished"]] == 1:
                 break
         else:
