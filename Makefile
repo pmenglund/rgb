@@ -1,6 +1,7 @@
 .PHONY: verify
 verify:
 	cargo fmt --all --check
+	cargo test --workspace --locked --offline
 	cargo clippy --workspace --all-targets --locked --offline -- -D warnings
 	sh -n tools/verify-reference.sh
 	sh -n tools/verify-oracle.sh

@@ -1,0 +1,7 @@
+[package]
+name = "rgb-hal"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MIT"
+publish = false

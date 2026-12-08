@@ -1,0 +1,43 @@
+{
+  "task_id": "H01",
+  "run_id": "hal",
+  "started_at_utc": "2026-12-08T02:46:21Z",
+  "baseline_commit": "aad40e00b1d39c1f152804877ba1242b5fcdb3a8",
+  "hypothesis": "A small no_std interface can isolate ROM bank mapping and frame I/O while a host adapter records deterministic behavior.",
+  "total_tokens": null,
+  "commands": [
+    "cargo test --workspace --locked --offline",
+    "make verify",
+    "cargo build -p rgb-hal --target sm83-nintendo-none-elf --release --locked --offline"
+  ],
+  "tests": {
+    "host_cases": [
+      "banked ROM reads and missing bytes",
+      "input and repeated-write ordering",
+      "video address bounds"
+    ],
+    "mac_verify": "passed",
+    "sm83_interface_compile": "passed with pinned T01 rust-z80, locally on Apple Silicon",
+    "linux": "Offline Ubuntu x64 workspace and F01 reference build passed. Updated interface checks repeat on packaged Cargo 1.75."
+  },
+  "reproduction": "CONTRACT.md",
+  "dependencies": [
+    "F01"
+  ],
+  "active_seconds": null,
+  "queue_seconds": null,
+  "human_interventions": [],
+  "publication_observations": [
+    "The same banked CPU address selects different bytes depending on the cartridge bank.",
+    "The host replay preserves two identical writes even within one logical frame."
+  ],
+  "review": {
+    "architecture": "Make VBlank submission explicit, report the applied prefix, trace banked reads through a mutable cartridge interface, and identify the new frame with index and input."
+  },
+  "failed_approaches": [
+    "The initial write and frame calls left VBlank timing and input phase ambiguous; replaced them before committing."
+  ],
+  "limitations": [
+    "The host adapter simulates a configurable VBlank write capacity. The physical cartridge adapter is pending V02."
+  ]
+}

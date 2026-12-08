@@ -3,5 +3,16 @@
 version = 3
 
 [[package]]
+name = "rgb-hal"
+version = "0.0.0"
+
+[[package]]
+name = "rgb-host"
+version = "0.0.0"
+dependencies = [
+ "rgb-hal",
+]
+
+[[package]]
 name = "rgb-vm"
 version = "0.0.0"
