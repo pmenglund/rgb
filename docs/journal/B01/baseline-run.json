@@ -47,5 +47,15 @@
   "limitations": [
     "Intrinsic C scheduler timings in DMG emulation exclude interrupt service, waits and caller overhead.",
     "Stack markers give a lower bound on memory used. Demo resource use and real hardware remain unmeasured."
-  ]
+  ],
+  "result_commit": "4a3988d9c2302dc13388d4d6ac3d842467bb8d85",
+  "ended_at_utc": "2026-12-08T03:25:57Z",
+  "elapsed_seconds": 836,
+  "measured_subtotal_tokens": 7216998,
+  "usage_source": "token-usage.json",
+  "clean_checkout": {
+    "commit": "4a3988d",
+    "macos": "Fresh clone rebuilt from pinned archives and twice reproduced all four benchmark cases.",
+    "linux": "Offline pinned emulator replayed the Linux-built cartridge twice using scripts from the clean clone."
+  }
 }

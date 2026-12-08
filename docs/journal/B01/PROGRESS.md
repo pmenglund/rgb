@@ -20,3 +20,5 @@ The reference fits in a 128 KiB cartridge. The Linux build occupies 77,181 linke
 [Linux report](linux.json) · [Mac report](macos.json) · [Build and measurement method](../../../reference/benchmark/README.md)
 
 Independent QA found an interrupt inside an early benchmark run. Masking interrupts for the microbenchmarks removed 1,112 cycles from the heaviest workload. The reports now include the stack addresses and usage-file digest behind the memory measurements. Hosted CI remains pending under the local-branch decision.
+
+A clean clone of `4a3988d` reproduced the Mac build and the Linux emulator replay. Removing the interrupt mask from the cartridge triggered a verifier failure. QA rechecked the call sequence, reports, and stack calculations. [Run record](baseline-run.json) · [Token usage](token-usage.json)
