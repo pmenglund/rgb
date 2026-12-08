@@ -43,6 +43,21 @@ pub enum Register {
 }
 
 pub trait Cartridge {
+    #[cfg(target_arch = "sm83")]
+    fn code_banks(&self) -> Option<CodeBanks> {
+        None
+    }
+    fn debug_break(&mut self, _wait_for_vblank: bool) -> bool {
+        false
+    }
+    /// Byte access to the script-visible, linked CPU address space outside ROM.
+    fn read_memory(&mut self, _address: u16) -> Option<u8> {
+        None
+    }
+    fn write_memory(&mut self, _address: u16, _value: u8) -> bool {
+        false
+    }
+
     /// Select the cartridge RAM bank, including mapper-specific flags.
     fn select_ram(&mut self, _bank: u8) -> bool {
         false
@@ -140,4 +155,38 @@ pub enum FrameStatus {
 pub struct FrameResult {
     pub applied: usize,
     pub status: FrameStatus,
+}
+
+/// The mapper shadow used by linked banked code. Only the target adapter
+/// constructs this capability, after claiming exclusive mapper ownership.
+#[cfg(target_arch = "sm83")]
+#[derive(Clone, Copy)]
+pub struct CodeBanks(*mut u8);
+
+#[cfg(target_arch = "sm83")]
+impl CodeBanks {
+    /// # Safety
+    /// The shadow must remain valid and mirror the selected ROM bank. Exclude
+    /// interrupts that can change the mapper or execute from the switched window.
+    pub unsafe fn claim(shadow: *mut u8) -> Self {
+        Self(shadow)
+    }
+
+    /// # Safety
+    /// The callback and all of its callees and data must be linked into the
+    /// selected bank or fixed ROM. No references into this bank may escape.
+    #[inline(never)]
+    #[link_section = ".text.rrt0"]
+    pub unsafe fn run<T>(&self, bank: u8, call: impl FnOnce() -> T) -> T {
+        let prior = core::ptr::read_volatile(self.0);
+        if prior == bank {
+            return call();
+        }
+        core::ptr::write_volatile(self.0, bank);
+        core::ptr::write_volatile(0x2000 as *mut u8, bank);
+        let result = call();
+        core::ptr::write_volatile(self.0, prior);
+        core::ptr::write_volatile(0x2000 as *mut u8, prior);
+        result
+    }
 }

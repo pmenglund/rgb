@@ -1,4 +1,13 @@
 [
+  {"name":"save banks, signature, first-block offset, negative source and invalid slots","save":true,"code":"2f 01 2e 01 0000 0000 0000 0001 15 fe5341 f84900a0 fe5645 f84902a0 feadde f84909a0 feefbe f8490ba0 00 2e 01 0002 ffff 0005 0001 2e 01 0001 0001 0009 0002 2e 00 0001 0000 0008 0003 2f 09 2e 09 0001 0000 0008 0004 2f 01 2e 01 0001 0000 0009 000a 00","expect":[46,47]},
+  {"name":"debug markers resume with and without a VBlank wait","code":"2a 00 14 1234 0001 2a ff 14 4321 0002 00","expect":[42]},
+  {"name":"poll prioritizes input, discards oldest music and waits on zero result","code":"5c 03 0001 0000 5c 02 0003 0002 5c 02 0005 0004 5c 01 0007 0006 00","music":[255,3,180,82],"inputs":[16,16,0],"expect":[92]},
+  {"name":"postfix direct and indirect stores, signed bytes and fixed argument base","code":"01 0005 01 ffff 15 fefeca fb0500 ff80 fd0500 0a fa feff fcfeff fdffff 0b 00 00","expect":[21]},
+  {"name":"postfix 16-bit hardware write, signed and indirect reads","code":"14 ff42 0001 15 fe80fd f84942ff f96942ff f7750100 f7490100 ff03 f87543ff f94942ff 00 00","expect":[21]},
+  {"name":"postfix operators 1 through 8","code":"01 1783 23 ffff 15 fe01c0 ff02 01 fe01c0 ff02 02 fe01c0 ff02 03 fe01c0 ff02 04 fe01c0 ff02 05 fe01c0 ff02 06 fe01c0 ff02 07 fe01c0 ff02 08 00 00","expect":[21]},
+  {"name":"postfix operators 9 through 17","code":"01 1783 23 ffff 15 fe01c0 09 fe01c0 ff02 0a fe01c0 ff02 0b fe01c0 ff02 0c fe01c0 ff02 0d fe01c0 ff02 0e fe01c0 ff02 0f fe01c0 ff02 10 fe01c0 ff02 11 00 00","expect":[21]},
+  {"name":"postfix operators 18 through 27","code":"01 1783 23 ffff 15 fe01c0 ff02 12 fe01c0 ff02 13 fe01c0 ff02 14 fe01c0 ff02 15 fe01c0 ff02 16 fe01c0 17 fe01c0 18 fe01c0 19 fe01c0 1a fe01c0 1b 00 00","expect":[21]},
+  {"name":"postfix zero divisors, signed overflow, clamped angles and sqrt","code":"15 fe0080 ffff 0d ff40 ff00 0d fff0 ff00 0e ff81 ff82 16 ff03 ff85 16 feffff 1a ff00 1b 00 00","expect":[21]},
   {"name":"MBC3 clock latch, 9-bit days, halt, resume and mapper flags","rtc":true,"code":"78 7b 00 14 0015 0000 7a 00 0000 14 0038 0001 7a 05 0001 14 0017 0002 7a 02 0002 14 01c9 0003 7a 03 0003 78 79 00 0004 79 01 0005 79 02 0006 79 ff 0007 7f ff 14 0009 0003 7a 03 0003 79 03 0008 78 79 03 0009 7f 00 7b 01 78 00","expect":[120,121,122,123,127]},
   {"name":"child changes parent stack through a copied reference and finishes a join","code":"01 1234 2c ffff 0e 01 0006 @child 00 ffff 16 0006 13 fffe 0002 00 child: 25 18 26 14 cafe 0005 28 0005 ffff 00","expect":[14,22]},
   {"name":"cancellation publishes a handle, skips the child, and recycles its ID","code":"0e 00 0000 @never 00 17 0000 18 0e 01 0001 @child 00 0100 16 0001 00 never: 14 dead 0007 00 child: 13 ffff 0004 17 ffff 14 dead 0006 00","expect":[14,22,23]},

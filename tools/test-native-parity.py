@@ -23,8 +23,8 @@ def word(mem, addr):
     return mem[addr] | mem[addr + 1] << 8
 
 
-def run_target(path, symbols, program, targets, actor=None, observe_events=False, inputs=(0,), ui=False, rtc=False):
-    machine = PyBoy(ORACLE["mapper_image"](path, rtc), window="null", sound_emulated=ui, sound_volume=0, cgb=False, log_level="ERROR")
+def run_target(path, symbols, program, targets, actor=None, observe_events=False, inputs=(0,), ui=False, rtc=False, music=(), save=False):
+    machine = PyBoy(ORACLE["mapper_image"](path, rtc, save), window="null", sound_emulated=ui, sound_volume=0, cgb=False, log_level="ERROR")
     machine.set_emulation_speed(0)
     mem = machine.memory
     origin = symbols["_NATIVE_PROGRAM"]
@@ -41,7 +41,10 @@ def run_target(path, symbols, program, targets, actor=None, observe_events=False
 
     frame = 0
     def setup(_):
-        if rtc:
+        if music:
+            addr = symbols["_NATIVE_MUSIC"]
+            mem[addr:addr + 1 + len(music)] = [len(music), *music]
+        if rtc or save:
             mem[0] = 0x0a
         if ui:
             addr = word(mem, symbols["_NATIVE_UI"])
@@ -184,11 +187,11 @@ def main():
     r_code = CORE["assemble"](source, symbols["_NATIVE_PROGRAM"])
     c_events = ORACLE["trace"](c_rom, c_symbols, c_code, [], [0])
     image = bytearray(rust_rom)
-    if len(image) != 32768 or image[0x147] != 0x19 or bank not in (2, 3):
-        raise ValueError("expected 32 KiB MBC5 Rust base image")
-    image.extend(b'\xff' * 32768)
+    if len(image) < 65536 or image[0x147] != 0x19 or bank not in (2, 3):
+        raise ValueError("expected banked MBC5 Rust base image")
+    if any(byte != 0xff for byte in image[offset:offset+len(routine)]):
+        raise ValueError("original routine overlaps linked Rust code or data")
     image[offset:offset + len(routine)] = routine
-    image[0x148] = 1
     image[0x14d] = -(sum(image[0x134:0x14d]) + 25) & 255
     image[0x14e:0x150] = ((sum(image[:0x14e])+sum(image[0x150:])) & 65535).to_bytes(2, "big")
     with tempfile.TemporaryDirectory() as temp:
@@ -219,8 +222,8 @@ def main():
     for case in json.loads((TOOLS.parent / "compatibility/programs/core.json").read_text()):
         c_program = CORE["assemble"](case["code"], c_symbols["_rgb_program"])
         r_program = CORE["assemble"](case["code"], symbols["_NATIVE_PROGRAM"])
-        c_trace = ORACLE["trace"](c_rom, c_symbols, c_program, [], case.get("inputs", [0]), logical_clock=case.get("logical_clock", False), actor=case.get("actor"), observe_events=case.get("events", False), ui=case.get("ui", False), rtc=case.get("rtc", False))
-        events, _, schedule = run_target(args.target / "rgb-native-rom.gb", symbols, r_program, [], actor=case.get("actor"), observe_events=case.get("events", False), inputs=case.get("inputs", [0]), ui=case.get("ui", False), rtc=case.get("rtc", False))
+        c_trace = ORACLE["trace"](c_rom, c_symbols, c_program, [], case.get("inputs", [0]), logical_clock=case.get("logical_clock", False), actor=case.get("actor"), observe_events=case.get("events", False), ui=case.get("ui", False), rtc=case.get("rtc", False), music=case.get("music", []), save=case.get("save", False))
+        events, _, schedule = run_target(args.target / "rgb-native-rom.gb", symbols, r_program, [], actor=case.get("actor"), observe_events=case.get("events", False), inputs=case.get("inputs", [0]), ui=case.get("ui", False), rtc=case.get("rtc", False), music=case.get("music", []), save=case.get("save", False))
         try:
             compare_steps(events, schedule, c_trace, c_symbols["_rgb_program"], symbols["_NATIVE_PROGRAM"], (c_program, r_program))
         except ValueError as exc:

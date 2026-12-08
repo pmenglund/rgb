@@ -1,5 +1,6 @@
 //! Fixed-ROM scripts and monochrome Game Boy frame I/O.
 #![no_std]
+#![cfg_attr(target_arch = "sm83", feature(asm_experimental_arch))]
 
 use core::ptr::{read_volatile, write_volatile};
 use rgb_hal::{Cartridge, FrameIo, RomAddress, VideoAddress, VideoWrite};
@@ -114,10 +115,26 @@ impl FrameIo for Dmg {
 pub struct Mbc5Rom {
     bank_shadow: *mut u8,
     banks: u16,
+    work_ram: Option<&'static mut [u8]>,
 }
 
 #[cfg(target_arch = "sm83")]
 impl Mbc5Rom {
+    /// Map game-owned WRAM at its linked CPU address for GBVM memory operands.
+    pub fn with_work_ram(mut self, ram: &'static mut [u8]) -> Option<Self> {
+        let addr = ram.as_ptr() as usize;
+        if addr < 0xc000 || addr.checked_add(ram.len())? > 0xe000 {
+            return None;
+        }
+        self.work_ram = Some(ram);
+        Some(self)
+    }
+
+    fn ram_offset(&self, address: u16) -> Option<usize> {
+        let ram = self.work_ram.as_ref()?;
+        usize::from(address).checked_sub(ram.as_ptr() as usize)
+    }
+
     /// # Safety
     /// The caller owns the mapper and the linked GBDK bank shadow for the
     /// adapter's lifetime. Its code and callers must be in fixed ROM during
@@ -130,12 +147,61 @@ impl Mbc5Rom {
         Some(Self {
             bank_shadow: bank_shadow as *mut u8,
             banks,
+            work_ram: None,
         })
     }
 }
 
 #[cfg(target_arch = "sm83")]
 impl Cartridge for Mbc5Rom {
+    fn code_banks(&self) -> Option<rgb_hal::CodeBanks> {
+        Some(unsafe { rgb_hal::CodeBanks::claim(self.bank_shadow) })
+    }
+    fn debug_break(&mut self, wait_for_vblank: bool) -> bool {
+        if wait_for_vblank && unsafe { read_volatile(LCDC) } & 0x80 != 0 {
+            while unsafe { read_volatile(LY) } >= 144 {}
+            while unsafe { read_volatile(LY) } < 144 {}
+        }
+        unsafe {
+            core::arch::asm!("ld b, b", options(nostack, preserves_flags));
+        }
+        true
+    }
+    fn read_memory(&mut self, address: u16) -> Option<u8> {
+        match address {
+            0x8000..=0xbfff | 0xfe00..=0xfe9f | 0xff00..=0xff7f => {
+                Some(unsafe { read_volatile(address as *const u8) })
+            }
+            _ => self
+                .work_ram
+                .as_ref()?
+                .get(self.ram_offset(address)?)
+                .copied(),
+        }
+    }
+    fn write_memory(&mut self, address: u16, value: u8) -> bool {
+        match address {
+            0x8000..=0xbfff
+            | 0xfe00..=0xfe9f
+            | 0xff10..=0xff45
+            | 0xff47..=0xff4b
+            | 0xff68..=0xff6b => {
+                unsafe { write_volatile(address as *mut u8, value) };
+                true
+            }
+            _ => {
+                let Some(offset) = self.ram_offset(address) else {
+                    return false;
+                };
+                let Some(slot) = self.work_ram.as_mut().and_then(|ram| ram.get_mut(offset)) else {
+                    return false;
+                };
+                *slot = value;
+                true
+            }
+        }
+    }
+
     fn select_ram(&mut self, bank: u8) -> bool {
         unsafe { write_volatile(0x4000 as *mut u8, bank) };
         true

@@ -39,6 +39,17 @@ fn run() -> Result<(), String> {
             host.write_register(Register::LcdControl, 0xd1);
             continue;
         }
+        if let Some(data) = arg.strip_prefix("--music=") {
+            for byte in data.split(',') {
+                vm.events_mut()
+                    .queue_music(byte.parse::<u8>().map_err(|e| e.to_string())?);
+            }
+            continue;
+        }
+        if arg == "--save" {
+            vm.set_save_layout(rgb_vm::save::SaveLayout::new(*b"SAVE", 5325).unwrap());
+            continue;
+        }
         if arg == "--rtc" {
             observe_mapper = true;
             continue;

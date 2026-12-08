@@ -23,6 +23,9 @@ pub struct Events {
     pub timers: [ScriptEvent; 4],
     pub timer_values: [Timer; 4],
     pub music: [ScriptEvent; 4],
+    queue: [u8; 4],
+    head: u8,
+    tail: u8,
 }
 
 impl Events {
@@ -41,8 +44,29 @@ impl Events {
                 remaining: 0,
             }; 4],
             music: [event; 4],
+            queue: [0; 4],
+            head: 0,
+            tail: 0,
         }
     };
+
+    /// Publish a row event from the music driver. At capacity the oldest
+    /// unread routine is replaced, matching the four-slot GBVM ring.
+    pub fn queue_music(&mut self, routine: u8) {
+        self.head = (self.head + 1) & 3;
+        if self.head == self.tail {
+            self.tail = (self.tail + 1) & 3;
+        }
+        self.queue[usize::from(self.head)] = routine;
+    }
+
+    pub(super) fn next_music(&mut self) -> Option<u8> {
+        if self.tail == self.head {
+            return None;
+        }
+        self.tail = (self.tail + 1) & 3;
+        Some(self.queue[usize::from(self.tail)])
+    }
 
     pub fn state_bytes(&self) -> [u8; 96] {
         let mut bytes = [0; 96];
@@ -71,6 +95,14 @@ impl Vm {
         &self.events
     }
 
+    pub fn events_mut(&mut self) -> &mut Events {
+        &mut self.events
+    }
+
+    #[cfg_attr(
+        all(feature = "native-sm83", target_arch = "sm83"),
+        link_section = ".rgb.engine"
+    )]
     pub(super) fn event_step(
         &mut self,
         opcode: u8,

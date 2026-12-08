@@ -19,6 +19,10 @@ mod instructions;
 #[cfg(feature = "extended")]
 mod mapper;
 #[cfg(feature = "extended")]
+mod rpn;
+#[cfg(feature = "extended")]
+pub mod save;
+#[cfg(feature = "extended")]
 mod text;
 #[cfg(feature = "extended")]
 mod threads;
@@ -45,6 +49,12 @@ pub enum Error {
     ZeroRandomLimit,
     #[cfg(feature = "extended")]
     UnavailableMapper,
+    #[cfg(feature = "extended")]
+    MissingSaveLayout,
+    #[cfg(feature = "extended")]
+    UnmappedAddress(u16),
+    #[cfg(feature = "extended")]
+    UnavailableBreakpoint,
     #[cfg(feature = "extended")]
     MissingFrameClock,
     #[cfg(feature = "extended")]
@@ -122,6 +132,8 @@ pub struct Vm {
     last_joy: u8,
     #[cfg(feature = "extended")]
     ram_bank: u8,
+    #[cfg(feature = "extended")]
+    save: save::SaveLayout,
 }
 
 impl Vm {
@@ -153,6 +165,26 @@ impl Vm {
             last_joy: 0,
             #[cfg(feature = "extended")]
             ram_bank: 0,
+            #[cfg(feature = "extended")]
+            save: save::SaveLayout::UNCONFIGURED,
+        }
+    }
+
+    /// Initialize a fresh target WRAM allocation in place, without embedding
+    /// an image of the VM's entire zero-filled heap and stacks in the ROM.
+    #[cfg(feature = "extended")]
+    pub fn init_in(storage: &mut core::mem::MaybeUninit<Self>, bank: u8, pc: u16) -> &mut Self {
+        let vm = storage.as_mut_ptr();
+        unsafe {
+            // All fields outside Threads are integers, booleans or aggregates
+            // of those, for which all-zero is a valid value. Initialize thread
+            // metadata (including its Options) before borrowing the live Vm.
+            vm.write_bytes(0, 1);
+            core::ptr::addr_of_mut!((*vm).threads).write(threads::Threads::new(pc, bank));
+            (*vm).bank = bank;
+            (*vm).pc = pc;
+            (*vm).rng = 1;
+            storage.assume_init_mut()
         }
     }
 
@@ -352,7 +384,9 @@ impl Vm {
     }
 
     /// Decode and execute one instruction. A failed instruction leaves VM
-    /// state intact. Cartridge reads remain visible through the HAL.
+    /// state intact for fixed single-store instructions. RPN evaluates its
+    /// inline program in order, including writes before a malformed operand.
+    /// Cartridge reads remain visible through the HAL.
     pub fn step(&mut self, cart: &mut impl Cartridge, joy0: u8) -> Result<Step, Error> {
         if self.finished {
             return Err(Error::Finished);
@@ -409,6 +443,38 @@ impl Vm {
                         parameters,
                         len,
                     };
+                }
+            }
+            #[cfg(feature = "extended")]
+            0x5c => {
+                let mask = stream.byte()?;
+                let value_slot = self.variable(stream.word()? as i16)?;
+                let event_slot = self.variable(stream.word()? as i16)?;
+                let event = if mask & 1 != 0 && joy0 != self.last_joy {
+                    Some((1, joy0))
+                } else if mask & 2 != 0 {
+                    // The pinned C expression masks with (3 + 1) before
+                    // combining the argument's high nibble.
+                    self.events
+                        .next_music()
+                        .map(|data| (2, data & 0xf4))
+                        .filter(|(_, value)| *value != 0)
+                } else {
+                    None
+                };
+                if let Some((kind, value)) = event {
+                    self.store_word(event_slot, kind);
+                    write = Some((value_slot, u16::from(value)));
+                } else {
+                    stream.address = start;
+                    outcome = Outcome::Idle;
+                }
+            }
+            #[cfg(feature = "extended")]
+            0x2a => {
+                let wait = stream.byte()? & 1 != 0;
+                if !stream.cart.debug_break(wait) {
+                    return Err(Error::UnavailableBreakpoint);
                 }
             }
             #[cfg(feature = "extended")]

@@ -3,6 +3,9 @@ use rgb_hal::{Cartridge, FrameIo, RomAddress, VideoWrite};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Event {
+    DebugBreak {
+        wait_for_vblank: bool,
+    },
     RomRead {
         location: RomAddress,
         value: Option<u8>,
@@ -19,8 +22,11 @@ pub struct Host<'a> {
     samples: &'a [u8],
     joypad: u8,
     frame: u32,
+    extra_vblanks: u16,
     lcd_control: u8,
     master_volume: u8,
+    memory: Box<[u8]>,
+    sram: Box<[u8]>,
     rtc: [u8; 5],
     rtc_latched: [u8; 5],
     rtc_cycles: u32,
@@ -39,8 +45,11 @@ impl<'a> Host<'a> {
             samples: remaining,
             joypad: *joypad,
             frame: 0,
+            extra_vblanks: 0,
             lcd_control: 0x91,
             master_volume: 0,
+            sram: vec![0; 4 * 8192].into_boxed_slice(),
+            memory: vec![0; 0x8000].into_boxed_slice(),
             rtc: [0; 5],
             rtc_latched: [0; 5],
             rtc_cycles: 0,
@@ -62,6 +71,38 @@ impl<'a> Host<'a> {
 }
 
 impl Cartridge for Host<'_> {
+    fn debug_break(&mut self, wait_for_vblank: bool) -> bool {
+        self.events.push(Event::DebugBreak { wait_for_vblank });
+        self.extra_vblanks = self.extra_vblanks.wrapping_add(u16::from(wait_for_vblank));
+        true
+    }
+    fn read_memory(&mut self, address: u16) -> Option<u8> {
+        match address {
+            0xa000..=0xbfff => self
+                .sram
+                .get(usize::from(self.ram_bank & 3) * 8192 + usize::from(address - 0xa000))
+                .copied(),
+            0xff40 => Some(self.lcd_control),
+            0xff24 => Some(self.master_volume),
+            _ => self
+                .memory
+                .get(usize::from(address.checked_sub(0x8000)?))
+                .copied(),
+        }
+    }
+    fn write_memory(&mut self, address: u16, value: u8) -> bool {
+        match address {
+            0xa000..=0xbfff => {
+                self.sram[usize::from(self.ram_bank & 3) * 8192 + usize::from(address - 0xa000)] =
+                    value
+            }
+            0xff40 => self.lcd_control = value,
+            0xff24 => self.master_volume = value,
+            0x8000..=0xffff => self.memory[usize::from(address - 0x8000)] = value,
+            _ => return false,
+        }
+        true
+    }
     fn select_ram(&mut self, bank: u8) -> bool {
         self.ram_bank = bank;
         true
@@ -104,7 +145,7 @@ impl Cartridge for Host<'_> {
         true
     }
     fn frame_counter(&self) -> Option<u16> {
-        Some(self.frame as u16)
+        Some((self.frame as u16).wrapping_add(self.extra_vblanks))
     }
 
     fn read_rom(&mut self, location: RomAddress) -> Option<u8> {

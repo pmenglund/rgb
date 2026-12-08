@@ -1,0 +1,10 @@
+/* Bank 1 is the ordinary dispatch window. Banks 2 and 3 are available for
+   game data and original cartridge routines. Each bank uses the CPU's
+   4000-7fff window, and a distinct load address in the cartridge image. */
+SECTIONS {
+    OVERLAY 0x4000 : AT(0x4000) { .rgb_dispatch { *(.rgb.dispatch) } }
+    OVERLAY 0x4000 : AT(0x10000) { .rgb_engine { *(.rgb.math) *(.rgb.engine) } }
+}
+ASSERT(LOADADDR(.data) + SIZEOF(.data) <= 0x4000, "resident GBVM exceeds fixed ROM");
+ASSERT(SIZEOF(.rgb_dispatch) <= 0x4000, "GBVM dispatch exceeds its bank");
+ASSERT(SIZEOF(.rgb_engine) <= 0x4000, "GBVM engine exceeds its bank");

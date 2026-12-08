@@ -107,6 +107,10 @@ impl Vm {
         }
     }
 
+    #[cfg_attr(
+        all(feature = "native-sm83", target_arch = "sm83"),
+        link_section = ".rgb.engine"
+    )]
     pub(super) fn actor_step(
         &mut self,
         opcode: u8,

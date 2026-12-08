@@ -22,24 +22,24 @@ def read_symbols(path):
     return symbols
 
 
-def mapper_image(rom, rtc):
-    if not rtc:
+def mapper_image(rom, rtc, save=False):
+    if not rtc and not save:
         return str(rom)
     from io import BytesIO
     image = bytearray(rom.read_bytes())
     # Fit an MBC3 + RTC + battery to each independently linked test ROM.
-    image[0x147], image[0x149] = 0x10, 3
+    image[0x147], image[0x149] = (0x10 if rtc else 0x1b), 3
     image[0x14d] = -(sum(image[0x134:0x14d]) + 25) & 255
     image[0x14e:0x150] = ((sum(image[:0x14e]) + sum(image[0x150:])) & 65535).to_bytes(2, "big")
     return BytesIO(image)
 
 
-def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=None, observe_events=False, ui=False, rtc=False):
+def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=None, observe_events=False, ui=False, rtc=False, music=(), save=False):
     if not 1 <= len(program) <= 256:
         raise ValueError("program must occupy 1 to 256 bytes")
     if version("pyboy") != json.loads((ROOT / "reference/rust-target.json").read_text())["emulator"]["version"]:
         raise ValueError("unexpected PyBoy version")
-    machine = PyBoy(mapper_image(rom, rtc), window="null", sound_emulated=ui, sound_volume=0, cgb=False, log_level="ERROR")
+    machine = PyBoy(mapper_image(rom, rtc, save), window="null", sound_emulated=ui, sound_volume=0, cgb=False, log_level="ERROR")
     machine.set_emulation_speed(0)
     mem = machine.memory
     events = []
@@ -94,6 +94,29 @@ def trace(rom, symbols, program, initial, inputs, *, logical_clock=False, actor=
     def step(_):
         nonlocal sampled_frame, stack_base
         if not events:
+            if save:
+                ptr = symbols["_save_signature"]
+                if bytes(mem[ptr:ptr+4]) != b"SAVE":
+                    raise ValueError("unexpected oracle save signature")
+                bank, ptr = divmod(symbols["_save_points"],65536)
+                size = 6
+                while mem[bank,ptr] or mem[bank,ptr+1]:
+                    size += 3 + mem[bank,ptr+2] + (mem[bank,ptr+3] << 8)
+                    ptr += 5
+                if size != 5325:
+                    raise ValueError("unexpected oracle save block layout")
+                mem[0] = 10
+                addr = symbols["_save_blob_size"]
+                mem[addr:addr+2] = list(size.to_bytes(2,"little"))
+            if music:
+                head = tail = 0
+                for data in music:
+                    head = (head + 1) & 3
+                    if head == tail:
+                        tail = (tail + 1) & 3
+                    mem[symbols["_routine_queue"] + head] = data
+                mem[symbols["_routine_queue_head"]] = head
+                mem[symbols["_routine_queue_tail"]] = tail
             if rtc:
                 mem[0] = 0x0a
                 mem[symbols["__current_ram_bank"]] = 0

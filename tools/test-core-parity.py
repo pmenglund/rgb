@@ -65,11 +65,13 @@ def main():
         code = assemble(spec["code"], origin)
         fixture = {"bytecode": code.hex(), "joy0_by_frame": spec.get("inputs", [0])}
         fixture["ui"] = spec.get("ui", False)
+        fixture["music"] = spec.get("music", [])
+        fixture["save"] = spec.get("save", False)
         fixture["rtc"] = spec.get("rtc", False)
         fixture["events"] = spec.get("events", False)
         if "actor" in spec:
             fixture["actor"] = spec["actor"]
-        c = ORACLE["trace"](rom, symbols, code, [], fixture["joy0_by_frame"], logical_clock=spec.get("logical_clock", False), actor=spec.get("actor"), observe_events=fixture["events"], ui=fixture["ui"], rtc=fixture["rtc"])
+        c = ORACLE["trace"](rom, symbols, code, [], fixture["joy0_by_frame"], logical_clock=spec.get("logical_clock", False), actor=spec.get("actor"), observe_events=fixture["events"], ui=fixture["ui"], rtc=fixture["rtc"], music=fixture["music"], save=fixture["save"])
         rust = HOST["replay"](args.rust_binary.resolve(), fixture, origin)
         try:
             compare(rust, c)

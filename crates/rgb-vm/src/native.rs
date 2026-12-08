@@ -105,19 +105,26 @@ impl NativeRuntime {
         mut before: impl FnMut(&Vm),
         mut observe: impl FnMut(Step, &Vm),
     ) -> Result<Pass, Error> {
-        let result = vm.schedule(
-            |vm| {
-                before(vm);
-                self.step(vm, cart, joy0)
-            },
-            &mut observe,
-        )?;
+        let banks = rgb_hal::CodeBanks::claim(self.bank_shadow);
+        let result = banks.run(1, || {
+            vm.schedule(
+                |vm| {
+                    before(vm);
+                    self.step(vm, cart, joy0)
+                },
+                &mut observe,
+            )
+        })?;
         if result == Pass::Idle {
             vm.last_joy = joy0;
         }
         Ok(result)
     }
 
+    #[cfg_attr(
+        all(feature = "native-sm83", target_arch = "sm83"),
+        link_section = ".rgb.dispatch"
+    )]
     unsafe fn step(
         &mut self,
         vm: &mut Vm,

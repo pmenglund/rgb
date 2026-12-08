@@ -97,6 +97,10 @@ impl Vm {
         super::commit_word(self.absolute_mut(idx), value);
     }
 
+    #[cfg_attr(
+        all(feature = "native-sm83", target_arch = "sm83"),
+        link_section = ".rgb.dispatch"
+    )]
     pub(super) fn begin_thread(
         &mut self,
         stream: &mut Stream<'_, impl Cartridge>,

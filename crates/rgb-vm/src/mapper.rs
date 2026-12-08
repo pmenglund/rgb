@@ -6,7 +6,12 @@ impl Vm {
         self.ram_bank
     }
 
-    fn select_ram(&mut self, cart: &mut impl Cartridge, value: u8, mask: u8) -> Result<(), Error> {
+    pub(super) fn select_ram(
+        &mut self,
+        cart: &mut impl Cartridge,
+        value: u8,
+        mask: u8,
+    ) -> Result<(), Error> {
         let bank = (self.ram_bank & !mask) | (value & mask);
         if !cart.select_ram(bank) {
             return Err(Error::UnavailableMapper);
@@ -15,6 +20,10 @@ impl Vm {
         Ok(())
     }
 
+    #[cfg_attr(
+        all(feature = "native-sm83", target_arch = "sm83"),
+        link_section = ".rgb.engine"
+    )]
     pub(super) fn mapper_step(
         &mut self,
         opcode: u8,

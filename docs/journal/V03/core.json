@@ -3,6 +3,107 @@
   "origin": 1235,
   "cases": [
     {
+      "name": "save banks, signature, first-block offset, negative source and invalid slots",
+      "bytecode": "2f012e01000000000000000115fe5341f84900a0fe5645f84902a0feaddef84909a0feefbef8490ba0002e010002ffff000500012e0100010001000900022e0000010000000800032f092e0900010000000800042f012e01000100000009000a00",
+      "executed": [
+        0,
+        21,
+        46,
+        47
+      ],
+      "events": 12,
+      "trace_sha256": "98316858173b75d92f5dab2338b8bf56ba4f86b903f411bbf9ad8f26c8829bf4"
+    },
+    {
+      "name": "debug markers resume with and without a VBlank wait",
+      "bytecode": "2a0014123400012aff144321000200",
+      "executed": [
+        0,
+        20,
+        42
+      ],
+      "events": 6,
+      "trace_sha256": "c739835dcd2c7beee7b1a859b9ab343c8fe20e331a664a433ba6ee65fbb201a7"
+    },
+    {
+      "name": "poll prioritizes input, discards oldest music and waits on zero result",
+      "bytecode": "5c03000100005c02000300025c02000500045c010007000600",
+      "executed": [
+        0,
+        92
+      ],
+      "events": 10,
+      "trace_sha256": "4d73686d3b0d01a90b597d6fcddb9fc04981925e6b3f840b0042913a7deb2937"
+    },
+    {
+      "name": "postfix direct and indirect stores, signed bytes and fixed argument base",
+      "bytecode": "01000501ffff15fefecafb0500ff80fd05000afafefffcfefffdffff0b0000",
+      "executed": [
+        0,
+        1,
+        21
+      ],
+      "events": 5,
+      "trace_sha256": "97083cc7f833701c97baf3dd1fa06081c40db9aff3b6a3d8b123e2d5c1f1e556"
+    },
+    {
+      "name": "postfix 16-bit hardware write, signed and indirect reads",
+      "bytecode": "14ff42000115fe80fdf84942fff96942fff7750100f7490100ff03f87543fff94942ff0000",
+      "executed": [
+        0,
+        20,
+        21
+      ],
+      "events": 4,
+      "trace_sha256": "b58b5e100cb1e73eef34adcb54ee3d2ff6f1258fb98df34bcdf2b9ab2860d5c2"
+    },
+    {
+      "name": "postfix operators 1 through 8",
+      "bytecode": "01178323ffff15fe01c0ff0201fe01c0ff0202fe01c0ff0203fe01c0ff0204fe01c0ff0205fe01c0ff0206fe01c0ff0207fe01c0ff02080000",
+      "executed": [
+        0,
+        1,
+        21,
+        35
+      ],
+      "events": 5,
+      "trace_sha256": "55b47816e9c9d23e5c688dc590815125e8691f9d58a251fd3fae2701769fd09f"
+    },
+    {
+      "name": "postfix operators 9 through 17",
+      "bytecode": "01178323ffff15fe01c009fe01c0ff020afe01c0ff020bfe01c0ff020cfe01c0ff020dfe01c0ff020efe01c0ff020ffe01c0ff0210fe01c0ff02110000",
+      "executed": [
+        0,
+        1,
+        21,
+        35
+      ],
+      "events": 5,
+      "trace_sha256": "94772353a9a06fc034d3624df3ef14ceaa3562819717b8fd387f74e19d696d9b"
+    },
+    {
+      "name": "postfix operators 18 through 27",
+      "bytecode": "01178323ffff15fe01c0ff0212fe01c0ff0213fe01c0ff0214fe01c0ff0215fe01c0ff0216fe01c017fe01c018fe01c019fe01c01afe01c01b0000",
+      "executed": [
+        0,
+        1,
+        21,
+        35
+      ],
+      "events": 5,
+      "trace_sha256": "9245cca1053960123f17eb8775ac45921fab3c2e31433609ea209bd62df168a9"
+    },
+    {
+      "name": "postfix zero divisors, signed overflow, clamped angles and sqrt",
+      "bytecode": "15fe0080ffff0dff40ff000dfff0ff000eff81ff8216ff03ff8516feffff1aff001b0000",
+      "executed": [
+        0,
+        21
+      ],
+      "events": 3,
+      "trace_sha256": "ac6724ed14aaa62ab5177dada1418ccd7d5690c6505410540027f769fbf43bca"
+    },
+    {
       "name": "MBC3 clock latch, 9-bit days, halt, resume and mapper flags",
       "bytecode": "787b0014001500007a00000014003800017a05000114001700027a0200021401c900037a0300037879000004790100057902000679ff00077fff14000900037a0300037903000878790300097f007b017800",
       "executed": [

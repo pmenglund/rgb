@@ -4,7 +4,7 @@ Work began at 18:47:26 UTC on 2026-12-08 from `33f71157d9109ea63645d009ee110355e
 
 ## Current coverage
 
-C comparisons cover **80 of 134** instructions on the emulated target and 77 on the host. The emulator also exercises original cartridge-native code. The per-platform [coverage report](coverage.json) lists all 54 remaining instructions.
+C comparisons cover **85 of 134** instructions on the emulated target and 82 on the host. The emulator also exercises original cartridge-native code. The per-platform [coverage report](coverage.json) lists all 49 remaining instructions.
 
 ## Initial coverage
 
@@ -58,3 +58,10 @@ These handlers derive from the MIT-covered pinned sources `src/core/vm_actor.c`,
 The Rust scheduler now implements the 16 contexts, active and free lists, per-context stacks, handle notification, join, terminate and lock arbitration from pinned MIT `src/core/vm.c` (`vm_beginthread`, `vm_join`, `vm_terminate`, `script_execute`, `script_terminate`, `script_runner_update`). The trace captures each selected context at dispatch and observes handle writes during scheduler cleanup. Programs cover stack references across contexts, waiting while locked, cancellation and ID reuse.
 
 RTC and rumble use the mapper register operations specified by pinned MIT `src/core/vm_rtc.c`, `include/rtc.h`, `include/system.h` and `src/core/vm_gameboy.c:vm_rumble`. The RTC fixture fits an MBC3 to each emulator test cartridge by changing the header. Each executes its own implementation against PyBoy’s RTC. The comparison observes bank selection and values from latched seconds, minutes, hours and nine-bit days. Rumble evidence covers the bank-select flag. Physical motor output is untested.
+
+
+The RPN implementation covers all 27 operators and all nine operand forms from pinned MIT `src/core/vm.c:vm_rpn`. `src/core/math_atan2.c:atan2_table` supplies the quantized direction table. Tests cover signed overflow, zero divisors, fixed entry-SP references and reading and writing the Game Boy scroll registers. CPU memory access on target includes mapped game-owned WRAM, video RAM, cartridge RAM and supported I/O. The port of `vm_poll` and the event queue follows `src/core/vm_gameboy.c` and `src/core/music_manager.c:music_events_poll`. The debugging instruction implements the optional VBlank wait and SM83 marker from `src/core/vm.c:vm_test_terminate`.
+
+Save peek and clear implement the MIT handlers in `src/core/vm_load_save.c` and slot and block rules in `src/core/load_save.c`. The fixture derives the state size from the oracle's 23 save blocks, seeds SRAM through the script, and verifies successful reads, signature invalidation, and slot isolation. The linked game provides its signature and state size to the Rust VM.
+
+The native build now uses a 128 KiB ROM with a fixed trampoline, dispatch in bank 1 and engine code in bank 4. Banks 2 and 3 are available to the cartridge-native fixtures. Linker assertions enforce capacity. In-place WRAM initialization avoids a 5 KiB ROM initializer and a temporary larger than the available SM83 stack.

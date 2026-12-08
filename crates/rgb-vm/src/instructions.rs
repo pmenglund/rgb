@@ -25,7 +25,7 @@ impl Vm {
         self.depth.checked_sub(count).ok_or(Error::StackUnderflow)
     }
 
-    fn room_for(&self, words: u8) -> Result<u8, Error> {
+    pub(super) fn room_for(&self, words: u8) -> Result<u8, Error> {
         let depth = self.depth.checked_add(words).ok_or(Error::StackOverflow)?;
         if usize::from(depth) > STACK_WORDS {
             return Err(Error::StackOverflow);
@@ -55,6 +55,25 @@ impl Vm {
     }
 
     pub(super) fn extended_step(
+        &mut self,
+        opcode: u8,
+        stream: &mut Stream<'_, impl Cartridge>,
+    ) -> Result<Option<(Word, u16)>, Error> {
+        #[cfg(all(feature = "native-sm83", target_arch = "sm83"))]
+        {
+            let banks = stream.cart.code_banks().ok_or(Error::UnavailableMapper)?;
+            unsafe { banks.run(1, || self.dispatch_extended(opcode, stream)) }
+        }
+        #[cfg(not(all(feature = "native-sm83", target_arch = "sm83")))]
+        self.dispatch_extended(opcode, stream)
+    }
+
+    #[cfg_attr(
+        all(feature = "native-sm83", target_arch = "sm83"),
+        link_section = ".rgb.dispatch"
+    )]
+    #[cfg_attr(all(feature = "native-sm83", target_arch = "sm83"), inline(never))]
+    fn dispatch_extended(
         &mut self,
         opcode: u8,
         stream: &mut Stream<'_, impl Cartridge>,
@@ -220,10 +239,10 @@ impl Vm {
                     return Err(Error::ZeroRandomLimit);
                 }
                 // Constants inferred from the pinned C ROM's seeded output.
-                self.rng = self.rng.wrapping_mul(17).wrapping_add(0x5c93);
-                let value = self.rng.swap_bytes() % limit;
+                let value = self.random_word() % limit;
                 write = Some((dest, min.wrapping_add(value)));
             }
+            0x15 => self.rpn(stream)?,
             0x0e => self.begin_thread(stream)?,
             0x25 => {
                 self.lock_count = self.lock_count.wrapping_add(1);
@@ -282,6 +301,37 @@ impl Vm {
                 let product = (self.read_word(dest) as i16).wrapping_mul(factor);
                 write = Some((dest, (product >> accuracy) as u16));
             }
+            _ => return self.service(opcode, stream),
+        }
+        Ok(write)
+    }
+    fn service(
+        &mut self,
+        opcode: u8,
+        stream: &mut Stream<'_, impl Cartridge>,
+    ) -> Result<Option<(Word, u16)>, Error> {
+        #[cfg(all(feature = "native-sm83", target_arch = "sm83"))]
+        {
+            let banks = stream.cart.code_banks().ok_or(Error::UnavailableMapper)?;
+            unsafe { banks.run(4, || self.engine_service(opcode, stream)) }
+        }
+        #[cfg(not(all(feature = "native-sm83", target_arch = "sm83")))]
+        self.engine_service(opcode, stream)
+    }
+
+    #[cfg_attr(all(feature = "native-sm83", target_arch = "sm83"), inline(never))]
+    #[cfg_attr(
+        all(feature = "native-sm83", target_arch = "sm83"),
+        link_section = ".rgb.engine"
+    )]
+    fn engine_service(
+        &mut self,
+        opcode: u8,
+        stream: &mut Stream<'_, impl Cartridge>,
+    ) -> Result<Option<(Word, u16)>, Error> {
+        let mut write = None;
+        match opcode {
+            0x2e | 0x2f => write = self.save_step(opcode, stream)?,
             0x32 | 0x34 | 0x35 | 0x37 | 0x3a | 0x3c..=0x3f | 0x75 | 0x83 | 0x86 | 0x93..=0x95 => {
                 write = self.actor_step(opcode, stream)?;
             }

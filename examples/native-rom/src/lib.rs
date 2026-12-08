@@ -12,6 +12,8 @@ static mut NATIVE_RAM_BANK: u8 = 0;
 #[no_mangle]
 static mut NATIVE_UI: u16 = 0;
 #[no_mangle]
+static mut NATIVE_MUSIC: [u8; 5] = [0; 5];
+#[no_mangle]
 static mut NATIVE_INPUT: u8 = 0;
 #[no_mangle]
 static mut NATIVE_EVENT_SLOTS: u16 = 0;
@@ -23,7 +25,7 @@ static mut NATIVE_STATE: u8 = 0;
 static mut NATIVE_RECORD: [u16; 10] = [0; 10];
 #[no_mangle]
 static mut NATIVE_PASS: u8 = 0;
-static mut VM: Vm = Vm::new(0, 0);
+static mut VM: core::mem::MaybeUninit<Vm> = core::mem::MaybeUninit::uninit();
 static mut NATIVE: NativeRuntime = NativeRuntime::new(0xff90);
 
 struct Rom {
@@ -31,6 +33,20 @@ struct Rom {
     frame: u16,
 }
 impl Cartridge for Rom {
+    fn code_banks(&self) -> Option<rgb_hal::CodeBanks> {
+        self.memory.code_banks()
+    }
+    fn debug_break(&mut self, wait: bool) -> bool {
+        self.frame = self.frame.wrapping_add(u16::from(wait));
+        self.memory.debug_break(wait)
+    }
+    fn read_memory(&mut self, address: u16) -> Option<u8> {
+        self.memory.read_memory(address)
+    }
+    fn write_memory(&mut self, address: u16, value: u8) -> bool {
+        self.memory.write_memory(address, value)
+    }
+
     fn select_ram(&mut self, bank: u8) -> bool {
         self.memory.select_ram(bank)
     }
@@ -97,16 +113,20 @@ fn main() -> ! {
         // The reset mapping on MBC5 selects bank 1. Publish it to the
         // GBDK-compatible mapper shadow before running cartridge bytecode.
         write_volatile(0xff90 as *mut u8, 1);
-        let vm = &mut *addr_of_mut!(VM);
+        let vm = Vm::init_in(&mut *addr_of_mut!(VM), 0, NATIVE_PROGRAM.as_ptr() as u16);
         let native = &mut *addr_of_mut!(NATIVE);
-        native.reset(vm, 0, NATIVE_PROGRAM.as_ptr() as u16);
         write_volatile(addr_of_mut!(NATIVE_ACTORS), vm.actors().as_ptr() as u16);
         write_volatile(
             addr_of_mut!(NATIVE_EVENT_SLOTS),
             vm.events() as *const _ as u16,
         );
         write_volatile(addr_of_mut!(NATIVE_UI), vm.ui() as *const _ as u16);
+        vm.set_save_layout(rgb_vm::save::SaveLayout::new(*b"SAVE", 5325).unwrap());
         engine_ready();
+        let seed = read_volatile(core::ptr::addr_of!(NATIVE_MUSIC));
+        for &event in &seed[1..=usize::from(seed[0])] {
+            vm.events_mut().queue_music(event);
+        }
         let mut pass = 0;
         let banks = 2u16 << read_volatile(0x148 as *const u8);
         let mut rom = Rom {
