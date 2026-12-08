@@ -46,6 +46,13 @@ jobs:
             --user "$(id -u):$(id -g)" --tmpfs /tmp:exec,mode=1777 -w /rgb \
             --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/rgb,readonly" \
             --mount "type=bind,src=$RUNNER_TEMP/rgb-wheels,dst=/wheels,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/rgb-inputs,dst=/inputs,readonly" \
             --mount "type=bind,src=$RUNNER_TEMP/rgb-oracle,dst=/out,readonly" \
             -e RGB_EMULATOR_PYTHON=/tmp/emu/bin/python -e RGB_ORACLE_DIR=/out "$EMULATOR_IMAGE" \
-            sh -ec 'python -m venv /tmp/emu && /tmp/emu/bin/pip install --no-index --find-links=/wheels --require-hashes -r tools/emulator-requirements.txt && sh tools/verify-oracle.sh'
+            sh -ec '
+              python -m venv /tmp/emu
+              /tmp/emu/bin/pip install --no-index --find-links=/wheels --require-hashes -r tools/emulator-requirements.txt
+              sh tools/verify-oracle.sh
+              python tools/inventory.py /inputs/gbvm-*.tar.gz --oracle-dir /out
+              python tools/test-inventory.py /inputs/gbvm-*.tar.gz
+            '

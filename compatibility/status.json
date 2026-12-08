@@ -1,0 +1,150 @@
+{
+  "gbvm_commit": "bd6f41cc5e05cbe6601dcc7f8e2db89bed527fe3",
+  "baseline": {
+    "scope": "release inventory; demo subset assessed during implementation",
+    "semantics": "source path, line and handler named by each record",
+    "timing": "not characterized",
+    "implementation_path": null,
+    "test_ids": [],
+    "evidence": [],
+    "known_differences": [],
+    "statuses": {
+      "implemented": "pending",
+      "host_differential": "pending",
+      "target_emulator": "pending",
+      "chromatic": "pending",
+      "original_hardware": "pending"
+    }
+  },
+  "runtime_features": [
+    {
+      "id": "runtime.scheduler",
+      "scope": "pilot",
+      "behavior": "Context scheduling, waits, exceptions and quant expiry",
+      "source": "src/core/vm.c",
+      "symbol": "script_runner_update",
+      "line": 754,
+      "status_record": "baseline"
+    },
+    {
+      "id": "runtime.contexts",
+      "scope": "pilot",
+      "behavior": "Context allocation, arguments and thread lifetime",
+      "source": "src/core/vm.c",
+      "symbol": "script_execute",
+      "line": 682,
+      "status_record": "baseline"
+    },
+    {
+      "id": "runtime.memory",
+      "scope": "pilot",
+      "behavior": "Shared globals and fixed context stack storage",
+      "source": "src/core/vm.c",
+      "symbol": "script_runner_init",
+      "line": 658,
+      "status_record": "baseline"
+    },
+    {
+      "id": "runtime.banking",
+      "scope": "pilot",
+      "behavior": "Instruction fetch and ROM bank selection",
+      "source": "src/core/vm.c",
+      "symbol": "VM_STEP",
+      "line": 548,
+      "status_record": "baseline"
+    },
+    {
+      "id": "runtime.frames",
+      "scope": "pilot",
+      "behavior": "Logical frames, game update order and input sampling",
+      "source": "src/core/core.c",
+      "symbol": "process_VM",
+      "line": 61,
+      "status_record": "baseline"
+    },
+    {
+      "id": "runtime.interrupts",
+      "scope": "pilot",
+      "behavior": "VBlank interrupt processing",
+      "source": "src/core/interrupts.c",
+      "symbol": "VBL_isr",
+      "line": 66,
+      "status_record": "baseline"
+    },
+    {
+      "id": "runtime.input",
+      "scope": "pilot",
+      "behavior": "Controller sampling and state transitions",
+      "source": "src/core/input.c",
+      "symbol": "input_update",
+      "line": 24,
+      "status_record": "baseline"
+    },
+    {
+      "id": "runtime.graphics",
+      "scope": "pilot",
+      "behavior": "Actor rendering and sprite output",
+      "source": "src/core/actor.c",
+      "symbol": "actors_render",
+      "line": 169,
+      "status_record": "baseline"
+    },
+    {
+      "id": "runtime.random",
+      "scope": "pilot",
+      "behavior": "Seeded random values used by scripts",
+      "source": "src/core/vm.c",
+      "symbol": "vm_rand",
+      "line": 415,
+      "status_record": "baseline"
+    }
+  ],
+  "c_reference_observations": {
+    "GBVM-01": [
+      {
+        "test_id": "stack-and-wait",
+        "trace": "../docs/journal/R01/stack-and-wait-trace.json"
+      }
+    ],
+    "GBVM-13": [
+      {
+        "test_id": "stack-and-wait",
+        "trace": "../docs/journal/R01/stack-and-wait-trace.json"
+      }
+    ],
+    "GBVM-02": [
+      {
+        "test_id": "stack-and-wait",
+        "trace": "../docs/journal/R01/stack-and-wait-trace.json"
+      }
+    ],
+    "GBVM-18": [
+      {
+        "test_id": "stack-and-wait",
+        "trace": "../docs/journal/R01/stack-and-wait-trace.json"
+      },
+      {
+        "test_id": "input-and-exception",
+        "trace": "../docs/journal/R01/input-and-exception-trace.json"
+      }
+    ],
+    "GBVM-00": [
+      {
+        "test_id": "stack-and-wait",
+        "trace": "../docs/journal/R01/stack-and-wait-trace.json"
+      }
+    ],
+    "GBVM-54": [
+      {
+        "test_id": "input-and-exception",
+        "trace": "../docs/journal/R01/input-and-exception-trace.json"
+      }
+    ],
+    "GBVM-27": [
+      {
+        "test_id": "input-and-exception",
+        "trace": "../docs/journal/R01/input-and-exception-trace.json"
+      }
+    ]
+  }
+}

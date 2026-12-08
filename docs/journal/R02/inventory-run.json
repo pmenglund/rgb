@@ -1,0 +1,53 @@
+{
+  "task_id": "R02",
+  "run_id": "inventory",
+  "started_at_utc": "2026-12-08T02:36:52Z",
+  "baseline_commit": "8539ca22502a17168254fa539e7a0f7c0024ee71",
+  "goal": "Inventory the pinned script bytecodes and runtime subsystems for later compatibility tracking.",
+  "hypothesis": "The encoder constants match the indexed dispatch array when STOP is handled separately.",
+  "total_tokens": null,
+  "environment": {
+    "local": "Apple Silicon macOS with Python 3",
+    "linux": "offline unprivileged x86-64 Python 3.13 container"
+  },
+  "files_sha256": {
+    "inventory.json": "3382bd3703c8f1c52f58817f75dca604c47f5fc5be7fed600384827b4cfc0199",
+    "opcodes.jsonl": "178a7ef1ec7e2f441038eba730bdcb7df25125fa0a131d61ebf8742e4262f225",
+    "status.json": "0a836ab904a5a0c85a5403234654bc8c1f8356197f698715bb200f0d366f28db"
+  },
+  "counts": {
+    "instructions": 134,
+    "table_slots": 149,
+    "generated_assembly_files": 522
+  },
+  "empty_slots": 16,
+  "runtime_c_modules": 51,
+  "source_macro_names": 114,
+  "tests": {
+    "regeneration": "byte-identical",
+    "linked_tables_checked": {
+      "linux-x64": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
+      "darwin-arm64": "77b273422ee446ab8dda9fb4ca13cc11d374ab511f64ad6d72d483344e14237b"
+    },
+    "unit_tests_passed": 10,
+    "hosted_ci": "pending"
+  },
+  "commands": [
+    "python3 tools/inventory.py <verified GBVM archive> --oracle-dir <R01 build directory>",
+    "python3 tools/test-inventory.py <verified GBVM archive>"
+  ],
+  "failed_approaches": [
+    "The first extractor kept a comma in one macro name and sampled only test1 generated scripts. QA prompted fixes to both."
+  ],
+  "review": [
+    "Distinguish instruction count from whole-runtime compatibility and record non-opcode behaviors separately.",
+    "Mark variable and unresolved instruction extents; directly test the VM_STEP indexing and compiled table layout."
+  ],
+  "active_seconds": null,
+  "queue_seconds": null,
+  "human_interventions": [],
+  "publication_observations": [
+    "The C table size alone overcounts the 16 unassigned slots and omits the separate stop byte.",
+    "The release\u2019s 522 generated assembly files use 114 different macro names, including shorthand forms."
+  ]
+}

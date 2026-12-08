@@ -2,6 +2,8 @@
 
 Generate the authoritative list from the pinned GBVM source, including `include/vm.i` if present, decoder/dispatch tables, operand encoding, script generator output and runtime subsystems. Cross-check extracted opcode counts against independent sources in the same pinned tree; fail on unknowns, duplicate opcode values or unclassified dispatch entries. Never invent total counts. Record version, upstream hashes and extraction command.
 
+R02 generated the [pinned inventory and reproduction commands](../compatibility/README.md). It identifies 134 bytecodes across 15 dispatch groups, including the stop instruction.
+
 ## Initial checklist (categories, not claims of actual opcode names)
 - [ ] Opcode definitions/encoding and decoder coverage
 - [ ] Stack, variables, arithmetic, bitwise and comparisons
