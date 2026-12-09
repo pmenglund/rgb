@@ -194,3 +194,20 @@ as evidence for the new tests. A fresh Cargo target passed with the
 export mutation checks in the log, 518 calls across 14 tools and all
 compatibility rejection tests. Both reviewers checked the changes
 again and reported no remaining substantive findings.
+
+**18:51 UTC.** Pinned the workflow to `0b05373`. Checked the cold
+preparation inputs against that commit and used separate archives of
+it for the reviewed runner and the candidate. Fresh offline builds
+matched every Mac fixture and diagnostic. Linux passed 516 MCP calls
+and Mac passed 519 across the same 14 tools. All 156 publications,
+14 compatibility cases and 40 cross-host observations matched. Both
+Mac modes replayed both Linux recordings through frame 20.
+
+Withholding the faulty ROM stopped the committed revision at input
+validation. Withholding Pong kept 86 verified files and the blocked
+case. Both failure manifests requested 30 days and the successful
+manifest requested 14. The [run record](20261209T164006Z.json) includes
+the hashes and the private local evidence directory. Follow the
+[Docker and replay steps](../../../compatibility/rgb-pocket/README.md#scripted-pr-check-and-replay)
+to reproduce. The local retry passed. The hosted PR and actual storage
+retention remain unverified under the owner's local-only instruction.
