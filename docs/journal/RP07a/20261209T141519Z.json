@@ -1,0 +1,210 @@
+{
+  "task_id": "RP07a",
+  "run_id": "20261209T141519Z",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "6b154d48fb78e8d0ff342e6d7bb75fb02bb23458",
+  "result_commit": null,
+  "start_utc": "2026-12-09T14:15:19+00:00",
+  "end_utc": "2026-12-09T16:35:29+00:00",
+  "elapsed_seconds": 8410,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Retry the local Linux build from source, offline verification and Mac replays.",
+  "hypothesis": "Pinned native Linux tools can reproduce the Mac-built ROMs and cross-host scripted observations.",
+  "environment": {
+    "reviewed_commit": "8d1e27c191463c002ce2f76e43e9d39251dc6774",
+    "mac": "macOS 27.2.1 arm64, Xcode 27.2",
+    "mac_tools": {
+      "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+      "jq": "jq-1.7.1-apple",
+      "python3": "Python 3.14.3",
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)"
+    },
+    "linux_tools": {
+      "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "jq": "jq-1.6",
+      "python3": "Python 3.13.18",
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+    },
+    "docker": "Local amd64 containers on arm64. VM initially 4 CPUs and 2066329600 bytes RAM, later 8 CPUs and 16746086400 bytes.",
+    "target": "rustc 1.101.0-nightly, LLVM 23.1.5, cargo-gb 0.2.0 from reference/rust-target.json",
+    "linux_toolchain": {
+      "rust": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+      "llvm": "3363179afe9a06272d1da3036476767a0232f4ba",
+      "checksums": "4caeece650b381f52d9e7817e24b72c57d4096057d8279c8eb801e043504f4ca  bin/rustc\n604a8875449aad89435b245c208f5b5f166ccf6807d5367a224d8343f6ccf171  lib/librustc_driver-2d02fa3f382440bc.so\nbe2473e41667ab4a598382767fa87309985d260b7670c975570d6c50850aada6  lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld/ld.lld\n137edeac57196a99f0aef4715cfb369bc279eb3c72d5c6e042dea6b803959190  lib/rustlib/x86_64-unknown-linux-gnu/bin/rust-lld\nbe4c5341f2fda3ca7196436c726e6916654c6f23b520e8fccf848eb6eecc29fb  lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-ar\n"
+    },
+    "source": "Pinned upstream builds only. No upstream code translated."
+  },
+  "commands": [
+    "git archive <reviewed-revision> and git archive <candidate-revision> into separate empty directories",
+    "actionlint .github/workflows/rgb-pocket.yml",
+    "sh tools/pocket/ci.sh prepare <cold>",
+    "sh tools/pocket/build-fixtures.sh <mac>",
+    "python3 -B tools/pocket/build-diagnostics.py <diagnostics>",
+    "cargo xtask verify-pocket",
+    "xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -destination 'platform=macOS' -derivedDataPath <fresh> CODE_SIGNING_ALLOWED=NO test",
+    "sh tools/pocket/verify-console.sh",
+    "RGB_BUILD_JOBS=<4,2,1,8> sh tools/build-sm83-toolchain.sh /tools/work/rust-z80",
+    "cargo install --locked --root /tools/packager --git <pinned repository> --rev <pinned revision> cargo-gb",
+    "cargo fetch --locked --manifest-path examples/<game>/Cargo.toml and repeat --offline",
+    "sh tools/pocket/ci.sh fixtures <linux>",
+    "diff -qr <mac-fixtures> <linux-fixtures>",
+    "diff -qr <mac-diagnostics> <linux-diagnostics>",
+    "sh tools/pocket/ci.sh verify <linux>",
+    "sh tools/pocket/ci.sh evidence <linux> 0",
+    "sh tools/pocket/ci.sh verify <missing-faulty>",
+    "sh tools/pocket/ci.sh evidence <missing-faulty> 1",
+    "sh tools/pocket/ci.sh compatibility <linux>",
+    "diff -qr <checked-in-results> <linux-results>",
+    "sh tools/pocket/replay.sh headless <linux>/<role>/replay.json",
+    "sh tools/pocket/replay.sh console <linux>/<role>/replay.json",
+    "git diff --check"
+  ],
+  "results": {
+    "bundles": {
+      "mac": {
+        "platform": "Darwin-arm64",
+        "result": "passed",
+        "stage": "complete",
+        "elapsed_seconds": 26,
+        "retention_days": 14,
+        "files": 86,
+        "manifest_sha256": "0f0b7dd2671aa45de584888ae41929b7281359c58c752ae4175fb704db4a78da"
+      },
+      "linux-built": {
+        "platform": "Linux-x86_64",
+        "result": "passed",
+        "stage": "complete",
+        "elapsed_seconds": 292,
+        "retention_days": 14,
+        "files": 86,
+        "manifest_sha256": "8e6b9999c4e204b99a3dfdb76873567a963dc26215196da263379c9b0937524c"
+      },
+      "linux-built-missing": {
+        "platform": "Linux-x86_64",
+        "result": "failed",
+        "stage": "inputs",
+        "elapsed_seconds": 1,
+        "retention_days": 30,
+        "files": 0,
+        "manifest_sha256": "3e723f1be61f660e49e2a681dbc02f866848572b107f659f141cd288ce4b8b3a"
+      },
+      "linux": {
+        "platform": "Linux-x86_64",
+        "result": "passed",
+        "stage": "complete",
+        "elapsed_seconds": 406,
+        "retention_days": 14,
+        "files": 86,
+        "manifest_sha256": "55eebbc029cc3a66cb72d285b2d6bc2bc086c6fe822e747ed573e4697be18b8b"
+      },
+      "missing-fixture": {
+        "platform": "Linux-x86_64",
+        "result": "failed",
+        "stage": "inputs",
+        "elapsed_seconds": 0,
+        "retention_days": 30,
+        "files": 0,
+        "manifest_sha256": "c2d479d013bdb1cc36455b34a1aabbc5ecb6bc9039b92c9654b5537dd9f56e8f"
+      }
+    },
+    "local_evidence": "target/rgb-pocket/rp07a-20261209T141519Z",
+    "initial_linux_inputs": "linux and missing-fixture used Mac-built ROMs. linux-built and linux-built-missing used Linux-built ROMs.",
+    "mac_mcp_calls": 519,
+    "linux_mcp_calls": 518,
+    "mcp_tools": 14,
+    "xcode_tests": 3,
+    "fixture_sha256": {
+      "inspection/extended.gb": "740a3d102791d6a28fad6a8d6828404f30e36181d29211a8daefa8eadfd64013",
+      "inspection/faulty.gb": "ed6b37aca21b7345df4133c60849d8852b8984051cfadead62d72dd4c378cda3",
+      "inspection/named.gb": "784193c17b4f9cc9bded628e2e1fe7ad98e274c376ac3aa2f115ebc4f620bb23",
+      "lantern-room.gb": "9fb9d6be478bee387fa641ca354dedbd763262355ba746084186755e641ceb42",
+      "pressure-plate.gb": "c944ab717a86ab5479155267736d33a2c7d2424194c3addb6e679ad57eb34cb3"
+    },
+    "identical_diagnostic_pairs": 6,
+    "lantern_frames": 66,
+    "pressure_plate_checkpoints": 20,
+    "publications": 156,
+    "compatibility": {
+      "DMG": 10,
+      "CGB": 4
+    },
+    "replay": "Named and faulty recordings matched at every checkpoint in both Mac modes. Compared all 40 frames and both input logs across hosts, excluding session, run and capture IDs.",
+    "first_open": {
+      "extended": {
+        "commit_lines": [
+          147,
+          152
+        ],
+        "first_open_cycle": 2858392,
+        "first_open_frame": 16,
+        "first_open_rgb": "eddfb10341e47b74778df32a8ab2419c097f9c2f024c3845da26def66dece2a8",
+        "frames": 52,
+        "trace_sha256": "7c6abad9bcd3a91ebed7ef7144e925886b0df1899ae24fa943dda24a365921c2"
+      },
+      "faulty": {
+        "commit_lines": [
+          147,
+          150
+        ],
+        "first_open_cycle": 2858392,
+        "first_open_frame": 16,
+        "first_open_rgb": "dd4a2ee0339fa7cf2117daa947625e1272b9138ccc20dcc09ccd1c1daa173348",
+        "frames": 52,
+        "trace_sha256": "32f7831087a20f4f72dd0e30dc9c310c8f6865085db7b76f65ee6d6581783d09"
+      },
+      "named": {
+        "commit_lines": [
+          147,
+          151
+        ],
+        "first_open_cycle": 2858392,
+        "first_open_frame": 16,
+        "first_open_rgb": "eddfb10341e47b74778df32a8ab2419c097f9c2f024c3845da26def66dece2a8",
+        "frames": 52,
+        "trace_sha256": "dee04e38f4001d1a99359683af77eda9ec9d13adeb4deb3d41861f6f2be6bb34"
+      }
+    },
+    "regressions": {
+      "pixel": [
+        4,
+        "rgb"
+      ],
+      "shift": [
+        3,
+        "map"
+      ]
+    },
+    "other_rejections": [
+      "missing faulty cartridge",
+      "forged observer permission",
+      "swapped PNG with updated hash",
+      "memory divergence at frame 5",
+      "unexpected files",
+      "incorrect retention"
+    ],
+    "benchmarks": null
+  },
+  "failed_approaches": [
+    "Compiler guard reported dirty checkout on bind mount. Subsequent individual checks were clean. Reconstructed pinned trees on native Linux volume from Git objects, including loose objects. Linux Git lacked clone --revision. Copied missing objects without overwriting read-only packs.",
+    "Four jobs lost cc1plus. Two jobs recorded an OOM kill. One job passed that file, then Docker restarted and the process exited 137. Resumed on the larger VM with eight jobs and zero OOM kills.",
+    "Target registry DNS failed transiently. Retried after DNS resolution recovered.",
+    "Two absolute source links could not be dereferenced during staging. Verified all regular files and the five pinned tool hashes. A blank sixth line from jq -r triggered a shasum warning. jq -j with sha256sum --strict passed."
+  ],
+  "human_interventions": [
+    "Owner requested local checks only. Docker resources changed during the run. The agent did not change those settings."
+  ],
+  "limitations": [
+    "The cold build completed after resuming. One uninterrupted prepare run remains unproven. Docker image layers were available locally.",
+    "No hosted PR, Actions upload, retention enforcement or live Codex run.",
+    "Xcode reported a priority inversion warning in the handoff test. All three tests passed."
+  ],
+  "publication_notes": [
+    "The separately built Mac and Linux fixtures were byte-identical.",
+    "The two Linux recordings reproduced in both Mac modes. Keep ROMs and raw captures local."
+  ]
+}
