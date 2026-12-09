@@ -1,8 +1,9 @@
 #!/bin/sh
 set -eu
 fixtures=${RGB_POCKET_FIXTURES:-target/rgb-pocket/fixtures}
-mkdir -p target/rgb-pocket/evidence
-run=$(mktemp -d target/rgb-pocket/evidence/baseline.XXXXXXXX)
+root=${RGB_POCKET_EVIDENCE:-target/rgb-pocket/evidence}
+mkdir -p "$root"
+run=$(mktemp -d "$root/baseline.XXXXXXXX")
 echo "Pocket evidence: $run"
 required=$(jq -er .tools.host.rustc reference/rgb-pocket.json)
 if [ "$(rustc -V | awk '{print $2}')" != "$required" ]; then
@@ -10,7 +11,7 @@ if [ "$(rustc -V | awk '{print $2}')" != "$required" ]; then
     exit 1
 fi
 cargo build --quiet --locked --offline --manifest-path pocket/Cargo.toml \
-    --package rgb-pocket-session --message-format=json-render-diagnostics > "$run/build.jsonl"
+    --bin rgb-pocket-session --message-format=json-render-diagnostics > "$run/build.jsonl"
 binary=$(jq -er 'select(.target.name == "rgb-pocket-session" and .executable != null)
     | .executable' "$run/build.jsonl")
 if ! "$binary" "$fixtures" > "$run/verified.json" 2> "$run/diagnostics.log"; then

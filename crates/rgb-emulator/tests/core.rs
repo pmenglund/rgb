@@ -168,10 +168,11 @@ fn echo_ram_vram_oam_hram_and_unmapped_regions() {
         (0xa000, 0xa000, 0xff),
     ] {
         let [lo, hi] = address.to_le_bytes();
-        let mut m = machine(&[0x3e, 0x55, 0xea, lo, hi]);
-        run(&mut m, 2);
+        // Disable the LCD first so the CPU owns both video buses.
+        let mut m = machine(&[0xaf, 0xe0, 0x40, 0x3e, 0x55, 0xea, lo, hi]);
+        run(&mut m, 4);
         assert_eq!(m.peek(alias), expected);
-        assert_eq!(m.cycles(), 24);
+        assert_eq!(m.cycles(), 16 + 24);
     }
 }
 

@@ -1,0 +1,50 @@
+[
+  {
+    "repository": "https://github.com/gbdev/pandocs",
+    "commit": "38c5a295bb8dbadfa3f2aa07cc56e53ae811a67a",
+    "license": "CC0-1.0",
+    "use": "Hardware facts for the original DMG implementation. No upstream code copied.",
+    "files": [
+      {
+        "path": "src/Rendering.md",
+        "lines": "1-77",
+        "sha256": "a4086f1f5f6e09b8eb395cce3a596f835beaec43ee4e2ac24287528da15eb01e"
+      },
+      {
+        "path": "src/LCDC.md",
+        "lines": "3-107",
+        "sha256": "7a2e7c2a28741db721c4558c7e8061101d8fb8ca5fed725ffc5dc8cffb2adee4"
+      },
+      {
+        "path": "src/Scrolling.md",
+        "lines": "1-28",
+        "sha256": "1d71862a8d5d3f94b1e7661995b0f9d6a46bcacd9ee17f426dcecbba1637d928"
+      },
+      {
+        "path": "src/STAT.md",
+        "lines": "1-61",
+        "sha256": "9af27cccadcce131f212bf41ddefee5d21474ebc2414ea780810f9207c033834"
+      },
+      {
+        "path": "src/Tile_Data.md",
+        "lines": "1-100",
+        "sha256": "ac603b0f0adc84e1a7ed77cb94d8d23a3771d463b51f128cac5eed8acdad6130"
+      },
+      {
+        "path": "src/Tile_Maps.md",
+        "lines": "2-19,78-88",
+        "sha256": "2c398dc2033bcdb4112ec0bea533daa499207a73ba5aa19e2bc1b8ce593b2fe4"
+      },
+      {
+        "path": "src/Palettes.md",
+        "lines": "3-26",
+        "sha256": "6f24b6750fb60070af057b2bdb77fb87b819447343c692235f315f2c6d06f11f"
+      },
+      {
+        "path": "src/Accessing_VRAM_and_OAM.md",
+        "lines": "1-43,96-126",
+        "sha256": "faee273442236475db28e2948e69a11009bec77559b7fa826725e868fe0db7de"
+      }
+    ]
+  }
+]

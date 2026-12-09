@@ -1,4 +1,32 @@
-use crate::{cartridge::Cartridge, timing::Timer};
+use crate::{cartridge::Cartridge, lcd::Lcd, timing::Timer};
+
+const MAX_TRANSFERS: usize = 6;
+pub(crate) const MAX_INSTRUCTION_CYCLES: u64 = MAX_TRANSFERS as u64 * 4;
+
+/// Instructions take at most six machine cycles. Save reads only when close
+/// enough to a requested stop to split an instruction. Resumption replays
+/// prior reads and suppresses prior writes, idle cycles and interrupt acks.
+#[derive(Default)]
+struct Transfers {
+    reads: [u8; MAX_TRANSFERS],
+    cursor: usize,
+    previous: usize,
+    limit: usize,
+}
+
+impl Transfers {
+    fn live(&mut self) -> bool {
+        if self.limit == 0 {
+            return true;
+        }
+        self.cursor += 1;
+        assert!(
+            self.cursor <= MAX_TRANSFERS,
+            "SM83 instruction exceeded cycle bound"
+        );
+        self.cursor > self.previous && self.cursor <= self.limit
+    }
+}
 
 pub(crate) struct Bus {
     pub cart: Cartridge,
@@ -16,7 +44,8 @@ pub(crate) struct Bus {
     wram: Box<[u8; 8192]>,
     oam: [u8; 160],
     hram: [u8; 127],
-    lcd: [u8; 12],
+    pub lcd: Lcd,
+    transfers_in_flight: Transfers,
 }
 
 impl Bus {
@@ -37,13 +66,47 @@ impl Bus {
             wram: Box::new([0; 8192]),
             oam: [0; 160],
             hram: [0; 127],
-            // Register storage only. RP02 supplies the LCD clock and rendering.
-            lcd: [0x91, 0x86, 0, 0, 0, 0, 0xff, 0xfc, 0xff, 0xff, 0, 0],
+            lcd: Lcd::new(),
+            transfers_in_flight: Transfers::default(),
+        }
+    }
+
+    pub fn begin_instruction(&mut self, budget: u64) {
+        let t = &mut self.transfers_in_flight;
+        t.limit = t.previous + (budget / 4) as usize;
+        t.cursor = 0;
+    }
+
+    pub fn finish_instruction(&mut self) -> bool {
+        let t = &mut self.transfers_in_flight;
+        if t.cursor > t.limit {
+            t.previous = t.limit;
+            false
+        } else {
+            *t = Transfers::default();
+            true
+        }
+    }
+
+    pub fn acknowledge(&mut self, index: u16) {
+        if self.transfers_in_flight.previous == 0 {
+            self.interrupt_flags &= !(1 << index);
+            if index == 0 {
+                self.lcd.interrupts += 1;
+                self.lcd.last_irq_line = Some(self.lcd.read(0xff44));
+            }
         }
     }
 
     pub fn tick(&mut self) {
+        if self.transfers_in_flight.live() {
+            self.clock();
+        }
+    }
+
+    fn clock(&mut self) {
         self.cycles += 4;
+        self.interrupt_flags |= self.lcd.tick(&self.vram);
         if self.timer.tick() {
             self.interrupt_flags |= 4;
         }
@@ -94,7 +157,7 @@ impl Bus {
             0xff00 => self.joyp(),
             0xff04..=0xff07 => self.timer.read(address),
             0xff0f => self.interrupt_flags | 0xe0,
-            0xff40..=0xff4b => self.lcd[address as usize - 0xff40],
+            0xff40..=0xff4b => self.lcd.read(address),
             0xff80..=0xfffe => self.hram[address as usize - 0xff80],
             0xffff => self.interrupt_enable,
             _ => 0xff,
@@ -102,22 +165,49 @@ impl Bus {
     }
 
     pub fn read(&mut self, address: u16) -> u8 {
-        self.tick();
+        let t = &mut self.transfers_in_flight;
+        if !t.live() {
+            return t.reads[t.cursor - 1];
+        }
+        self.clock();
         #[cfg(test)]
         if let Some(ram) = &self.flat_ram {
             let value = ram[address as usize];
             self.transfers.push((self.cycles, 1, address, value));
             return value;
         }
-        self.peek(address)
+        let value = if self.blocked(address) {
+            0xff
+        } else {
+            self.peek(address)
+        };
+        let t = &mut self.transfers_in_flight;
+        if t.limit != 0 {
+            t.reads[t.cursor - 1] = value;
+        }
+        value
+    }
+
+    fn blocked(&self, address: u16) -> bool {
+        match address {
+            0x8000..=0x9fff => self.lcd.mode() == 3,
+            0xfe00..=0xfe9f => self.lcd.mode() >= 2,
+            _ => false,
+        }
     }
 
     pub fn write(&mut self, address: u16, value: u8) {
-        self.tick();
+        if !self.transfers_in_flight.live() {
+            return;
+        }
+        self.clock();
         #[cfg(test)]
         if let Some(ram) = &mut self.flat_ram {
             self.transfers.push((self.cycles, 2, address, value));
             ram[address as usize] = value;
+            return;
+        }
+        if self.blocked(address) {
             return;
         }
         match address {
@@ -128,10 +218,40 @@ impl Bus {
             0xff00 => self.joypad(value, self.buttons),
             0xff04..=0xff07 => self.timer.write(address, value),
             0xff0f => self.interrupt_flags = value & 31,
-            0xff40..=0xff43 | 0xff45..=0xff4b => self.lcd[address as usize - 0xff40] = value,
+            0xff40..=0xff4b => self.interrupt_flags |= self.lcd.write(address, value),
             0xff80..=0xfffe => self.hram[address as usize - 0xff80] = value,
             0xffff => self.interrupt_enable = value,
             _ => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Machine, DMG_ENTRY};
+
+    #[test]
+    fn video_bus_access_depends_on_mode_and_region() {
+        let mut rom = vec![0; 32768];
+        rom[0x14d] = 0xe7;
+        let mut bus = Machine::load(rom, DMG_ENTRY).unwrap().bus;
+        for (cycle, mode, vram, oam) in [
+            (0, 2, true, false),
+            (80, 3, false, false),
+            (252, 0, true, true),
+            (144 * 456, 1, true, true),
+        ] {
+            while bus.cycles < cycle {
+                bus.tick();
+            }
+            for (addr, allowed) in [(0x8000, vram), (0xfe00, oam)] {
+                let before = bus.peek(addr);
+                let byte = 0x10 + mode;
+                bus.write(addr, byte);
+                assert_eq!(bus.peek(addr), if allowed { byte } else { before });
+                assert_eq!(bus.read(addr), if allowed { byte } else { 0xff });
+                assert_eq!(bus.lcd.mode(), mode);
+            }
         }
     }
 }

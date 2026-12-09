@@ -16,14 +16,13 @@ fn zero(value: u8) -> u8 {
 impl Machine {
     /// Execute one instruction, interrupt entry or idle machine cycle.
     /// Illegal instructions leave a latched fault until reset or replacement.
-    pub fn step(&mut self) -> Result<Step, Fault> {
+    pub(crate) fn execute_step(&mut self, pending: u8) -> Result<Step, Fault> {
         if let Some(fault) = self.fault {
             return Err(fault);
         }
         if self.stopped {
             return Ok(Step::Stopped);
         }
-        let pending = self.bus.pending();
         if pending != 0 {
             self.halted = false;
             if self.regs.ime {
@@ -31,7 +30,7 @@ impl Machine {
                 let vector = 0x40 + index * 8;
                 self.regs.ime = false;
                 self.enable_pending = false;
-                self.bus.interrupt_flags &= !(1 << index);
+                self.bus.acknowledge(index);
                 self.bus.tick();
                 self.bus.tick();
                 let return_pc = self.regs.pc.wrapping_sub(self.halt_bug as u16);
@@ -59,7 +58,7 @@ impl Machine {
             let fault = Fault {
                 pc,
                 opcode: op,
-                last_frame: self.last_frame,
+                last_frame: self.last_frame(),
             };
             self.fault = Some(fault);
             return Err(fault);

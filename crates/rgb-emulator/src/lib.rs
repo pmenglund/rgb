@@ -1,6 +1,10 @@
 //! RGB Pocket's deterministic DMG core. The caller owns pacing and ROM identity.
 #![forbid(unsafe_code)]
 
+mod advance;
+mod lcd;
+pub use advance::{AdvanceError, StopReason};
+pub use lcd::{FRAME_CYCLES, HEIGHT, WIDTH};
 mod bus;
 mod cartridge;
 mod cpu;
@@ -30,7 +34,7 @@ pub struct Registers {
 pub struct Fault {
     pub pc: u16,
     pub opcode: u8,
-    /// None until the LCD has completed a picture. RP01 has no display clock.
+    /// None until the LCD has completed a picture.
     pub last_frame: Option<u64>,
 }
 
@@ -53,7 +57,7 @@ pub struct Machine {
     halt_bug: bool,
     stopped: bool,
     fault: Option<Fault>,
-    last_frame: Option<u64>,
+    in_flight: Option<advance::InFlight>,
 }
 
 impl Machine {
@@ -84,7 +88,7 @@ impl Machine {
             halt_bug: false,
             stopped: false,
             fault: None,
-            last_frame: None,
+            in_flight: None,
         }
     }
 
