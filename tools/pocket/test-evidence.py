@@ -8,8 +8,10 @@ import subprocess
 import sys
 import tempfile
 import time
+from unittest.mock import patch
 
 from evidence import collect, load, select, verify
+import replay_pr
 
 
 def rejected(directory, reason, status=0):
@@ -24,6 +26,57 @@ def rejected(directory, reason, status=0):
 
 def write(path, value):
     path.write_text(json.dumps(value) + "\n")
+
+
+def check_pr_replay(work, source, dashboards):
+    selected = work / "selected"
+    selected.mkdir()
+    select(source, 0, "success", selected, dashboards)
+    report = selected / "manifest.json"
+    original = load(report)
+    original["platform"] = "Linux-x86_64"
+    revision = original["revision"]
+    fixtures = work / "fixtures"
+    inspection = fixtures / "inspection"
+    inspection.mkdir(parents=True)
+    for role in ("named", "faulty"):
+        for suffix in (".gb", ".inspect.json"):
+            path = Path(os.environ["RGB_POCKET_FIXTURES"]) / "inspection" / (role + suffix)
+            shutil.copyfile(path, inspection / path.name)
+
+    def reject(reason, expected=revision):
+        # The source archive has no .git directory. Stand in for Git and
+        # record any attempt to launch a player, including before an error.
+        with patch.object(replay_pr, "subprocess") as commands, \
+                patch.dict(os.environ, RGB_POCKET_FIXTURES=str(fixtures)):
+            commands.check_output.return_value = expected + "\n"
+            try:
+                replay_pr.main(selected)
+            except ValueError as error:
+                commands.run.assert_not_called()
+                if reason in str(error):
+                    return
+                raise
+            raise ValueError(f"PR replay should reject {reason}")
+
+    write(report, original)
+    replay_pr.check_recording(selected, revision, fixtures)
+    reject("checked-out commit", "0" * 40 if revision != "0" * 40 else "1" * 40)
+    write(report, dict(original, platform="Darwin-arm64"))
+    reject("Linux PR recording")
+    write(report, {k: v for k, v in original.items() if k != "compatibility"})
+    reject("missing PR compatibility")
+    write(report, dict(original, compatibility={}))
+    reject("incomplete comparison")
+    write(report, original)
+    for role, other in (("named", "faulty"), ("faulty", "named")):
+        for suffix in (".gb", ".inspect.json"):
+            path = inspection / (role + suffix)
+            saved = path.read_bytes()
+            shutil.copyfile(inspection / (other + suffix), path)
+            reject("wrong local " + path.name)
+            path.write_bytes(saved)
+    print("Checked PR revision, Linux results and both local inspection builds before replay.")
 
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -44,6 +97,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for model in ("dmg", "cgb"):
         name = f"{model}-results"
         shutil.copytree(Path("compatibility/rgb-pocket") / name, dashboards / name)
+    check_pr_replay(work, sample / "share", dashboards)
     dashboard = dashboards / "dmg-results/dashboard.json"
     value = load(dashboard)
     pong = next(row for row in value["cases"] if row["id"] == "gb-pong")

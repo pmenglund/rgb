@@ -211,3 +211,33 @@ the hashes and the private local evidence directory. Follow the
 [Docker and replay steps](../../../compatibility/rgb-pocket/README.md#scripted-pr-check-and-replay)
 to reproduce. The local retry passed. The hosted PR and actual storage
 retention remain unverified under the owner's local-only instruction.
+
+## Check the recording before Mac replay
+
+Started 2026-12-09 20:34:55 UTC on `task/RP07a-replay-origin` from
+`6bb9bc00751ec4d7c108eccb79295b6943fa7bd7`. During a clean local rerun
+the documented generic verification accepted a prior Mac recording and
+a prior Linux recording without an expected revision. Both were valid
+recordings. Neither was the Linux result for the current checkout.
+Require the Mac PR replay procedure to check the checkout revision,
+Linux platform, selected compatibility results and both local fixture
+identities before starting playback. Stop on any mismatch. Keep standalone
+replay available for personal recordings. No hosted runs or uploads.
+
+Finished 2026-12-09 20:39:15 UTC after 260 seconds. The clean source
+run at `6bb9bc0` used the pinned tools and previously prepared inputs.
+Mac and offline Linux each exercised 680 calls across 14 MCP tools.
+All 14 compatibility reports, 40 observations and nine additional
+crossing checkpoints agreed. Both Mac modes reached frame 53. Withholding
+the faulty cartridge stopped input validation and requested 30 days of
+retention. The successful run selected 86 files for 14 days.
+
+The [PR replay command](../../../tools/pocket/replay_pr.py) then rejected
+the real earlier Linux recording and the current Mac recording. It played
+both matching Linux recordings through frame 20 in both modes. QA asked
+for independent mutations of both ROMs and descriptors and proof that
+no player starts on any rejection. Both hosts passed the expanded checks.
+See the [run record](20261209T203455Z.json) for hashes and commands.
+A manifest cannot authenticate its source. Hosted execution and storage
+remain unverified. The Mac was locked during the separate manual window
+check, so physical dragging and the system file picker remain unverified.

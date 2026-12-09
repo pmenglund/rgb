@@ -124,21 +124,22 @@ ROMs, MCP invitations and local memory dumps private. Scripted observations
 carry the SHA-256 of the mapped bytes in place of a memory file. Replay checks
 that digest, the raw RGB pixels, machine fields and game values at each frame.
 
-Extract a verified recording into a new directory. From the same revision
-with matching local fixtures on macOS, run the following for both roles.
+Extract the selected artifact from the trusted PR run into a new directory.
+On macOS, check out the exact commit tested by the workflow (the PR merge
+commit), prepare matching local fixtures and run this command from the root.
 
 ```sh
-bundle=target/rgb-pocket/linux
-python3 -B tools/pocket/evidence.py verify "$bundle" 0
-for role in named faulty; do
-    sh tools/pocket/replay.sh headless "$bundle/$role/replay.json"
-    sh tools/pocket/replay.sh console "$bundle/$role/replay.json"
-done
+python3 -B tools/pocket/replay_pr.py target/rgb-pocket/linux
 ```
 
-Use a graphical login for the console. A missing local ROM or mismatched
-descriptor, build or startup profile stops the comparison. Never upload a
-cartridge to make the comparison work. On a differing checkpoint, both modes
+Use a graphical login for the console. The command checks the manifest
+against Git HEAD, requires Linux and passing compatibility results, and
+checks both ROMs and descriptors before starting either replay. It runs
+both games headlessly and in the console. Each player checks the engine
+build and startup profile. These checks cannot authenticate the artifact
+source. For personal recordings, use [standalone replay](../../apps/RGBPocket/README.md).
+Never upload a cartridge to make the comparison work.
+On a differing checkpoint, both modes
 report the frame and write `divergence-*.json` in a fresh `replay.*` directory
 under `RGB_POCKET_EVIDENCE` (default `target/rgb-pocket/evidence`). This
 private file contains the expected and actual observations, including memory

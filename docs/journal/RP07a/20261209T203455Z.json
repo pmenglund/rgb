@@ -1,0 +1,147 @@
+{
+  "task_id": "RP07a",
+  "run_id": "20261209T203455Z",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "6bb9bc00751ec4d7c108eccb79295b6943fa7bd7",
+  "result_commit": null,
+  "start_utc": "2026-12-09T20:34:55+00:00",
+  "end_utc": "2026-12-09T20:39:15+00:00",
+  "elapsed_seconds": 260,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Require the selected Linux recording for the checked-out revision before beginning the Mac comparison.",
+  "hypothesis": "Generic evidence validation is intentionally portable. A PR-specific check can reject an unrelated recording without restricting personal replay.",
+  "baseline_run": {
+    "revision": "6bb9bc00751ec4d7c108eccb79295b6943fa7bd7",
+    "reviewed_tools": "0b05373ae4b2031f09d51155f734ceb2234fa9ce",
+    "local_only": true,
+    "hosted_PR": "pending",
+    "real_storage_retention": "unverified",
+    "live_Codex": "deferred",
+    "started_utc": "2026-12-09T20:33:13Z",
+    "hosts": {
+      "mac": {
+        "platform": "Darwin-arm64",
+        "result": "passed",
+        "retention_days": 14,
+        "stage": "complete",
+        "elapsed_seconds": 54,
+        "files": 86,
+        "manifest_sha256": "a4ca59cab25df571e11db89f3e503f67691e83512dbe0259b64dad05c25bd76b",
+        "calls": 680,
+        "tools": 14
+      },
+      "linux": {
+        "platform": "Linux-x86_64",
+        "result": "passed",
+        "retention_days": 14,
+        "stage": "complete",
+        "elapsed_seconds": 116,
+        "files": 86,
+        "manifest_sha256": "55505ef90217bbde324a84c3fed3dbfe3f65f3976b49d3e93307c3ca2a5c0699",
+        "calls": 680,
+        "tools": 14,
+        "compatibility_cases": 14
+      },
+      "withheld": {
+        "platform": "Linux-x86_64",
+        "result": "failed",
+        "retention_days": 30,
+        "stage": "inputs",
+        "elapsed_seconds": 0,
+        "files": 0,
+        "manifest_sha256": "3c42448d77300c5752f3243d074e352cab4f553102e502e4c16c5e18e9482b52"
+      }
+    },
+    "verified_inputs": "Clean git archives, previously prepared Linux compiler inputs, fixtures and build cache. Fresh Mac target. Linux network disabled.",
+    "local_cross_host_observations": 40,
+    "private_crossing_checkpoints": 9,
+    "mac_replays": {
+      "headless": [
+        20,
+        20,
+        53
+      ],
+      "console": [
+        20,
+        20,
+        53
+      ]
+    },
+    "negative_controls": [
+      "missing faulty fixture",
+      "pixel change at 4",
+      "input shift at 3",
+      "observer step forbidden",
+      "changed memory digest at 5"
+    ],
+    "finished_utc": "2026-12-09T20:36:23.156057+00:00"
+  },
+  "environment": {
+    "linux": {
+      "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "jq": "jq-1.6",
+      "python3": "Python 3.13.18",
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+    },
+    "mac": {
+      "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+      "jq": "jq-1.7.1-apple",
+      "python3": "Python 3.14.3",
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)"
+    }
+  },
+  "commands": [
+    "cargo xtask verify-pocket",
+    "cargo xtask verify-pocket-compat",
+    "sh tools/pocket/ci.sh verify <work>",
+    "sh tools/pocket/ci.sh compatibility <work>",
+    "sh tools/pocket/ci.sh evidence <work> 0 success",
+    "sh tools/pocket/ci.sh evidence <missing> 1 skipped",
+    "python3 -B tools/test-inspection-contract.py",
+    "python3 -B tools/pocket/test-private.py",
+    "python3 -B tools/pocket/test-evidence.py <scripted-run>",
+    "python3 -B tools/pocket/replay_pr.py <selected-linux-bundle>",
+    "git diff --check"
+  ],
+  "results": {
+    "private_directory": "target/rgb-pocket/local-6bb9bc0",
+    "baseline_summary_sha256": "7aaa11f3939a5acb1983d026b11a6fe68641e7c3c4d662ed339b59a673bc941d",
+    "log_sha256": {
+      "checked.log": "e10784597fe335b5fb8f755c065f0ae8a48c6062cd2d0c26dc5f723c1bc1b335",
+      "checked-linux.log": "e10784597fe335b5fb8f755c065f0ae8a48c6062cd2d0c26dc5f723c1bc1b335",
+      "prplay.log": "3afc30f8a7683415b675a77b59f527c018e49edccf415f3b070f592fcf9757d3",
+      "negative-linux.log": "d4e007953af4a8c0d7a776c1bb89c52401ac51230d24ffa7b58728fab510b221",
+      "negative-share.log": "5d31f46bfa64b328f637039063a7ced6c0a1db4675114aad78fe07562abe384c"
+    },
+    "role_frames": {
+      "named": 20,
+      "faulty": 20
+    },
+    "rejected": [
+      "previous Linux revision",
+      "current Darwin recording",
+      "missing or incomplete public comparisons",
+      "swapped named or faulty ROM or descriptor"
+    ]
+  },
+  "failed_attempts": [
+    "The generic verifier accepted a valid earlier recording and a Mac recording without establishing Linux PR identity."
+  ],
+  "reviews": "review-qa found two coverage gaps. Swapped each ROM and descriptor independently and invoked the command entry point for every rejection, asserting neither player starts.",
+  "human_interventions": [],
+  "limitations": [
+    "Local tests used prepared inputs. The full source run preceded the new command, which was then tested separately against that run on the same checkout.",
+    "Manifest checks do not authenticate provenance. Obtain the recording from the trusted workflow.",
+    "Hosted PR and real storage retention remain unverified. Authentication for RP07b remains deferred."
+  ],
+  "publication": [
+    "Both hosts reproduced 40 observations and nine additional crossing checkpoints.",
+    "A complete recording from another revision is unsuitable as evidence for this checkout.",
+    "Keep recordings private."
+  ]
+}
