@@ -17,7 +17,7 @@ jobs:
       - name: Check out reviewed preparation and evidence tools
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: 6822f2812b5424d8363720fb7d1fb32a958e24bc
+          ref: f2dd49a6f371883ec78e8c83f5ef51c627573dfa
           path: reviewed
           persist-credentials: false
       - name: Prepare the pinned SM83 toolchain and locked dependencies
@@ -32,6 +32,9 @@ jobs:
       - name: Run scripted checks offline
         id: checks
         run: sh tools/pocket/ci.sh verify "$RUNNER_TEMP/pocket"
+      - name: Compare public cases against the reviewed oracle offline
+        id: compatibility
+        run: sh tools/pocket/ci.sh compatibility "$RUNNER_TEMP/pocket"
       - name: Verify the selected evidence and retention
         id: evidence
         if: always() && (steps.checks.outcome == 'success' || steps.checks.outcome == 'failure')

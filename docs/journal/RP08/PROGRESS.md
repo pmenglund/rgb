@@ -29,3 +29,10 @@ WY matches at the start of a scanline and stays latched on DMG. A new
 two-frame test covers the mid-line write and the next frame. A separate
 commit will pin this tooling revision in the PR workflow. See the
 [run record](20261209T054206Z.json) for limits and commands.
+
+**06:00 UTC.** Pinned the workflow at the reviewed RP08 tools commit
+`f2dd49a6f371883ec78e8c83f5ef51c627573dfa`. Actionlint passed. Running
+`sh tools/pocket/ci.sh compatibility` from a clean archive of that commit
+against the separate candidate reproduced all twelve dashboard files on
+offline Linux. No compatibility directory is uploaded. The reviewed
+oracle prints the case results in the check log. Hosted CI remains pending.
