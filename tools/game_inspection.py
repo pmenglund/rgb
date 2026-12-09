@@ -35,22 +35,48 @@ def replace_bytes(path, data):
             pending.unlink(missing_ok=True)
 
 
+def compiled_layout(listing, rom):
+    def symbol(name, kinds):
+        matches = [parts for line in listing.splitlines() if len(parts := line.split()) == 4
+                   and parts[3] == name and parts[2] in kinds]
+        if len(matches) != 1:
+            raise ValueError(f"expected one inspection symbol {name}")
+        return tuple(int(part, 16) for part in matches[0][:2])
+
+    start, length = symbol("_RGB_INSPECT_SCHEMA_V1", ("T", "R"))
+    if length == 0 or start + length > min(len(rom), 0x4000):
+        raise ValueError("inspection field declaration must fit in fixed ROM")
+    declarations = rom[start:start + length].decode("ascii").splitlines()
+    if not declarations or declarations[0] != "game_update:u16":
+        raise ValueError("missing inspection update counter")
+    fields = []
+    offset = 0
+    for declaration in declarations:
+        name, _, kind = declaration.partition(":")
+        kind = {"u16": "u16le", "u8": "u8", "bool": "bool"}.get(kind)
+        if kind is None:
+            raise ValueError(f"unsupported inspection field {declaration!r}")
+        fields.append(dict(name=name, type=kind, offset=offset))
+        offset += WIDTH[kind]
+    name = "_RGB_INSPECT_V1"
+    address, size = symbol(name, ("B", "D"))
+    if size != 1 + 2 * offset:
+        raise ValueError("inspection storage size differs from the compiled fields")
+    layout = dict(version=1, symbol=name, slot_size=offset, fields=fields, address=address)
+    validate(layout)
+    return layout
+
+
 def package(rom):
     """Called directly after cargo-gb links the inspection build."""
-    layout = json.loads(Path("inspect-fields.json").read_text())
     llvm = os.environ.get("RGB_LLVM_BIN")
     if not llvm:
         sysroot = subprocess.check_output(["rustc", "--print", "sysroot"], text=True).strip()
         llvm = Path(sysroot).parent / "llvm/bin"
     listing = subprocess.check_output([Path(llvm) / "llvm-nm", "--defined-only", "--print-size",
                                        rom.with_suffix(".elf")], text=True)
-    symbols = [parts for line in listing.splitlines() if len(parts := line.split()) == 4
-               and parts[3] == layout["symbol"] and parts[2] in ("B", "D")]
-    if len(symbols) != 1 or int(symbols[0][1], 16) != 1 + 2 * layout["slot_size"]:
-        raise ValueError("inspection symbol missing or size differs from inspect-fields.json")
-    layout["address"] = int(symbols[0][0], 16)
-    validate(layout)
     data = rom.read_bytes()
+    layout = compiled_layout(listing, data)
     layout["rom_sha256"] = hashlib.sha256(data).hexdigest()
     target = rom.parent / "inspection" / rom.name
     target.parent.mkdir(exist_ok=True)

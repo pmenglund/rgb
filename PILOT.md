@@ -55,6 +55,8 @@ The December 8 B02 lantern profile used **10,511,260 additional measured tokens 
 
 **P05** · [Pressure Plate state and redraw inspection](docs/journal/P05/PROGRESS.md) used **11,952,520 measured tokens (partial)**. [Usage record](docs/journal/P05/token-usage.json) · [December 9 manual playtest](docs/journal/P05/PROGRESS.md#manual-pressure-plate-playtest--december-9-2026) usage unavailable and excluded from the subtotal.
 
+**P06** · [Declare inspectable game values in Rust](docs/journal/P06/PROGRESS.md) used **7,537,068 measured tokens (partial)**. [Usage record](docs/journal/P06/token-usage.json)
+
 ## Gate rules
 Proposed pilot thresholds: all in-scope opcode cases and deterministic fixtures pass; zero unexplained divergence; all defined performance budgets pass or explicitly report no-go; device automation goal above is proposed, not yet demonstrated. Distinguish infrastructure unavailable from failed and passed. No complete feature claims based solely on code presence. Use a single entry command (e.g. `cargo xtask verify`) to run build/test/report; define `cargo xtask verify-hardware` separately for trusted runner. Run `cargo xtask verify-pilot` to reproduce the original pilot package. Use `cargo xtask verify-demo verify-benchmark verify-viability` for the optimized VM.
 

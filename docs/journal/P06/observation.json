@@ -1,0 +1,45 @@
+{
+  "before": {
+    "rom_sha256": "5b7739520f193cf671c99c577ca27ca489116ce31d912d05f7eab24ea4845438",
+    "emulator_frame": 94,
+    "state": {
+      "game_update": 2,
+      "player_x": 6,
+      "player_y": 8,
+      "door_open": false,
+      "has_key": false,
+      "inventory_code": 4660
+    },
+    "screen": "before.png",
+    "screen_sha256": "650a5458691dcf68a38246f31fdf67664449175edf1e38381b4f7277608290e9"
+  },
+  "pickup": {
+    "rom_sha256": "5b7739520f193cf671c99c577ca27ca489116ce31d912d05f7eab24ea4845438",
+    "emulator_frame": 109,
+    "state": {
+      "game_update": 17,
+      "player_x": 7,
+      "player_y": 8,
+      "door_open": false,
+      "has_key": true,
+      "inventory_code": 43981
+    },
+    "screen": "pickup.png",
+    "screen_sha256": "5cce5357ab9f738c4a1bf4ec844b6736515376dfffed2aea77e73726423c2912"
+  },
+  "return": {
+    "rom_sha256": "5b7739520f193cf671c99c577ca27ca489116ce31d912d05f7eab24ea4845438",
+    "emulator_frame": 117,
+    "state": {
+      "game_update": 25,
+      "player_x": 6,
+      "player_y": 8,
+      "door_open": false,
+      "has_key": true,
+      "inventory_code": 43981
+    },
+    "screen": "return.png",
+    "screen_sha256": "45436025e103b8f0e480def9be17c9aec28f7264b528963b280bd6750e6a8c66"
+  },
+  "first_pickup_frame_in_tick_replay": 123
+}

@@ -1,4 +1,5 @@
 #![no_std]
+#![cfg_attr(rgb_inspect, feature(used_with_arg))]
 
 mod art;
 mod game;
@@ -77,6 +78,8 @@ fn main() -> ! {
         let pad = port.joypad();
         let old = room.player;
         let was_open = room.door_open;
+        #[cfg(rgb_inspect)]
+        let snapshot = inspection::capture(&room, update);
         room.move_player(pad & !previous);
         previous = pad;
         if old == room.player {
@@ -94,7 +97,7 @@ fn main() -> ! {
         {
             // These VBlank writes affect the next scanout. The LCD frame just
             // completed belongs to the game state at the start of this update.
-            inspection::publish(update, old, was_open);
+            inspection::publish(snapshot);
             update = update.wrapping_add(1);
         }
     }
