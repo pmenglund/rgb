@@ -77,6 +77,10 @@ pub struct InputPage {
 // replay length with one input change and one step per frame.
 const MAX_REQUESTS: usize = 2_100_000;
 const RECENT_REPLIES: usize = 128;
+// Limit unshared frame allocations even for a ROM that changes every page
+// and pixel every frame. Reject a longer requested window up front.
+const HISTORY_CAP: usize = 1200;
+pub const MAX_HISTORY_SECONDS: u32 = ((HISTORY_CAP as u64 - 1) * FRAME_CYCLES / CLOCK) as u32;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Operation {
@@ -115,12 +119,23 @@ struct Worker {
     seen: HashSet<[u8; 32]>,
     receipts: VecDeque<Receipt>,
     steps: HashMap<[u8; 32], (u64, Capture)>,
-    controller: Option<String>,
+    controller: Option<(String, Arc<AtomicBool>)>,
     fault: Option<String>,
 }
 
 impl Session {
     pub fn open(rom: Vec<u8>, descriptor: Option<Vec<u8>>, seconds: u32) -> Result<Self> {
+        Self::open_with_id(rom, descriptor, seconds, id("session"))
+    }
+    pub(crate) fn open_with_id(
+        rom: Vec<u8>,
+        descriptor: Option<Vec<u8>>,
+        seconds: u32,
+        session_id: String,
+    ) -> Result<Self> {
+        if seconds > MAX_HISTORY_SECONDS {
+            return Err(Error::InvalidRange);
+        }
         let profile = Profile {
             version: 1,
             rom_sha256: digest(&rom),
@@ -136,10 +151,7 @@ impl Session {
             layout.attach(&mut m);
         }
         let (tx, rx) = mpsc::sync_channel(64);
-        let session = Self {
-            tx,
-            id: id("session"),
-        };
+        let session = Self { tx, id: session_id };
         let identity = Arc::new(Identity {
             session_id: session.id.clone(),
             run_id: id("run"),
@@ -189,8 +201,9 @@ impl Session {
 
     pub fn connect(&self, control: bool) -> Result<Client> {
         let id = id("client");
+        let revoked = Arc::new(AtomicBool::new(false));
         if control {
-            let owner = id.clone();
+            let owner = (id.clone(), revoked.clone());
             self.call(move |w| {
                 if w.controller.is_some() {
                     return Err(Error::Forbidden);
@@ -202,7 +215,7 @@ impl Session {
         Ok(Client(Arc::new(Connection {
             session: self.clone(),
             id,
-            revoked: Arc::new(AtomicBool::new(false)),
+            revoked,
         })))
     }
 }
@@ -225,7 +238,12 @@ impl Worker {
                 let now = Instant::now();
                 if now >= self.deadline {
                     let start = self.m.cycles();
-                    let result = self.advance(FRAME_CYCLES, || false);
+                    let lease = self.controller.as_ref().map(|(_, flag)| flag.clone());
+                    let result = self.advance(FRAME_CYCLES, || {
+                        lease
+                            .as_ref()
+                            .is_none_or(|flag| flag.load(Ordering::Acquire))
+                    });
                     if let Err(Error::Interrupted { reason, .. }) = result {
                         self.running = reason == StopReason::NoCompletedFrame;
                     }
@@ -294,7 +312,11 @@ impl Worker {
 
     fn disconnect(&mut self, client: &str) {
         self.pins.remove(client);
-        if self.controller.as_deref() == Some(client) {
+        if self
+            .controller
+            .as_ref()
+            .is_some_and(|(owner, _)| owner == client)
+        {
             self.controller = None;
             self.running = false;
             self.queued = 0;
@@ -373,7 +395,7 @@ impl Worker {
             writes,
         ));
         self.history.push_back(snapshot.clone());
-        while now - self.history[0].cycle > self.window {
+        while self.history.len() > HISTORY_CAP || now - self.history[0].cycle > self.window {
             self.history.pop_front();
         }
         Ok(snapshot)
@@ -397,6 +419,9 @@ impl Worker {
 }
 
 impl Client {
+    pub(crate) fn same_connection(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
     fn query<T: Send + 'static>(
         &self,
         run: &str,
@@ -420,7 +445,7 @@ impl Client {
         &self,
         req: Request,
         op: Operation,
-        cancel: Option<Arc<AtomicBool>>,
+        mut cancelled: impl FnMut() -> bool + Send + 'static,
     ) -> Result<Reply> {
         if req.session != self.0.session.id {
             return Err(Error::WrongSession);
@@ -430,7 +455,10 @@ impl Client {
         }
         let revoked = self.0.revoked.clone();
         self.query(&req.run, move |w, client| {
-            if w.controller.as_ref() != Some(&client) {
+            if w.controller
+                .as_ref()
+                .is_none_or(|(owner, _)| owner != &client)
+            {
                 return Err(Error::Forbidden);
             }
             let key: [u8; 32] = Sha256::digest(req.id.as_bytes()).into();
@@ -453,8 +481,7 @@ impl Client {
                 return Err(Error::RequestLimit);
             }
             let result = w.execute(&client, op, || {
-                revoked.load(Ordering::Acquire)
-                    || cancel.as_ref().is_some_and(|c| c.load(Ordering::Relaxed))
+                revoked.load(Ordering::Acquire) || cancelled()
             });
             if op == Operation::Reset && result.is_ok() {
                 return result;
@@ -477,7 +504,7 @@ impl Client {
         })
     }
     fn state_change(&self, req: Request, op: Operation) -> Result<Status> {
-        let Reply::State(s) = self.control(req, op, None)? else {
+        let Reply::State(s) = self.control(req, op, || false)? else {
             unreachable!()
         };
         Ok(s)
@@ -517,7 +544,10 @@ impl Client {
         self.step_with(req, STEP_BUDGET, Arc::default())
     }
     pub fn step_with(&self, req: Request, budget: u64, cancel: Arc<AtomicBool>) -> Result<Capture> {
-        let Reply::Pin(capture) = self.control(req, Operation::Step(budget), Some(cancel))? else {
+        let Reply::Pin(capture) = self.control(req, Operation::Step(budget), move || {
+            cancel.load(Ordering::Relaxed)
+        })?
+        else {
             unreachable!()
         };
         Ok(capture)
@@ -546,7 +576,11 @@ impl Client {
     fn access_pin(&self, id: &str, release: bool) -> Result<Arc<Snapshot>> {
         let client = self.0.id.clone();
         let id = id.to_owned();
+        let revoked = self.0.revoked.clone();
         self.0.session.call(move |w| {
+            if revoked.load(Ordering::Acquire) {
+                return Err(Error::CaptureExpired);
+            }
             let pins = w.pins.get_mut(&client).ok_or(Error::CaptureExpired)?;
             if release {
                 w.steps.retain(|_, (_, p)| p.id != id);
@@ -608,6 +642,94 @@ impl Client {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rejects_a_window_that_exceeds_the_snapshot_ceiling() {
+        assert!(matches!(
+            Session::open(vec![], None, MAX_HISTORY_SECONDS + 1),
+            Err(Error::InvalidRange)
+        ));
+        assert_eq!(MAX_HISTORY_SECONDS, 20);
+    }
+
+    #[test]
+    fn reclaim_interrupts_an_executing_lcd_off_step() {
+        let mut rom = vec![0; 32768];
+        rom[0x100..0x105].copy_from_slice(&[0xaf, 0xe0, 0x40, 0x18, 0xfe]);
+        rom[0x14d] = 0xe7;
+        let session = Session::open(rom, None, 10).unwrap();
+        let client = session.connect(true).unwrap();
+        let i = client.status().unwrap().identity;
+        client.set_buttons(Request::new(&i, "hold"), 1).unwrap();
+        let (started, ready) = mpsc::sync_channel(1);
+        let revoked = client.0.revoked.clone();
+        let mut polls = 0;
+        thread::scope(|scope| {
+            let step = scope.spawn(|| {
+                client.control(
+                    Request::new(&i, "step"),
+                    Operation::Step(STEP_BUDGET),
+                    move || {
+                        polls += 1;
+                        if polls == 10 {
+                            started.send(()).unwrap();
+                            let deadline = Instant::now() + Duration::from_secs(2);
+                            while !revoked.load(Ordering::Acquire) {
+                                assert!(Instant::now() < deadline);
+                                thread::yield_now();
+                            }
+                        }
+                        false
+                    },
+                )
+            });
+            ready.recv_timeout(Duration::from_secs(2)).unwrap();
+            client.revoke().unwrap();
+            let Err(Error::Interrupted {
+                reason: StopReason::Cancelled,
+                status,
+                elapsed,
+            }) = step.join().unwrap()
+            else {
+                panic!("lease loss must cancel the executing step")
+            };
+            assert!(!status.display_enabled && !status.running);
+            assert!(elapsed > 0 && elapsed < FRAME_CYCLES);
+            let fresh = session.connect(true).unwrap().status().unwrap();
+            assert_eq!(fresh.cycle, elapsed);
+            assert_eq!(
+                (fresh.frame, fresh.buttons, fresh.queued, fresh.running),
+                (0, 0, 0, false)
+            );
+        });
+    }
+
+    #[test]
+    fn revocation_invalidates_already_queued_control_before_execution() {
+        let mut rom = vec![0; 32768];
+        rom[0x14d] = 0xe7;
+        let session = Session::open(rom, None, 10).unwrap();
+        let mut client = session.connect(true).unwrap();
+        let observer = session.connect(false).unwrap();
+        let initial = observer.status().unwrap();
+        // Hold the actual jobs between submission and execution, without
+        // relying on thread scheduling or blocking the machine thread.
+        let (tx, pending) = mpsc::sync_channel(2);
+        Arc::get_mut(&mut client.0).unwrap().session.tx = tx;
+        let request = Request::new(&initial.identity, "queued");
+        thread::scope(|scope| {
+            let input = scope.spawn(|| client.set_buttons(request, 8));
+            let job = pending.recv_timeout(Duration::from_secs(2)).unwrap();
+            let revoke = scope.spawn(|| client.revoke());
+            let disconnect = pending.recv_timeout(Duration::from_secs(2)).unwrap();
+            session.tx.send(job).unwrap();
+            session.tx.send(disconnect).unwrap();
+            assert_eq!(input.join().unwrap(), Err(Error::Forbidden));
+            revoke.join().unwrap().unwrap();
+        });
+        Arc::get_mut(&mut client.0).unwrap().session = session;
+        assert_eq!(observer.status().unwrap(), initial);
+    }
 
     #[test]
     fn cancellation_after_execution_preserves_the_actual_input_and_cycle() {

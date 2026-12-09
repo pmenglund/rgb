@@ -1,0 +1,356 @@
+"""Exercise the real newline-delimited MCP server and separate console host."""
+import base64
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+import json
+from pathlib import Path
+import select
+import socket
+import stat
+import subprocess
+import sys
+import tempfile
+from threading import Barrier
+import time
+
+BINARY, FIXTURES, OUT = (Path(p).resolve() for p in sys.argv[1:])
+NAMES = set("sessions history capture screen read_memory list_objects get_object release_capture replay_log start set_buttons pause step_frame resume".split())
+SECRETS = []
+COUNTS = {}
+
+
+def require(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def send(proc, data):
+    proc.stdin.write(json.dumps(data).encode() + b"\n")
+    proc.stdin.flush()
+
+
+def read(proc):
+    if not select.select([proc.stdout], [], [], 10)[0]:
+        raise TimeoutError("server did not reply")
+    line = proc.stdout.readline()
+    require(line and not any(s in line for s in SECRETS), "missing response or credential disclosure")
+    return json.loads(line)
+
+
+def launch(*args):
+    return subprocess.Popen([BINARY, *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+
+def close(proc):
+    proc.stdin.close()
+    try:
+        code = proc.wait(timeout=6)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+        raise
+    err = proc.stderr.read()
+    require(not any(s in err for s in SECRETS), "credential in stderr")
+    require(code == 0, f"server failed with exit {code}")
+
+
+class Client:
+    def __init__(self, proc):
+        self.proc = proc
+        self.seq = 0
+        init = self.rpc("initialize", {"protocolVersion": "2025-11-25", "capabilities": {},
+                                      "clientInfo": {"name": "rgb-script", "version": "1"}})
+        require("tools" in init["capabilities"], "missing MCP tools capability")
+        send(proc, {"jsonrpc": "2.0", "method": "notifications/initialized"})
+        listing = self.rpc("tools/list", {})["tools"]
+        require({t["name"] for t in listing} == NAMES and len(listing) == len(NAMES), "tool list differs")
+        info = self.info()
+        self.session = info["session_id"]
+        self.run = (info["status"] or {}).get("run_id", "idle")
+
+    def rpc(self, method, params):
+        self.seq += 1
+        send(self.proc, {"jsonrpc": "2.0", "id": self.seq, "method": method, "params": params})
+        reply = read(self.proc)
+        require(reply.get("id") == self.seq and reply["jsonrpc"] == "2.0" and "result" in reply, "invalid JSON-RPC response")
+        return reply["result"]
+
+    def tool(self, name, error=None, **args):
+        reply = self.rpc("tools/call", {"name": name, "arguments": args})
+        data = reply["structuredContent"]
+        require(json.loads(reply["content"][0]["text"]) == data, "text and structured results differ")
+        if error:
+            require(reply["isError"] and data["reason"] == error, f"{name} expected {error}, received {data.get('reason')}")
+        else:
+            require(not reply["isError"], f"{name} failed with {data.get('reason')}")
+        if name in NAMES:
+            COUNTS[name] = COUNTS.get(name, 0) + 1
+        if not error and (name == "screen" or args.get("image")):
+            image = reply["content"][1]
+            require(image["type"] == "image" and image["mimeType"] == "image/png", "no image block")
+            png = base64.b64decode(image["data"], validate=True)
+            require(png.startswith(b"\x89PNG\r\n\x1a\n"), "not PNG")
+            data["_png"] = png
+        return data
+
+    def info(self):
+        return self.tool("sessions")["sessions"][0]
+
+    def command(self, name, **args):
+        args.setdefault("session", self.session)
+        args.setdefault("run", self.run)
+        if name in {"start", "set_buttons", "step_frame", "pause", "resume"}:
+            args.setdefault("request_id", f"r{self.seq}")
+        return self.tool(name, **args)
+
+    def start(self, game):
+        data = self.command("start", rom=game)
+        self.run = data["run_id"]
+        require(not data["running"] and data["frame"] == data["buttons"] == data["cycle"] == 0, "start state")
+
+    def release(self, cap):
+        self.tool("release_capture", capture_id=cap["capture_id"])
+
+
+@contextmanager
+def client(*args):
+    proc = launch(*args)
+    try:
+        yield Client(proc)
+    finally:
+        close(proc)
+
+
+def config(tmp, name, control=True, start=None, history_seconds=10):
+    path = tmp / name
+    games = [{"id": "plate", "rom": str(FIXTURES / "pressure-plate.gb")},
+             {"id": "lantern", "rom": str(FIXTURES / "lantern-room.gb")}]
+    for role in ("named", "faulty"):
+        prefix = FIXTURES / "inspection" / role
+        games.append({"id": role, "rom": str(prefix.with_suffix(".gb")),
+                      "descriptor": str(prefix.with_suffix(".inspect.json"))})
+    path.write_text(json.dumps(dict(project="demo", roms=games, control=control, start=start,
+                                    history_seconds=history_seconds)))
+    return path
+
+
+def ordinary(config):
+    with client("--headless", config) as c:
+        for op in ("read_host_memory", "shell", "write_memory"):
+            c.tool(op, error="unknown_tool")
+        c.command("start", rom="/tmp/other.gb", error="unknown_rom")
+        c.command("start", rom="plate", path="/tmp/other.gb", error="invalid_arguments")
+        c.start("plate")
+        c.command("start", rom="plate", run="idle", error="invalid_transition")
+        c.command("capture", error="not_ready")
+        c.command("step_frame", run="wrong", error="stale_run")
+        c.command("step_frame", session="wrong", error="wrong_session")
+        c.command("set_buttons", buttons=256, error="invalid_arguments")
+        c.command("set_buttons", buttons=1)
+        a = c.command("step_frame", request_id="unique", image=True)
+        b = c.command("step_frame", request_id="unique")
+        require(a["capture_id"] == b["capture_id"] and b["frame"] == 1, "lost reply advanced twice")
+        pin = a["capture_id"]
+        require(a["machine"]["buttons"] == 1 and a["game"]["reason"] == "missing_descriptor", "ordinary input")
+        require(c.tool("screen", capture_id=pin)["_png"] == a["_png"], "pin image changed")
+        require(c.tool("read_memory", capture_id=pin, address=256, length=32)["bytes"] ==
+                list((FIXTURES / "pressure-plate.gb").read_bytes()[256:288]), "mapped ROM differs")
+        c.tool("list_objects", capture_id=pin, error="missing_descriptor")
+        for address, length, error in [(0, 0, "invalid_arguments"), (65536, 1, "invalid_arguments"),
+                                       (65535, 2, "invalid_range"), (40960, 1, "memory_unavailable"),
+                                       (0, 4097, "invalid_arguments"), (-1, 1, "invalid_arguments")]:
+            c.tool("read_memory", capture_id=pin, address=address, length=length, error=error)
+        c.release(a)
+        c.tool("screen", capture_id=pin, error="capture_expired")
+        c.command("set_buttons", buttons=0)
+        c.command("step_frame", budget=4000, error="no_completed_frame")
+        require(c.info()["status"]["frame"] == 1, "timeout advanced a picture")
+        c.command("resume")
+        c.command("step_frame", error="invalid_transition")
+        c.command("pause")
+        require(not c.info()["status"]["running"], "pause failed")
+    with client("--headless", config) as c:
+        c.start("lantern")
+        c.command("step_frame")
+        # The server must exit even if its stdout pipe fills with unread results.
+        for i in range(8):
+            send(c.proc, {"jsonrpc": "2.0", "id": 80+i, "method": "tools/list"})
+    proc = launch("--headless", config)
+    stdout, _ = proc.communicate(b" " * 16384 + b"\n", timeout=6)
+    require(not stdout, "accepted oversized message")
+
+
+def latest_only(config):
+    with client("--headless", config) as c:
+        c.start("plate")
+        pins = [c.command("step_frame") for _ in range(8)]
+        history = c.command("history", first=1, last=8)
+        require(history["lost"] and history["earliest"] == history["latest"] == 8 and
+                [item["frame"] for item in history["frames"]] == [8], "incorrect eviction bounds")
+        miss = c.command("capture", frame=1, error="frame_evicted")
+        require(miss["earliest"] == miss["latest"] == 8, "missing eviction range")
+        before = c.info()["status"]
+        c.command("step_frame", error="pin_limit")
+        require(c.info()["status"] == before, "pin limit advanced the machine")
+        require(c.tool("screen", capture_id=pins[0]["capture_id"])["frame"] == 1, "pin lost on eviction")
+        c.release(pins[0])
+        require(c.command("step_frame")["frame"] == 9, "release did not restore capacity")
+
+
+def inspect(config, game, observe):
+    with client("--headless", config) as c:
+        c.start(game)
+        trace = []
+        for n in range(1, 21):
+            mask = 1 if 6 <= n <= 10 else 8 if 14 <= n <= 18 else 0
+            c.command("set_buttons", buttons=mask)
+            a = c.command("step_frame")
+            trace.append((a["frame"], a["cycle"], a["machine"], a["game"], a["screen"]["rgb_sha256"]))
+            if observe and n >= 2:
+                pin = a["capture_id"]
+                c.tool("list_objects", capture_id=pin)
+                c.tool("get_object", capture_id=pin, object="unknown", error="unknown_object")
+                door = c.tool("get_object", capture_id=pin, object="door")
+                require(door["fields"]["open"]["value"] == (n >= 16), "wrong transition frame")
+                c.tool("read_memory", capture_id=pin, address=0xc008, length=11)
+            c.release(a)
+        if observe:
+            history = c.command("history", first=15, last=16, fields=["door.open", "player.y"])
+            require([r["fields"]["door.open"]["value"] for r in history["frames"]] == [False, True], "history")
+            a = c.command("capture", frame=16, image=True)
+            expected = "control" if game == "named" else "skipped-redraw"
+            (OUT / f"{expected}.png").write_bytes(a["_png"])
+            require(a["game"]["objects"]["player"]["x"]["value"] == 7 and
+                    a["game"]["objects"]["player"]["y"]["value"] == 9, "player missed switch")
+            require(a["screen"]["rgb_sha256"] == trace[15][-1], "history changed")
+            c.release(a)
+            inputs = c.command("replay_log", from_cycle=0, limit=2)
+            require([x["buttons"] for x in inputs["inputs"]] == [0, 1], "input log")
+        return trace
+
+
+def rejected(*args):
+    proc = launch(*args)
+    stdout, stderr = proc.communicate(timeout=6)
+    require(proc.returncode != 0 and not stdout and not any(s in stderr for s in SECRETS), "unauthorized admission")
+
+
+def peer(directory):
+    sock = socket.socket(socket.AF_UNIX)
+    sock.settimeout(3)
+    sock.connect(str(directory / "socket"))
+    return sock
+
+
+def race(directory):
+    invite = (directory / "controller").read_bytes()
+    SECRETS.append(json.loads(invite)["secret"].encode())
+    with peer(directory) as first, peer(directory) as second:
+        gate = Barrier(2, timeout=3)
+        def compete(sock):
+            gate.wait()
+            sock.sendall(invite)
+            with sock.makefile("rb") as reader:
+                return reader.readline()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            replies = list(pool.map(compete, (first, second)))
+        require(sum(bool(r) for r in replies) == 1, "controller invitation admitted multiple clients")
+        require(json.loads(max(replies, key=len)) == json.loads(invite)["session"], "wrong session")
+
+
+def stalled_reader(directory, driver):
+    with peer(directory) as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1024)
+        sock.sendall((directory / "observer").read_bytes())
+        with sock.makefile("rb") as reader:
+            require(json.loads(reader.readline()) == driver.session, "wrong observer session")
+            capture = dict(name="capture", arguments=dict(session=driver.session, run=driver.run))
+            sock.sendall(json.dumps(capture).encode() + b"\n")
+            pin = json.loads(reader.readline())["data"]["capture_id"]
+            request = dict(name="read_memory", arguments=dict(capture_id=pin, address=0, length=4096))
+            sock.sendall((json.dumps(request).encode() + b"\n") * 4)
+            before = driver.info()["status"]["frame"]
+            deadline = time.monotonic() + 3
+            while driver.info()["status"]["frame"] <= before:
+                require(time.monotonic() < deadline, "observer stalled gameplay")
+                time.sleep(.01)
+
+
+def attachment(tmp, config):
+    directory = tmp / "owner"
+    proc = launch("--local-host", config, directory)
+    def owner(action):
+        send(proc, action)
+        return read(proc)
+    def await_loss():
+        deadline = time.monotonic()+3
+        while owner("status")["grant"]:
+            require(time.monotonic() < deadline, "disconnected controller still active")
+            time.sleep(.01)
+    try:
+        require(proc.stdout.readline() == b"ready\n", "console host did not start")
+        for path, mode in [(directory, 0o700), (directory / "socket", 0o600), (directory / "observer", 0o600)]:
+            require(stat.S_IMODE(path.stat().st_mode) == mode, "unsafe permissions")
+        SECRETS.append(json.loads((directory / "observer").read_text())["secret"].encode())
+        rejected("--control", directory)
+        with client("--observe", directory) as observer:
+            for action in ("pause", "resume", "start", "set_buttons", "step_frame"):
+                observer.command(action, error="forbidden")
+            initial = observer.info()["status"]
+            require(initial["cycle"] == 0, "observer mutated state")
+            owner("grant")
+            race(directory)
+            await_loss()
+            owner("grant")
+            invite = (directory / "controller").read_bytes()
+            SECRETS.append(json.loads(invite)["secret"].encode())
+            with client("--control", directory) as driver:
+                rejected("--control", directory)
+                driver.command("set_buttons", buttons=1)
+                a = driver.command("step_frame", request_id="lost")
+                b = observer.command("capture", frame=1)
+                require(a["machine"] == b["machine"], "attached frames differ")
+                observer.tool("screen", capture_id=a["capture_id"], error="capture_expired")
+                driver.command("resume")
+                stalled_reader(directory, driver)
+                require(driver.info()["status"]["running"], "observer loss paused execution")
+                state = owner("reclaim")["status"]
+                require(not state["running"] and state["queued"] == state["buttons"] == 0, "revoke did not release")
+                driver.tool("sessions", error="closed")
+            with socket.socket(socket.AF_UNIX) as sock:
+                sock.settimeout(2)
+                sock.connect(str(directory / "socket"))
+                sock.sendall(invite)
+                require(not sock.recv(1), "old invitation still works")
+            owner("grant")
+            with client("--control", directory) as driver:
+                driver.command("step_frame", request_id="lost", error="duplicate_request")
+                driver.command("set_buttons", buttons=2, request_id="second-hold")
+                driver.command("resume", request_id="second-run")
+            await_loss()
+            state = owner("reclaim")["status"]
+            require(not state["running"] and state["buttons"] == state["queued"] == 0, "controller loss")
+            owner("reset")
+            observer.command("capture", error="stale_run")
+            observer.tool("screen", capture_id=b["capture_id"], error="capture_expired")
+        send(proc, "quit")
+    finally:
+        close(proc)
+    require(not directory.exists(), "stale socket or invitation")
+
+
+with tempfile.TemporaryDirectory(dir="/tmp") as work:
+    tmp = Path(work)
+    settings = config(tmp, "settings.json")
+    alias = tmp / "alias.json"
+    alias.symlink_to(settings)
+    rejected("--headless", alias)
+    rejected("--headless", config(tmp, "large.json", history_seconds=21))
+    ordinary(settings)
+    latest_only(config(tmp, "latest.json", history_seconds=0))
+    for role in ("named", "faulty"):
+        require(inspect(settings, role, True) == inspect(settings, role, False), "inspection altered replay")
+    attachment(tmp, config(tmp, "owner.json", False, "named"))
+    require(set(COUNTS) == NAMES, "missing tools")
+    (OUT / "summary.json").write_text(json.dumps({"calls": COUNTS, "first_open_frame": 16}, indent=2)+"\n")
+    print(f"Verified {sum(COUNTS.values())} calls across {len(COUNTS)} tools, both games and local attachment.")

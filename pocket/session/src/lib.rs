@@ -1,8 +1,10 @@
 //! One serialized owner of the emulated machine. Images and evidence are encoded by readers.
 #![forbid(unsafe_code)]
 mod inspection;
+pub mod local;
 pub mod replay;
 mod snapshot;
+pub mod tools;
 mod worker;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -66,6 +68,8 @@ pub enum Error {
     InvalidRange,
     Unavailable(Region),
     NotReady,
+    UnknownRom,
+    UnknownObject,
     FrameEvicted {
         earliest: u64,
         latest: u64,
