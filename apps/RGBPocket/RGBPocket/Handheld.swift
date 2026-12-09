@@ -11,8 +11,12 @@ extension Color {
 struct LCDLayout {
   let size: CGSize
   let origin: CGPoint
+  let faceOffset: CGFloat
   init(enclosure: CGSize, scale: CGFloat) {
     let u = min(enclosure.width / 400, enclosure.height / 680)
+    // AppKit's traffic lights stay the same size as the handheld shrinks.
+    // Shift the entire face by whole backing pixels, leaving the shell in place.
+    faceOffset = max(0, ceil((32 - 20 * u) * scale) / scale)
     let zoom = max(1, floor(320 * u * scale / 160))
     size = CGSize(width: 160 * zoom / scale, height: 144 * zoom / scale)
     origin = CGPoint(
@@ -80,30 +84,35 @@ struct Handheld: View {
       let lcd = LCDLayout(enclosure: bounds.size, scale: scale)
       ZStack(alignment: .topLeading) {
         shell(u)
-        display(u, lcd)
-        branding(u)
-        pad(u)
-        face(.b, 264, 487, u)
-        face(.a, 338, 451, u)
-        option(.select, 156, u)
-        option(.start, 231, u)
-        speaker(u)
+        ZStack(alignment: .topLeading) {
+          display(u, lcd)
+          branding(u)
+          pad(u)
+          face(.b, 264, 487, u)
+          face(.a, 338, 451, u)
+          option(.select, 156, u)
+          option(.start, 231, u)
+          speaker(u)
+        }
+        .offset(y: lcd.faceOffset)
       }
       .frame(width: bounds.size.width, height: bounds.size.height, alignment: .topLeading)
     }
   }
 
   private func shell(_ u: CGFloat) -> some View {
+    let rim = min(u, 1)
+    let topRadius = min(26 * u, 22)
     let shape = UnevenRoundedRectangle(
-      topLeadingRadius: 26 * u, bottomLeadingRadius: 35 * u,
-      bottomTrailingRadius: 78 * u, topTrailingRadius: 26 * u)
+      topLeadingRadius: topRadius, bottomLeadingRadius: 35 * u,
+      bottomTrailingRadius: 78 * u, topTrailingRadius: topRadius)
     return shape.fill(
       LinearGradient(
         colors: [Color(0xf8ebcd), Color(0xe7d4a8), Color(0xd5bb8c)],
         startPoint: .topLeading, endPoint: .bottomTrailing)
     )
-    .overlay(shape.strokeBorder(Color(0xad8f62), lineWidth: 2 * u))
-    .overlay(shape.inset(by: 4 * u).stroke(Color.white.opacity(0.52), lineWidth: 2 * u))
+    .overlay(shape.strokeBorder(Color(0xad8f62), lineWidth: 2 * rim))
+    .overlay(shape.inset(by: 4 * rim).stroke(Color.white.opacity(0.52), lineWidth: 2 * rim))
     .shadow(color: Color.black.opacity(0.23), radius: 2 * u, y: 3 * u)
   }
 

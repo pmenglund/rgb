@@ -135,3 +135,19 @@ frame 44 on reconnect. Pressure Plate advanced from 22 to 39. Both
 screens showed the starting rooms. Closing each app removed its session.
 The [launch record](20261209T195713Z.json) identifies the builds and
 private captures. The system picker and physical dragging were not tested.
+
+## 2026-12-09 22:42:59 UTC · Keep the window controls clear of the bezel
+
+At `f37d71d` the shell scales its top margin with the window, while the
+native controls keep their size. Reserve space above the display for the
+three AppKit buttons. Check clearance at the minimum, default and enlarged
+sizes, integer LCD pixels and the existing keyboard and mouse behavior.
+Keep the native controls and the original window dimensions.
+
+Finished at 22:47:03 UTC after 244 seconds. The three buttons ended
+23 points from the top at each tested size. Moving the face down to a
+minimum bezel inset of 32 points left 9 points clear. The top corners and
+rim stop growing near the controls. [Six Xcode tests and the console exercise](20261209T224259Z.json)
+passed, including 66 Lantern pictures, 14 color pictures and all eight keys.
+Focused AppKit previews and logs stay local. Xcode still reports the
+existing thread-priority warning.

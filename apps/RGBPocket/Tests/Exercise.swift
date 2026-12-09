@@ -50,7 +50,16 @@ struct Exercise {
     let layout = LCDLayout(enclosure: view.bounds.size, scale: scale)
     let zoom = Int(layout.size.width * scale / 160)
     let x0 = Int(layout.origin.x * scale)
-    let y0 = Int(layout.origin.y * scale)
+    let y0 = Int((layout.origin.y + layout.faceOffset) * scale)
+    let bezelTop = 20 * width / 400 + layout.faceOffset
+    for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+      guard let button = window.standardWindowButton(kind) else {
+        throw CocoaError(.fileNoSuchFile)
+      }
+      let rect = button.convert(button.bounds, to: nil)
+      let bottom = view.convert(view.bounds, to: nil).maxY - rect.minY
+      try require(bezelTop - bottom >= 6, "Window control overlaps the display bezel")
+    }
     guard let pixels = bitmap.bitmapData, bitmap.bitsPerPixel == 32 else {
       throw CocoaError(.fileReadCorruptFile)
     }
@@ -232,6 +241,7 @@ struct Exercise {
     }
     settle()
     try require(player.image != nil && player.frame == 70, "no lit picture")
+    try snapshot(window, width: 300, to: out.appendingPathComponent("lantern-300.png"))
     try snapshot(window, width: 400, to: out.appendingPathComponent("lantern-400.png"))
     try snapshot(window, width: 500, to: out.appendingPathComponent("lantern-500.png"))
     let keys = controls(window.contentView!)

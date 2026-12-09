@@ -12,7 +12,9 @@ final class ConsoleTests: XCTestCase {
         XCTAssertEqual(zoom, zoom.rounded())
         XCTAssertEqual(lcd.size.height * scale, 144 * zoom)
         XCTAssertEqual(lcd.origin.x * scale, (lcd.origin.x * scale).rounded())
-        XCTAssertEqual(lcd.origin.y * scale, (lcd.origin.y * scale).rounded())
+        let screenY = (lcd.origin.y + lcd.faceOffset) * scale
+        XCTAssertEqual(screenY, screenY.rounded())
+        XCTAssertGreaterThanOrEqual(20 * CGFloat(width) / 400 + lcd.faceOffset, 32)
       }
     }
   }
