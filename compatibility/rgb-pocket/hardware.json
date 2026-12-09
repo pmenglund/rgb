@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "inventory": {
+    "chromatic_cli_on_path": false,
+    "usb": "none_recognized",
+    "camera": "none_recognized"
+  },
+  "regular_diagnostics": {
+    "DMG": [
+      {
+        "id": "sprites",
+        "rom_sha256": "740ee8ab404b3688516668085156f4ad20d6ca09da3f84021321f8791fcb3c65",
+        "inputs": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "reference": "dmg-results/sprites.json",
+        "reference_sha256": "8f60d30e5e1ff97df01c3961cb3a74d9bf15146a87e592b67b2dec69d8a5e1d3"
+      },
+      {
+        "id": "window",
+        "rom_sha256": "cdcd1cd4d724ad73b11c315890597e47a355b22ca989fd9a389c4a169d5fff50",
+        "inputs": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "reference": "dmg-results/window.json",
+        "reference_sha256": "cdb964d9462d4b9a4f59be7cc054c7cd7c9f30049d270f76221181702929fcf8"
+      },
+      {
+        "id": "interrupts",
+        "rom_sha256": "c2e856af9ab1c0e9da6658e86054e16fea8d7bb96af32d88ce2f223e941d2c10",
+        "inputs": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "reference": "dmg-results/interrupts.json",
+        "reference_sha256": "2b2570e31d8ea5501f4b6d924d2b938951add5f7f41bdba443a41119b4f59d24"
+      },
+      {
+        "id": "banks",
+        "rom_sha256": "88dda1efb309587f0f6f6e9e61a1d6a269770af81bcb95187e0131d8ec3c872f",
+        "inputs": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "reference": "dmg-results/banks.json",
+        "reference_sha256": "d5e0a275f0e7491296865886f57c660cbc66e275646cef78edc82014403546e9"
+      }
+    ],
+    "CGB": [
+      {
+        "id": "palette",
+        "rom_sha256": "6c8d67a201c8eef902837538fe89b4f95cbee62564a41c1b10fb9997c374c3dc",
+        "inputs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "reference": "cgb-results/palette.json",
+        "reference_sha256": "751e6f01dcf1ff08211ba4e6e378c9873bc01afb31e1404fc1b44bb390d80f34"
+      },
+      {
+        "id": "graphics",
+        "rom_sha256": "634eafebb8a27653798f85df0679664dd64f0cee60b8c55fd3f790b03d8a186f",
+        "inputs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "reference": "cgb-results/graphics.json",
+        "reference_sha256": "07d00801169981f31b1412a66707940925dd5037f4aff5c5bba408c4c93d2026"
+      }
+    ]
+  },
+  "devices": [
+    {
+      "device": "Chromatic",
+      "system": "DMG",
+      "status": "pending",
+      "observation": null
+    },
+    {
+      "device": "Nintendo",
+      "system": "DMG",
+      "status": "pending",
+      "observation": null
+    },
+    {
+      "device": "Chromatic",
+      "system": "CGB",
+      "status": "pending",
+      "observation": null
+    },
+    {
+      "device": "Nintendo",
+      "system": "CGB",
+      "status": "pending",
+      "observation": null
+    }
+  ]
+}

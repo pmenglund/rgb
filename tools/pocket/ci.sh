@@ -86,6 +86,7 @@ case "${1:-}" in
             -v "$work/public:/compat:ro" -v "$work/builds/diagnostics:/diagnostics:ro" \
             -v "$work/wheels:/wheels:ro" -e RGB_POCKET_DIAGNOSTICS=/diagnostics \
             rgb-pocket-host sh -ec '
+                python3 -B tools/pocket/test-hardware.py /diagnostics
                 python3 -m venv /tmp/emu
                 /tmp/emu/bin/pip install --no-index --find-links=/wheels --require-hashes \
                     --only-binary=:all: -r tools/emulator-requirements.txt

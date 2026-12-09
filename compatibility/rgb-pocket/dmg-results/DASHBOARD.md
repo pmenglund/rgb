@@ -1,6 +1,6 @@
 # DMG compatibility
 
-Hardware is pending without direct device observations.
+[Hardware checks](../HARDWARE.md) await direct device observations.
 
 | Case | Behavior | Pocket | PyBoy | Comparison | Chromatic | Nintendo DMG |
 | --- | --- | --- | --- | --- | --- | --- |

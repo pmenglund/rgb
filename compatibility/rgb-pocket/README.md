@@ -210,3 +210,11 @@ age two and green from age three. Both emulators match those checkpoints.
 The scrolling menu differs on samples 5 and 9 and the partial transition
 differs on 19. The report retains these differences. The startup offset
 of 143 PyBoy ticks aligns the first complete menu. Audio remains untested.
+
+## Hardware observations
+
+The [device matrix and run procedure](HARDWARE.md) cover the Rust scenes
+in the [DMG](dmg-results/DASHBOARD.md) and [CGB](cgb-results/DASHBOARD.md)
+dashboards. The [comparison sheet](hardware.json) links exact regular
+cartridge hashes, input masks and reference observations. All four device
+and mode combinations await direct observation.

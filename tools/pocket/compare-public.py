@@ -190,7 +190,7 @@ def dashboard_for(model):
     require(plan["system"] == model and plan["startup"] == model.lower()+"-entry-v1", "wrong system")
     checked(Path("examples/diagnostics/src/lib.rs"), plan["sources"]["diagnostics_sha256"])
     dashboard = []
-    lines = [f"# {model} compatibility", "", "Hardware is pending without direct device observations.", "",
+    lines = [f"# {model} compatibility", "", "[Hardware checks](../HARDWARE.md) await direct device observations.", "",
              f"| Case | Behavior | Pocket | PyBoy | Comparison | Chromatic | Nintendo {model} |",
              "| --- | --- | --- | --- | --- | --- | --- |"]
     failed = False
