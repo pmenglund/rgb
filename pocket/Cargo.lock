@@ -441,10 +441,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rgb-emulator"
+version = "0.0.0"
+
+[[package]]
 name = "rgb-pocket-session"
 version = "0.0.0"
 dependencies = [
  "png",
+ "rgb-emulator",
  "rmcp",
  "serde",
  "serde_json",

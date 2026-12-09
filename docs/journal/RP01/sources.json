@@ -1,0 +1,101 @@
+[
+  {
+    "repository": "https://github.com/gbdev/pandocs",
+    "commit": "38c5a295bb8dbadfa3f2aa07cc56e53ae811a67a",
+    "license": "CC0-1.0",
+    "use": "Hardware facts for the original DMG implementation. No upstream code copied.",
+    "files": [
+      {
+        "path": "src/CPU_Instruction_Set.md",
+        "lines": "18-192",
+        "sha256": "689d268987f735948530415cf6f111df59d8b32f83d27df8ce7420f474d44134"
+      },
+      {
+        "path": "src/CPU_Registers_and_Flags.md",
+        "lines": "3-57",
+        "sha256": "b2a39f29a553bb473f7d9119d153bb1363b430428cf63b167f9b6c7cd5294696"
+      },
+      {
+        "path": "src/Interrupts.md",
+        "lines": "3-95",
+        "sha256": "7cdcbdcaa7789ac9e4e114e31f64325c46dcce7419d6724dfe4a1e6a928335a5"
+      },
+      {
+        "path": "src/Interrupt_Sources.md",
+        "lines": "66-85",
+        "sha256": "fbc22f5bc73639d6679a23c46fae696bce0d20eca5c0007a9956b707b7b60e7d"
+      },
+      {
+        "path": "src/Joypad_Input.md",
+        "lines": "3-28",
+        "sha256": "c757e12d6ba7aa8fe9b8902da30a9a26a9a0a5a3452968ac37f97ed370f69f53"
+      },
+      {
+        "path": "src/MBC5.md",
+        "lines": "8-46",
+        "sha256": "42c3356319009bafd67cc7ba793b263104c5a02399b0f09023439a4ccd1f259c"
+      },
+      {
+        "path": "src/Memory_Map.md",
+        "lines": "3-45, 137-166",
+        "sha256": "f9f07df64378e474ca033e4108bd2c62dba5eccd4d9a00c56d42ac408fac24b4"
+      },
+      {
+        "path": "src/The_Cartridge_Header.md",
+        "lines": "47-60, 140-224, 430-445",
+        "sha256": "1e1eaf20c7b097d14635f6b0155e9172ce7c2690e85ac70b060e09eb69092338"
+      },
+      {
+        "path": "src/Timer_Obscure_Behaviour.md",
+        "lines": "33-96",
+        "sha256": "45d882bc8ac35e6f2d2ef12fc421cd41aed9a8e3cb35a0e19d9757fe9d5efacb"
+      },
+      {
+        "path": "src/Timer_and_Divider_Registers.md",
+        "lines": "12-64",
+        "sha256": "26112819c443ff2ff750257773c79e4b37f04b0b439a84d516afa3900c5a2040"
+      },
+      {
+        "path": "src/halt.md",
+        "lines": "1-35",
+        "sha256": "506f8839aa8bdb8df61645e0adeeb00ae353df7de964844df6f9bdc3ed1ee006"
+      },
+      {
+        "path": "src/Reducing_Power_Consumption.md",
+        "lines": "59-87",
+        "sha256": "23c522ebad5d849a9bfaf5448b4cf57bb96a33b6b6748db6e5ed9b493b549b78"
+      },
+      {
+        "path": "src/Power_Up_Sequence.md",
+        "lines": "221-236, 269-280, 302-313",
+        "sha256": "64e94a1c2a6cff4da9a8d3c8a48d822d686557ccc3cbef4619c68c4717938872"
+      }
+    ]
+  },
+  {
+    "repository": "https://github.com/gbdev/gb-opcodes",
+    "commit": "376f61c86fdac2048f7ce5fe838ae756b306017e",
+    "license": "CC0-1.0",
+    "path": "Opcodes.json",
+    "symbols": [
+      "unprefixed.*.cycles",
+      "cbprefixed.*.cycles"
+    ],
+    "sha256": "e7e3cd657d8e87b44570474eb3a6ed735501c9a00520f3d6937881203c823bc5",
+    "use": "Timing fixture for tests only. Select by NZ, Z, NC or C with both flags clear then both set. Zero marks an illegal byte or the CB prefix. The last table covers CB pairs."
+  },
+  {
+    "repository": "https://github.com/SingleStepTests/sm83",
+    "commit": "f9c30210245dd691661db39f5ace022c465ecc2f",
+    "license": "MIT",
+    "path": "v1/*.json",
+    "tree": "96b36b943aa941a637b066a0ebe1fc031a39a12d",
+    "symbols": [
+      "initial",
+      "final",
+      "cycles"
+    ],
+    "use": "External test inputs only. Exclude STOP and HALT because the fixture assumes a flat bus and observes additional idle cycles. Test both on the actual mapped bus separately.",
+    "notice": "Copyright (c) 2024 SingleStepTests. LICENSE retained with the external checkout. No upstream test data redistributed."
+  }
+]

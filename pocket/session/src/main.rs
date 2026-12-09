@@ -63,7 +63,7 @@ fn validate(dir: &Path) -> Result<Manifest, String> {
             return Err(format!("{} expected {} bytes", rom.role, rom.bytes));
         }
         let mut actual = String::with_capacity(64);
-        for byte in Sha256::digest(bytes) {
+        for byte in Sha256::digest(&bytes) {
             write!(actual, "{byte:02x}").unwrap();
         }
         if actual != rom.sha256 {
@@ -72,6 +72,8 @@ fn validate(dir: &Path) -> Result<Manifest, String> {
                 rom.role, rom.sha256
             ));
         }
+        rgb_emulator::Machine::load(bytes, rgb_emulator::DMG_ENTRY)
+            .map_err(|error| format!("{}: {error}", rom.role))?;
     }
     Ok(manifest)
 }

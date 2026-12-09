@@ -1,4 +1,4 @@
 [workspace]
-members = ["crates/rgb-hal", "crates/rgb-host", "crates/rgb-vm", "crates/rgb-target", "crates/xtask"]
+members = ["crates/rgb-emulator", "crates/rgb-hal", "crates/rgb-host", "crates/rgb-vm", "crates/rgb-target", "crates/xtask"]
 default-members = ["crates/rgb-*"]
 resolver = "2"
