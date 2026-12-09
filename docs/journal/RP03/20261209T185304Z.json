@@ -1,0 +1,82 @@
+{
+  "task": "RP03",
+  "agent": "Codex",
+  "model": null,
+  "baseline": "b8db27045410117b07ba0949ecb84c75367b8fe1",
+  "result_commit": null,
+  "start_utc": "2026-12-09T18:53:04+00:00",
+  "end_utc": "2026-12-09T19:09:26+00:00",
+  "elapsed_seconds": 982,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "hypothesis": "Both players can save the first divergent observations using the same comparison without writing to an imported bundle.",
+  "commands": [
+    "cargo fmt --manifest-path pocket/Cargo.toml --all -- --check",
+    "cargo xtask verify-pocket",
+    "cargo xtask verify-pocket-compat",
+    "sh tools/pocket/verify-console.sh",
+    "sh tools/pocket/ci.sh verify <work>",
+    "sh tools/pocket/ci.sh compatibility <work>",
+    "sh tools/pocket/ci.sh evidence <work> 0 success",
+    "sh tools/pocket/replay.sh <headless|console> <linux-recording>"
+  ],
+  "hosts": {
+    "mac": {
+      "platform": "Darwin-arm64",
+      "tools": {
+        "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+        "jq": "jq-1.7.1-apple",
+        "python3": "Python 3.14.3",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)"
+      },
+      "retention_days": 14,
+      "elapsed_seconds": 39,
+      "result": "passed",
+      "manifest_sha256": "24477ab9eee48f4f268026033289ab6762d00d120e0f2ab889bc92b888bc5881",
+      "selected_files": 86,
+      "mcp_calls": 513
+    },
+    "linux": {
+      "platform": "Linux-x86_64",
+      "tools": {
+        "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+        "jq": "jq-1.6",
+        "python3": "Python 3.13.18",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+      },
+      "retention_days": 14,
+      "elapsed_seconds": 255,
+      "result": "passed",
+      "manifest_sha256": "e5781c8f029d1b31fd9cf14965be2186f8532d28b6e640f1d7db5d7fae84acbd",
+      "selected_files": 86,
+      "mcp_calls": 516
+    }
+  },
+  "xcode": "27.2",
+  "observations_matched": 40,
+  "compatibility_cases": 14,
+  "divergence_frame": 5,
+  "divergence_sha256": "54194f2d038fa196c00f9545dc1db5ff512bcef91738c6d3f84310f634f1c368",
+  "private_directory": "target/rgb-pocket/rp03-20261209T185304Z",
+  "xcode_tests_passed": 3,
+  "reviews": {
+    "review-security": "No actionable findings.",
+    "review-qa": "Added direct C ABI tests for successful replay, divergence and overwrite refusal."
+  },
+  "failed_attempts": [
+    "Fixed premature input after resume by waiting for effective state.",
+    "Supplied missing revision for the standalone evidence check.",
+    "Archived compatibility reports differ in engine identity and derived hashes. Compared all other fields separately."
+  ],
+  "human_interventions": [],
+  "limitations": [
+    "Local run only. Manifests identify baseline plus working tree changes.",
+    "Xcode warned about thread priority during cartridge opening.",
+    "Hosted PR and credentialed live testing pending."
+  ],
+  "publication": "Private divergence files and ROMs excluded. Keep archived compatibility results tied to their original engine.",
+  "next": "Verify retrospective history after the doorway crossing in both modes."
+}

@@ -25,6 +25,14 @@ struct Exercise {
   static func settle(_ seconds: Double = 0.07) {
     RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds))
   }
+  static func waitForDisplay(_ player: Player, _ reason: String, until ready: () -> Bool) throws {
+    let deadline = Date(timeIntervalSinceNow: 2)
+    while !ready() && Date() < deadline {
+      player.refresh()
+      settle(0.01)
+    }
+    try require(ready(), reason)
+  }
   static func controls(_ view: NSView) -> [KeyButton] {
     if let button = view as? KeyButton { return [button] }
     return view.subviews.flatMap(controls)
@@ -105,17 +113,50 @@ struct Exercise {
       print("Console verified 14 color frames.")
       return
     }
+    if args[1] == "check-report" {
+      let replay = try Game(replaying: game, bundle: out, paced: false)
+      let destination = URL(fileURLWithPath: args[4])
+      var status = RPStatus()
+      let deadline = Date(timeIntervalSinceNow: 5)
+      var code: Int32
+      repeat {
+        settle(0.01)
+        code = rp_status(replay.id, &status)
+      } while status.running != 0 && Date() < deadline
+      try require(status.running == 0, "replay timed out")
+      if code == RP_OK {
+        try require(rp_save_difference(replay.id, destination.path) == RP_NOT_READY,
+                    "unexpected report for a successful replay")
+        try require(!FileManager.default.fileExists(atPath: destination.path), "spurious report")
+      } else {
+        try require(code == RP_REPLAY && status.frame == 5, "wrong failing checkpoint")
+        try require(rp_save_difference(replay.id, destination.path) == RP_OK, "report save failed")
+        let original = try Data(contentsOf: destination)
+        try require(rp_save_difference(replay.id, destination.path) == RP_FILE, "overwrite accepted")
+        try require(try Data(contentsOf: destination) == original, "report changed")
+      }
+      return
+    }
     if args[1] == "replay" {
       for _ in 0..<12 {
         let transient = try Game(replaying: game, bundle: out, paced: true)
         try require(try transient.status().replay != 0, "missing replay worker")
       }
       Game.owner.sync {}
+      var failure: String?
+      let errors = player.$message.compactMap { $0 }.sink { failure = $0 }
+      defer { errors.cancel() }
       try player.replay(out, paced: false)
       let deadline = Date(timeIntervalSinceNow: 90)
       while player.running && Date() < deadline {
         settle(0.01)
         player.refresh()
+      }
+      if let failure {
+        FileHandle.standardError.write(Data((failure + "\n").utf8))
+        window.close()
+        Game.owner.sync {}
+        exit(1)
       }
       try require(
         player.replaying && !player.running && player.frame > 0 && player.message == nil,
@@ -169,20 +210,16 @@ struct Exercise {
     try require(
       Set(ButtonID.allCases.map(\.label)).isSubset(of: labels), "missing accessibility labels")
     player.togglePause()
-    settle()
+    try waitForDisplay(player, "game did not resume") { player.manual && player.running }
     window.makeFirstResponder(nil)
     let bindings: [(UInt16, String)] = [
       (124, ""), (123, ""), (126, ""), (125, ""), (7, "x"), (6, "z"), (49, " "), (36, "\r"),
     ]
     for (index, binding) in bindings.enumerated() {
       key(window, code: binding.0, down: true, character: binding.1)
-      settle()
-      player.refresh()
-      try require(player.effective == 1 << index, "key down \(index)")
+      try waitForDisplay(player, "key down \(index)") { player.effective == 1 << index }
       key(window, code: binding.0, down: false, character: binding.1)
-      settle()
-      player.refresh()
-      try require(player.effective == 0, "key up \(index)")
+      try waitForDisplay(player, "key up \(index)") { player.effective == 0 }
     }
     for button in keys {
       try require(button.accessibilityPerformPress(), "disabled accessibility button")

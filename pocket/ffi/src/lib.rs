@@ -142,7 +142,7 @@ impl Console {
 struct PlaybackState {
     image: Option<Arc<Snapshot>>,
     finished: bool,
-    failure: Option<u64>,
+    failure: Option<ReplayError>,
 }
 struct Playback {
     state: Arc<Mutex<PlaybackState>>,
@@ -200,8 +200,10 @@ impl Game {
                     status.cycle = image.cycle;
                     status.buttons = image.cpu.buttons;
                 }
-                if let Some(frame) = s.failure {
-                    status.frame = frame;
+                if let Some(error) = &s.failure {
+                    if let ReplayError::Diverged { frame, .. } = error {
+                        status.frame = *frame;
+                    }
                     return Ok((status, REPLAY));
                 }
                 Ok((status, 0))
@@ -405,11 +407,9 @@ pub unsafe extern "C" fn rp_replay(
                 }));
                 let mut s = progress.lock().unwrap_or_else(|e| e.into_inner());
                 s.finished = true;
-                s.failure = match result {
-                    Ok(Ok(_)) => None,
-                    Ok(Err(ReplayError::Diverged { frame, .. })) => Some(frame),
-                    _ => Some(s.image.as_ref().map_or(0, |image| image.frame)),
-                };
+                s.failure = result
+                    .unwrap_or(Err(ReplayError::Invalid("replay worker stopped")))
+                    .err();
             })
             .map_err(|_| FAULT)?;
         let mode = Mode::Playback(Playback {
@@ -420,5 +420,24 @@ pub unsafe extern "C" fn rp_replay(
         let id = insert(&GAMES, Arc::new(Mutex::new(Game { cart, mode })))?;
         unsafe { out.write(id) };
         Ok(())
+    })
+}
+
+/// # Safety
+/// Supply a readable output path per RGBPocket.h.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rp_save_difference(id: u64, destination: *const c_char) -> i32 {
+    guard(|| {
+        let dest = unsafe { path(destination)? };
+        let handle = get(&GAMES, id)?;
+        let game = handle.lock().map_err(|_| FAULT)?;
+        let Mode::Playback(playback) = &game.mode else {
+            return Err(BUSY);
+        };
+        let state = playback.state.lock().map_err(|_| FAULT)?;
+        let Some(error @ ReplayError::Diverged { .. }) = &state.failure else {
+            return Err(WAIT);
+        };
+        error.save_difference(&dest).map_err(|_| FILE)
     })
 }

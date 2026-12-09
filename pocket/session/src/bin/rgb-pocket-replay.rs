@@ -1,5 +1,8 @@
 //! Verify a replay against an explicitly selected cartridge, without a GUI.
-use rgb_pocket_session::{local::read_regular, replay::Replay};
+use rgb_pocket_session::{
+    local::read_regular,
+    replay::{Replay, ReplayError},
+};
 use std::{env, path::Path, process::ExitCode};
 
 fn run() -> Result<(), String> {
@@ -18,8 +21,24 @@ fn run() -> Result<(), String> {
     let status = replay
         .play(rom, descriptor, 0, false, dir, |_| {})
         .map_err(|e| match e {
-            rgb_pocket_session::replay::ReplayError::Diverged { frame, .. } => {
-                format!("replay diverged at frame {frame}")
+            ReplayError::Diverged { frame, .. } => {
+                let message = format!("replay diverged at frame {frame}");
+                let root = env::var_os("RGB_POCKET_EVIDENCE")
+                    .unwrap_or_else(|| "target/rgb-pocket/evidence".into());
+                let save = || -> std::io::Result<_> {
+                    let mut id = [0; 16];
+                    getrandom::fill(&mut id)
+                        .map_err(|_| std::io::Error::other("random source unavailable"))?;
+                    let path = Path::new(&root)
+                        .join(format!("divergence-{:032x}.json", u128::from_le_bytes(id)));
+                    std::fs::create_dir_all(&root)?;
+                    e.save_difference(&path)?;
+                    Ok(path)
+                };
+                match save() {
+                    Ok(path) => format!("{message}. Comparison saved to {}", path.display()),
+                    Err(error) => format!("{message}. Could not save comparison ({error})"),
+                }
             }
             _ => "invalid replay, cartridge, build or checkpoint".into(),
         })?;

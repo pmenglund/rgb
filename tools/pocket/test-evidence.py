@@ -1,6 +1,7 @@
 """Exercise rejection paths against disposable copies of real scripted evidence."""
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -101,10 +102,29 @@ with tempfile.TemporaryDirectory() as tmp:
     write(report, original)
     observation = dest / "named/frame-5.json"
     value = load(observation)
+    actual_digest = value["machine"]["memory_sha256"]
     value["machine"]["memory_sha256"] = "0" * 64
     write(observation, value)
+    before = {p.name: p.read_bytes() for p in observation.parent.iterdir()}
+    evidence = work / "private"
     result = subprocess.run(["sh", "tools/pocket/replay.sh", "headless", dest / "named/replay.json"],
-                            capture_output=True, text=True)
+                            capture_output=True, text=True, env=dict(os.environ, RGB_POCKET_EVIDENCE=str(evidence)))
     if not result.returncode or "replay diverged at frame 5" not in result.stderr:
         raise ValueError("memory regression did not stop at frame 5")
+    report, = evidence.glob("replay.*/divergence-*.json")
+    difference = load(report)
+    if (difference["frame"] != 5 or difference["expected"]["memory_sha256"] != "0" * 64
+            or difference["actual"]["memory_sha256"] != actual_digest
+            or report.stat().st_mode & 0o077 or str(report) not in result.stderr
+            or before != {p.name: p.read_bytes() for p in observation.parent.iterdir()}):
+        raise ValueError("replay did not retain the first difference privately")
+    events = map(json.loads, (report.parent / "build.jsonl").read_text().splitlines())
+    binary = next(event["executable"] for event in events
+                  if event.get("executable") and event["target"]["name"] == "rgb-pocket-replay")
+    fixtures = Path(os.environ.get("RGB_POCKET_FIXTURES", "target/rgb-pocket/fixtures")) / "inspection"
+    result = subprocess.run([binary, observation.parent, fixtures / "named.gb", fixtures / "named.inspect.json"],
+                            capture_output=True, text=True, env=dict(os.environ, RGB_POCKET_EVIDENCE=str(report)))
+    if (not result.returncode or "replay diverged at frame 5" not in result.stderr
+            or "Could not save comparison" not in result.stderr or load(report) != difference):
+        raise ValueError("write failure lost the frame or damaged the previous report")
 print("Rejected incorrect retention, extra files, tampering, observer control and a changed memory digest.")

@@ -37,6 +37,9 @@ int32_t rp_release(RPImage image);
 // Replay is an isolated read-only game using the same cartridge as source.
 // Poll rp_status, close to cancel. RP_REPLAY reports the first mismatch in frame.
 int32_t rp_replay(RPGame source, const char *directory, uint8_t paced, RPGame *game);
+// After RP_REPLAY, save both observations to a new private file. Returns
+// RP_NOT_READY if no checkpoint differed. Never overwrites an existing file.
+int32_t rp_save_difference(RPGame game, const char *destination);
 #ifdef __cplusplus
 }
 #endif

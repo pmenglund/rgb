@@ -83,11 +83,33 @@ final class Game: @unchecked Sendable {
       throw NSError(
         domain: "RGBPocket", code: Int(result),
         userInfo: [
-          NSLocalizedDescriptionKey: "Replay verification failed at frame \(s.frame)."
+          NSLocalizedDescriptionKey: replayFailure(frame: s.frame)
         ])
     }
     try Self.check(result)
     return s
+  }
+  private func replayFailure(frame: UInt64) -> String {
+    let message = "Replay verification failed at frame \(frame)."
+    let files = FileManager.default
+    let root: URL
+    if let path = ProcessInfo.processInfo.environment["RGB_POCKET_EVIDENCE"], !path.isEmpty {
+      root = URL(fileURLWithPath: path, isDirectory: true)
+    } else {
+      root = files.homeDirectoryForCurrentUser.appendingPathComponent(
+        "Library/Application Support/RGB Pocket/Replays", isDirectory: true)
+    }
+    let report = root.appendingPathComponent("divergence-\(UUID().uuidString).json")
+    let failed = "\(message) Couldn’t save the comparison. Check file access and disk space."
+    do {
+      try files.createDirectory(
+        at: root, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+    } catch { return failed }
+    switch Int(rp_save_difference(id, report.path)) {
+    case RP_OK: return "\(message) Comparison saved to \(report.path)"
+    case RP_NOT_READY: return message
+    default: return failed
+    }
   }
   func picture() throws -> (UInt64, Data) {
     var handle: RPImage = 0

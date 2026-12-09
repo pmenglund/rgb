@@ -3,6 +3,7 @@ import base64
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import json
+import os
 from pathlib import Path
 import select
 import socket
@@ -402,8 +403,47 @@ def console(executable):
     print("Verified attached Mac control, observer reconnect, fresh handles and retained frames 15 and 16.")
 
 
+def console_replay(executable):
+    # Use the same recording in the real Swift player and headless runner.
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        inspect(config(work, "project.json"), "named", True)
+        bundle = OUT / "named"
+        command = [executable, "replay", FIXTURES / "inspection/named.gb", bundle]
+        bridge = [executable, "check-report", *command[2:], work / "bridge.json"]
+        env = dict(os.environ, RGB_POCKET_EVIDENCE=str(work))
+        subprocess.run(bridge, check=True, env=env, timeout=15)
+        subprocess.run(command, check=True, env=env, timeout=90)
+        require(not list(work.glob("divergence-*.json")), "report on successful replay")
+        path = bundle / "frame-5.json"
+        original = path.read_bytes()
+        value = json.loads(original)
+        value["machine"]["memory_sha256"] = "0" * 64
+        path.write_text(json.dumps(value))
+        try:
+            subprocess.run(bridge, check=True, env=env, timeout=15)
+            result = subprocess.run(command, capture_output=True, text=True, env=env, timeout=90)
+            report, = work.glob("divergence-*.json")
+            require(report.read_bytes() == (work / "bridge.json").read_bytes(), "bridge comparison differs")
+            require(result.returncode == 1 and "frame 5." in result.stderr and str(report) in result.stderr
+                    and not report.stat().st_mode & 0o077, "missing private console comparison")
+            result = subprocess.run(["sh", "tools/pocket/replay.sh", "headless", bundle / "replay.json"],
+                                    capture_output=True, text=True, env=env, timeout=120)
+            other, = work.glob("replay.*/divergence-*.json")
+            require(result.returncode == 1 and other.read_bytes() == report.read_bytes(),
+                    "console and headless comparisons differ")
+            env["RGB_POCKET_EVIDENCE"] = str(report)
+            result = subprocess.run(command, capture_output=True, text=True, env=env, timeout=90)
+            require(result.returncode == 1 and "frame 5." in result.stderr and "Couldn’t save" in result.stderr
+                    and other.read_bytes() == report.read_bytes(), "lost console write failure")
+        finally:
+            path.write_bytes(original)
+    print("Verified matching private frame-5 comparisons and console write failure.")
+
+
 if len(sys.argv) == 5:
     console(sys.argv[4])
+    console_replay(sys.argv[4])
     sys.exit(0)
 
 

@@ -28,6 +28,12 @@ bundle's `replay.json`. Replay runs on a separate machine with manual input
 disabled. **File → Return to Game** restores the paused original session.
 The engine checks the cartridge, descriptor, startup and build identity.
 
+If a checkpoint differs, Pocket reports the first frame and saves both
+observations in a private JSON file. The dialog shows its path under
+`~/Library/Application Support/RGB Pocket/Replays`. Set
+`RGB_POCKET_EVIDENCE` to select another directory. The imported recording
+stays unchanged. Keep comparisons private because they include game state.
+
 ## Verification
 
 Run these from the repository root with an active graphical login.

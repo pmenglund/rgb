@@ -8,6 +8,7 @@ fixtures=${RGB_POCKET_FIXTURES:-target/rgb-pocket/fixtures}
 root=${RGB_POCKET_EVIDENCE:-target/rgb-pocket/evidence}
 mkdir -p "$root"
 out=$(mktemp -d "$root/replay.XXXXXXXX")
+export RGB_POCKET_EVIDENCE="$out"
 rom=$(python3 -B tools/pocket/select-fixture.py "$dir/replay.json" "$fixtures")
 case "$1" in
     headless)

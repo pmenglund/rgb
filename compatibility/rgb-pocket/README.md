@@ -138,7 +138,11 @@ done
 
 Use a graphical login for the console. A missing local ROM or mismatched
 descriptor, build or startup profile stops the comparison. Never upload a
-cartridge to make the comparison work. Keep successful PR evidence for 14
+cartridge to make the comparison work. On a differing checkpoint, both modes
+report the frame and write `divergence-*.json` in a fresh `replay.*` directory
+under `RGB_POCKET_EVIDENCE` (default `target/rgb-pocket/evidence`). This
+private file contains the expected and actual observations, including memory
+digests. It stays outside the selected artifact. Keep successful PR evidence for 14
 days, failures for 30 days and any future post-merge evidence for 90 days.
 Before expiry, copy selected milestones to owner-approved private storage,
 verify hashes against the manifest and record the durable location in the

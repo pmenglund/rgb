@@ -336,21 +336,32 @@ fn production(dir: &Path, role: &str, rom: Vec<u8>) {
     let mut bad = replay;
     bad.inputs[1].buttons = 2;
     match bad.play(rom, None, 0, false, &dir, |_| {}).unwrap_err() {
-        ReplayError::Diverged {
+        ref error @ ReplayError::Diverged {
             frame,
-            expected,
-            actual,
+            ref expected,
+            ref actual,
         } => {
             assert_eq!(frame, 5);
             assert_ne!(expected, actual);
-            fs::write(
-                dir.join("divergence.json"),
-                serde_json::to_vec_pretty(
-                    &serde_json::json!({"frame":frame,"expected":expected,"actual":actual}),
-                )
-                .unwrap(),
-            )
-            .unwrap();
+            let path = dir.join("divergence.json");
+            error.save_difference(&path).unwrap();
+            let saved: serde_json::Value =
+                serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+            assert_eq!(
+                saved,
+                serde_json::json!({"frame":frame,"expected":expected,"actual":actual})
+            );
+            assert_eq!(
+                error.save_difference(&path).unwrap_err().kind(),
+                std::io::ErrorKind::AlreadyExists
+            );
+            let link = dir.join("linked.json");
+            std::os::unix::fs::symlink(&path, &link).unwrap();
+            assert_eq!(
+                error.save_difference(&link).unwrap_err().kind(),
+                std::io::ErrorKind::AlreadyExists
+            );
+            fs::remove_file(link).unwrap();
         }
         e => panic!("{e:?}"),
     }

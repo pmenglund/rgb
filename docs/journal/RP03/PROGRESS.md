@@ -39,3 +39,37 @@ Use the RP00 schema environment and fixtures, then run
 verifier needs `ps` for RSS measurements. See the [run record](20261209T042254Z.json).
 The saved memory pages are local debugging evidence and include cartridge
 bytes. Keep them out of publication and CI uploads.
+
+## 2026-12-09 18:53:04 UTC · Retain replay differences
+
+Started from `b8db27045410117b07ba0949ecb84c75367b8fe1` on
+`task/RP03-replay-evidence`. The session returns the first expected
+and actual observations, but only its test saves them. Check whether
+the headless runner and RP06 console can retain that comparison without
+modifying imported recordings or exporting private data. Require a
+frame-5 mismatch in both modes, successful playback without a report,
+no overwritten files and a useful error if storage fails. Stop if a
+recording can select the output path or if successful replays differ.
+
+**19:00 UTC.** Both Mac runners stopped at the altered memory digest
+on frame 5. They saved identical owner-only JSON with both observations
+and left the imported files unchanged. An unwritable destination
+preserved the frame number in the error. The first console exercise
+missed the first key press after resuming. Replaced the fixed delay
+with a bounded wait for manual play and each effective input. All eight
+keys, the 66 Lantern frames, 14 color frames, MCP reconnection and the
+new failure checks passed. Xcode passed three tests and repeated the
+existing thread priority warning during cartridge opening. A separate
+invocation of the evidence test needed the revision normally set by
+the aggregate runner. It passed with the baseline revision supplied.
+
+**19:09 UTC.** Local Mac and isolated offline Linux checks passed.
+Both Mac players matched the two Linux recordings through all 20
+checkpoints each. The 14 compatibility cases matched on both hosts.
+Only the engine digest and dependent report hashes differ from the
+archived results, which retain their original identity. Security review
+found no actionable issues. QA requested direct C bridge coverage.
+The native rerun passed successful playback, first divergence and
+overwrite refusal. The [run record](20261209T185304Z.json) identifies
+private artifacts and the baseline used with the working changes.
+Hosted PR and live checks remain pending.

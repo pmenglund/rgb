@@ -4,6 +4,8 @@ use rgb_emulator::StopReason;
 use serde_json::{Value, json};
 use std::{
     fs, io,
+    io::Write,
+    os::unix::fs::OpenOptionsExt,
     path::Path,
     sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
@@ -37,6 +39,38 @@ pub enum ReplayError {
         expected: Box<Value>,
         actual: Box<Value>,
     },
+}
+
+impl ReplayError {
+    /// Save the first differing checkpoint to a new private file chosen by
+    /// the caller. Never derive an output path from the imported recording.
+    pub fn save_difference(&self, path: &Path) -> io::Result<()> {
+        let Self::Diverged {
+            frame,
+            expected,
+            actual,
+        } = self
+        else {
+            return Err(io::ErrorKind::InvalidInput.into());
+        };
+        #[derive(Serialize)]
+        struct Difference<'a> {
+            frame: u64,
+            expected: &'a Value,
+            actual: &'a Value,
+        }
+        let bytes = serde_json::to_vec_pretty(&Difference {
+            frame: *frame,
+            expected,
+            actual,
+        })?;
+        let mut file = fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .mode(0o600)
+            .open(path)?;
+        file.write_all(&bytes)
+    }
 }
 impl From<io::Error> for ReplayError {
     fn from(e: io::Error) -> Self {

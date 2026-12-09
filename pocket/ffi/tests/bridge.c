@@ -15,6 +15,8 @@ int main(int argc, char **argv) {
     assert(rp_open(argv[2], NULL, NULL, &game) == RP_ROM && !game);
     for (int i = 0; i < 12; ++i) {
         assert(rp_open(argv[1], NULL, NULL, &game) == RP_OK);
+        assert(rp_save_difference(game, NULL) == RP_ARGUMENT);
+        assert(rp_save_difference(game, argv[2]) == RP_BUSY);
         assert(rp_status(game, NULL) == RP_ARGUMENT);
         assert(rp_status(game, &state) == RP_OK);
         assert(state.manual && !state.frame && !state.running && !state.buttons);
@@ -26,6 +28,7 @@ int main(int argc, char **argv) {
         assert(rp_capture(game, &image) == RP_OK);
         assert(rp_release(game) == RP_CLOSED && rp_close(image) == RP_CLOSED);
         assert(rp_close(game) == RP_OK && rp_close(game) == RP_CLOSED);
+        assert(rp_save_difference(game, argv[2]) == RP_CLOSED);
         assert(rp_step(game) == RP_CLOSED);
         memset(pixels, 17, sizeof pixels);
         assert(rp_copy(image, NULL, sizeof pixels, &frame) == RP_ARGUMENT);
