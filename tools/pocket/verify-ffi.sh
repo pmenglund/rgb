@@ -5,7 +5,7 @@ mkdir -p "$root"
 run=$(mktemp -d "$root/ffi.XXXXXXXX")
 cargo build --locked --offline --release --manifest-path pocket/Cargo.toml -p rgb-pocket-ffi \
     --message-format=json-render-diagnostics > "$run/build.jsonl"
-lib=$(jq -er 'select(.target.name == "rgb_pocket_ffi" and .filenames != null) | .filenames[] | select(endswith(".a"))' "$run/build.jsonl")
+lib=$(jq -ser '.[] | select(.target.name == "rgb_pocket_ffi" and .filenames != null) | .filenames[] | select(endswith(".a"))' "$run/build.jsonl")
 case "$(uname)" in
     Darwin) set -- -framework Security -framework CoreFoundation ;;
     Linux) set -- -ldl -lpthread -lm ;;

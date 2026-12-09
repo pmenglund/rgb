@@ -195,9 +195,9 @@
             "rom_bank",
             "ram_bank",
             "buttons",
-            "mapped_memory",
             "unavailable"
           ],
+          "oneOf": [{"required": ["mapped_memory"]}, {"required": ["memory_sha256"]}],
           "properties": {
             "af": {"$ref": "#/$defs/word"},
             "bc": {"$ref": "#/$defs/word"},
@@ -212,6 +212,7 @@
             "ram_bank": {"anyOf": [{"$ref": "#/$defs/byte"},{"type": "null"}]},
             "buttons": {"$ref": "#/$defs/byte"},
             "mapped_memory": {"$ref": "#/$defs/id"},
+            "memory_sha256": {"$ref": "#/$defs/sha256"},
             "unavailable": {
               "type": "array",
               "minItems": 0,

@@ -13,7 +13,7 @@ case "$1" in
     headless)
         cargo build --locked --offline --release --manifest-path pocket/Cargo.toml --bin rgb-pocket-replay \
             --message-format=json-render-diagnostics > "$out/build.jsonl"
-        binary=$(jq -er 'select(.target.name == "rgb-pocket-replay" and .executable != null) | .executable' "$out/build.jsonl")
+        binary=$(jq -ser '.[] | select(.target.name == "rgb-pocket-replay" and .executable != null) | .executable' "$out/build.jsonl")
         set -- "$dir" "$rom"
         if test -f "${rom%.gb}.inspect.json"; then set -- "$@" "${rom%.gb}.inspect.json"; fi
         "$binary" "$@" ;;

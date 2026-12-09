@@ -12,7 +12,7 @@ if [ "$(rustc -V | awk '{print $2}')" != "$required" ]; then
 fi
 cargo build --quiet --locked --offline --manifest-path pocket/Cargo.toml \
     --bin rgb-pocket-session --message-format=json-render-diagnostics > "$run/build.jsonl"
-binary=$(jq -er 'select(.target.name == "rgb-pocket-session" and .executable != null)
+binary=$(jq -ser '.[] | select(.target.name == "rgb-pocket-session" and .executable != null)
     | .executable' "$run/build.jsonl")
 if ! "$binary" "$fixtures" > "$run/verified.json" 2> "$run/diagnostics.log"; then
     cat "$run/diagnostics.log" >&2

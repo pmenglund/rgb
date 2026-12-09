@@ -8,5 +8,5 @@ echo "Game evidence: $run"
 sh tools/pocket/verify-baseline.sh
 cargo build --locked --offline --release --manifest-path pocket/Cargo.toml \
     --bin rgb-pocket --message-format=json-render-diagnostics > "$run/build.jsonl"
-binary=$(jq -er 'select(.target.name == "rgb-pocket" and .executable != null) | .executable' "$run/build.jsonl")
+binary=$(jq -ser '.[] | select(.target.name == "rgb-pocket" and .executable != null) | .executable' "$run/build.jsonl")
 python3 -B tools/pocket/test-games.py "$binary" "$fixtures" "$run"

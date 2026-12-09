@@ -161,14 +161,14 @@ pub fn export(client: &Client, dir: &Path, captures: &[Capture]) -> Checked<Repl
     Ok(replay)
 }
 
-fn canonical(mut value: Value, memory: &[u8]) -> Checked<Value> {
+fn canonical(mut value: Value, memory_sha256: String) -> Checked<Value> {
     let obj = value
         .as_object_mut()
         .ok_or(ReplayError::Invalid("observation"))?;
     for k in ["session_id", "run_id", "capture_id"] {
         obj.remove(k);
     }
-    obj.insert("memory_sha256".into(), json!(digest(memory)));
+    obj.insert("memory_sha256".into(), json!(memory_sha256));
     Ok(value)
 }
 
@@ -301,8 +301,29 @@ impl Replay {
                         1024 * 1024,
                     )?)
                     .map_err(|_| ReplayError::Invalid("observation JSON"))?;
-                    let mem = read(&dir.join(format!("frame-{frame}.bin")), 65536)?;
-                    let mut expected = canonical(expected, &mem)?;
+                    // Local bundles include private mapped bytes. A scripted
+                    // CI recording carries only their digest, checked against
+                    // the same machine mapping during replay.
+                    let mut expected = expected;
+                    if let Some(hash) = expected["machine"]
+                        .as_object_mut()
+                        .and_then(|m| m.remove("memory_sha256"))
+                    {
+                        if expected["machine"].get("mapped_memory").is_some()
+                            || !hash.as_str().is_some_and(|s| {
+                                s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())
+                            })
+                        {
+                            return Err(ReplayError::Invalid(
+                                "ambiguous or invalid memory evidence",
+                            ));
+                        }
+                        expected["machine"]["mapped_memory"] = json!(format!("frame-{frame}.bin"));
+                        expected = canonical(expected, hash.as_str().unwrap().into())?;
+                    } else {
+                        let mem = read(&dir.join(format!("frame-{frame}.bin")), 65536)?;
+                        expected = canonical(expected, digest(&mem))?;
+                    }
                     let png_digest = picture_digest(&dir.join(format!("frame-{frame}.png")))?;
                     if expected["screen"]["rgb_sha256"] != png_digest {
                         expected["stored_png_rgb_sha256"] = json!(png_digest);
@@ -310,7 +331,7 @@ impl Replay {
                     if checkpoint.cycle != status.cycle {
                         expected["checkpoint_cycle"] = json!(checkpoint.cycle);
                     }
-                    let actual = canonical(cap.observation(), &cap.snapshot.memory())?;
+                    let actual = canonical(cap.observation(), digest(&cap.snapshot.memory()))?;
                     if checkpoint.cycle != status.cycle || expected != actual {
                         return Err(ReplayError::Diverged {
                             frame,

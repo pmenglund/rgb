@@ -388,6 +388,7 @@ impl Endpoint {
                     .as_object_mut()
                     .unwrap()
                     .remove("mapped_memory");
+                record["machine"]["memory_sha256"] = json!(digest(&cap.snapshot.memory()));
                 record["screen"].as_object_mut().unwrap().remove("png");
                 if a.get("image") == Some(&Value::Bool(true)) {
                     return Outcome::image(record, &cap.snapshot);

@@ -1,6 +1,7 @@
 """Stage only the two reviewed production images. Never ship this directory."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import stat
 import sys
@@ -62,7 +63,7 @@ def prepare(destination, builds=Path("target")):
 
 if __name__ == "__main__":
     try:
-        prepare(Path(sys.argv[1]))
+        prepare(Path(sys.argv[1]), Path(os.environ.get("RGB_POCKET_BUILDS", "target")))
     except (OSError, ValueError, KeyError) as error:
         sys.exit(f"Pocket fixture preparation failed ({error}). Run cargo xtask verify-demo verify-pressure-plate first.")
     print(Path(sys.argv[1]) / "manifest.json")

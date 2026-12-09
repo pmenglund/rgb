@@ -86,6 +86,11 @@ for name in ("replay", "observation"):
     if record["descriptor_sha256"] != digest or record["rom_sha256"] != examples["named.inspect"]["rom_sha256"]:
         raise ValueError(f"{name} identity differs from the example descriptor")
 observation = examples["observation"]
+machine = observation["machine"]
+redacted = {k: v for k, v in machine.items() if k != "mapped_memory"}
+validator.validate({**observation, "machine": {**redacted, "memory_sha256": "a"*64}})
+for bad in (redacted, {**machine, "memory_sha256": "a"*64}, {**redacted, "memory_sha256": "invalid"}):
+    reject({**observation, "machine": bad}, lambda _: None)
 checkpoint = examples["replay"]["checkpoints"][0]
 if any(checkpoint[key] != observation[key] for key in ("frame", "cycle")):
     raise ValueError("checkpoint and observation disagree")

@@ -17,6 +17,7 @@ BINARY, FIXTURES, OUT = (Path(p).resolve() for p in sys.argv[1:4])
 NAMES = set("sessions history capture screen read_memory list_objects get_object release_capture replay_log start set_buttons pause step_frame resume".split())
 SECRETS = []
 COUNTS = {}
+OUTCOMES = []
 
 
 def require(ok, reason):
@@ -85,6 +86,7 @@ class Client:
             require(not reply["isError"], f"{name} failed with {data.get('reason')}")
         if name in NAMES:
             COUNTS[name] = COUNTS.get(name, 0) + 1
+            OUTCOMES.append([name, error or "ok"])
         if not error and (name == "screen" or args.get("image")):
             image = reply["content"][1]
             require(image["type"] == "image" and image["mimeType"] == "image/png", "no image block")
@@ -201,10 +203,22 @@ def inspect(config, game, observe):
     with client("--headless", config) as c:
         c.start(game)
         trace = []
+        checkpoints = []
+        bundle = OUT / game
+        if observe:
+            bundle.mkdir()
         for n in range(1, 21):
             mask = 1 if 6 <= n <= 10 else 8 if 14 <= n <= 18 else 0
             c.command("set_buttons", buttons=mask)
-            a = c.command("step_frame")
+            a = c.command("step_frame", image=observe)
+            if observe:
+                # Build the replay directly from stdio, with no local memory dump.
+                image = f"frame-{n}.png"
+                filename = f"frame-{n}.json"
+                (bundle / image).write_bytes(a.pop("_png"))
+                a["screen"]["png"] = image
+                (bundle / filename).write_text(json.dumps(a, indent=2) + "\n")
+                checkpoints.append(dict(frame=n, cycle=a["cycle"], observation=filename))
             trace.append((a["frame"], a["cycle"], a["machine"], a["game"], a["screen"]["rgb_sha256"]))
             if observe and n >= 2:
                 pin = a["capture_id"]
@@ -224,6 +238,11 @@ def inspect(config, game, observe):
                     a["game"]["objects"]["player"]["y"]["value"] == 9, "player missed switch")
             require(a["screen"]["rgb_sha256"] == trace[15][-1], "history changed")
             c.release(a)
+            log = c.command("replay_log", from_cycle=0)
+            require(log["run_id"] == c.run and log["last_cycle"] == log["inputs"][-1]["cycle"], "replay identity")
+            replay = dict(**log["profile"], inputs=log["inputs"], checkpoints=checkpoints,
+                          initial_state_sha256=log["initial_state_sha256"])
+            (bundle / "replay.json").write_text(json.dumps(replay, indent=2) + "\n")
             inputs = c.command("replay_log", from_cycle=0, limit=2)
             require([x["buttons"] for x in inputs["inputs"]] == [0, 1], "input log")
         return trace
@@ -401,5 +420,5 @@ with tempfile.TemporaryDirectory(dir="/tmp") as work:
         require(inspect(settings, role, True) == inspect(settings, role, False), "inspection altered replay")
     attachment(tmp, config(tmp, "owner.json", False, "named"))
     require(set(COUNTS) == NAMES, "missing tools")
-    (OUT / "summary.json").write_text(json.dumps({"calls": COUNTS, "first_open_frame": 16}, indent=2)+"\n")
+    (OUT / "summary.json").write_text(json.dumps({"calls": COUNTS, "first_open_frame": 16, "outcomes": OUTCOMES}, indent=2)+"\n")
     print(f"Verified {sum(COUNTS.values())} calls across {len(COUNTS)} tools, both games and local attachment.")
