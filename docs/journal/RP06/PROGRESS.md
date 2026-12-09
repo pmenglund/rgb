@@ -123,3 +123,15 @@ headless replay. Six Xcode tests passed. The native check covered all
 through frame 53. Xcode still warned about thread priority when waiting
 for the worker. See the [run record](20261209T195113Z.json) for commands
 and local hashes. No recordings or ROMs were uploaded.
+
+## Launch both production cartridges using the shared Xcode scheme
+
+**19:57:13–19:57:29 UTC, 16 seconds.** The earlier Xcode setup issue is
+resolved. Built the Debug app at `ea8f2a2` and launched its executable
+with `--rom` for each production cartridge. The observer verified each ROM
+hash and mapped header bytes. Both games rejected pause and kept playing
+after disconnect. Lantern Room advanced from the capture at frame 26 to
+frame 44 on reconnect. Pressure Plate advanced from 22 to 39. Both
+screens showed the starting rooms. Closing each app removed its session.
+The [launch record](20261209T195713Z.json) identifies the builds and
+private captures. The system picker and physical dragging were not tested.
