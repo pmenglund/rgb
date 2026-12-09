@@ -1,0 +1,281 @@
+{
+  "version": 1,
+  "system": "DMG",
+  "startup": "dmg-entry-v1",
+  "reference": "PyBoy 2.9.0 replacement boot ROM, DMG grayscale 255/170/85/0",
+  "sources": {
+    "mooneye": "31510e12eea6286d36eea060a6adde755e1067aa",
+    "dmg-acid2": "dc2295408f881637ff69f784d8d93f3d2db30181",
+    "gb-pong": "be8c382fa7cd8a78c472fce7f4d84b047d129a00",
+    "diagnostics": "examples/diagnostics/src/lib.rs",
+    "diagnostics_sha256": "26a2450c9dd6c1d213848208452e55a234c89dac6c749135ee01b46b908c929b"
+  },
+  "cases": [
+    {
+      "id": "mooneye-ei_sequence",
+      "kind": "registers",
+      "source": "acceptance/ei_sequence.s",
+      "rom": "ei_sequence.gb",
+      "sha256": "dcd7f37e8fe7d8eb38cab6732a5826e0bb0278fd1e1d9e297c28d205da1b69e1",
+      "pc": 19124,
+      "registers": [
+        773,
+        2061,
+        5410
+      ],
+      "frames": 50,
+      "pyboy_boot_ticks": 65,
+      "behavior": "Delayed EI and interrupt sequence"
+    },
+    {
+      "id": "mooneye-if_ie_registers",
+      "kind": "registers",
+      "source": "acceptance/if_ie_registers.s",
+      "rom": "if_ie_registers.gb",
+      "sha256": "d055b2b4c44902cf827296a06b17cea4f2c84f6b7d540c777cb1d1049ef35e61",
+      "pc": 19124,
+      "registers": [
+        773,
+        2061,
+        5410
+      ],
+      "frames": 50,
+      "pyboy_boot_ticks": 65,
+      "behavior": "Forced IF interrupt with IE enabled"
+    },
+    {
+      "id": "mooneye-daa",
+      "kind": "registers",
+      "source": "acceptance/instr/daa.s",
+      "rom": "daa.gb",
+      "sha256": "1498d92d70592a07a2493ef764609916616f0b023b21408189e277201e6c14c1",
+      "pc": 26745,
+      "registers": [
+        773,
+        2061,
+        5410
+      ],
+      "frames": 50,
+      "pyboy_boot_ticks": 65,
+      "behavior": "Decimal adjust accumulator and flags"
+    },
+    {
+      "id": "mooneye-tim00",
+      "kind": "registers",
+      "source": "acceptance/timer/tim00.s",
+      "rom": "tim00.gb",
+      "sha256": "2193036c1628efd9ba86e5729292ef716d6ff3178cfa2abb9797709cd40252e8",
+      "pc": 19124,
+      "registers": [
+        773,
+        2061,
+        5410
+      ],
+      "frames": 50,
+      "pyboy_boot_ticks": 65,
+      "behavior": "TIMA every 1024 clocks at 4096 Hz"
+    },
+    {
+      "id": "dmg-acid2",
+      "kind": "image",
+      "rom": "dmg-acid2.gb",
+      "sha256": "464e14b7d42e7feea0b7ede42be7071dc88913f75b9ffa444299424b63d1dff1",
+      "frames": 50,
+      "pyboy_boot_ticks": 65,
+      "reference_png_sha256": "ca966d50895c7efef05838590d148c2cbfd7fba57dab986f25b35b4da71abb57",
+      "rgb": "2ba8286c29ae381838c71a88614302ce05f2b26102d1ed8dc51e25f83fcccc67",
+      "behavior": "DMG pixels against the published image"
+    },
+    {
+      "id": "gb-pong",
+      "kind": "game",
+      "rom": "pong.gb",
+      "sha256": "0e9607ffd5de9589101884c7d677b6b99ec1dfdaca3a1e83df9a0788d94c3832",
+      "pyboy_boot_ticks": 67,
+      "inputs": [
+        0,
+        0,
+        4,
+        4,
+        4,
+        0,
+        128,
+        0,
+        8,
+        0,
+        128,
+        0,
+        8,
+        8,
+        0
+      ],
+      "addresses": [
+        49153,
+        49156,
+        49316,
+        65028
+      ],
+      "checkpoints": {
+        "2": [
+          24,
+          88,
+          0,
+          88
+        ],
+        "5": [
+          30,
+          79,
+          0,
+          82
+        ],
+        "7": [
+          32,
+          79,
+          255,
+          79
+        ],
+        "10": [
+          32,
+          79,
+          255,
+          79
+        ],
+        "11": [
+          34,
+          79,
+          0,
+          79
+        ],
+        "15": [
+          42,
+          85,
+          0,
+          85
+        ]
+      },
+      "behavior": "Paddle motion, pause, resume and ball position",
+      "first_pixel_check": 2
+    },
+    {
+      "id": "sprites",
+      "kind": "diagnostic",
+      "rom": "sprites.gb",
+      "sha256": "91f2720aa0889431eed78ec2ef2f69a3f3b53baa9d64b2602dc68d1ab1867a5c",
+      "regular_sha256": "740ee8ab404b3688516668085156f4ad20d6ca09da3f84021321f8791fcb3c65",
+      "descriptor_sha256": "0fc883c249889c73adccd55e929911494df5dd3473841f6d6847f612bf624960",
+      "pyboy_boot_ticks": 67,
+      "inputs": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "field": "winning_tile",
+      "values": [
+        3,
+        2
+      ],
+      "behavior": "Object priority at unequal and equal X",
+      "first_pixel_check": {
+        "pocket": 2,
+        "pyboy": 5
+      }
+    },
+    {
+      "id": "window",
+      "kind": "diagnostic",
+      "rom": "window.gb",
+      "sha256": "46c4c9f72454232ec4a1825bf584a683e7e4580e9ebc43484084184e89e8d856",
+      "regular_sha256": "cdcd1cd4d724ad73b11c315890597e47a355b22ca989fd9a389c4a169d5fff50",
+      "descriptor_sha256": "5be82b710cf503103d65087da1bd1770035889d6d16ac3f17668d4290ab444df",
+      "pyboy_boot_ticks": 67,
+      "inputs": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "field": "scroll_x",
+      "values": [
+        1,
+        5
+      ],
+      "behavior": "Background scroll and moving window edge",
+      "first_pixel_check": {
+        "pocket": 2,
+        "pyboy": 5
+      }
+    },
+    {
+      "id": "interrupts",
+      "kind": "diagnostic",
+      "rom": "interrupts.gb",
+      "sha256": "74d83f8122a577d9db95c58e62b002011df65cb4b1b1e88b018bfaf76cf898d7",
+      "regular_sha256": "c2e856af9ab1c0e9da6658e86054e16fea8d7bb96af32d88ce2f223e941d2c10",
+      "descriptor_sha256": "10c4de3338a6664fe8829508a499361e1c436e3159def40eaaab4fce188788ab",
+      "pyboy_boot_ticks": 67,
+      "inputs": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "field": "phase",
+      "values": [
+        0,
+        1
+      ],
+      "behavior": "One VBlank interrupt per alternating tile",
+      "first_pixel_check": {
+        "pocket": 2,
+        "pyboy": 5
+      }
+    },
+    {
+      "id": "banks",
+      "kind": "diagnostic",
+      "rom": "banks.gb",
+      "sha256": "1c72f41c4dd6762c06429678dd54ad4182870606aec7e358b53d6c071657cbd5",
+      "regular_sha256": "88dda1efb309587f0f6f6e9e61a1d6a269770af81bcb95187e0131d8ec3c872f",
+      "descriptor_sha256": "b30fc0064dabcf2d62d8e97ac23451705ad71ec96275b8991ee2e67c9357f7ff",
+      "pyboy_boot_ticks": 67,
+      "inputs": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "field": "marker",
+      "values": [
+        2,
+        3
+      ],
+      "behavior": "Switchable MBC5 bank markers",
+      "first_pixel_check": {
+        "pocket": 2,
+        "pyboy": 5
+      }
+    }
+  ],
+  "target": "Original DMG, no silicon revision claim"
+}

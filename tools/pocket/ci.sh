@@ -45,6 +45,11 @@ case "${1:-}" in
         done
         run -v "$work/cache:/cache" -e CARGO_HOME=/cache rgb-pocket-host \
             cargo fetch --locked --manifest-path pocket/Cargo.toml
+        mkdir "$work/wheels"
+        cp tools/emulator-requirements.txt "$mount/tools/"
+        run -v "$work/wheels:/wheels" rgb-pocket-host python3 -m pip download --no-cache-dir \
+            --require-hashes --only-binary=:all: -d /wheels -r tools/emulator-requirements.txt
+        RGB_POCKET_COMPAT="$work/public" sh tools/pocket/prepare-compat.sh public-only
         run -v "$work/tools:/tools" rgb-pocket-target sh tools/pocket/prepare-target.sh
         ;;
     fixtures)
@@ -53,6 +58,7 @@ case "${1:-}" in
             -e CARGO_NET_OFFLINE=true rgb-pocket-target sh -ec '
                 export PATH="/tools/rust-z80/build/x86_64-unknown-linux-gnu/stage1/bin:/tools/packager/bin:$PATH"
                 sh tools/pocket/build-fixtures.sh /builds/pocket
+                python3 -B tools/pocket/build-diagnostics.py /builds/diagnostics
             '
         ;;
     verify)
@@ -65,6 +71,28 @@ case "${1:-}" in
             -e CARGO_HOME=/cache -e CARGO_TARGET_DIR=/out/target -e RGB_POCKET_FIXTURES=/fixtures \
             -e RGB_POCKET_EVIDENCE=/out rgb-pocket-host cargo xtask verify-pocket
         ;;
+    compatibility)
+        mount=$source_dir
+        test -d "$work/builds/diagnostics" && test ! -L "$work/builds/diagnostics" || exit 1
+        # Build only the probe from the candidate. Run the reviewed oracle
+        # and expected results in a fresh container without the source/cache.
+        run --network none -v "$work/cache:/cache" -v "$work/out:/out" \
+            -e CARGO_HOME=/cache -e CARGO_NET_OFFLINE=true -e CARGO_TARGET_DIR=/out/target \
+            rgb-pocket-host cargo build --offline --locked --release \
+                --manifest-path pocket/Cargo.toml --bin rgb-pocket-compat
+        mount=$PWD
+        mkdir "$work/comparison"
+        run --network none -v "$work/out:/candidate:ro" -v "$work/comparison:/results" \
+            -v "$work/public:/compat:ro" -v "$work/builds/diagnostics:/diagnostics:ro" \
+            -v "$work/wheels:/wheels:ro" -e RGB_POCKET_DIAGNOSTICS=/diagnostics \
+            rgb-pocket-host sh -ec '
+                python3 -m venv /tmp/emu
+                /tmp/emu/bin/pip install --no-index --find-links=/wheels --require-hashes \
+                    --only-binary=:all: -r tools/emulator-requirements.txt
+                /tmp/emu/bin/python -B tools/pocket/compare-public.py \
+                    /candidate/target/release/rgb-pocket-compat /compat /results
+            '
+        ;;
     evidence)
         # Verify in another container with a read-only view after all writers exit.
         status=${3:?supply check exit status}
@@ -75,5 +103,5 @@ case "${1:-}" in
         test ! -e "$work/verified" && test ! -L "$work/verified" || exit 1
         mv "$1" "$work/verified"
         ;;
-    *) echo "Expected prepare, fixtures, verify or evidence." >&2; exit 2 ;;
+    *) echo "Expected prepare, fixtures, verify, compatibility or evidence." >&2; exit 2 ;;
 esac

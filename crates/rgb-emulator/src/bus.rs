@@ -43,6 +43,7 @@ pub(crate) struct Bus {
     vram: Box<[u8; 8192]>,
     wram: Box<[u8; 8192]>,
     oam: [u8; 160],
+    dma: Option<u16>,
     hram: [u8; 127],
     pub lcd: Lcd,
     pub watch: Option<crate::watch::Watch>,
@@ -66,6 +67,7 @@ impl Bus {
             vram: Box::new([0; 8192]),
             wram: Box::new([0; 8192]),
             oam: [0; 160],
+            dma: None,
             hram: [0; 127],
             lcd: Lcd::new(),
             watch: None,
@@ -108,7 +110,12 @@ impl Bus {
 
     fn clock(&mut self) {
         self.cycles += 4;
-        self.interrupt_flags |= self.lcd.tick(&self.vram);
+        if let Some(src) = self.dma {
+            let offset = src as u8 as usize;
+            self.oam[offset] = self.peek(src);
+            self.dma = (offset < 159).then_some(src + 1);
+        }
+        self.interrupt_flags |= self.lcd.tick(&self.vram, &self.oam);
         if self.timer.tick() {
             self.interrupt_flags |= 4;
         }
@@ -171,6 +178,7 @@ impl Bus {
         if !t.live() {
             return t.reads[t.cursor - 1];
         }
+        let dma_active = self.dma.is_some();
         self.clock();
         #[cfg(test)]
         if let Some(ram) = &self.flat_ram {
@@ -178,7 +186,7 @@ impl Bus {
             self.transfers.push((self.cycles, 1, address, value));
             return value;
         }
-        let value = if self.blocked(address) {
+        let value = if self.blocked(address, dma_active) {
             0xff
         } else {
             self.peek(address)
@@ -190,7 +198,10 @@ impl Bus {
         value
     }
 
-    fn blocked(&self, address: u16) -> bool {
+    fn blocked(&self, address: u16, dma_active: bool) -> bool {
+        if dma_active && !(0xff80..=0xfffe).contains(&address) && address != 0xff46 {
+            return true;
+        }
         match address {
             0x8000..=0x9fff => self.lcd.mode() == 3,
             0xfe00..=0xfe9f => self.lcd.mode() >= 2,
@@ -202,6 +213,7 @@ impl Bus {
         if !self.transfers_in_flight.live() {
             return;
         }
+        let dma_active = self.dma.is_some();
         self.clock();
         #[cfg(test)]
         if let Some(ram) = &mut self.flat_ram {
@@ -209,7 +221,7 @@ impl Bus {
             ram[address as usize] = value;
             return;
         }
-        if self.blocked(address) {
+        if self.blocked(address, dma_active) {
             return;
         }
         match address {
@@ -239,6 +251,11 @@ impl Bus {
             0xff00 => self.joypad(value, self.buttons),
             0xff04..=0xff07 => self.timer.write(address, value),
             0xff0f => self.interrupt_flags = value & 31,
+            0xff46 => {
+                self.lcd.write(address, value);
+                let page = if value >= 0xe0 { value - 0x20 } else { value };
+                self.dma = Some(u16::from(page) << 8);
+            }
             0xff40..=0xff4b => self.interrupt_flags |= self.lcd.write(address, value),
             0xff80..=0xfffe => self.hram[address as usize - 0xff80] = value,
             0xffff => self.interrupt_enable = value,
@@ -250,6 +267,30 @@ impl Bus {
 #[cfg(test)]
 mod tests {
     use crate::{Machine, DMG_ENTRY};
+
+    #[test]
+    fn oam_transfer_allows_hram_and_restart_and_blocks_through_the_last_byte() {
+        let mut rom = vec![0; 32768];
+        rom[0x14d] = 0xe7;
+        let mut bus = Machine::load(rom, DMG_ENTRY).unwrap().bus;
+        bus.write(0xc000, 42);
+        bus.write(0xd000, 99);
+        bus.write(0xd09f, 77);
+        bus.write(0xff46, 0xc0);
+        bus.write(0xff80, 5);
+        assert_eq!(bus.oam[0], 42);
+        assert_eq!(bus.read(0xff80), 5);
+        bus.write(0xd000, 0);
+        bus.write(0xff46, 0xd0);
+        for _ in 0..159 {
+            bus.tick();
+        }
+        assert_eq!(bus.oam[0], 99);
+        assert_eq!(bus.oam[159], 0);
+        assert_eq!(bus.read(0xd000), 0xff);
+        assert_eq!(bus.oam[159], 77);
+        assert_eq!(bus.read(0xd000), 99);
+    }
 
     #[test]
     fn video_bus_access_depends_on_mode_and_region() {

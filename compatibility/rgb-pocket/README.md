@@ -125,3 +125,60 @@ days, failures for 30 days and any future post-merge evidence for 90 days.
 Before expiry, copy selected milestones to owner-approved private storage,
 verify hashes against the manifest and record the durable location in the
 task journal. No automatic publication or live Codex job is enabled.
+
+## Public compatibility
+
+The [DMG dashboard](dmg-results/DASHBOARD.md) links the observations for the
+[reviewed cases](dmg.json). Its [index](dmg-results/dashboard.json) hashes
+each result. See the [source review](../../docs/journal/RP08/sources.json)
+and [Rust diagnostics](../../examples/diagnostics/README.md).
+
+In the pinned SM83 shell with Docker available, run
+`sh tools/pocket/prepare-compat.sh`. It fetches hash-checked public inputs,
+assembles Pong offline and builds both variants of each diagnostic. Use
+a fresh `RGB_POCKET_COMPAT` directory for each preparation. Return to the
+host shell with the same directory selected. Set `RGB_EMULATOR_PYTHON` to
+a CPython 3.13 environment installed with `pip install --require-hashes
+--only-binary=:all: -r tools/emulator-requirements.txt`. Run
+`cargo xtask verify-pocket-compat` offline. Each run prints its own evidence
+directory and exits unsuccessfully on any blocked or failing comparison.
+
+Pocket starts at cartridge entry. PyBoy runs its replacement boot ROM first.
+Each case specifies the skipped ticks and the subsequent input masks, with
+zero input for a fixed frame count when omitted. Bits 0 to 7 mean Right,
+Left, Up, Down, A, B, Select and Start. Mooneye must settle on its native
+success registers and terminal PC for both final samples. Acid2 compares the
+final two pictures against every reference pixel, with a deliberately wrong
+digest as a negative control. The image check establishes no timing claim.
+
+Pong's first PyBoy sample is white while Pocket already shows the field.
+Check ball X, paddle Y, pause and OAM from picture 1 and pixels from 2.
+Up moves the paddle, Start freezes play even with Down held, then Start
+resumes and Down moves it back. For the Rust scenes, compare both builds
+on every picture. Check absolute pixels from Pocket picture 2 and PyBoy
+sample 5 after startup settles. Keep earlier samples in the records.
+The scanline renderer uses fixed mode lengths. Mid-line changes, OAM
+corruption during active drawing and precise DMA startup remain unverified.
+
+## Private local comparison
+
+Use only trusted, authorized games. PyBoy executes locally without OS sandboxing. Place the manifest and files outside the
+checkout. Supply a SHA-256 for each exact file and a measured startup
+interval for PyBoy. Checkpoints are one-based picture numbers.
+
+```json
+{"version":1,"cases":[{"authorized":true,"system":"DMG","rom":"local.gb",
+ "sha256":"<64 lowercase hex digits>","pyboy_boot_ticks":67,
+ "inputs":[0,1,0],"checkpoints":[2,3]}]}
+```
+
+Run `sh tools/pocket/verify-private.sh "$RGB_POCKET_PRIVATE_MANIFEST"`
+with the same host environment. Only the case number and verdict go to
+the terminal. A missing game stays pending. Unsupported cases, wrong hashes
+or missing authorization block playback. The runner checks up to 64 cases,
+3600 inputs and 3600 startup ticks per case. Only supported cartridges up to
+128 KiB can run. The two emulators use the same verified bytes and masks.
+The first differing RGB checkpoint fails the case. Keep all local inputs
+and terminal records private. CI never invokes this runner.
+`python3 -B tools/pocket/test-private.py` checks the boundary with a temporary
+original cartridge and no user files.

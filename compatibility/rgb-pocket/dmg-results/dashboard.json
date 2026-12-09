@@ -1,0 +1,115 @@
+{
+  "system": "DMG",
+  "manifest": "a0bfa0c1cd84eaeb94e3bfda2fc64e4c17a562a906b2f8b22b75ffac6c24e76a",
+  "sources": {
+    "mooneye": "31510e12eea6286d36eea060a6adde755e1067aa",
+    "dmg-acid2": "dc2295408f881637ff69f784d8d93f3d2db30181",
+    "gb-pong": "be8c382fa7cd8a78c472fce7f4d84b047d129a00",
+    "diagnostics": "examples/diagnostics/src/lib.rs",
+    "diagnostics_sha256": "26a2450c9dd6c1d213848208452e55a234c89dac6c749135ee01b46b908c929b"
+  },
+  "startup": "dmg-entry-v1",
+  "reference": "PyBoy 2.9.0 replacement boot ROM, DMG grayscale 255/170/85/0",
+  "cases": [
+    {
+      "id": "mooneye-ei_sequence",
+      "evidence": "mooneye-ei_sequence.json",
+      "sha256": "69c15cb35b00a464d35301b74532bd18e74309400cf68f5976ec6d365ee789e9",
+      "pocket": "pass",
+      "pyboy": "pass",
+      "comparison": "pass",
+      "chromatic": "pending",
+      "nintendo_dmg": "pending"
+    },
+    {
+      "id": "mooneye-if_ie_registers",
+      "evidence": "mooneye-if_ie_registers.json",
+      "sha256": "e32a60c5ea92be4e86d07b00d217a82116a9768671ef7411778a8b47f3c5b383",
+      "pocket": "pass",
+      "pyboy": "pass",
+      "comparison": "pass",
+      "chromatic": "pending",
+      "nintendo_dmg": "pending"
+    },
+    {
+      "id": "mooneye-daa",
+      "evidence": "mooneye-daa.json",
+      "sha256": "aa88e61e4e0316789016046f8ac590b557576e909f31863fc8b1707cc0b4868c",
+      "pocket": "pass",
+      "pyboy": "pass",
+      "comparison": "pass",
+      "chromatic": "pending",
+      "nintendo_dmg": "pending"
+    },
+    {
+      "id": "mooneye-tim00",
+      "evidence": "mooneye-tim00.json",
+      "sha256": "4839234cc6fe9ecaa47bb0ca7249b9eae8cd987367efeb85f0cef42a0bb4c02a",
+      "pocket": "pass",
+      "pyboy": "pass",
+      "comparison": "pass",
+      "chromatic": "pending",
+      "nintendo_dmg": "pending"
+    },
+    {
+      "id": "dmg-acid2",
+      "evidence": "dmg-acid2.json",
+      "sha256": "1b3e696749807c23d1eb7f9e8d036853548515cdfb96949cccb1ae7ff6b9ce59",
+      "pocket": "pass",
+      "pyboy": "pass",
+      "comparison": "pass",
+      "chromatic": "pending",
+      "nintendo_dmg": "pending"
+    },
+    {
+      "id": "gb-pong",
+      "evidence": "gb-pong.json",
+      "sha256": "fab935fdaac281071d91173de194e07d1703d3d72ca488317106cb3d1951d452",
+      "pocket": "pass",
+      "pyboy": "pass",
+      "comparison": "pass",
+      "chromatic": "pending",
+      "nintendo_dmg": "pending"
+    },
+    {
+      "id": "sprites",
+      "evidence": "sprites.json",
+      "sha256": "e5c2ed00d193ceee78b8763e801c022c824e7be84d1ff1ae57611c1ba700e294",
+      "pocket": "pass",
+      "pyboy": "pass",
+      "comparison": "pass",
+      "chromatic": "pending",
+      "nintendo_dmg": "pending"
+    },
+    {
+      "id": "window",
+      "evidence": "window.json",
+      "sha256": "38a27054df21b08708bd1f00d5c6be0fbc05e07f7f7aeda256e9af7553c5df21",
+      "pocket": "pass",
+      "pyboy": "pass",
+      "comparison": "pass",
+      "chromatic": "pending",
+      "nintendo_dmg": "pending"
+    },
+    {
+      "id": "interrupts",
+      "evidence": "interrupts.json",
+      "sha256": "b6376060a05c8cd5391f162f32099c1c96bb05e2276deffeafff876f5f8412a2",
+      "pocket": "pass",
+      "pyboy": "pass",
+      "comparison": "pass",
+      "chromatic": "pending",
+      "nintendo_dmg": "pending"
+    },
+    {
+      "id": "banks",
+      "evidence": "banks.json",
+      "sha256": "3cb65b237f18db33d28a0653122e672b5a5c06ea86db60aa75df6cbcee3f9df3",
+      "pocket": "pass",
+      "pyboy": "pass",
+      "comparison": "pass",
+      "chromatic": "pending",
+      "nintendo_dmg": "pending"
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+[
+  {
+    "project": "gbdev/pandocs",
+    "revision": "38c5a295bb8dbadfa3f2aa07cc56e53ae811a67a",
+    "spdx": "CC0-1.0",
+    "files": [
+      {
+        "path": "src/OAM.md",
+        "lines": "15-131",
+        "sha256": "a9eb8b0d8f97eb2565f555b129b8407707fef733481b7ed9f744dc5a0bfe079b"
+      },
+      {
+        "path": "src/OAM_DMA_Transfer.md",
+        "lines": "3-34",
+        "sha256": "398be939be1d84d12a88ea6cb17f3b857767958f330e7cf6395c75c5dce43769"
+      },
+      {
+        "path": "src/Window.md",
+        "lines": "3-46",
+        "sha256": "4c7ebba5092db3f41813043bd41cc33b4e1a2be7ce20167391c2a7395f4ab220"
+      },
+      {
+        "path": "src/LCDC.md",
+        "lines": "48-107",
+        "sha256": "7a2e7c2a28741db721c4558c7e8061101d8fb8ca5fed725ffc5dc8cffb2adee4"
+      },
+      {
+        "path": "src/Tile_Data.md",
+        "lines": "1-100",
+        "sha256": "ac603b0f0adc84e1a7ed77cb94d8d23a3771d463b51f128cac5eed8acdad6130"
+      }
+    ],
+    "use": "Register and display facts for original Rust code. Fixed scanline model."
+  },
+  {
+    "project": "Gekkio/mooneye-test-suite",
+    "revision": "31510e12eea6286d36eea060a6adde755e1067aa",
+    "spdx": "MIT",
+    "files": [
+      "README.markdown:60-84",
+      "common/lib/quit.s:68-128",
+      "acceptance/ei_sequence.s",
+      "acceptance/if_ie_registers.s",
+      "acceptance/instr/daa.s",
+      "acceptance/timer/tim00.s"
+    ],
+    "use": "External acceptance cartridges and native Fibonacci registers at quit@halt_execution_0 from the matching symbol files."
+  },
+  {
+    "project": "mattcurrie/dmg-acid2",
+    "revision": "dc2295408f881637ff69f784d8d93f3d2db30181",
+    "spdx": "MIT",
+    "files": [
+      "README.md:15-27",
+      "img/reference-dmg.png",
+      "v1.0/dmg-acid2.gb"
+    ],
+    "use": "External static image oracle only."
+  },
+  {
+    "project": "mattcurrie/mgblib",
+    "revision": "5d829bf2ffa1447dcfd63c5dab2c44488632617e",
+    "spdx": "MIT",
+    "files": [
+      "LICENSE",
+      "src/"
+    ],
+    "use": "Included by dmg-acid2. Same MIT notice."
+  },
+  {
+    "project": "mdsteele/gb-pong",
+    "revision": "be8c382fa7cd8a78c472fce7f4d84b047d129a00",
+    "spdx": "MIT",
+    "files": [
+      "src/main.asm:6-26,39-66,150-211,405-440",
+      "src/memory.asm:6-37",
+      "src/bgdata.asm",
+      "src/objdata.asm"
+    ],
+    "use": "External gameplay. Check ball X, player one Y, pause flag and OAM player one Y against the link map. Inline tile art."
+  },
+  {
+    "project": "gbdev/hardware.inc",
+    "revision": "3082d5d5e92652024d39a1e0033245227c5acbbc",
+    "spdx": "CC0-1.0",
+    "files": [
+      "hardware.inc blob 142aea6f7ce18e9007803b750c77dce83a94f0a6",
+      "LICENSE at f8c7a649fe663c4550db6c86a31644852c2dd080"
+    ],
+    "use": "Pong register include."
+  },
+  {
+    "project": "gbdev/rgbds",
+    "revision": "9d993d84e85eeb8dd304e48463d89865795e97ed",
+    "spdx": "MIT",
+    "files": [
+      "LICENSE",
+      "v0.5.2 Linux x86_64 rgbasm, rgblink, rgbfix"
+    ],
+    "use": "External assembler, linker and header fixer only."
+  }
+]

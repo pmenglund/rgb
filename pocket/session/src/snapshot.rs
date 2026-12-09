@@ -68,7 +68,6 @@ impl Cpu {
             (0xff01, 0xff03, "unsupported_io"),
             (0xff08, 0xff0e, "unsupported_io"),
             (0xff10, 0xff3f, "unsupported_io"),
-            (0xff46, 0xff46, "unsupported_dma"),
             (0xff4c, 0xff7f, "unsupported_io"),
         ]
         .map(|(start, end, reason)| Region {

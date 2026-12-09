@@ -17,3 +17,14 @@ The GBVM source archive and both GBDK packages are pinned by digest. The release
 The boot fixture depends on `gb-rt` and its entry-point macro from the pinned Rust-GB project. Its startup and linker scripts stay in the upstream package. The host-side `cargo-gb` utility packages the ROM. These components offer a choice of zlib, Apache-2.0 or MIT. RGB retains the MIT notice. Cargo records transitive dependencies in the fixture lockfile. [Rust-GB notice](LICENSES/Rust-GB-MIT.txt) · [Toolchain pins](reference/rust-target.json)
 
 Rust-Z80 and its LLVM submodule are external build dependencies. Keep their copyright files, the LLVM exceptions and the compiler runtime licenses with any toolchain distribution. The headless tests and the playable screen adapter import the separately installed PyBoy (LGPL-3.0-only) on the host. It uses PyBoy's bundled replacement boot ROM. I01 builds the production Rust ROM for local play outside the evidence ZIP. The pinned Rust-GB startup includes the 48-byte Nintendo logo in the cartridge header at offsets 0x104–0x133. RGB has not established redistribution rights for that logo. Its linked SM83 memory routines come from `compiler-rt/lib/builtins/sm83` at LLVM commit `3363179afe9a06272d1da3036476767a0232f4ba`. The Rust core comes from the pinned Rust-Z80 compiler. RGB retains their license texts alongside the Rust-GB and GBVM notices. [SM83 builtins](LICENSES/SM83-builtins.txt) · [Rust MIT notice](LICENSES/Rust-MIT.txt)
+
+## Pocket compatibility cases
+
+Use the [reviewed revisions and symbols](docs/journal/RP08/sources.json)
+only for the internal comparisons. Retain the MIT notices for the
+[Mooneye Test Suite](LICENSES/Mooneye-MIT.txt),
+[dmg-acid2 and mgblib](LICENSES/acid2-MIT.txt),
+[GB Pong, including its inline graphics](LICENSES/gb-pong-MIT.txt) and
+[RGBDS tools](LICENSES/RGBDS-MIT.txt). Pan Docs and the hardware.inc
+register definitions are CC0-1.0. The public fixtures and reference pixels
+stay outside Git and uploads. The startup logo restriction above still applies.
