@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "startup": {
+    "id": "dmg-entry-v1",
+    "system": "DMG",
+    "boot_rom": false,
+    "cpu": {
+      "a": 1,
+      "f_if_header_checksum_zero": 128,
+      "f_otherwise": 176,
+      "bc": 19,
+      "de": 216,
+      "hl": 333,
+      "pc": 256,
+      "sp": 65534,
+      "ime": false,
+      "halted": false
+    },
+    "io": {
+      "joyp": 207,
+      "ie": 0,
+      "if": 225,
+      "div_counter": 43776,
+      "tima": 0,
+      "tma": 0,
+      "tac": 248,
+      "lcdc": 145,
+      "bgp": 252,
+      "obp0": 255,
+      "obp1": 255,
+      "scx": 0,
+      "scy": 0,
+      "lyc": 0,
+      "wx": 0,
+      "wy": 0
+    },
+    "memory": {
+      "wram_fill": 0,
+      "vram_fill": 0,
+      "oam_fill": 0,
+      "hram_fill": 0
+    },
+    "mapper": {
+      "rom_bank_0": 0,
+      "rom_bank_1": 1,
+      "external_ram": false
+    },
+    "timing": {
+      "unit": "T-cycle",
+      "cycle": 0,
+      "completed_frames": 0,
+      "ly": 0,
+      "dot": 0,
+      "lcd_mode": 2,
+      "buttons": 0
+    },
+    "assumptions": "Zeroed RAM, low divider byte, object palettes and the first visible line at dot zero are deterministic choices. No boot logo, saved state or device timing claim.",
+    "source": {
+      "repository": "https://github.com/gbdev/pandocs",
+      "commit": "38c5a295bb8dbadfa3f2aa07cc56e53ae811a67a",
+      "path": "src/Power_Up_Sequence.md",
+      "lines": "221-236, 269-280, 302-313",
+      "sha256": "64e94a1c2a6cff4da9a8d3c8a48d822d686557ccc3cbef4619c68c4717938872",
+      "license": "CC0-1.0",
+      "use": "DMG register facts only"
+    }
+  },
+  "tools": {
+    "contract_validation": {
+      "wheels": "tools/pocket/contract-requirements.txt",
+      "license": "MIT",
+      "scope": "Isolated test environment only"
+    },
+    "host": {
+      "rustc": "1.100.1",
+      "cargo": "1.100.1",
+      "rust_commit": "20ddd01716a87c0fcf06ae4752d85a4abc15bcdf",
+      "llvm": "23.1.7"
+    },
+    "target": {
+      "pins": "reference/rust-target.json",
+      "rustc": "1.101.0-nightly",
+      "llvm": "23.1.5",
+      "cargo-gb": "0.2.0",
+      "python": "3.13.15",
+      "pyboy": "2.9.0"
+    },
+    "native": {
+      "xcode": "27.2 (27B52)",
+      "swift": "6.4.2 (swiftlang-6.4.2.1.9)",
+      "macos": "27.2.1 (26B131)"
+    }
+  },
+  "production": {
+    "manifest": "compatibility/rgb-pocket/production.json",
+    "oracles": [
+      "docs/journal/V04/roms.json#game",
+      "docs/journal/P02/replay.json"
+    ],
+    "distribution": "Local build inputs only. Exclude all cartridges and boot assets from packages and publications."
+  },
+  "host_dependencies": {
+    "png": {
+      "version": "0.18.1",
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/image-rs/image-png",
+      "commit": "2a3f980245e3ae38b82ade96533e7b450e8477bb",
+      "path": ".",
+      "crate_sha256": "60769b8b31b2a9f263dae2776c37b1b28ae246943cf719eb6946a1db05128a61"
+    },
+    "rmcp": {
+      "version": "3.12.1",
+      "license": "Apache-2.0",
+      "repository": "https://github.com/modelcontextprotocol/rust-sdk/",
+      "commit": "f68d901718a0df0d05ac8d205bc883d93f09aa3e",
+      "path": "crates/rmcp",
+      "crate_sha256": "cd5a841e76c67fd1268613d8117baaf6b021019b07bc152b2dca77865865fc2d"
+    },
+    "serde": {
+      "version": "1.0.228",
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/serde-rs/serde",
+      "commit": "a866b336f14aa57a07f0d0be9f8762746e64ecb4",
+      "path": "serde",
+      "crate_sha256": "9a8e94ea7f378bd32cbbd37198a4a91436180c5bb472411e48b5ec2e2124ae9e"
+    },
+    "serde_json": {
+      "version": "1.0.157",
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/serde-rs/json",
+      "commit": "fb0e0849a5f39efdf2847519d762fd130ec9f290",
+      "path": ".",
+      "crate_sha256": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
+    },
+    "sha2": {
+      "version": "0.11.3",
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/RustCrypto/hashes",
+      "commit": "9efc7ca3478f4618751e7ad3391f86e774d753f1",
+      "path": "sha2",
+      "crate_sha256": "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c"
+    }
+  },
+  "review": {
+    "scope": "Registry dependencies for local builds and tests only. No source translation. Preserve upstream notices before distributing binaries.",
+    "lockfile": "pocket/Cargo.lock",
+    "packages": 89,
+    "terms": "Use MIT or Apache-2.0 where offered. Retain applicable Unicode-3.0 and Zlib notices. PyBoy runs separately."
+  }
+}

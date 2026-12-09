@@ -1,0 +1,16 @@
+[package]
+name = "rgb-pocket-session"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+
+# Exercise both client formats offline before RP03 and RP05 consume them.
+[dev-dependencies]
+png.workspace = true
+rmcp.workspace = true

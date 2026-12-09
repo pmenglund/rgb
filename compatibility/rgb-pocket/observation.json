@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "rom_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "descriptor_sha256": "5156afe3607047ca40ef4f2e75606a7f1bca091ef042a20c00f88b1742e9ba73",
+  "engine_revision": "synthetic",
+  "system": "DMG",
+  "startup_profile": "dmg-entry-v1",
+  "session_id": "session-1",
+  "run_id": "run-1",
+  "capture_id": "capture-1",
+  "frame": 1,
+  "cycle": 70224,
+  "screen": {
+    "width": 160,
+    "height": 144,
+    "format": "rgb8",
+    "rgb_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+    "png": "frame-1.png"
+  },
+  "machine": {
+    "af": 432,
+    "bc": 19,
+    "de": 216,
+    "hl": 333,
+    "pc": 336,
+    "sp": 65534,
+    "ime": true,
+    "ie": 1,
+    "if": 224,
+    "rom_bank": 1,
+    "ram_bank": null,
+    "buttons": 1,
+    "mapped_memory": "frame-1.bin",
+    "unavailable": [
+      {"start": 40960, "end": 49151, "reason": "no_cartridge_ram"},
+      {"start": 65184, "end": 65279, "reason": "unusable"}
+    ]
+  },
+  "game": {
+    "available": true,
+    "schema": 2,
+    "game_update": 44,
+    "objects": {
+      "player": {"x": {"type": "u8", "value": 7}, "y": {"type": "u8", "value": 9}},
+      "door": {"open": {"type": "bool", "value": true}}
+    }
+  }
+}
