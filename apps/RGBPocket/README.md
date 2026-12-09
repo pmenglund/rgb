@@ -23,6 +23,22 @@ can read the game while you play. **Grant Codex Control Once** pauses play,
 clears buttons and permits one controller. **Reclaim Control** returns the
 paused game to you. Resume with Command-P.
 
+To save a recording, reclaim control if needed and pause with Command-P.
+Choose **File → Export Replay** (Command-E). Select a parent folder and
+enter the frames to keep in increasing order, separated by commas.
+The dialog shows the retained range and starts with the latest frame.
+For the Pressure Plate crossing, select `15, 16, 53` to compare the two
+latch pictures and the player beyond the door.
+
+Pocket creates a new folder with the input log from startup
+through the last selected frame, plus a PNG and JSON observation for
+each checkpoint. Observations include registers, a memory digest and
+any published game objects. The ROM, raw memory and session invitations
+stay out of the export. Pocket checks owner-only Unix permissions before
+writing. Choose a trusted local folder. Inherited access rules, shared
+volumes and sync services may still expose the contents. The original
+game stays paused.
+
 Choose **File → Import Replay** with the matching cartridge open. Select the
 bundle's `replay.json`. Replay runs on a separate machine with manual input
 disabled. **File → Return to Game** restores the paused original session.

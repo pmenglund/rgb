@@ -4,13 +4,14 @@
 use rgb_pocket_session::{
     Client, Error, Request, Session, Snapshot,
     local::{LocalServer, read_regular},
-    replay::{Replay, ReplayError},
+    replay::{Replay, ReplayError, export_digest},
 };
 use std::{
     collections::HashMap,
     ffi::{CStr, c_char},
+    ops::RangeInclusive,
     panic::{AssertUnwindSafe, catch_unwind},
-    path::PathBuf,
+    path::{Path, PathBuf},
     ptr,
     sync::{
         Arc, LazyLock, Mutex,
@@ -106,6 +107,33 @@ struct Console {
     server: Option<LocalServer>,
 }
 impl Console {
+    fn export_window(&self) -> Checked<(String, RangeInclusive<u64>)> {
+        let status = self.manual.as_ref().ok_or(BUSY)?.status().map_err(code)?;
+        if status.running {
+            return Err(BUSY);
+        }
+        Ok((
+            status.identity.run_id.clone(),
+            status.earliest.ok_or(WAIT)?..=status.frame,
+        ))
+    }
+
+    fn export(&self, dir: &Path, run: &str, frames: &[u64]) -> Checked<()> {
+        let mut selected = Vec::with_capacity(frames.len());
+        for &frame in frames {
+            let capture = self.reader.capture(run, Some(frame)).map_err(code)?;
+            self.reader.release(&capture.id).map_err(code)?;
+            selected.push(capture);
+        }
+        export_digest(&self.reader, dir, &selected).map_err(|error| match error {
+            ReplayError::Io(_) => FILE,
+            ReplayError::Session(error) => code(error),
+            ReplayError::Invalid(_) => LIMIT,
+            ReplayError::Diverged { .. } => FAULT,
+        })?;
+        Ok(())
+    }
+
     fn command(
         &self,
         op: impl FnOnce(&Client, Request) -> rgb_pocket_session::Result<()>,
@@ -372,6 +400,50 @@ pub unsafe extern "C" fn rp_copy(id: u64, rgb: *mut u8, capacity: usize, frame: 
             frame.write(image.frame);
         }
         Ok(())
+    })
+}
+
+/// # Safety
+/// Supply separate writable storage for two frame numbers per RGBPocket.h.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rp_export_bounds(id: u64, first: *mut u64, last: *mut u64) -> i32 {
+    live(id, |console| {
+        check(first)?;
+        check(last)?;
+        let (_, window) = console.export_window()?;
+        unsafe {
+            first.write(*window.start());
+            last.write(*window.end());
+        }
+        Ok(())
+    })
+}
+
+/// # Safety
+/// Supply the directory and a readable array of count frame numbers per RGBPocket.h.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rp_export_replay(
+    id: u64,
+    dir: *const c_char,
+    frames: *const u64,
+    count: usize,
+) -> i32 {
+    live(id, |console| {
+        let directory = unsafe { path(dir)? };
+        let (run, window) = console.export_window()?;
+        if frames.is_null()
+            || !frames.is_aligned()
+            || count == 0
+            || count as u64 > window.end() - window.start() + 1
+        {
+            return Err(ARG);
+        }
+        // The paused history bounds also cap the length of the caller's slice.
+        let frames = unsafe { std::slice::from_raw_parts(frames, count) };
+        if !frames.iter().all(|n| window.contains(n)) || frames.windows(2).any(|p| p[0] >= p[1]) {
+            return Err(ARG);
+        }
+        console.export(&directory, &run, frames)
     })
 }
 

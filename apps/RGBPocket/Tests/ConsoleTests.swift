@@ -19,6 +19,15 @@ final class ConsoleTests: XCTestCase {
 }
 
 extension ConsoleTests {
+  @MainActor func testCheckpointSelection() {
+    let range: ClosedRange<UInt64> = 15...53
+    XCTAssertEqual(AppDelegate.checkpoints("15, 16, 53", within: range), [15, 16, 53])
+    XCTAssertEqual(AppDelegate.checkpoints("53", within: range), [53])
+    for invalid in ["", "14", "54", "16, 15", "15, 15", "16,", "x", "18446744073709551616"] {
+      XCTAssertNil(AppDelegate.checkpoints(invalid, within: range))
+    }
+  }
+
   func testAllInputBitsHaveDistinctAccessibleNames() {
     XCTAssertEqual(ButtonID.allCases.map(\.mask), [1, 2, 4, 8, 16, 32, 64, 128])
     XCTAssertEqual(

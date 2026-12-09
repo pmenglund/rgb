@@ -383,12 +383,7 @@ impl Endpoint {
                 } else {
                     c.step_with(req(), number("budget", STEP_BUDGET), Arc::default())?
                 };
-                let mut record = cap.observation();
-                record["machine"]
-                    .as_object_mut()
-                    .unwrap()
-                    .remove("mapped_memory");
-                record["machine"]["memory_sha256"] = json!(digest(&cap.snapshot.memory()));
+                let mut record = cap.digest_observation();
                 record["screen"].as_object_mut().unwrap().remove("png");
                 if a.get("image") == Some(&Value::Bool(true)) {
                     return Outcome::image(record, &cap.snapshot);

@@ -126,6 +126,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       perform { try player.replay(url.deletingLastPathComponent()) }
     }
   }
+  static func checkpoints(_ text: String, within bounds: ClosedRange<UInt64>) -> [UInt64]? {
+    var frames: [UInt64] = []
+    for part in text.components(separatedBy: ",") {
+      guard let frame = UInt64(part.trimmingCharacters(in: .whitespaces)),
+        bounds.contains(frame), frame > (frames.last ?? 0)
+      else { return nil }
+      frames.append(frame)
+    }
+    return frames
+  }
+  @objc func exportReplay() {
+    guard player.canExport, let game = player.game else { return }
+    perform {
+      let bounds = try game.exportBounds()
+      let panel = NSOpenPanel()
+      panel.title = "Export Replay"
+      panel.prompt = "Export"
+      panel.canChooseFiles = false
+      panel.canChooseDirectories = true
+      panel.canCreateDirectories = true
+      panel.message = "Choose a private location. Shared or synced folders may expose screenshots, inputs and game state. Playback ends at the last selected frame."
+      let label = NSTextField(labelWithString:
+        "Checkpoint frames (\(bounds.lowerBound)–\(bounds.upperBound)), separated by commas")
+      let field = NSTextField(string: String(bounds.upperBound))
+      field.setAccessibilityLabel(label.stringValue)
+      let stack = NSStackView(views: [label, field])
+      stack.orientation = .vertical
+      stack.alignment = .leading
+      field.widthAnchor.constraint(equalTo: label.widthAnchor).isActive = true
+      stack.setFrameSize(stack.fittingSize)
+      panel.accessoryView = stack
+      panel.isAccessoryViewDisclosed = true
+      guard panel.runModal() == .OK, let parent = panel.url, game === player.game else { return }
+      guard let frames = Self.checkpoints(field.stringValue, within: bounds) else {
+        player.message = "Enter frame numbers from \(bounds.lowerBound) to \(bounds.upperBound) in increasing order, separated by commas."
+        return
+      }
+      let folder = parent.appendingPathComponent("RGB Replay \(UUID().uuidString)", isDirectory: true)
+      player.exportReplay(to: folder, frames: frames)
+    }
+  }
   @objc func endReplay() { player.endReplay() }
   @objc func pause() { player.togglePause() }
   @objc func grant() { player.grant() }
@@ -161,6 +202,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       keyEquivalent: "q")
     let file = menu("File")
     item(file, "Open Cartridge…", #selector(openROM), "o")
+    item(file, "Export Replay…", #selector(exportReplay), "e")
     item(file, "Import Replay…", #selector(importReplay), "i")
     item(file, "Return to Game", #selector(endReplay))
     file.addItem(
@@ -178,8 +220,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 extension AppDelegate: NSMenuItemValidation {
   func validateMenuItem(_ item: NSMenuItem) -> Bool {
     switch item.action {
+    case #selector(exportReplay): return player.canExport
     case #selector(importReplay), #selector(grant), #selector(pause): return player.manual
-    case #selector(reclaim): return player.game != nil && !player.manual && !player.replaying
+    case #selector(reclaim):
+      return player.game != nil && !player.manual && !player.replaying && !player.handoff
     case #selector(copyPath): return player.game != nil && !player.replaying
     case #selector(endReplay): return player.replaying
     default: return true

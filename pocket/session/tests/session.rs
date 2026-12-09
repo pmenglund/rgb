@@ -380,6 +380,7 @@ fn production_session() {
         );
     }
     verify_paging(&dir);
+    verify_selected_export(&dir);
     verify_handoff(&dir);
     verify_color(&dir);
     let rom = fs::read(fixtures.join("lantern-room.gb")).unwrap();
@@ -408,6 +409,44 @@ fn production_session() {
     println!(
         "Verified paced and accelerated production replays, identity rejection and divergence at frame 5. Memory samples {samples:?}"
     );
+}
+
+fn verify_selected_export(root: &Path) {
+    let (_, c, i) = setup(10);
+    let first = take(&c, &i, 1);
+    c.set_buttons(Request::new(&i, "right"), 1).unwrap();
+    let second = take(&c, &i, 2);
+    c.set_buttons(Request::new(&i, "release"), 0).unwrap();
+    take(&c, &i, 3);
+    let before = c.status().unwrap();
+    let dir = root.join("selected");
+    let link = root.join("selected-link");
+    std::os::unix::fs::symlink(&dir, &link).unwrap();
+    let selected = [first, second];
+    assert!(matches!(
+        export_digest(&c, &link, &selected),
+        Err(ReplayError::Io(_))
+    ));
+    assert!(!dir.exists());
+    fs::remove_file(link).unwrap();
+    let replay = export_digest(&c, &dir, &selected).unwrap();
+    assert_eq!(c.status().unwrap(), before);
+    assert_eq!(replay.inputs.len(), 2);
+    assert_eq!(replay.inputs[1].buttons, 1);
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 5);
+    for cap in selected {
+        let frame = cap.snapshot.frame;
+        let path = dir.join(format!("frame-{frame}.json"));
+        let observation: serde_json::Value =
+            serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+        assert!(observation["machine"].get("mapped_memory").is_none());
+        assert!(observation["machine"]["memory_sha256"].is_string());
+    }
+    let end = Replay::load(&dir)
+        .unwrap()
+        .play(program(&[0x18, 0xfe]), None, 0, false, &dir, |_| {})
+        .unwrap();
+    assert_eq!(end.frame, 2);
 }
 
 // Continuously copy the active-low joypad lines to WRAM. An old capture must

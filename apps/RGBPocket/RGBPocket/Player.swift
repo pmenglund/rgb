@@ -122,6 +122,18 @@ final class Game: @unchecked Sendable {
     }
     return (frame, bytes)
   }
+  func exportBounds() throws -> ClosedRange<UInt64> {
+    var first: UInt64 = 0
+    var last: UInt64 = 0
+    try Self.check(rp_export_bounds(id, &first, &last))
+    return first...last
+  }
+  func exportReplay(to directory: URL, frames: [UInt64]) throws {
+    let code = frames.withUnsafeBufferPointer {
+      rp_export_replay(id, directory.path, $0.baseAddress, $0.count)
+    }
+    try Self.check(code)
+  }
   func set(_ mask: UInt8) throws { try Self.check(rp_input(id, mask)) }
   func run(_ active: Bool) throws { try Self.check(rp_run(id, active ? 1 : 0)) }
   func step() throws { try Self.check(rp_step(id)) }
@@ -140,6 +152,7 @@ final class Player: ObservableObject {
   var stateLabel: String {
     if game == nil { return "Ready" }
     if replaying { return running ? "Replay" : "Replay complete" }
+    if handoff { return "Please wait" }
     if !manual { return "Codex control" }
     return running ? "Playing" : "Paused"
   }
@@ -153,7 +166,7 @@ final class Player: ObservableObject {
   private var timer: Timer?
   private var generation: UInt64 = 0
   private var reading = false
-  private var handoff = false
+  @Published private(set) var handoff = false
 
   func startDisplay() {
     guard timer == nil else { return }
@@ -208,6 +221,25 @@ final class Player: ObservableObject {
     playback = nil
     resetDisplay()
     refresh()
+  }
+  var canExport: Bool { manual && !running && !replaying && frame > 0 && !handoff }
+
+  func exportReplay(to directory: URL, frames: [UInt64]) {
+    guard canExport, let game else { return }
+    change {
+      try game.exportReplay(to: directory, frames: frames)
+    } completion: { [weak self] result in
+      switch result {
+      case .success:
+        self?.message = "Saved the replay to \(directory.path)"
+      case .failure(let error as PocketError) where error.code == RP_FILE:
+        self?.message = "Couldn’t save the replay. Check folder access and available space."
+      case .failure(let error as PocketError) where error.code == RP_LIMIT:
+        self?.message = "This replay exceeds the import limit. Try an earlier checkpoint."
+      case .failure(let error):
+        self?.message = error.localizedDescription
+      }
+    }
   }
   // Keep one outstanding read. Frames that arrive while it is pending are
   // retained by Rust, and the next tick picks up the latest one.
@@ -264,7 +296,10 @@ final class Player: ObservableObject {
     let resume = !running
     change { try game.run(resume) }
   }
-  private func change(_ operation: @escaping @Sendable () throws -> Void) {
+  private func change(
+    _ operation: @escaping @Sendable () throws -> Void,
+    completion: ((Result<Void, Error>) -> Void)? = nil
+  ) {
     guard !handoff else { return }
     generation &+= 1
     let ticket = generation
@@ -276,7 +311,11 @@ final class Player: ObservableObject {
       DispatchQueue.main.async { [weak self] in
         guard let self, self.generation == ticket else { return }
         self.handoff = false
-        if case .failure(let error) = result { self.message = error.localizedDescription }
+        if let completion {
+          completion(result)
+        } else if case .failure(let error) = result {
+          self.message = error.localizedDescription
+        }
         self.refresh()
       }
     }

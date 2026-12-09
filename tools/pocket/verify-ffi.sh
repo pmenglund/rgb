@@ -13,4 +13,5 @@ case "$(uname)" in
 esac
 cc -std=c11 -Wall -Wextra -Werror -Ipocket/ffi/include pocket/ffi/tests/bridge.c "$lib" "$@" -o "$run/bridge"
 printf 'bad header' > "$run/invalid"
-"$run/bridge" "${RGB_POCKET_FIXTURES:-target/rgb-pocket/fixtures}/lantern-room.gb" "$run/invalid"
+"$run/bridge" "${RGB_POCKET_FIXTURES:-target/rgb-pocket/fixtures}/lantern-room.gb" "$run/invalid" "$run/export"
+sh tools/pocket/replay.sh headless "$run/export/replay.json"

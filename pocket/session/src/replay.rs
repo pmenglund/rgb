@@ -64,12 +64,7 @@ impl ReplayError {
             expected,
             actual,
         })?;
-        let mut file = fs::OpenOptions::new()
-            .create_new(true)
-            .write(true)
-            .mode(0o600)
-            .open(path)?;
-        file.write_all(&bytes)
+        write_new(path, &bytes)
     }
 }
 impl From<io::Error> for ReplayError {
@@ -123,32 +118,107 @@ impl Capture {
         record
     }
 
-    fn save(&self, dir: &Path) -> Checked<Checkpoint> {
-        let frame = self.snapshot.frame;
-        let observation = format!("frame-{frame}.json");
-        fs::write(
-            dir.join(format!("frame-{frame}.png")),
-            self.snapshot.png().map_err(io::Error::other)?,
-        )?;
-        fs::write(
-            dir.join(format!("frame-{frame}.bin")),
-            self.snapshot.memory(),
-        )?;
-        fs::write(
-            dir.join(&observation),
-            serde_json::to_vec_pretty(&self.observation()).unwrap(),
-        )?;
-        Ok(Checkpoint {
-            frame,
-            cycle: self.snapshot.cycle,
-            observation,
-        })
+    pub(crate) fn digest_observation(&self) -> Value {
+        let mut record = self.observation();
+        let machine = record["machine"].as_object_mut().unwrap();
+        machine.remove("mapped_memory");
+        machine.insert(
+            "memory_sha256".into(),
+            json!(digest(&self.snapshot.memory())),
+        );
+        record
     }
+
+    fn checkpoint(&self) -> Checkpoint {
+        Checkpoint {
+            frame: self.snapshot.frame,
+            cycle: self.snapshot.cycle,
+            observation: format!("frame-{}.json", self.snapshot.frame),
+        }
+    }
+
+    fn save(&self, dir: &Path, memory: MemoryEvidence) -> Checked<()> {
+        let frame = self.snapshot.frame;
+        let record = match memory {
+            MemoryEvidence::Digest => self.digest_observation(),
+            MemoryEvidence::Bytes => {
+                write_new(
+                    dir.join(format!("frame-{frame}.bin")),
+                    &self.snapshot.memory(),
+                )?;
+                self.observation()
+            }
+        };
+        write_new(
+            dir.join(format!("frame-{frame}.png")),
+            &self.snapshot.png().map_err(io::Error::other)?,
+        )?;
+        write_new(
+            dir.join(self.checkpoint().observation),
+            &serde_json::to_vec_pretty(&record).unwrap(),
+        )?;
+        Ok(())
+    }
+}
+
+fn write_new(path: impl AsRef<Path>, bytes: &[u8]) -> io::Result<()> {
+    let path = path.as_ref();
+    let mut file = fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .mode(0o600)
+        .open(path)?;
+    local::private(path)?;
+    file.write_all(bytes)
+}
+
+// Keep incomplete recordings out of the destination. A sibling staging
+// directory makes the final no-replace rename a single filesystem operation.
+fn publish_bundle(dir: &Path, write: impl FnOnce(&Path) -> Checked<()>) -> Checked<()> {
+    use rustix::fs::{CWD, RenameFlags, renameat_with};
+    use std::os::unix::fs::DirBuilderExt;
+    let parent = dir
+        .parent()
+        .ok_or(io::ErrorKind::InvalidInput)
+        .map_err(io::Error::from)?;
+    let mut nonce = [0; 16];
+    getrandom::fill(&mut nonce).map_err(|_| io::Error::other("random source unavailable"))?;
+    let stage = parent.join(format!(".rgb-replay-{:032x}", u128::from_le_bytes(nonce)));
+    fs::DirBuilder::new().mode(0o700).create(&stage)?;
+    let result = (|| {
+        local::private(&stage)?;
+        write(&stage)?;
+        renameat_with(CWD, &stage, CWD, dir, RenameFlags::NOREPLACE).map_err(io::Error::from)?;
+        Ok(())
+    })();
+    if result.is_err() {
+        let _ = fs::remove_dir_all(stage);
+    }
+    result
+}
+
+#[derive(Clone, Copy)]
+enum MemoryEvidence {
+    Bytes,
+    Digest,
 }
 
 /// Write a fresh private directory from selected immutable captures and a paused run.
 pub fn export(client: &Client, dir: &Path, captures: &[Capture]) -> Checked<Replay> {
-    use std::os::unix::fs::DirBuilderExt;
+    save_bundle(client, dir, captures, MemoryEvidence::Bytes)
+}
+
+/// Save selected observations without copying the cartridge's mapped bytes.
+pub fn export_digest(client: &Client, dir: &Path, captures: &[Capture]) -> Checked<Replay> {
+    save_bundle(client, dir, captures, MemoryEvidence::Digest)
+}
+
+fn save_bundle(
+    client: &Client,
+    dir: &Path,
+    captures: &[Capture],
+    memory: MemoryEvidence,
+) -> Checked<Replay> {
     let status = client.status()?;
     if status.running || captures.is_empty() {
         return Err(ReplayError::Invalid("pause and select checkpoints"));
@@ -177,21 +247,24 @@ pub fn export(client: &Client, dir: &Path, captures: &[Capture]) -> Checked<Repl
     if client.status()? != status {
         return Err(ReplayError::Invalid("run changed during export"));
     }
-    fs::DirBuilder::new().mode(0o700).create(dir)?;
-    let checkpoints = captures
-        .iter()
-        .map(|c| c.save(dir))
-        .collect::<Checked<_>>()?;
     let replay = Replay {
-        profile: page.profile,
-        initial_state_sha256: page.initial_state_sha256,
+        profile: page.profile.clone(),
+        initial_state_sha256: page.initial_state_sha256.clone(),
         inputs,
-        checkpoints,
+        checkpoints: captures.iter().map(Capture::checkpoint).collect(),
     };
-    fs::write(
-        dir.join("replay.json"),
-        serde_json::to_vec_pretty(&replay).unwrap(),
-    )?;
+    replay.validate(&page)?;
+    let manifest = serde_json::to_vec_pretty(&replay).unwrap();
+    if manifest.len() > MAX_REPLAY_BYTES {
+        return Err(ReplayError::Invalid("replay exceeds the import limit"));
+    }
+    publish_bundle(dir, |stage| {
+        for capture in captures {
+            capture.save(stage, memory)?;
+        }
+        write_new(stage.join("replay.json"), &manifest)?;
+        Ok(())
+    })?;
     Ok(replay)
 }
 
@@ -206,9 +279,11 @@ fn canonical(mut value: Value, memory_sha256: String) -> Checked<Value> {
     Ok(value)
 }
 
+const MAX_REPLAY_BYTES: usize = 8 * 1024 * 1024;
+
 impl Replay {
     pub fn load(dir: &Path) -> Checked<Self> {
-        serde_json::from_slice(&read(&dir.join("replay.json"), 8 * 1024 * 1024)?)
+        serde_json::from_slice(&read(&dir.join("replay.json"), MAX_REPLAY_BYTES)?)
             .map_err(|_| ReplayError::Invalid("replay JSON"))
     }
     fn validate(&self, page: &InputPage) -> Checked<()> {
@@ -388,6 +463,34 @@ impl Replay {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn failed_bundle_writes_leave_no_partial_recording() {
+        let mut nonce = [0; 16];
+        getrandom::fill(&mut nonce).unwrap();
+        let parent =
+            std::env::temp_dir().join(format!("pocket-test-{:032x}", u128::from_le_bytes(nonce)));
+        fs::create_dir(&parent).unwrap();
+        let dest = parent.join("recording");
+        let failure = publish_bundle(&dest, |stage| {
+            write_new(stage.join("frame-1.png"), b"picture")?;
+            Err(io::Error::other("simulated write failure").into())
+        });
+        assert!(matches!(failure, Err(ReplayError::Io(_))));
+        assert_eq!(fs::read_dir(&parent).unwrap().count(), 0);
+        fs::create_dir(&dest).unwrap();
+        assert!(
+            publish_bundle(&dest, |stage| {
+                write_new(stage.join("replay.json"), b"replacement")?;
+                Ok(())
+            })
+            .is_err()
+        );
+        assert_eq!(fs::read_dir(&parent).unwrap().count(), 1);
+        assert_eq!(fs::read_dir(&dest).unwrap().count(), 0);
+        fs::remove_dir(dest).unwrap();
+        fs::remove_dir(parent).unwrap();
+    }
 
     #[test]
     fn accepted_replay_shape_is_strict() {

@@ -34,6 +34,13 @@ int32_t rp_capture(RPGame game, RPImage *image);
 int32_t rp_copy(RPImage image, uint8_t *rgb, size_t capacity, uint64_t *frame);
 int32_t rp_release(RPImage image);
 
+// A paused, manually controlled game can export retained frames to a new
+// directory. The inclusive bounds describe the available frame numbers.
+// Supply count readable, aligned uint64_t values in strictly increasing
+// order. The recording ends at the last selection and stores memory hashes.
+int32_t rp_export_bounds(RPGame game, uint64_t *first, uint64_t *last);
+int32_t rp_export_replay(RPGame game, const char *directory, const uint64_t *frames, size_t count);
+
 // Replay is an isolated read-only game using the same cartridge as source.
 // Poll rp_status, close to cancel. RP_REPLAY reports the first mismatch in frame.
 int32_t rp_replay(RPGame source, const char *directory, uint8_t paced, RPGame *game);

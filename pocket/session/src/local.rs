@@ -106,7 +106,7 @@ fn invitation(dir: &Path, role: &str, session: &str) -> io::Result<String> {
     Ok(secret)
 }
 
-fn private(path: &Path) -> io::Result<fs::Metadata> {
+pub(crate) fn private(path: &Path) -> io::Result<fs::Metadata> {
     let meta = path.symlink_metadata()?;
     if meta.uid() != geteuid().as_raw() || meta.mode() & 0o077 != 0 || meta.is_symlink() {
         return Err(denied());

@@ -428,7 +428,28 @@ def running_history(host, directory, stepped):
         require(observer.info()["status"]["running"], "console paused after history read")
         require(driver.command("replay_log", from_cycle=0)["inputs"] == inputs,
                 "history changed automated input")
-        driver.command("pause", request_id="finish-crossing")
+        paused = driver.command("pause", request_id="finish-crossing")
+        stepped[53] = observer.command("capture", frame=53, image=True)
+        observer.release(stepped[53])
+        return paused["frame"], inputs
+
+
+def check_export(bundle, stepped, inputs):
+    expected = {"replay.json"} | {f"frame-{n}.{ext}" for n in stepped for ext in ("png", "json")}
+    require({p.name for p in bundle.iterdir()} == expected, "unexpected export contents")
+    require(all(not p.stat().st_mode & 0o077 for p in [bundle, *bundle.iterdir()]),
+            "export is not private")
+    replay = json.loads((bundle / "replay.json").read_bytes())
+    require(replay["inputs"] == inputs and [p["frame"] for p in replay["checkpoints"]] == [15, 16, 53],
+            "wrong export timeline")
+    for n, capture in stepped.items():
+        record = json.loads((bundle / f"frame-{n}.json").read_bytes())
+        png = record["screen"].pop("png")
+        require(png == f"frame-{n}.png" and (bundle / png).read_bytes() == capture["_png"],
+                f"exported picture differs at {n}")
+        require({k: v for k, v in record.items() if k != "capture_id"} ==
+                {k: v for k, v in capture.items() if k not in ("capture_id", "_png")},
+                f"exported state differs at {n}")
 
 
 def console(executable):
@@ -460,7 +481,12 @@ def console(executable):
                 host.stdin.flush()
                 require(host.stdout.readline().strip() == "16 0 true false", "failed to return control")
                 require(observer.info()["status"]["frame"] == 16, "unexpected execution on disconnect")
-            running_history(host, directory, stepped)
+            paused, inputs = running_history(host, directory, stepped)
+            for command in ("reclaim", "export"):
+                host.stdin.write(command + "\n")
+                host.stdin.flush()
+                require(host.stdout.readline().strip() == f"{paused} 0 true false", "lost paused frame")
+            check_export(OUT / "export", stepped, inputs)
             host.stdin.write("quit\n")
             host.stdin.flush()
             require(host.wait(timeout=6) == 0 and not directory.exists(), "console did not clean up")
@@ -468,6 +494,10 @@ def console(executable):
             if host.poll() is None:
                 host.kill()
     print("Verified Mac control, reconnect and both latch captures during play after crossing.")
+    subprocess.run(["sh", "tools/pocket/replay.sh", "headless", OUT / "export/replay.json"],
+                   check=True, timeout=120)
+    subprocess.run([executable, "replay", rom, OUT / "export"], check=True, timeout=90)
+    print("Verified a private console export against MCP and replayed it in both players.")
 
 
 def console_replay(executable):

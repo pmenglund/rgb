@@ -116,6 +116,9 @@ struct Exercise {
     if args[1] == "check-report" {
       let replay = try Game(replaying: game, bundle: out, paced: false)
       let destination = URL(fileURLWithPath: args[4])
+      var frame: UInt64 = 1
+      try require(rp_export_replay(replay.id, destination.path, &frame, 1) == RP_BUSY,
+                  "re-exported an imported recording")
       var status = RPStatus()
       let deadline = Date(timeIntervalSinceNow: 5)
       var code: Int32
@@ -168,6 +171,10 @@ struct Exercise {
       try game.step()
       player.grant()
       settle()
+      var frame: UInt64 = 1
+      let export = out.appendingPathComponent("export")
+      try require(rp_export_replay(game.id, export.path, &frame, 1) == RP_BUSY,
+                  "export allowed during automation")
       print(game.directory!.path)
       fflush(stdout)
       while let command = readLine() {
@@ -179,6 +186,22 @@ struct Exercise {
         if command == "grant" {
           player.grant()
           settle()
+        }
+        if command == "export" {
+          try waitForDisplay(player, "export did not become available") { player.canExport }
+          let bounds = try game.exportBounds()
+          let frames = AppDelegate.checkpoints("15, 16, 53", within: bounds)
+          try require(frames != nil, "selected frames missing")
+          let paused = try game.status()
+          var message: String?
+          let result = player.$message.compactMap { $0 }.sink { message = $0 }
+          defer { result.cancel() }
+          player.exportReplay(to: export, frames: frames!)
+          try waitForDisplay(player, "export did not finish") { message != nil && player.canExport }
+          try require(message?.contains(export.path) == true, message ?? "missing export location")
+          let after = try game.status()
+          try require(after.frame == paused.frame && after.cycle == paused.cycle && after.running == 0,
+                      "export changed the paused game")
         }
         player.refresh()
         settle()
