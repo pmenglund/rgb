@@ -44,10 +44,28 @@
       "_vm_set": 159301,
       "_vm_input_get": 225379,
       "_vm_set_const": 159406
+    },
+    "25749b1749f0d04bad2d317fb5561add2d2e20954ad2fe868f564d9e2e90cff6": {
+      "_rgb_program": 1235,
+      "_rgb_pass_end": 6167,
+      "_rgb_result": 49341,
+      "_rgb_finished": 49342,
+      "_VM_STEP": 9785,
+      "_script_memory": 50333,
+      "_vm_lock_state": 50323,
+      "_vm_exception_code": 50325,
+      "_joypads": 56152,
+      "_vm_push": 157696,
+      "_vm_set": 159301,
+      "_vm_input_get": 226605,
+      "_vm_set_const": 159406
     }
   },
   "hosts": {
     "linux-x64": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
     "darwin-arm64": "77b273422ee446ab8dda9fb4ca13cc11d374ab511f64ad6d72d483344e14237b"
+  },
+  "cgb_hosts": {
+    "linux-x64": "25749b1749f0d04bad2d317fb5561add2d2e20954ad2fe868f564d9e2e90cff6"
   }
 }

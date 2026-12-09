@@ -5,3 +5,7 @@ edition = "2021"
 rust-version = "1.75"
 license = "MIT"
 publish = false
+
+# The pinned Rust-Z80 compiler adds this architecture to rustc's built-in list.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_arch, values("sm83"))'] }

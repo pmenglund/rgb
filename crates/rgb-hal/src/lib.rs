@@ -35,7 +35,96 @@ impl RomAddress {
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(u16)]
+pub enum Register {
+    LcdControl = 0xff40,
+    MasterVolume = 0xff24,
+}
+
 pub trait Cartridge {
+    /// Transmit a 128-bit Super Game Boy command packet on P14/P15.
+    fn sgb_packet(&mut self, _packet: &[u8; 16]) -> bool {
+        false
+    }
+    /// Arm a serial transfer. External clocks arrive from the link partner.
+    fn serial_start(&mut self, _byte: u8, _internal: bool) -> bool {
+        false
+    }
+    /// Clock one byte through the hardware serial port and sample its reply.
+    fn serial_exchange(&mut self, _byte: u8) -> Option<u8> {
+        None
+    }
+    /// Change the serial IRQ enable bit, returning its previous state.
+    fn serial_interrupt(&mut self, _enabled: bool) -> Option<bool> {
+        None
+    }
+    /// Dispatch a cartridge-provided tracker routine through its linked ABI.
+    fn music_routine(
+        &mut self,
+        _bank: u8,
+        _address: u16,
+        _tick: u8,
+        _channel: u8,
+        _param: u8,
+    ) -> bool {
+        false
+    }
+    fn modal_input(&mut self) -> Option<u8> {
+        None
+    }
+    fn wait_vblank(&mut self) -> bool {
+        false
+    }
+    fn color_hardware(&self) -> bool {
+        false
+    }
+    fn read_vram(&mut self, bank: u8, address: u16) -> Option<u8> {
+        if bank == 0 && (0x8000..0xa000).contains(&address) {
+            self.read_memory(address)
+        } else {
+            None
+        }
+    }
+    fn write_vram(&mut self, bank: u8, address: u16, value: u8) -> bool {
+        bank == 0 && (0x8000..0xa000).contains(&address) && self.write_memory(address, value)
+    }
+    #[cfg(target_arch = "sm83")]
+    fn code_banks(&self) -> Option<CodeBanks> {
+        None
+    }
+    fn debug_break(&mut self, _wait_for_vblank: bool) -> bool {
+        false
+    }
+    /// Byte access to the script-visible, linked CPU address space outside ROM.
+    fn read_memory(&mut self, _address: u16) -> Option<u8> {
+        None
+    }
+    fn write_memory(&mut self, _address: u16, _value: u8) -> bool {
+        false
+    }
+
+    /// Select the cartridge RAM bank, including mapper-specific flags.
+    fn select_ram(&mut self, _bank: u8) -> bool {
+        false
+    }
+    fn latch_rtc(&mut self) -> bool {
+        false
+    }
+    fn read_ram_port(&self) -> Option<u8> {
+        None
+    }
+    fn write_ram_port(&mut self, _value: u8) -> bool {
+        false
+    }
+
+    fn read_register(&self, _register: Register) -> Option<u8> {
+        None
+    }
+    fn write_register(&mut self, _register: Register, _value: u8) -> bool {
+        false
+    }
+
     /// Returns None when the selected ROM bank or byte is unavailable.
     fn read_rom(&mut self, location: RomAddress) -> Option<u8>;
 
@@ -48,6 +137,11 @@ pub trait Cartridge {
         let second = RomAddress::new(start.requested_bank(), next).ok_or(next)?;
         let second_byte = self.read_rom(second).ok_or(next)?;
         Ok(u16::from_be_bytes([first_byte, second_byte]))
+    }
+
+    /// Snapshot of the game platform's wrapping 16-bit VBlank clock.
+    fn frame_counter(&self) -> Option<u16> {
+        None
     }
 }
 
@@ -118,4 +212,38 @@ pub enum FrameStatus {
 pub struct FrameResult {
     pub applied: usize,
     pub status: FrameStatus,
+}
+
+/// The mapper shadow used by linked banked code. Only the target adapter
+/// constructs this capability, after claiming exclusive mapper ownership.
+#[cfg(target_arch = "sm83")]
+#[derive(Clone, Copy)]
+pub struct CodeBanks(*mut u8);
+
+#[cfg(target_arch = "sm83")]
+impl CodeBanks {
+    /// # Safety
+    /// The shadow must remain valid and mirror the selected ROM bank. Exclude
+    /// interrupts that can change the mapper or execute from the switched window.
+    pub unsafe fn claim(shadow: *mut u8) -> Self {
+        Self(shadow)
+    }
+
+    /// # Safety
+    /// The callback and all of its callees and data must be linked into the
+    /// selected bank or fixed ROM. No references into this bank may escape.
+    #[inline(never)]
+    #[link_section = ".text.rrt0"]
+    pub unsafe fn run<T>(&self, bank: u8, call: impl FnOnce() -> T) -> T {
+        let prior = core::ptr::read_volatile(self.0);
+        if prior == bank {
+            return call();
+        }
+        core::ptr::write_volatile(self.0, bank);
+        core::ptr::write_volatile(0x2000 as *mut u8, bank);
+        let result = call();
+        core::ptr::write_volatile(self.0, prior);
+        core::ptr::write_volatile(0x2000 as *mut u8, prior);
+        result
+    }
 }

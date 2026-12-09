@@ -2,6 +2,10 @@
 
 RGB aims to make the ModRetro Chromatic a Rust and Cargo game-development target. The pilot compares a Rust port with the GBVM shipped by GB Studio 4.3.3. Follow each active step from the [pilot backlog](PILOT.md). [Intent](INTENT.md) · [Architecture](ARCHITECTURE.md) · [F01 progress](docs/journal/F01/PROGRESS.md)
 
+## GBVM instruction coverage
+
+The extended Rust runtime implements all 134 instructions defined by GB Studio 4.3.3. Emulator tests compare each instruction with the pinned C implementation. The host tests cover 131 instructions, and the target executes the three that call cartridge-supplied SM83 code. [Instruction coverage](docs/journal/V03/coverage.json) · [Validation and reproduction](docs/journal/V03/PROGRESS.md)
+
 ## Pilot results
 
 The optimized Rust game matches C across 66 emulator frames. The lantern uses 15,804 active cycles against a 56,179-cycle budget. The copy and stack benchmarks still exceed that limit. Run `cargo xtask verify-demo verify-benchmark verify-viability` with the pinned tools to reproduce the current measurements. [Measured CPU and memory](docs/journal/V04/PROGRESS.md)
@@ -54,6 +58,12 @@ The check validates the release record and license notices, checks the Rust work
 To prepare the two inputs on a supported host, run `sh tools/verify-reference.sh --fetch-only DIRECTORY`. In hosted CI, the fetch step finishes before an unprivileged Linux container builds with networking disabled. [CI recipe](.github/workflows/foundation.yml)
 
 This command checks compilation and linking. Emulator execution, runtime comparisons and physical Chromatic testing have separate entries in the backlog. [Foundation contracts](docs/adr/0001-foundation.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+
+### Pull request checks
+
+Before merging a PR, open its **Checks** tab and confirm that **Foundation / reference** passed for the latest revision. GitHub runs the Rust workspace checks, builds the pinned C reference, replays emulator traces and checks generated programs against the C interpreter. A new commit triggers a fresh run on the proposed merge. Pushes to `main` also run the workflow.
+
+To have GitHub block merges until CI passes, enable **Require status checks to pass before merging** for `main` and select the `reference` check from GitHub Actions. Private repositories need a GitHub plan that supports branch protection.
 
 ## Verify the Rust boot ROM
 

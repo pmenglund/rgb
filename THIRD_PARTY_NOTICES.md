@@ -6,7 +6,7 @@ RGB's original code uses MIT. F01 uses the components below to establish a refer
 |---|---|---|
 | GB Studio v4.3.3 | Root `LICENSE` (MIT), `.gitmodules`, `appData/engine/gbvm` gitlink, `src/scripts/fetchDependencies.ts`, `buildTools/dependencies.lock` | Release metadata identifies the inputs. Preserve the [Studio notice](LICENSES/GB-Studio-MIT.txt). The editor, npm dependencies and artwork are outside the reference build. |
 | GBVM | Root `LICENSE` (MIT), `include/vm.i`, `include/vm.h`, `src/core/vm.c`, `src/core/core.c`, `src/core/vm_instructions.c` | Inspect these core files for behavior. Preserve the [GBVM notice](LICENSES/GBVM-MIT.txt) and record source symbols and lines for future derived logic. |
-| GBVM GBT Player | `include/gbt_player.h` and `third-party/GBT_PLAYER/gbt_player.s` carry Antonio Niño Díaz's MIT notice | Keep the file notices if used. Audio implementation is deferred. |
+| GBVM GBT Player | `include/gbt_player.h` and `third-party/GBT_PLAYER/gbt_player.s` carry Antonio Niño Díaz's MIT notice | The Rust port uses the pinned hUGE configuration. GBT Player is an alternate upstream build option. |
 | GBVM bundled code and fixtures | `third-party/HUGE_TRACKER/`, `lib/*.lib`, `src/core/gb/crash_handler.s`, `test/test1/data/`, and examples include external or generated material. The crash handler credits ISSOtm and Toxa. The hUGE tree includes a sample song and inherited hardware definitions. | Keep these inputs within the upstream reference build. File-level provenance review is required before copying them or distributing the resulting fixture ROM. |
 | GBDK 4.5.0 | The release overview identifies distinct terms for the runtime and makefiles (GPLv2 with linking exception), SDCC suite (multiple licenses), lcc driver (custom terms), ZX0 library (BSD-3-Clause), crash handler (zlib), png2asset (MIT), and other utilities. | Use the verified tool package locally or on hosted CI. Preserve its `gbdk/licenses/` directory. Keep GBDK implementation code outside the Rust port. [Release license overview](https://github.com/gbdk-2020/gbdk-2020/blob/5d955df81231a00b8ea23aa3e493f7b6d4aa8091/LICENSE) |
 
@@ -35,3 +35,9 @@ The [CGB cases](docs/journal/RP09/sources.json) use
 glyphs, palette and music are in its C sources. The build uses the pinned
 GBDK Linux package with its upstream license directory intact. No GIF,
 ROM, toolchain archive, music or third-party screenshot is published.
+
+The V03 Rust instruction handlers and native calling convention use the pinned MIT-licensed GBVM core, headers and encoders. The emulator fixture extracts one compiled routine at test time from the locally built C cartridge. [Derived symbols and provenance](docs/journal/V03/PROGRESS.md) · [GBVM MIT notice](LICENSES/GBVM-MIT.txt)
+
+## Rust hUGETracker playback
+
+GBVM bundles SuperDisk's hUGEDriver. The Rust player follows the song format, effects and channel behavior in `third-party/HUGE_TRACKER/hUGEDriver.asm`. The frequency table in `crates/rgb-vm/src/tracker.rs` comes from `include/hUGE_note_table.inc`, written by SuperDisk in 2019. Both bundled files match upstream Git blobs (`6a484599d3c1f3df1cd7a6e63adec4a321780004` and `62e03e0884426697f5faedce05f29c726fb12124`, respectively). Upstream states, “hUGETracker and hUGEDriver are dedicated to the public domain.” The provenance identifier for this dedication is `LicenseRef-hUGEDriver-Public-Domain`. [Upstream dedication](https://github.com/SuperDisk/hUGEDriver/blob/d6863d29472e1e2fa75e75c3c826cda7e70b0c8e/README.md#license)
