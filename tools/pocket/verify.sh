@@ -29,6 +29,7 @@ for input in manifest.json lantern-room.gb pressure-plate.gb inspection/manifest
     }
 done
 stage=host
+python3 -B tools/pocket/test-export.py
 cargo fmt --all --check
 cargo test --workspace --locked --offline
 cargo clippy --workspace --all-targets --locked --offline -- -D warnings

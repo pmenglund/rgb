@@ -182,14 +182,58 @@ def collect(run, stage, status, started):
     (dest / "manifest.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
 
 
+PUBLIC_CASES = {model: {case["id"] for case in load(Path("compatibility/rgb-pocket") / f"{model}.json")["cases"]}
+                for model in ("dmg", "cgb")}
+
+
+def comparison_results(root):
+    # Keep the case identities and verdicts, never raw errors or probe output.
+    results = {}
+    for model, names in PUBLIC_CASES.items():
+        directory = root / f"{model}-results"
+        require(not directory.is_symlink(), "linked comparison directory")
+        dashboard = directory / "dashboard.json"
+        if not dashboard.exists():
+            continue
+        rows = load(dashboard)["cases"]
+        require(len(rows) == len(names) and {row["id"] for row in rows} == names, "wrong comparison cases")
+        for row in rows:
+            name = row["id"]
+            data = read(directory / f"{name}.json")
+            require(sha256(data).hexdigest() == row["sha256"], "wrong comparison digest")
+            case = json.loads(data)
+            require(case["case"]["id"] == name and case["system"] == model.upper()
+                    and case["comparison"] == row["comparison"]
+                    and all(case[key]["status"] == row[key] for key in ("pocket", "pyboy")),
+                    "inconsistent comparison")
+            verdict = "pass" if row["comparison"] == "pass" else "fail"
+            if row["comparison"].startswith("missing or invalid fixture "):
+                verdict = "missing_input"
+            results[name] = dict(pocket=row["pocket"], pyboy=row["pyboy"], verdict=verdict, sha256=row["sha256"])
+    return results
+
+
+def verify_comparison(results, success):
+    names = set().union(*PUBLIC_CASES.values())
+    require(isinstance(results, dict) and results.keys() <= names, "invalid comparison cases")
+    for row in results.values():
+        require(set(row) == {"pocket", "pyboy", "verdict", "sha256"}
+                and row["pocket"] in ("pass", "fail", "blocked") and row["pyboy"] in ("pass", "fail", "blocked")
+                and row["verdict"] in ("pass", "fail", "missing_input")
+                and re.fullmatch("[0-9a-f]{64}", row["sha256"]), "invalid comparison result")
+    if success:
+        require(results.keys() == names and all(r["pocket"] == r["pyboy"] == r["verdict"] == "pass"
+                                                for r in results.values()), "incomplete comparison")
+
+
 def verify(dest, status):
     report = load(dest / "manifest.json")
-    require(set(report) == {"version", "stage", "result", "retention_days", "revision", "platform",
+    require(set(report) - {"compatibility"} == {"version", "stage", "result", "retention_days", "revision", "platform",
                             "start_unix", "elapsed_seconds", "tokens", "cost", "pricing_basis", "tools", "files"}
             and report["version"] == 1 and all(report[k] is None for k in ("tokens", "cost", "pricing_basis"))
             and all(type(report[k]) is int and report[k] >= 0 for k in ("start_unix", "elapsed_seconds"))
             and report["platform"] in {"Darwin-arm64", "Darwin-x86_64", "Linux-x86_64"}
-            and report["stage"] in "inputs host contracts games session inspect mcp ffi replay evidence complete".split()
+            and report["stage"] in "inputs host contracts games session inspect mcp ffi replay evidence compatibility complete".split()
             and isinstance(report["files"], dict), "unexpected manifest")
     require(set(report["tools"]) == {"cargo", "rustc", "python3", "jq"}
             and all(re.fullmatch(r"[a-zA-Z0-9 .()+_-]{1,100}", v) for v in report["tools"].values()),
@@ -220,8 +264,12 @@ def verify(dest, status):
             obs = Path(name).with_suffix(".json")
             require(obs.as_posix() in expected and rgb == load(dest / obs)["screen"]["rgb_sha256"],
                     f"picture differs from observation for {name}")
-    if not status:
-        require(expected == FILES.keys() and report["stage"] == "complete", "incomplete suite")
+    require((report["stage"] == "complete") == (not status), "incorrect stage")
+    if "compatibility" in report or report["stage"] == "compatibility":
+        require(report["stage"] in ("complete", "compatibility"), "unexpected comparison")
+        verify_comparison(report.get("compatibility"), not status)
+    if report["stage"] in ("complete", "compatibility"):
+        require(expected == FILES.keys(), "incomplete suite")
         summary = load(dest / "mcp.json")
         require(set(summary["calls"]) == TOOLS and all([t, "forbidden"] in summary["outcomes"] for t in CONTROLS),
                 "missing authorization probe")
@@ -245,6 +293,26 @@ def verify(dest, status):
         require(inspection["named"]["first_open_rgb"] != inspection["faulty"]["first_open_rgb"],
                 "missed redraw went undetected")
     print(f"Verified {len(expected)} selected files, {report['result']}, {report['retention_days']} days.")
+    return report
+
+
+def select(source, status, comparison, dest, dashboards):
+    # The reviewed verifier receives the two outcomes from the runner. Never
+    # let a candidate weaken the checks on a completed scripted recording.
+    require(comparison in ("success", "failure", "skipped", "cancelled"), "unknown comparison outcome")
+    report = verify(source, status)
+    require(report["stage"] != "compatibility" and "compatibility" not in report, "unexpected scripted stage")
+    if not status:
+        report["compatibility"] = comparison_results(dashboards)
+        if comparison != "success":
+            report.update(stage="compatibility", result="failed", retention_days=30)
+            status = 1
+    for name in report["files"]:
+        output = dest / name
+        output.parent.mkdir(exist_ok=True)
+        output.write_bytes(read(source / name))
+    (dest / "manifest.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+    verify(dest, status)
 
 
 if __name__ == "__main__":
@@ -252,5 +320,7 @@ if __name__ == "__main__":
         collect(Path(sys.argv[2]), sys.argv[3], int(sys.argv[4]), int(sys.argv[5]))
     elif sys.argv[1] == "verify":
         verify(Path(sys.argv[2]), int(sys.argv[3]))
+    elif sys.argv[1] == "select":
+        select(Path(sys.argv[2]), int(sys.argv[3]), sys.argv[4], Path(sys.argv[5]), Path(sys.argv[6]))
     else:
-        raise SystemExit("Expected collect or verify")
+        raise SystemExit("Expected collect, verify or select")

@@ -8,12 +8,12 @@ import sys
 import tempfile
 import time
 
-from evidence import collect, load, verify
+from evidence import collect, load, select, verify
 
 
-def rejected(directory, reason):
+def rejected(directory, reason, status=0):
     try:
-        verify(directory, 0)
+        verify(directory, status)
     except ValueError as error:
         if reason in str(error):
             return
@@ -37,6 +37,37 @@ with tempfile.TemporaryDirectory() as tmp:
     (sample / "raw").symlink_to(Path(sys.argv[1]).resolve() / "raw")
     collect(sample, "complete", 0, int(time.time()))
     verify(sample / "share", 0)
+    failed = work / "failed"
+    failed.mkdir()
+    dashboards = work / "dashboards"
+    for model in ("dmg", "cgb"):
+        name = f"{model}-results"
+        shutil.copytree(Path("compatibility/rgb-pocket") / name, dashboards / name)
+    dashboard = dashboards / "dmg-results/dashboard.json"
+    value = load(dashboard)
+    pong = next(row for row in value["cases"] if row["id"] == "gb-pong")
+    pong.update(pocket="blocked", pyboy="blocked", comparison="missing or invalid fixture private-name.gb")
+    case_file = dashboard.parent / "gb-pong.json"
+    case = load(case_file)
+    case.update(pocket={"status": "blocked"}, pyboy={"status": "blocked"}, comparison=pong["comparison"])
+    write(case_file, case)
+    pong["sha256"] = sha256(case_file.read_bytes()).hexdigest()
+    write(dashboard, value)
+    select(sample / "share", 0, "failure", failed, dashboards)
+    report = load(failed / "manifest.json")
+    result = report["compatibility"]["gb-pong"]
+    if (report["stage"] != "compatibility" or report["retention_days"] != 30
+            or result["verdict"] != "missing_input" or "private-name" in json.dumps(report)):
+        raise ValueError("comparison failure was not retained")
+    rejected(failed, "incorrect retention")
+    result["details"] = "private"
+    write(failed / "manifest.json", report)
+    rejected(failed, "invalid comparison result", 1)
+    del result["details"]
+    (failed / "games.json").unlink()
+    del report["files"]["games.json"]
+    write(failed / "manifest.json", report)
+    rejected(failed, "incomplete suite", 1)
     shutil.copytree(sample / "share", dest)
     extra = dest / "frame-5.bin"
     extra.write_bytes(b"private")

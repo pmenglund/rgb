@@ -22,7 +22,7 @@ case "${1:-}" in
         mkdir -p "$mount/tools/pocket" "$mount/reference" "$mount/pocket"
         cp reference/rust-target.json "$mount/reference/"
         cp tools/build-sm83-toolchain.sh "$mount/tools/"
-        cp tools/pocket/prepare-target.sh "$mount/tools/pocket/"
+        cp tools/pocket/prepare-target.sh tools/pocket/export_toolchain.py "$mount/tools/pocket/"
         cp pocket/Cargo.toml pocket/Cargo.lock "$mount/pocket/"
         for package in pocket/ffi pocket/session pocket/mcp crates/rgb-emulator crates/rgb-hal \
             crates/rgb-target crates/rgb-vm examples/demo-rom examples/pressure-plate-rom; do
@@ -50,11 +50,13 @@ case "${1:-}" in
         run -v "$work/wheels:/wheels" rgb-pocket-host python3 -m pip download --no-cache-dir \
             --require-hashes --only-binary=:all: -d /wheels -r tools/emulator-requirements.txt
         RGB_POCKET_COMPAT="$work/public" sh tools/pocket/prepare-compat.sh public-only
-        run -v "$work/tools:/tools" rgb-pocket-target sh tools/pocket/prepare-target.sh
+        # A new anonymous volume keeps the compiler checkout on a Linux
+        # filesystem even on Docker Desktop. --rm discards it on exit.
+        run -v /bootstrap -v "$work/tools:/tools" rgb-pocket-target sh tools/pocket/prepare-target.sh
         ;;
     fixtures)
         mount=$source_dir
-        run --network none -v "$work/tools:/tools" -v "$work/builds:/builds" \
+        run --network none -v "$work/tools:/tools:ro" -v "$work/builds:/builds" \
             -e CARGO_NET_OFFLINE=true rgb-pocket-target sh -ec '
                 export PATH="/tools/rust-z80/build/x86_64-unknown-linux-gnu/stage1/bin:/tools/packager/bin:$PATH"
                 sh tools/pocket/build-fixtures.sh /builds/pocket
@@ -97,12 +99,16 @@ case "${1:-}" in
     evidence)
         # Verify in another container with a read-only view after all writers exit.
         status=${3:?supply check exit status}
+        comparison=${4:?supply compatibility outcome}
         set -- "$work"/out/scripted.*/share
         test "$#" = 1 && test -d "$1" && test ! -L "$1" && test ! -L "$(dirname "$1")" || exit 1
+        # A failed scripted check or probe build can precede dashboard creation.
+        mkdir -p "$work/comparison"
+        test ! -L "$work/comparison" || exit 1
+        mkdir "$work/verified"
         run --network none -e RGB_POCKET_CI=1 -v "$1:/evidence:ro" -e RGB_POCKET_REVISION="$revision" \
-            rgb-pocket-host python3 -B tools/pocket/evidence.py verify /evidence "$status"
-        test ! -e "$work/verified" && test ! -L "$work/verified" || exit 1
-        mv "$1" "$work/verified"
+            -v "$work/comparison:/comparison:ro" -v "$work/verified:/verified" rgb-pocket-host \
+            python3 -B tools/pocket/evidence.py select /evidence "$status" "$comparison" /verified /comparison
         ;;
     *) echo "Expected prepare, fixtures, verify, compatibility or evidence." >&2; exit 2 ;;
 esac

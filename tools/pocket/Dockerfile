@@ -21,5 +21,7 @@ RUN apt-get update -qq && apt-get install -y --no-install-recommends \
     cmake ninja-build jq python3 libdigest-sha-perl clang libssl-dev pkg-config \
     && test "$(dpkg-query -W | LC_ALL=C sort | sha256sum | cut -d' ' -f1)" = "d24697862122bf120deaeee46554bf681d2a3aaccbc42bd64e9473a3fe1939d4" \
     && rm -rf /var/lib/apt/lists/*
+# Docker copies these permissions into the anonymous compiler build volume.
+RUN mkdir /bootstrap && chmod 1777 /bootstrap
 ENV HOME=/tmp CARGO_HOME=/tools/cargo CARGO_TARGET_DIR=/tmp/target
 WORKDIR /rgb

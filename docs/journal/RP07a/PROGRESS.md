@@ -123,3 +123,74 @@ on a Linux filesystem, running `sh tools/pocket/ci.sh compatibility "$work"`
 after verification. Use the same revision on Mac. The local target build
 started cold and needed recovery. An uninterrupted hosted check and actual
 Actions retention remain unverified. No push, PR or upload.
+
+## 2026-12-09 16:40:06 UTC · Uninterrupted preparation
+
+Started from `52ec1307ec1a8a7fa49cd0081062b519891d0a8c` on
+`task/RP07a-retry`. The last local check rebuilt Linux cartridges but
+required manual staging. Test whether an empty Linux-native build volume
+and automatic export of the compiler files let one prepare command
+finish without recovery on the eight-CPU local VM. Keep the reviewed
+inputs separate from the candidate. Require matching ROMs, offline
+verification, failure controls and both Mac replay modes. Stop on
+identity or isolation failures. Keep the owner's local-only scope.
+
+**16:45 UTC.** The previous compiler passed a disposable export check.
+All five digests matched and the staged compiler ran without source
+links. The workflow also selected 14 days after a successful scripted
+run even if the public comparison failed. Exercise that path with a
+withheld public input. Require a verified 30-day bundle while preserving
+the complete scripted recording. Reject incomplete success evidence.
+
+**16:49 UTC.** Withholding the faulty cartridge stopped verification at
+inputs. Withholding Pong from a separate copy of the previous Linux
+run failed only that public case. The reviewed verifier retained the
+86 checked files with a 30-day failure manifest. A nested test mount
+failed because its parent was read-only. Mounting the complete tools
+directory read-only allowed a byte-identical Lantern build.
+
+**17:21 UTC.** The first bootstrap finished in 35 minutes 17 seconds
+and the exported compiler passed its checks. The outer shell exited 2
+with an unmatched quote after the command. I had replaced its script
+while it was running. Both versions parse independently. Started another
+empty preparation from a fixed copy with before and after hashes.
+
+**17:37 UTC.** The first exported compiler built matching game fixtures
+and all six diagnostic pairs. The offline checks passed on Linux (519
+MCP calls) and Mac (516 calls). All 14 compatibility reports matched.
+The two Linux recordings matched 40 Mac observations and passed both
+replay modes. These runs used the baseline plus the working CI changes.
+
+**18:01 UTC.** The fixed copy completed preparation in one invocation
+from 17:21:40 to 18:01:01 UTC. The compiler build took 34 minutes 39
+seconds. The before and after hashes matched for the wrapper, Dockerfile
+and target script. Both exports had identical tool manifests. Docker
+image layers were available locally. The compiler checkout, volume,
+dependency directories and game inputs were fresh. Removed an extra
+newline in the checksum input and verified all five entries without the
+format warning.
+
+**18:05 UTC.** Security and QA review found that the export omitted
+copy checks for two LLVM tools. Security also requested a fresh staging
+directory and rejection of links and extra files. The new exporter
+verified all 88 files on a previous Linux build. Disposable mutations of
+both LLVM tools, a link and an extra file failed validation. Began a
+new preparation at 18:04:17 with the revised export in a fixed snapshot.
+
+QA found that the compatibility failure manifest lacked case details.
+The reviewed verifier now checks each report digest and its dashboard
+verdict, then saves only the public case ID, fixed verdicts and digest.
+The withheld Pong case retained `missing_input` and 30 days. The
+positive path kept all 14 cases and 14 days. Extra fields were rejected.
+
+**18:37 UTC.** The revised cold preparation finished at 18:37:49 UTC
+in 33 minutes 32 seconds. The compiler itself took 29 minutes 28 seconds.
+Every one of the 88 exported files matched the previous cold build by
+relative path and SHA-256. No symlinks remained.
+
+**18:39 UTC.** The first Mac rerun reused an xtask executable that
+resolved its scripts against a previous checkout. Discarded that run
+as evidence for the new tests. A fresh Cargo target passed with the
+export mutation checks in the log, 518 calls across 14 tools and all
+compatibility rejection tests. Both reviewers checked the changes
+again and reported no remaining substantive findings.

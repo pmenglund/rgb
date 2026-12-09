@@ -83,25 +83,43 @@ artifact verifier. Review workflow changes and pin updates together. Update
 the reviewed revision when changing dependencies, schemas or tool versions.
 The networked containers receive manifests, locks, empty Cargo targets and
 compiler setup scripts. The PR checkout arrives after dependency preparation.
-The networked phase prepares a fresh compiler, packager,
-target dependencies and host dependencies. Separate containers build
-cartridges and test the player with networking disabled. Each sees a
-read-only checkout. Only the fixture builder sees the SM83 toolchain.
+The networked phase builds the pinned compiler in a disposable Linux
+volume, including on Docker Desktop. It checks the exported compiler
+files, including `llvm-nm` and `llvm-size`, against the build before
+Docker removes the volume. The local test passed with eight CPUs and
+16 GB of memory. A 2 GB VM ran out of memory building LLVM.
+Separate containers build cartridges and test the player with networking
+disabled. Each sees a read-only checkout. Only the fixture builder sees
+the SM83 toolchain, mounted read-only.
 There is no shared cache, model credential or device. To run the same
-sequence on Linux x86-64 with Docker, choose a new scratch directory.
+sequence with Docker and Linux x86-64 containers, choose a new scratch directory.
 
 ```sh
 work=$(mktemp -d)/pocket
-sh tools/pocket/ci.sh prepare "$work"
-sh tools/pocket/ci.sh fixtures "$work"
-sh tools/pocket/ci.sh verify "$work"
-sh tools/pocket/ci.sh evidence "$work" 0
+(
+    set -e
+    sh tools/pocket/ci.sh prepare "$work"
+    sh tools/pocket/ci.sh fixtures "$work"
+    check_status=0
+    comparison=skipped
+    sh tools/pocket/ci.sh verify "$work" || check_status=$?
+    if [ "$check_status" = 0 ]; then
+        comparison=success
+        sh tools/pocket/ci.sh compatibility "$work" || comparison=failure
+    fi
+    sh tools/pocket/ci.sh evidence "$work" "$check_status" "$comparison"
+    test "$comparison" = success
+)
 ```
 
-For a failed verification use 1 in the last command. A failed preparation
+The verifier checks the scripted recording against both outcomes. The
+selected manifest lists each available public case, both emulator verdicts
+and the case report digest. A failure before the dashboards exist leaves
+that list empty. A failed comparison keeps the complete recording for
+30 days. A failed preparation
 cannot produce a recording. Inspect the failed step before retrying in a new
-directory. The verifier prints the local `share` directory. Only its verified
-contents may enter private Actions storage. Keep `raw`, build directories,
+directory. Only the selected files under `$work/verified` may enter
+private Actions storage. Keep `raw`, build directories,
 ROMs, MCP invitations and local memory dumps private. Scripted observations
 carry the SHA-256 of the mapped bytes in place of a memory file. Replay checks
 that digest, the raw RGB pixels, machine fields and game values at each frame.

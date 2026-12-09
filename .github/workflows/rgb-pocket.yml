@@ -38,7 +38,7 @@ jobs:
       - name: Verify the selected evidence and retention
         id: evidence
         if: always() && (steps.checks.outcome == 'success' || steps.checks.outcome == 'failure')
-        run: sh tools/pocket/ci.sh evidence "$RUNNER_TEMP/pocket" "${{ steps.checks.outcome == 'success' && '0' || '1' }}"
+        run: sh tools/pocket/ci.sh evidence "$RUNNER_TEMP/pocket" "${{ steps.checks.outcome == 'success' && '0' || '1' }}" "${{ steps.compatibility.outcome }}"
       - name: Keep verified recordings in private Actions storage
         if: always() && github.event.repository.private && steps.evidence.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -46,4 +46,4 @@ jobs:
           name: pocket-${{ github.sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/pocket/verified/
           if-no-files-found: error
-          retention-days: ${{ steps.checks.outcome == 'success' && 14 || 30 }}
+          retention-days: ${{ steps.checks.outcome == 'success' && steps.compatibility.outcome == 'success' && 14 || 30 }}
