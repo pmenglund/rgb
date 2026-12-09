@@ -362,6 +362,75 @@ def attachment(tmp, config):
     require(not directory.exists(), "stale socket or invitation")
 
 
+def cross_door(driver, first, last, stepped):
+    for n in range(first, last + 1):
+        if 6 <= n <= 10 or 30 <= n <= 34 or 38 <= n <= 42 or 46 <= n <= 50:
+            mask = 1
+        elif 14 <= n <= 18:
+            mask = 8
+        elif 22 <= n <= 26:
+            mask = 4
+        else:
+            mask = 0
+        driver.command("set_buttons", buttons=mask, request_id=f"pad-{n}")
+        pin = driver.command("step_frame", image=n in (15, 16), request_id=f"step-{n}")
+        require(pin["frame"] == n and pin["machine"]["buttons"] == mask, f"wrong step at {n}")
+        if n in (15, 16):
+            stepped[n] = pin
+        driver.release(pin)
+
+
+def check_crossing(reader, stepped, running=False):
+    page = reader.command("history", first=2, last=53, limit=52,
+                          fields=["door.open", "player.x", "player.y"])
+    rows = page["frames"]
+    require(not page["lost"] and [r["frame"] for r in rows] == list(range(2, 54))
+            and all(r["available"] for r in rows), "incomplete doorway history")
+    require([r["frame"] for r in rows if r["fields"]["door.open"]["value"]] == list(range(16, 54)),
+            "wrong latch interval")
+    require([rows[-1]["fields"][k]["value"] for k in ("player.x", "player.y")] == [10, 8],
+            "player did not cross the doorway")
+    if running:
+        # Let at least one more picture complete between the history page
+        # and the new pins, even on a fast local connection.
+        deadline = time.monotonic() + 3
+        while True:
+            state = reader.info()["status"]
+            require(state["running"], "console paused during history read")
+            if state["frame"] > page["latest"]:
+                break
+            require(time.monotonic() < deadline, "history stalled play")
+            time.sleep(.01)
+    for n in (15, 16):
+        old = reader.command("capture", frame=n, image=True)
+        expected = stepped[n]
+        require(old["capture_id"] != expected["capture_id"] and
+                all(old[k] == expected[k] for k in expected if k != "capture_id"),
+                f"retrospective observation differs at {n}")
+        reader.release(old)
+
+
+def running_history(host, directory, stepped):
+    host.stdin.write("grant\n")
+    host.stdin.flush()
+    require(host.stdout.readline().strip() == "16 0 false false", "second grant failed")
+    with client("--control", directory) as driver, client("--observe", directory) as observer:
+        cross_door(driver, 17, 53, stepped)
+        inputs = driver.command("replay_log", from_cycle=0)["inputs"]
+        driver.command("resume", request_id="after-crossing")
+        require(observer.info()["status"]["running"], "console paused before history read")
+        check_crossing(observer, stepped, running=True)
+        host.stdin.write("status\n")
+        host.stdin.flush()
+        display = host.stdout.readline().split()
+        require(display[1:] == ["0", "false", "true"] and int(display[0]) > 53,
+                "console did not display continued play")
+        require(observer.info()["status"]["running"], "console paused after history read")
+        require(driver.command("replay_log", from_cycle=0)["inputs"] == inputs,
+                "history changed automated input")
+        driver.command("pause", request_id="finish-crossing")
+
+
 def console(executable):
     rom = FIXTURES / "inspection/named.gb"
     with subprocess.Popen([executable, "attach", rom, OUT], stdin=subprocess.PIPE,
@@ -370,12 +439,9 @@ def console(executable):
             require(select.select([host.stdout], [], [], 10)[0], "console did not start")
             directory = Path(host.stdout.readline().strip())
             require(directory.is_absolute() and (directory / "socket").is_socket(), "missing console socket")
+            stepped = {}
             with client("--control", directory) as driver:
-                for n in range(2, 17):
-                    mask = 1 if 6 <= n <= 10 else 8 if n >= 14 else 0
-                    driver.command("set_buttons", buttons=mask)
-                    pin = driver.command("step_frame")
-                    driver.release(pin)
+                cross_door(driver, 2, 16, stepped)
                 host.stdin.write("status\n")
                 host.stdin.flush()
                 require(host.stdout.readline().strip() == "16 8 false false", "console did not reflect automation")
@@ -394,13 +460,14 @@ def console(executable):
                 host.stdin.flush()
                 require(host.stdout.readline().strip() == "16 0 true false", "failed to return control")
                 require(observer.info()["status"]["frame"] == 16, "unexpected execution on disconnect")
+            running_history(host, directory, stepped)
             host.stdin.write("quit\n")
             host.stdin.flush()
             require(host.wait(timeout=6) == 0 and not directory.exists(), "console did not clean up")
         finally:
             if host.poll() is None:
                 host.kill()
-    print("Verified attached Mac control, observer reconnect, fresh handles and retained frames 15 and 16.")
+    print("Verified Mac control, reconnect and both latch captures during play after crossing.")
 
 
 def console_replay(executable):
@@ -456,6 +523,11 @@ with tempfile.TemporaryDirectory(dir="/tmp") as work:
     rejected("--headless", config(tmp, "large.json", history_seconds=21))
     ordinary(settings)
     latest_only(config(tmp, "latest.json", history_seconds=0))
+    with client("--headless", settings) as driver:
+        driver.start("named")
+        stepped = {}
+        cross_door(driver, 1, 53, stepped)
+        check_crossing(driver, stepped)
     for role in ("named", "faulty"):
         require(inspect(settings, role, True) == inspect(settings, role, False), "inspection altered replay")
     attachment(tmp, config(tmp, "owner.json", False, "named"))

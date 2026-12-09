@@ -26,3 +26,34 @@ windows over 20 seconds and caps the ring at 1,200 frames. The launcher
 checks opened files without following final symlinks. All local checks
 passed again. See the [run record](20261209T044253Z.json) and
 [launcher guide](../../../pocket/mcp/README.md). CI and live R5 remain pending.
+
+## Retrospective doorway history
+
+Started 2026-12-09 19:09:45 UTC on `task/RP05-running-history` from
+`d44021be8ef246497489b49cd3fdd4a9bfaa0e80`. RP03 supplies the held
+inputs and history ring. RP04 supplies the named game and crossing
+route. RP06 supplies the native host. Test whether an observer can
+recover the two latch pictures after the player reaches (10, 8) while
+play continues. Compare both pictures, machine and game values with
+direct steps, then repeat with accelerated headless playback. Stop
+on lost history, an input change, a pause or a changed capture.
+
+**19:13 UTC.** The stepped route reached frame 53 but its original
+export ended at frame 16, which dropped the later inputs. Included
+the final checkpoint. All three instrumented variants now replay to
+the far side with history on and off. The running native observer
+read 52 published frames, let play advance, then matched the stepped
+observations on frames 15 and 16 without changing the input log.
+Both Mac runners replayed the Linux inspection route through frame
+53. The first Mac compatibility invocation used the diagnostic root
+for all files and correctly reported missing public inputs. Repeating
+with separate public and diagnostic paths passed all 14 cases.
+
+**19:15 UTC.** The aggregate on each host passed 685 MCP calls across
+14 tools. The two hosts matched for all 40 scripted observations and
+the nine private checkpoints, including their pictures and mapped
+bytes. Both Mac modes also replayed both selected Linux recordings
+through frame 20. The independent QA review found no actionable
+issues. See the [run record](20261209T190945Z.json) for hashes and
+commands. No private checkpoint data entered the CI selection.
+Hosted PR and credentialed live evidence remain pending.

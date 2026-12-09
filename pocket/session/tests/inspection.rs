@@ -129,7 +129,9 @@ fn transition() {
         assert_eq!(saved.len(), 52);
         assert_eq!(inspect_pictures(&saved), name == "faulty");
         let mut selected = vec![];
-        for tick in [13, 14] {
+        // Replay ends at the last exported checkpoint. Include the far side
+        // of the doorway so retrospective reads exercise the whole route.
+        for tick in [13, 14, 51] {
             let frame = &saved[tick];
             let old = c.capture(&i.run_id, Some(frame.frame)).unwrap();
             assert_eq!(frame.game, old.snapshot.game);
@@ -139,9 +141,41 @@ fn transition() {
         }
         let bundle = out.join(name);
         let replay = replay::export(&c, &bundle, &selected).unwrap();
-        replay
+        let playback = Session::open(rom.clone(), Some(descriptor.clone()), 10).unwrap();
+        let observer = playback.connect(false).unwrap();
+        let end = replay
+            .drive(
+                replay.controller(&playback).unwrap(),
+                false,
+                &bundle,
+                Arc::default(),
+                |_| {},
+            )
+            .unwrap();
+        assert_eq!(end.frame, saved[51].frame);
+        let run = &end.identity.run_id;
+        let history = observer
+            .history(run, saved[0].frame, end.frame, PAGE_LIMIT)
+            .unwrap();
+        assert_eq!(history.frames.len(), saved.len());
+        for (row, stepped) in history.frames.iter().zip(&saved) {
+            assert_eq!((row.frame, row.cycle), (stepped.frame, stepped.cycle));
+            assert_eq!(row.game, stepped.game);
+        }
+        for stepped in &saved[13..=14] {
+            let old = observer.capture(run, Some(stepped.frame)).unwrap();
+            assert_eq!(old.snapshot.cpu, stepped.cpu);
+            assert_eq!(old.snapshot.pixels, stepped.pixels);
+            assert_eq!(old.snapshot.game, stepped.game);
+            observer.release(&old.id).unwrap();
+        }
+        let without_history = replay
             .play(rom, Some(descriptor), 0, false, &bundle, |_| {})
             .unwrap();
+        assert_eq!(
+            (without_history.frame, without_history.cycle),
+            (end.frame, end.cycle)
+        );
     }
 }
 
