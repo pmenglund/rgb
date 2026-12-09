@@ -28,3 +28,9 @@ capture digest. An intentional change at picture 9 failed at picture 9.
 Mac and Linux again produced identical results for all 14 cases. The
 [run record](20261209T062223Z.json) lists the remaining limits. All
 hardware rows remain pending. No cartridge operations were performed.
+
+**06:29 UTC.** Workflow pin `8d1e27c191463c002ce2f76e43e9d39251dc6774`
+passed actionlint. Repeated the offline Linux compatibility stage from
+a clean archive of the pinned tools with a separate candidate checkout.
+The synthetic hardware tests passed and all 14 case reports matched the
+Mac files byte for byte. The hosted PR still needs authorization.

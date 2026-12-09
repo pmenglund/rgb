@@ -17,7 +17,7 @@ jobs:
       - name: Check out reviewed preparation and evidence tools
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: 0af998d4f8b98f1b6ee9590081b61131c035da50
+          ref: 8d1e27c191463c002ce2f76e43e9d39251dc6774
           path: reviewed
           persist-credentials: false
       - name: Prepare the pinned SM83 toolchain and locked dependencies
