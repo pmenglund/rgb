@@ -19,3 +19,16 @@ The full target experiment now runs in `cargo xtask verify-starter`. Foundation 
 Architecture and QA verified the completed-scanout fix and first-frame assertions. QA also verified the host CI contract and required starter regression. Both reviews closed without outstanding milestone findings.
 
 Local verification closed at 2026-12-08T22:27:10Z. Elapsed time was 847 seconds. Active time was unavailable. Cloud and physical Chromatic verification are pending. [Usage record](token-usage.json)
+
+## Manual Pressure Plate playtest · December 9, 2026
+
+The player used the keyboard in a generated starter running `./play --inspect` in PyBoy 2.9.0. At startup and at three stops during play, Codex read the player position and door latch with `./tools/rgb-emulator --inspect` and checked the doorway in the returned image. Each linked PNG contains the state for that same frame and the ROM hash of the [P05 control](control/observation.json).
+
+| Capture | Emulator frame | Player tile | Door latch | What the player could see |
+| --- | ---: | --- | --- | --- |
+| [Start](manual-playtest/start.png) | 196 | (6, 8) | Closed | Bars blocked the doorway at (9, 8). |
+| [On the plate](manual-playtest/on-plate.png) | 2190 | (7, 9) | Open | Stepping on the plate opened the passage. |
+| [Off the plate](manual-playtest/off-plate.png) | 5872 | (7, 11) | Open | The passage stayed open two tiles below the plate. |
+| [Through the door](manual-playtest/through-door.png) | 7582 | (11, 8) | Open | The player reached the far side, two tiles to the right of the doorway. |
+
+The manual emulator playtest passed. Codex could tell the player where they stood, whether the door had stayed open, and whether they had made it through. Physical Chromatic verification remains deferred. Token usage for this follow-up is unavailable and excluded from the December 8 subtotal.
