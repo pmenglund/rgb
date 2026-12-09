@@ -48,12 +48,12 @@ final class Game: @unchecked Sendable {
     if code != 0 { throw PocketError(code: code) }
   }
 
-  init(rom: URL, sharing: Bool = true) throws {
+  init(rom: URL, historySeconds: UInt32, sharing: Bool = true) throws {
     let sibling = rom.deletingPathExtension().appendingPathExtension("inspect.json")
     let descriptor = FileManager.default.fileExists(atPath: sibling.path) ? sibling.path : nil
     let directory = sharing ? URL(fileURLWithPath: "/tmp/rgb-\(UUID().uuidString)") : nil
     var token: RPGame = 0
-    try Self.check(rp_open(rom.path, descriptor, directory?.path, &token))
+    try Self.check(rp_open_with_history(rom.path, descriptor, directory?.path, historySeconds, &token))
     self.id = token
     self.directory = directory
   }
@@ -143,6 +143,23 @@ final class Game: @unchecked Sendable {
 
 @MainActor
 final class Player: ObservableObject {
+  private let preferences: UserDefaults
+  init(preferences: UserDefaults = .standard) {
+    self.preferences = preferences
+  }
+  var historySeconds: UInt32 {
+    get {
+      guard let value = preferences.object(forKey: "historySeconds") as? Int,
+        let seconds = UInt32(exactly: value), seconds <= rp_max_history_seconds()
+      else { return 10 }
+      return seconds
+    }
+    set {
+      guard newValue <= rp_max_history_seconds() else { return }
+      preferences.set(Int(newValue), forKey: "historySeconds")
+    }
+  }
+
   @Published private(set) var image: CGImage?
   @Published private(set) var effective: UInt8 = 0
   @Published private(set) var running = false
@@ -196,7 +213,7 @@ final class Player: ObservableObject {
     replaying = playback != nil
   }
   func open(_ url: URL, running: Bool = true) throws {
-    let candidate = try Game(rom: url)
+    let candidate = try Game(rom: url, historySeconds: historySeconds)
     if running { try candidate.run(true) }
     clear()
     playback = nil

@@ -23,6 +23,10 @@ typedef struct {
 // Optional descriptor and private directory may be NULL. The directory
 // must not exist. A local game opens paused with an observer endpoint.
 int32_t rp_open(const char *rom, const char *descriptor, const char *directory, RPGame *game);
+// rp_open defaults to ten seconds. Zero keeps only the latest picture.
+uint32_t rp_max_history_seconds(void);
+int32_t rp_open_with_history(const char *rom, const char *descriptor, const char *directory,
+                             uint32_t history_seconds, RPGame *game);
 int32_t rp_close(RPGame game);
 int32_t rp_status(RPGame game, RPStatus *status);
 int32_t rp_input(RPGame game, uint8_t buttons);

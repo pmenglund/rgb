@@ -1,0 +1,108 @@
+{
+  "task_id": "RP06",
+  "run_id": "20261209T193828Z",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "86a6ec141a74cad97ffbb80a6d19b17489f50df5",
+  "result_commit": null,
+  "start_utc": "2026-12-09T19:38:28+00:00",
+  "end_utc": "2026-12-09T19:45:53+00:00",
+  "elapsed_seconds": 445,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Configure the emulated frame history window for a native session.",
+  "hypothesis": "Applying a preference at cartridge open keeps the current observer, pins and replay intact.",
+  "environment": {
+    "hosts": {
+      "mac": {
+        "platform": "Darwin-arm64",
+        "tools": {
+          "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+          "jq": "jq-1.7.1-apple",
+          "python3": "Python 3.14.3",
+          "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)"
+        },
+        "elapsed_seconds": 13,
+        "result": "passed",
+        "retention_days": 14,
+        "manifest_sha256": "86ca706f5f28cc1c502dc5208bee6e2722fd0f85e38916f24f2232456eaa7222",
+        "calls": 686,
+        "mcp_tools": 14,
+        "selected_files": 86
+      },
+      "linux": {
+        "platform": "Linux-x86_64",
+        "tools": {
+          "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+          "jq": "jq-1.6",
+          "python3": "Python 3.13.18",
+          "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+        },
+        "elapsed_seconds": 121,
+        "result": "passed",
+        "retention_days": 14,
+        "manifest_sha256": "bede6d617fea668459446a3a99577df53a17b4a4802a5a158bbd0c0c22ea379d",
+        "calls": 685,
+        "mcp_tools": 14,
+        "selected_files": 86
+      }
+    },
+    "xcode": "27.2",
+    "docker": "Offline linux/amd64 with fixed read-only source copy and prior cold-build inputs."
+  },
+  "commands": [
+    "cargo fmt --manifest-path pocket/Cargo.toml --all --check",
+    "cargo clippy --manifest-path pocket/Cargo.toml --all-targets --workspace --offline --locked -- -D warnings",
+    "sh tools/pocket/verify-console.sh",
+    "cargo xtask verify-pocket",
+    "cargo xtask verify-pocket-compat",
+    "xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -destination platform=macOS,arch=arm64 -derivedDataPath <scratch> CODE_SIGNING_ALLOWED=NO test",
+    "sh tools/pocket/ci.sh verify <work>",
+    "sh tools/pocket/ci.sh compatibility <work>",
+    "sh tools/pocket/ci.sh evidence <work> 0 success",
+    "sh tools/pocket/verify-ffi.sh",
+    "git diff --check"
+  ],
+  "results": {
+    "rom_sha256": "784193c17b4f9cc9bded628e2e1fe7ad98e274c376ac3aa2f115ebc4f620bb23",
+    "engine_revision": "7321ddfe49a26b6c19df5ae321c8c9c2467bf63672ea0d73960645f3699e3376",
+    "replay_sha256": "80145e54eb8b05432473647c98adaacc0a2876f379427c94987060ddd5a39b7e",
+    "xcode_tests": 5,
+    "private_directory": "target/rgb-pocket/rp06-20261209T193828Z",
+    "compatibility_cases": 14,
+    "default_seconds": 10,
+    "maximum_seconds": 20,
+    "invalid_seconds_rejected": 21,
+    "latest_only": {
+      "first": 3,
+      "last": 3,
+      "frame_2_error": "frame_evicted",
+      "frame_3_available": true
+    },
+    "mac_replay_end": 53,
+    "preference": "Changing to zero preserved frames 1 and 2 of the current game. The next open retained only frame 2, with identical pixels.",
+    "legacy_and_explicit": {
+      "steps": 650,
+      "retained_frames": 598,
+      "log_sha256": {
+        "mac": "3463114f60031862aefa968a7bc8b18f3de6b3f6df9ee325e51bb37b2d6293db",
+        "linux": "bf90ac62d36da61d24018f6ecf385d9eb218379bf7005f117e4d8ddf693a06cb"
+      }
+    }
+  },
+  "failed_attempts": [],
+  "human_interventions": [],
+  "limitations": [
+    "Manifests refer to the local baseline plus the verified change.",
+    "Xcode flagged the previously observed priority warning on opening a cartridge.",
+    "The tests set the preference programmatically.",
+    "Hosted PR and live checks remain pending."
+  ],
+  "publication": "Keep selected recordings private. No cartridge, invitations or private captures added to Git.",
+  "reviews": {
+    "review-qa": "Added a rollover comparison between rp_open and an explicit ten-second window on both hosts."
+  }
+}

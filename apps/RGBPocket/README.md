@@ -23,6 +23,12 @@ can read the game while you play. **Grant Codex Control Once** pauses play,
 clears buttons and permits one controller. **Reclaim Control** returns the
 paused game to you. Resume with Command-P.
 
+Choose **RGB Pocket → Frame History** (Command-,) to set how much play
+the next cartridge keeps. The default is 10 seconds of emulated time.
+Choose 1–20 seconds or **Latest frame only**. This also sets the history
+available to attached MCP clients. Changing the preference leaves the
+current session and saved recordings intact.
+
 To save a recording, reclaim control if needed and pause with Command-P.
 Choose **File → Export Replay** (Command-E). Select a parent folder and
 enter the frames to keep in increasing order, separated by commas.

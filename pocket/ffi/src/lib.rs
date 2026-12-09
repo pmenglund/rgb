@@ -93,10 +93,16 @@ pub struct RPStatus {
 struct Cartridge {
     rom: Vec<u8>,
     descriptor: Option<Vec<u8>>,
+    history_seconds: u32,
 }
 impl Cartridge {
     fn open(&self) -> Checked<Session> {
-        Session::open(self.rom.clone(), self.descriptor.clone(), 10).map_err(code)
+        Session::open(
+            self.rom.clone(),
+            self.descriptor.clone(),
+            self.history_seconds,
+        )
+        .map_err(code)
     }
 }
 
@@ -290,15 +296,40 @@ pub unsafe extern "C" fn rp_open(
     dir: *const c_char,
     out: *mut u64,
 ) -> i32 {
+    unsafe { rp_open_with_history(rom, descriptor, dir, 10, out) }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn rp_max_history_seconds() -> u32 {
+    rgb_pocket_session::MAX_HISTORY_SECONDS
+}
+
+/// # Safety
+/// Same path and output requirements as rp_open.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rp_open_with_history(
+    rom: *const c_char,
+    descriptor: *const c_char,
+    dir: *const c_char,
+    history_seconds: u32,
+    out: *mut u64,
+) -> i32 {
     guard(|| {
         check(out)?;
+        if history_seconds > rp_max_history_seconds() {
+            return Err(ARG);
+        }
         let rom = read_regular(&unsafe { path(rom)? }, 131072).map_err(|_| FILE)?;
         let descriptor = if descriptor.is_null() {
             None
         } else {
             Some(read_regular(&unsafe { path(descriptor)? }, 65536).map_err(|_| FILE)?)
         };
-        let cart = Arc::new(Cartridge { rom, descriptor });
+        let cart = Arc::new(Cartridge {
+            rom,
+            descriptor,
+            history_seconds,
+        });
         let session = cart.open()?;
         let reader = session.connect(false).map_err(code)?;
         let manual = Some(session.connect(true).map_err(code)?);

@@ -452,6 +452,31 @@ def check_export(bundle, stepped, inputs):
                 f"exported state differs at {n}")
 
 
+def console_latest(executable):
+    rom = FIXTURES / "inspection/named.gb"
+    with subprocess.Popen([executable, "latest", rom, OUT], stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE, text=True) as host:
+        try:
+            require(select.select([host.stdout], [], [], 10)[0], "latest-only console did not start")
+            directory = Path(host.stdout.readline().strip())
+            require(directory.is_absolute() and (directory / "socket").is_socket(), "missing console socket")
+            with client("--observe", directory) as observer:
+                page = observer.command("history", first=1, last=3)
+                require(page["lost"] and page["earliest"] == page["latest"] == 3
+                        and [row["frame"] for row in page["frames"]] == [3], "console history setting ignored")
+                observer.command("capture", frame=2, error="frame_evicted")
+                pin = observer.command("capture", frame=3, image=True)
+                require(pin["frame"] == 3 and pin["game"]["available"], "missing latest observation")
+                observer.release(pin)
+            host.stdin.write("quit\n")
+            host.stdin.flush()
+            require(host.wait(timeout=6) == 0 and not directory.exists(), "latest-only console did not close")
+        finally:
+            if host.poll() is None:
+                host.kill()
+    print("Verified latest-only Mac history and explicit eviction through an MCP observer.")
+
+
 def console(executable):
     rom = FIXTURES / "inspection/named.gb"
     with subprocess.Popen([executable, "attach", rom, OUT], stdin=subprocess.PIPE,
@@ -539,6 +564,7 @@ def console_replay(executable):
 
 
 if len(sys.argv) == 5:
+    console_latest(sys.argv[4])
     console(sys.argv[4])
     console_replay(sys.argv[4])
     sys.exit(0)

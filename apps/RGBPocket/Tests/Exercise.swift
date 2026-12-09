@@ -78,6 +78,9 @@ struct Exercise {
   }
   static func main() throws {
     let args = CommandLine.arguments
+    // Isolate this process from the player's saved history preference.
+    UserDefaults.standard.setVolatileDomain(
+      ["historySeconds": args[1] == "latest" ? 0 : 10], forName: UserDefaults.argumentDomain)
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
     app.finishLaunching()
@@ -165,6 +168,13 @@ struct Exercise {
         player.replaying && !player.running && player.frame > 0 && player.message == nil,
         player.message ?? "replay did not finish")
       print("Console verified replay through frame \(player.frame).")
+      return
+    }
+    if args[1] == "latest" {
+      for _ in 1...3 { try game.step() }
+      print(game.directory!.path)
+      fflush(stdout)
+      try require(readLine() == "quit", "unexpected latest-frame command")
       return
     }
     if args[1] == "attach" {

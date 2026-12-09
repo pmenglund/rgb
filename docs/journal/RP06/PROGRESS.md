@@ -72,3 +72,27 @@ tests passed with the existing thread priority warning during cartridge
 opening. The native exercise drove export programmatically. It did not
 click through the system folder picker. The [run record](20261209T192502Z.json)
 links local evidence. No private files were uploaded.
+
+## Choose history duration in the Mac player
+
+Started 2026-12-09 19:38:28 UTC on `task/RP06-history-setting` from
+`86a6ec141a74cad97ffbb80a6d19b17489f50df5`. The headless runner lets
+developers select 0–20 seconds. The Mac bridge opens every session with
+ten seconds. Test whether an owner preference applied at the next open
+can use the same RP03 ring without disturbing the active session, export
+or MCP observers. Require a ten-second default, latest-only at zero,
+rejection above the worker limit and stable input and replay results.
+
+Finished 2026-12-09 19:45:53 UTC after 445 seconds. Frame History saves
+the next cartridge’s window. Selecting latest-only left the open game
+intact. An attached MCP client could inspect frame 3 and received
+`frame_evicted` for frame 2 in a latest-only session. The bridge rejected
+21 seconds. QA asked for proof of the legacy default after rollover.
+Both Mac and offline Linux retained the same 598 of 650 frames through
+the original entry point and an explicit ten-second window.
+
+Both hosts passed the scripted suite, all 14 MCP tools and 14 compatibility
+cases. Both Mac replay modes reached frame 53. Five Xcode tests passed
+with the existing priority warning during cartridge opening. The tests
+changed the preference programmatically. The [run record](20261209T193828Z.json)
+identifies the local evidence. No recordings were uploaded.

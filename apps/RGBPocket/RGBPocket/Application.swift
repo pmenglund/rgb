@@ -168,6 +168,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
   }
   @objc func endReplay() { player.endReplay() }
+  @objc func configureHistory() {
+    let alert = NSAlert()
+    alert.messageText = "Frame History"
+    alert.informativeText =
+      "Choose how much play to keep for inspection and replay export. This setting applies the next time you open a cartridge."
+    let choices = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 260, height: 26))
+    choices.setAccessibilityLabel("History duration")
+    choices.addItem(withTitle: "Latest frame only")
+    for seconds in 1...rp_max_history_seconds() {
+      choices.addItem(withTitle: seconds == 1 ? "1 second" : "\(seconds) seconds")
+    }
+    choices.selectItem(at: Int(player.historySeconds))
+    alert.accessoryView = choices
+    alert.addButton(withTitle: "Save")
+    alert.addButton(withTitle: "Cancel")
+    if alert.runModal() == .alertFirstButtonReturn {
+      player.historySeconds = UInt32(choices.indexOfSelectedItem)
+    }
+  }
   @objc func pause() { player.togglePause() }
   @objc func grant() { player.grant() }
   @objc func reclaim() { player.reclaim() }
@@ -195,6 +214,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       menu.addItem(withTitle: title, action: action, keyEquivalent: key).target = self
     }
     let app = menu("RGB Pocket")
+    item(app, "Frame History…", #selector(configureHistory), ",")
     item(app, "Controls & Inspection…", #selector(controls), "/")
     app.addItem(.separator())
     app.addItem(

@@ -19,6 +19,36 @@ final class ConsoleTests: XCTestCase {
 }
 
 extension ConsoleTests {
+  @MainActor func testHistoryPreferenceAppliesOnNextOpen() throws {
+    let suite = "RGBPocketTests.\(UUID().uuidString)"
+    let preferences = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defer { preferences.removePersistentDomain(forName: suite) }
+    let player = Player(preferences: preferences)
+    defer { player.close() }
+    XCTAssertEqual(player.historySeconds, 10)
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let fixture = root.appendingPathComponent("target/rgb-pocket/fixtures/lantern-room.gb")
+    try player.open(fixture, running: false)
+    let first = try XCTUnwrap(player.game)
+    try first.step()
+    player.historySeconds = 0
+    try first.step()
+    XCTAssertEqual(try first.exportBounds(), 1...2)
+    XCTAssertEqual(Player(preferences: preferences).historySeconds, 0)
+    try player.open(fixture, running: false)
+    let latest = try XCTUnwrap(player.game)
+    try latest.step()
+    try latest.step()
+    XCTAssertEqual(try latest.exportBounds(), 2...2)
+    XCTAssertEqual(try first.picture().1, try latest.picture().1)
+    player.historySeconds = 20
+    player.historySeconds = 21
+    XCTAssertEqual(player.historySeconds, 20)
+    preferences.set(-1, forKey: "historySeconds")
+    XCTAssertEqual(player.historySeconds, 10)
+  }
+
   @MainActor func testCheckpointSelection() {
     let range: ClosedRange<UInt64> = 15...53
     XCTAssertEqual(AppDelegate.checkpoints("15, 16, 53", within: range), [15, 16, 53])

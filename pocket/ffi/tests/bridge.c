@@ -15,6 +15,32 @@ int main(int argc, char **argv) {
     assert(rp_open(NULL, NULL, NULL, &game) == RP_ARGUMENT);
     assert(rp_open(argv[1], NULL, NULL, NULL) == RP_ARGUMENT);
     assert(rp_open(argv[2], NULL, NULL, &game) == RP_ROM && !game);
+    assert(rp_max_history_seconds() == 20);
+    assert(rp_open_with_history(argv[1], NULL, NULL, 21, &game) == RP_ARGUMENT && !game);
+    for (uint32_t seconds = 0; seconds <= 20; seconds += 20) {
+        assert(rp_open_with_history(argv[1], NULL, NULL, seconds, &game) == RP_OK);
+        assert(rp_step(game) == RP_OK && rp_step(game) == RP_OK);
+        assert(rp_export_bounds(game, &first, &last) == RP_OK);
+        assert(first == (seconds ? 1 : 2) && last == 2);
+        if (!seconds) {
+            assert(rp_export_replay(game, argv[3], selection, 1) == RP_ARGUMENT);
+        }
+        assert(rp_close(game) == RP_OK);
+    }
+    RPGame explicit_ten = 0;
+    assert(rp_open(argv[1], NULL, NULL, &game) == RP_OK);
+    assert(rp_open_with_history(argv[1], NULL, NULL, 10, &explicit_ten) == RP_OK);
+    for (int i = 0; i < 650; ++i) {
+        assert(rp_step(game) == RP_OK);
+        assert(rp_step(explicit_ten) == RP_OK);
+    }
+    uint64_t old_first, old_last;
+    assert(rp_export_bounds(game, &old_first, &old_last) == RP_OK);
+    assert(rp_export_bounds(explicit_ten, &first, &last) == RP_OK);
+    assert(old_first == first && old_last == last && last == 650);
+    assert(last - first + 1 == 598);
+    assert(rp_close(explicit_ten) == RP_OK && rp_close(game) == RP_OK);
+    puts("Legacy and explicit 10-second windows retained the same 598 of 650 frames.");
     for (int i = 0; i < 12; ++i) {
         assert(rp_open(argv[1], NULL, NULL, &game) == RP_OK);
         assert(rp_save_difference(game, NULL) == RP_ARGUMENT);
