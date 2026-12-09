@@ -45,6 +45,7 @@ pub(crate) struct Bus {
     oam: [u8; 160],
     hram: [u8; 127],
     pub lcd: Lcd,
+    pub watch: Option<crate::watch::Watch>,
     transfers_in_flight: Transfers,
 }
 
@@ -67,6 +68,7 @@ impl Bus {
             oam: [0; 160],
             hram: [0; 127],
             lcd: Lcd::new(),
+            watch: None,
             transfers_in_flight: Transfers::default(),
         }
     }
@@ -213,7 +215,26 @@ impl Bus {
         match address {
             0..=0x7fff => self.cart.write(address, value),
             0x8000..=0x9fff => self.vram[address as usize & 0x1fff] = value,
-            0xc000..=0xfdff => self.wram[address as usize & 0x1fff] = value,
+            0xc000..=0xfdff => {
+                self.wram[address as usize & 0x1fff] = value;
+                if let Some(watch) = &mut self.watch {
+                    let address = 0xc000 | (address & 0x1fff);
+                    if (watch.first..watch.end).contains(&address) {
+                        if watch.writes.events.len() >= 1024 {
+                            watch.writes.overflow = true;
+                        } else {
+                            watch.writes.events.push(crate::Write {
+                                frame: self.lcd.frames + 1,
+                                cycle: self.cycles,
+                                mode: self.lcd.mode(),
+                                line: self.lcd.read(0xff44),
+                                address,
+                                value,
+                            });
+                        }
+                    }
+                }
+            }
             0xfe00..=0xfe9f => self.oam[address as usize - 0xfe00] = value,
             0xff00 => self.joypad(value, self.buttons),
             0xff04..=0xff07 => self.timer.write(address, value),

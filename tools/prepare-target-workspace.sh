@@ -27,3 +27,10 @@ if [ "$example" = demo-rom ]; then
     cp demo/room.json "$dir/demo/"
     cp tools/room-assets.py "$dir/tools/"
 fi
+
+if [ "${3-}" = named ]; then
+    [ "$example" = pressure-plate-rom ] || exit 2
+    cp -R crates/rgb-inspect "$dir/crates/"
+    cp "$src/inspect-objects.json" "$dir/$src/"
+    python3 -B tools/generate-inspection.py "$dir/$src" "$dir"
+fi

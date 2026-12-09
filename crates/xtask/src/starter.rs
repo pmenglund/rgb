@@ -10,6 +10,7 @@ fn populate(root: &Path, dest: &Path) -> io::Result<()> {
         "tools",
         "LICENSES",
         "crates/rgb-hal/src",
+        "crates/rgb-inspect/src",
         "crates/rgb-target/src",
     ] {
         fs::create_dir_all(dest.join(dir))?;
@@ -19,6 +20,7 @@ fn populate(root: &Path, dest: &Path) -> io::Result<()> {
         "src/art.rs",
         "src/inspection.rs",
         "inspect-fields.json",
+        "inspect-objects.json",
         "src/lib.rs",
         "assets/tiles.bin",
         "assets/cells.bin",
@@ -42,6 +44,9 @@ fn populate(root: &Path, dest: &Path) -> io::Result<()> {
         "tools/rgb_screen.py",
         "tools/frame_png.py",
         "tools/game_inspection.py",
+        "tools/generate-inspection.py",
+        "crates/rgb-inspect/Cargo.toml",
+        "crates/rgb-inspect/src/lib.rs",
         "LICENSE",
         "LICENSES/Rust-GB-MIT.txt",
         "LICENSES/Rust-MIT.txt",

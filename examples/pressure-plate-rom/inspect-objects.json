@@ -1,0 +1,15 @@
+{
+  "parameters": [
+    {"name": "player", "type": "crate::game::Cell"},
+    {"name": "door_open", "type": "bool"}
+  ],
+  "objects": [
+    {"name": "player", "fields": [
+      {"name": "x", "type": "u8", "source": "player.0"},
+      {"name": "y", "type": "u8", "source": "player.1"}
+    ]},
+    {"name": "door", "fields": [
+      {"name": "open", "type": "bool", "source": "door_open"}
+    ]}
+  ]
+}

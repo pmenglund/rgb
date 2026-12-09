@@ -168,3 +168,40 @@ fn each_opcode_can_resume_at_every_machine_cycle() {
         }
     }
 }
+
+#[test]
+fn watch_canonicalizes_echo_writes_and_does_not_replay_split_stores() {
+    let mut m = program(&[0x08, 0, 0xe0, 0x18, 0xfe]);
+    assert!(!m.watch_wram(0xbfff, 2));
+    assert!(!m.watch_wram(0xcfff, 2));
+    assert!(!m.watch_wram(0xffff, 2));
+    assert!(m.watch_wram(0xc000, 2));
+    assert_eq!(m.advance(0, 16, || false).unwrap_err().elapsed, 16);
+    assert_eq!(m.advance(0, FRAME_CYCLES, || false), Ok(1));
+    let writes = m.take_writes();
+    assert!(!writes.overflow);
+    assert_eq!(writes.events.len(), 2);
+    for (n, w) in writes.events.iter().enumerate() {
+        assert_eq!(w.frame, 1);
+        assert_eq!(w.address, 0xc000 + n as u16);
+        assert_eq!(w.cycle, 16 + 4 * n as u64);
+        assert_eq!(w.value, m.peek(w.address));
+    }
+    assert!(m.take_writes().events.is_empty());
+}
+
+#[test]
+fn watch_is_bounded_even_when_the_lcd_never_completes_a_frame() {
+    let mut m = program(&[0xaf, 0xe0, 0x40, 0xea, 0, 0xc0, 0x18, 0xfb]);
+    assert!(m.watch_wram(0xc000, 1));
+    assert_eq!(
+        m.advance(0, FRAME_CYCLES, || false).unwrap_err().reason,
+        StopReason::NoCompletedFrame
+    );
+    let writes = m.take_writes();
+    assert!(writes.overflow);
+    assert_eq!(writes.events.len(), 1024);
+    assert!(writes.events.windows(2).all(|w| w[0].cycle < w[1].cycle));
+    let cleared = m.take_writes();
+    assert!(!cleared.overflow && cleared.events.is_empty());
+}

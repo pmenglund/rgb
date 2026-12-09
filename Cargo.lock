@@ -19,6 +19,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "rgb-inspect"
+version = "0.0.0"
+
+[[package]]
 name = "rgb-target"
 version = "0.0.0"
 dependencies = [

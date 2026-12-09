@@ -108,6 +108,7 @@ pub struct Snapshot {
     pages: Vec<Arc<[u8; PAGE]>>,
     pub interrupts: u64,
     pub irq_line: Option<u8>,
+    pub writes: rgb_emulator::Writes,
 }
 
 impl Snapshot {
@@ -116,6 +117,7 @@ impl Snapshot {
         identity: Arc<Identity>,
         previous: Option<&Self>,
         game: Game,
+        writes: rgb_emulator::Writes,
     ) -> Self {
         let rgb = m.pixels().expect("completed frame");
         let (pixels, rgb_sha256) = match previous.filter(|p| &*p.pixels == rgb) {
@@ -145,6 +147,7 @@ impl Snapshot {
             pages,
             interrupts: m.vblank_interrupts(),
             irq_line: m.last_vblank_interrupt_line(),
+            writes,
         }
     }
 

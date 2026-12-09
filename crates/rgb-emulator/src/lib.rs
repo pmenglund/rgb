@@ -2,6 +2,8 @@
 #![forbid(unsafe_code)]
 
 mod advance;
+mod watch;
+pub use watch::{Write, Writes};
 mod lcd;
 pub use advance::{AdvanceError, StopReason};
 pub use lcd::{FRAME_CYCLES, HEIGHT, WIDTH};

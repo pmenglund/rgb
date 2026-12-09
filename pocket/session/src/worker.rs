@@ -102,6 +102,7 @@ struct Receipt {
 
 struct Worker {
     m: Machine,
+    inspection: std::result::Result<inspection::Inspection, &'static str>,
     identity: Arc<Identity>,
     initial: String,
     running: bool,
@@ -128,7 +129,12 @@ impl Session {
             system: "DMG".into(),
             startup_profile: DMG_ENTRY.into(),
         };
-        let m = Machine::load(rom, DMG_ENTRY).map_err(Error::InvalidRom)?;
+        let mut m = Machine::load(rom, DMG_ENTRY).map_err(Error::InvalidRom)?;
+        let mut inspection =
+            inspection::Inspection::parse(descriptor.as_deref(), &profile.rom_sha256);
+        if let Ok(layout) = &mut inspection {
+            layout.attach(&mut m);
+        }
         let (tx, rx) = mpsc::sync_channel(64);
         let session = Self {
             tx,
@@ -144,6 +150,7 @@ impl Session {
         let initial =
             digest(&serde_json::to_vec(&(&identity.profile, &startup["startup"])).unwrap());
         let worker = Worker {
+            inspection,
             m,
             identity,
             initial,
@@ -254,6 +261,9 @@ impl Worker {
         match op {
             Operation::Reset => {
                 self.m.reset();
+                if let Ok(layout) = &mut self.inspection {
+                    layout.attach(&mut self.m);
+                }
                 self.running = false;
                 self.queued = 0;
                 self.fault = None;
@@ -350,15 +360,17 @@ impl Worker {
                 status: Box::new(self.status()),
             });
         }
+        let writes = self.m.take_writes();
+        let game = match &mut self.inspection {
+            Ok(layout) => layout.observe(self.m.frames(), self.m.cycles(), &writes),
+            Err(reason) => Game::unavailable(reason),
+        };
         let snapshot = Arc::new(Snapshot::new(
             &self.m,
             self.identity.clone(),
             self.history.back().map(AsRef::as_ref),
-            Game::unavailable(if self.identity.profile.descriptor_sha256.is_some() {
-                "unsupported_schema"
-            } else {
-                "missing_descriptor"
-            }),
+            game,
+            writes,
         ));
         self.history.push_back(snapshot.clone());
         while now - self.history[0].cycle > self.window {

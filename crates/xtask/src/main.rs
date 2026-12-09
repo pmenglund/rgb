@@ -13,6 +13,7 @@ const SCRIPT_TASKS: &[(&str, &str)] = &[
     ("verify-starter", "tools/verify-starter.sh"),
     ("verify-pocket-cpu", "tools/pocket/verify-cpu.sh"),
     ("verify-pocket-games", "tools/pocket/verify-games.sh"),
+    ("verify-pocket-inspect", "tools/pocket/verify-inspect.sh"),
     ("verify-pocket-session", "tools/pocket/verify-session.sh"),
     ("verify-pocket-baseline", "tools/pocket/verify-baseline.sh"),
     (
