@@ -7,6 +7,12 @@ import tempfile
 import textwrap
 
 workflow = Path(".github/workflows/rgb-pocket-live.yml").read_text()
+# Require opt-in before the job can request the protected environment.
+job = workflow.split("  live:\n", 1)[1].split("    environment: rgb-pocket-live\n", 1)[0]
+condition = " ".join(job.split())
+if condition != ("if: >- github.repository == 'pmenglund/rgb' && github.event.repository.private && "
+                 "github.ref == 'refs/heads/main' && vars.RGB_POCKET_LIVE_ENABLED == 'true'"):
+    raise ValueError("paid live job must require explicit opt-in on private main")
 step = workflow.split("        id: evidence\n")[1].split("      - name: Retain selected")[0]
 script = textwrap.dedent(step.split("        run: |\n")[1])
 for failed in ("CREDENTIAL", "CHECKOUT", "PREPARE", "OFFLINE", "INVESTIGATION", None):

@@ -90,3 +90,16 @@ for the pilot, keeping any additional crate inputs available.
 identify the pre-commit checkout. Hosted checks must identify their own
 revision. RP07b still needs a trusted main run and both Mac replays of
 that live recording.
+
+## Pause paid runs before merging PR 4
+
+At 2026-12-09 23:13:41 UTC the owner requested a merge with paid checks
+paused. Baseline `55f548f` had a private main push trigger and no opt-in.
+The job now also requires the Actions repository variable
+`RGB_POCKET_LIVE_ENABLED` to be `true`. The variable was absent when
+checked. The protected environment and credential remain unchanged.
+
+At 23:14:45 UTC, 64 seconds after starting, actionlint passed all three
+workflows. `python3 -B tools/pocket/test-live-workflow.py` passed the
+five fallback stages and recording selection. Removing the opt-in from
+a disposable copy caused the expected rejection. Live R5 is pending.
