@@ -89,6 +89,8 @@ pub struct RPStatus {
     running: u8,
     manual: u8,
     replay: u8,
+    pc: u16,
+    faulted: u8,
 }
 struct Cartridge {
     rom: Vec<u8>,
@@ -218,6 +220,8 @@ impl Game {
                         running: s.running.into(),
                         manual: c.manual.is_some().into(),
                         replay: 0,
+                        pc: s.pc,
+                        faulted: s.fault.is_some().into(),
                     },
                     if s.fault.is_some() { FAULT } else { 0 },
                 ))

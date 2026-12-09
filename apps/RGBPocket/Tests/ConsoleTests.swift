@@ -19,6 +19,62 @@ final class ConsoleTests: XCTestCase {
 }
 
 extension ConsoleTests {
+  @MainActor func testFaultKeepsLastPictureAndReportsLocationOnce() throws {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).gb")
+    var rom = Data(count: 32768)
+    rom[0x14d] = 0xe7
+    rom[0x100] = 0xd3
+    try rom.write(to: url)
+    defer { try? FileManager.default.removeItem(at: url) }
+    let player = Player()
+    defer { player.close() }
+    func waitForFault() {
+      let deadline = Date(timeIntervalSinceNow: 2)
+      while !player.faulted && Date() < deadline {
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.01))
+      }
+      XCTAssertEqual(player.stateLabel, "Stopped")
+      XCTAssertFalse(player.running)
+    }
+    try player.open(url)
+    waitForFault()
+    XCTAssertEqual(player.effective, 0)
+    XCTAssertTrue(try XCTUnwrap(player.message).contains("PC 0x0100. No frame completed."))
+    XCTAssertNil(player.image)
+    XCTAssertFalse(player.canExport)
+    player.message = nil
+
+    // The same JOYP loop as the bridge test. Finish one frame, then press Right
+    // before the main loop presents it. The fault must still display that frame.
+    rom.replaceSubrange(0x100...0x106, with: [0xf0, 0, 0xe6, 1, 0x20, 0xfa, 0xd3])
+    try rom.write(to: url)
+    try player.open(url, running: false)
+    XCTAssertFalse(player.faulted)
+    let game = try XCTUnwrap(player.game)
+    try game.step()
+    try game.set(1)
+    XCTAssertThrowsError(try game.step())
+    waitForFault()
+    XCTAssertTrue(try XCTUnwrap(player.message).contains("PC 0x0106. Last completed frame: 1."))
+    XCTAssertEqual(player.effective, ButtonID.right.mask)
+    XCTAssertEqual(player.effective, try game.status().buttons)
+    XCTAssertEqual(player.frame, 1)
+    XCTAssertNotNil(player.image)
+    XCTAssertTrue(player.canExport)
+    player.message = nil
+    player.togglePause()
+    player.grant()
+    player.clear()
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+    XCTAssertNil(player.message)
+    XCTAssertTrue(player.manual)
+    XCTAssertFalse(player.running)
+    try player.open(url)
+    XCTAssertTrue(player.running)
+    XCTAssertFalse(player.faulted)
+    XCTAssertEqual(player.effective, 0)
+  }
+
   @MainActor func testHistoryPreferenceAppliesOnNextOpen() throws {
     let suite = "RGBPocketTests.\(UUID().uuidString)"
     let preferences = try XCTUnwrap(UserDefaults(suiteName: suite))

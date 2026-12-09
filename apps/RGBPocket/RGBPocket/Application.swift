@@ -241,7 +241,8 @@ extension AppDelegate: NSMenuItemValidation {
   func validateMenuItem(_ item: NSMenuItem) -> Bool {
     switch item.action {
     case #selector(exportReplay): return player.canExport
-    case #selector(importReplay), #selector(grant), #selector(pause): return player.manual
+    case #selector(importReplay): return player.manual
+    case #selector(grant), #selector(pause): return player.manual && !player.faulted
     case #selector(reclaim):
       return player.game != nil && !player.manual && !player.replaying && !player.handoff
     case #selector(copyPath): return player.game != nil && !player.replaying

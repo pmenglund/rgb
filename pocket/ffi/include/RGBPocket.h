@@ -16,6 +16,8 @@ enum { RP_OK, RP_ARGUMENT, RP_CLOSED, RP_FILE, RP_ROM, RP_BUSY, RP_NOT_READY,
 typedef struct {
     uint64_t frame, cycle;
     uint8_t buttons, running, manual, replay;
+    uint16_t pc;
+    uint8_t faulted;
 } RPStatus;
 
 // Paths must be valid NUL-terminated UTF-8 strings. Output pointers must be
@@ -28,6 +30,9 @@ uint32_t rp_max_history_seconds(void);
 int32_t rp_open_with_history(const char *rom, const char *descriptor, const char *directory,
                              uint32_t history_seconds, RPGame *game);
 int32_t rp_close(RPGame game);
+// On a live CPU fault rp_status returns RP_FAULT and writes faulted=1,
+// the failing PC and the last completed frame (zero before any picture).
+// Initialize status to zero before calling. Replay has no live PC.
 int32_t rp_status(RPGame game, RPStatus *status);
 int32_t rp_input(RPGame game, uint8_t buttons);
 int32_t rp_run(RPGame game, uint8_t running);

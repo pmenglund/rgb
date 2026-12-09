@@ -8,6 +8,11 @@ Choose **File → Open Cartridge** to play a local game. If a sibling with the
 same base name and the suffix `.inspect.json` exists, Pocket reads it too.
 A rejected replacement leaves the previous cartridge loaded.
 
+If the CPU reaches an unsupported instruction, the console shows **Stopped**
+and reports the program counter and last completed frame. The last picture
+remains available for inspection. A fault before the first picture leaves
+the screen blank. Reopen the cartridge to restart.
+
 | Control | Keyboard |
 | --- | --- |
 | D-pad | Arrow keys |

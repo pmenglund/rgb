@@ -3,8 +3,38 @@
 #include <stdio.h>
 #include <string.h>
 
+static void check_fault(const char *path) {
+    // Same JOYP loop as the engine's fault_reports_the_last_published_picture.
+    // With Right held it reaches the unsupported instruction at 0x0106.
+    uint8_t rom[32768] = {[0x100] = 0xf0, 0, 0xe6, 1, 0x20, 0xfa, 0xd3, [0x14d] = 0xe7};
+    FILE *file = fopen(path, "wbx");
+    assert(file && fwrite(rom, 1, sizeof rom, file) == sizeof rom);
+    assert(fclose(file) == 0);
+    for (uint64_t completed = 0; completed <= 1; ++completed) {
+        RPGame game = 0;
+        RPStatus state = {0};
+        RPImage image = 0;
+        assert(rp_open(path, NULL, NULL, &game) == RP_OK);
+        assert(rp_status(game, &state) == RP_OK && !state.faulted && state.pc == 0x100);
+        if (completed) assert(rp_step(game) == RP_OK);
+        assert(rp_input(game, 1) == RP_OK && rp_step(game) == RP_FAULT);
+        assert(rp_status(game, &state) == RP_FAULT && state.faulted && !state.running);
+        assert(state.frame == completed && state.pc == 0x106 && state.buttons == 1);
+        assert(rp_capture(game, &image) == (completed ? RP_OK : RP_NOT_READY));
+        if (completed) {
+            uint8_t pixels[RP_RGB_BYTES];
+            uint64_t frame = 0;
+            assert(rp_copy(image, pixels, sizeof pixels, &frame) == RP_OK && frame == 1);
+            assert(rp_release(image) == RP_OK);
+        }
+        assert(rp_close(game) == RP_OK);
+    }
+    puts("CPU faults reported PC 0x0106 before and after the first picture.");
+}
+
 int main(int argc, char **argv) {
-    assert(argc == 4);
+    assert(argc == 5);
+    check_fault(argv[4]);
     RPGame game = 0;
     RPStatus state = {0};
     RPImage image = 0;

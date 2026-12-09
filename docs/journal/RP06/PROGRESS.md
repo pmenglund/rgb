@@ -96,3 +96,30 @@ cases. Both Mac replay modes reached frame 53. Five Xcode tests passed
 with the existing priority warning during cartridge opening. The tests
 changed the preference programmatically. The [run record](20261209T193828Z.json)
 identifies the local evidence. No recordings were uploaded.
+
+## Show the failing instruction address and last picture
+
+Started 2026-12-09 19:51:13 UTC on `task/RP06-fault-location` from
+`145236189654b8ae2ff1f20b0861a73046f1c644`. RP01 and RP03 already
+record a stopped CPU’s program counter and completed frame count. The
+console currently discards both on a fault. Test whether carrying them
+through the same bridge status read lets the player report the address,
+retain the last image and avoid showing a normal pause. Use synthetic
+cartridges that fault at entry or after one picture. Require the correct
+address, no invented picture, inspectable retained pixels and successful
+replacement. Keep internal bridge errors and replay failures distinct.
+
+Finished 2026-12-09 19:55:58 UTC after 285 seconds. The Mac console
+reported PC `0x0100` before the first picture and `0x0106` after
+frame 1. It displayed the retained image even when the CPU stopped
+before the next display refresh. Reopening restored play. QA found
+that clearing the displayed mask hid the Right input still applied at
+the stop. The console now preserves it and clears local input tracking.
+The tests compare the displayed mask with the worker’s status.
+
+After review both Mac and offline Linux passed the bridge tests and
+headless replay. Six Xcode tests passed. The native check covered all
+66 Lantern pictures, 14 color pictures, control, reconnect and replay
+through frame 53. Xcode still warned about thread priority when waiting
+for the worker. See the [run record](20261209T195113Z.json) for commands
+and local hashes. No recordings or ROMs were uploaded.

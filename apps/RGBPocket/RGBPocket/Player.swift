@@ -79,6 +79,8 @@ final class Game: @unchecked Sendable {
   func status() throws -> RPStatus {
     var s = RPStatus()
     let result = rp_status(id, &s)
+    // A stopped CPU still has a readable status and may have a final picture.
+    if result == RP_FAULT && s.faulted != 0 { return s }
     if result == RP_REPLAY {
       throw NSError(
         domain: "RGBPocket", code: Int(result),
@@ -163,11 +165,13 @@ final class Player: ObservableObject {
   @Published private(set) var image: CGImage?
   @Published private(set) var effective: UInt8 = 0
   @Published private(set) var running = false
+  @Published private(set) var faulted = false
   @Published private(set) var manual = false
   @Published private(set) var replaying = false
   @Published var message: String?
   var stateLabel: String {
     if game == nil { return "Ready" }
+    if faulted { return "Stopped" }
     if replaying { return running ? "Replay" : "Replay complete" }
     if handoff { return "Please wait" }
     if !manual { return "Codex control" }
@@ -207,6 +211,7 @@ final class Player: ObservableObject {
     handoff = false
     image = nil
     frame = 0
+    faulted = false
     effective = 0
     running = false
     manual = false
@@ -281,6 +286,14 @@ final class Player: ObservableObject {
       if running != (status.running != 0) { running = status.running != 0 }
       if manual != (status.manual != 0) { manual = status.manual != 0 }
       if effective != status.buttons { effective = status.buttons }
+      if status.faulted != 0 && !faulted {
+        faulted = true
+        clear()
+        let address = String(format: "0x%04X", status.pc)
+        let picture = status.frame == 0
+          ? "No frame completed." : "Last completed frame: \(status.frame)."
+        message = "Unsupported instruction at PC \(address). \(picture) Reopen the cartridge to restart."
+      }
       guard let (n, data) = update.picture else { return }
       let provider = CGDataProvider(data: data as CFData)!
       image = CGImage(
@@ -303,12 +316,12 @@ final class Player: ObservableObject {
   func grant() { transfer(granting: true) }
   func reclaim() { transfer(granting: false) }
   private func transfer(granting: Bool) {
-    guard !replaying, manual == granting, let game else { return }
+    guard !replaying, manual == granting, !granting || !faulted, let game else { return }
     clear()
     change { if granting { try game.grant() } else { try game.reclaim() } }
   }
   func togglePause() {
-    guard manual, let game else { return }
+    guard manual, !faulted, let game else { return }
     if running { clear() }
     let resume = !running
     change { try game.run(resume) }
@@ -364,7 +377,7 @@ final class Player: ObservableObject {
     down ? mask | button.mask : mask & ~button.mask
   }
   private func send() {
-    guard manual, let game else { return }
+    guard manual, !faulted, let game else { return }
     let mask = keyboard | pointer | pulse
     let ticket = generation
     Game.owner.async { [weak self] in
