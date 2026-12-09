@@ -183,11 +183,12 @@ impl Replay {
                 "ROM, descriptor, revision or startup mismatch",
             ));
         }
+        let quantum = if self.profile.system == "CGB" { 2 } else { 4 };
         if self
             .inputs
             .first()
             .is_none_or(|i| i.cycle != 0 || i.boundary != 0)
-            || self.inputs.iter().any(|i| i.cycle % 4 != 0)
+            || self.inputs.iter().any(|i| i.cycle % quantum != 0)
             || self
                 .inputs
                 .windows(2)
@@ -197,7 +198,7 @@ impl Replay {
             || self.checkpoints.iter().any(|p| {
                 p.frame == 0
                     || p.frame > 1_000_000
-                    || p.cycle % 4 != 0
+                    || p.cycle % quantum != 0
                     || p.observation != format!("frame-{}.json", p.frame)
             })
             || self

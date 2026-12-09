@@ -11,7 +11,8 @@ ROOT = Path.cwd()
 sys.path.insert(0, str(ROOT / "tools"))
 from game_inspection import package
 
-CASES = {"sprites": "winning_tile", "window": "scroll_x", "interrupts": "phase", "banks": "marker"}
+COLOR = {"palette": "blue", "graphics": "attributes"}
+CASES = {**COLOR, "sprites": "winning_tile", "window": "scroll_x", "interrupts": "phase", "banks": "marker"}
 
 
 def bank_image(path):
@@ -40,6 +41,8 @@ def build(root, name, field, inspected, dest):
                                      manifest.split("[workspace]")[1])
     shutil.copyfile(src / "Cargo.lock", root / "Cargo.lock")
     header = (src / "header.toml").read_text()
+    if name in COLOR:
+        header = header.replace('"None"', '"CgbOnly"').replace('RGB DIAGNOSTIC', 'RGB COLOR')
     (game / "header.toml").write_text(header.replace('"Rom"', '"MBC5"') if name == "banks" else header)
     if inspected:
         declaration = dict(parameters=[dict(name="value", type="u8")],
@@ -52,7 +55,7 @@ def build(root, name, field, inspected, dest):
     subprocess.run(["cargo", "gb", "build"], env=env, cwd=game, check=True)
     if (root / "Cargo.lock").read_bytes() != before:
         raise ValueError("diagnostic changed lockfile")
-    rom = game / "target/pocket-diagnostics.gb"
+    rom = game / ("target/pocket-diagnostics.gbc" if name in COLOR else "target/pocket-diagnostics.gb")
     if name == "banks":
         bank_image(rom)
     if inspected:

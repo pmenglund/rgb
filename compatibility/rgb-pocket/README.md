@@ -44,7 +44,7 @@ Image and memory paths illustrate sibling artifacts and have no backing files.
 - Observations count completed frames from one. Hash row-major 160 × 144 RGB8
   bytes before PNG encoding. A mapped snapshot has 65,536 bytes in address order.
   Unavailable ranges are inclusive and take precedence over backing bytes.
-- Replay cycles count DMG T-cycles from cartridge entry. Apply changes in
+- Replay cycles count base-clock LCD dots from cartridge entry. Apply changes in
   increasing cycle order after the indicated number of completed frames.
   Bits 0–7 are Right, Left, Up, Down, A, B, Select and Start. A checkpoint
   references a separate observation. Compare the startup and content identities
@@ -182,3 +182,31 @@ The first differing RGB checkpoint fails the case. Keep all local inputs
 and terminal records private. CI never invokes this runner.
 `python3 -B tools/pocket/test-private.py` checks the boundary with a temporary
 original cartridge and no user files.
+
+## Game Boy Color
+
+Set `RGB_POCKET_COMPAT` to the prepared directory when running
+`sh tools/pocket/verify-console.sh` to exercise the CGB palette scene in the Mac UI.
+The same commands prepare and check the [CGB cases](cgb.json) and produce
+separate [CGB](cgb-results/DASHBOARD.md) and [DMG](dmg-results/DASHBOARD.md)
+reports. See the [CGB source review](../../docs/journal/RP09/sources.json).
+The private runner also accepts `"system":"CGB"` for CGB-only cartridges.
+Dual-mode games retain the original DMG session profile.
+
+Pocket uses `cgb-entry-v1` for CGB-only headers. Session time is measured
+in LCD dots at 4,194,304 Hz. Each machine cycle advances four dots at normal
+speed or two at double speed. The test for switching in both directions
+and the HBlank transfer tests run with `cargo test -p rgb-emulator`.
+The cgb-acid2 comparison expands RGB555 by replicating the high bits.
+It tests the resulting picture. Exact transfer contention, the display
+during a speed change, overflow status and silicon-specific
+timing remain unverified.
+
+In [GBC Conway](cgb-results/gbc-conway.json), A launches the Gosper gun.
+Start pauses after one generation. Two Select presses step it, and B
+clears it. An independent Life simulation checks the complete board at nine
+checkpoints. Each 4×4 cell is black when dead, red at birth, yellow at
+age two and green from age three. Both emulators match those checkpoints.
+The scrolling menu differs on samples 5 and 9 and the partial transition
+differs on 19. The report retains these differences. The startup offset
+of 143 PyBoy ticks aligns the first complete menu. Audio remains untested.

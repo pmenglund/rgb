@@ -1,10 +1,12 @@
-//! Scanline renderer for the DMG background, window and objects. See docs/journal/RP02 for timing limits.
+//! Scanline renderer for DMG and CGB backgrounds, window and objects. See docs/journal/RP02 for timing limits.
+use crate::color::Color;
 pub const WIDTH: usize = 160;
 pub const HEIGHT: usize = 144;
 pub const FRAME_CYCLES: u64 = 456 * 154;
 const VBLANK: u32 = 456 * 144;
 
 pub(crate) struct Lcd {
+    pub color: Option<Color>,
     regs: [u8; 12],
     dots: u32,
     stat_line: bool,
@@ -19,8 +21,9 @@ pub(crate) struct Lcd {
 }
 
 impl Lcd {
-    pub fn new() -> Self {
+    pub fn new(cgb: bool) -> Self {
         Self {
+            color: cgb.then(Color::new),
             regs: [0x91, 0, 0, 0, 0, 0, 0xff, 0xfc, 0xff, 0xff, 0, 0],
             dots: 0,
             stat_line: false,
@@ -37,6 +40,22 @@ impl Lcd {
 
     pub fn enabled(&self) -> bool {
         self.regs[0] & 0x80 != 0
+    }
+
+    pub fn until_hblank_dma(&self) -> u64 {
+        let dot = self.dots % 456;
+        if self.enabled()
+            && self.dots < VBLANK
+            && dot < 252
+            && self
+                .color
+                .as_ref()
+                .is_some_and(|c| c.transfer.waiting_for_hblank())
+        {
+            u64::from(252 - dot)
+        } else {
+            u64::MAX
+        }
     }
 
     pub fn remaining(&self) -> u64 {
@@ -101,6 +120,9 @@ impl Lcd {
                     self.window_started = self.regs[10] == 0;
                     self.window_row = 0;
                 }
+                if self.color.is_some() && value & 32 == 0 {
+                    self.window_started = false;
+                }
                 self.regs[0] = value;
             }
             0xff41 => self.regs[1] = value & 0x78,
@@ -110,11 +132,16 @@ impl Lcd {
         self.stat_irq()
     }
 
-    pub fn tick(&mut self, vram: &[u8; 8192], oam: &[u8; 160]) -> u8 {
+    pub fn tick(&mut self, vram: &[u8; 8192], oam: &[u8; 160], dots: u32) -> u8 {
         if !self.enabled() {
             return 0;
         }
-        self.dots += 4;
+        // A switch back to normal speed can leave the LCD two dots
+        // out of phase. Cross each mode/line boundary exactly once.
+        if dots == 4 && self.dots & 3 == 2 {
+            return self.tick(vram, oam, 2) | self.tick(vram, oam, 2);
+        }
+        self.dots += dots;
         if self.dots == FRAME_CYCLES as u32 {
             self.dots = 0;
             self.window_row = 0;
@@ -128,6 +155,9 @@ impl Lcd {
         let mut irq = 0;
         if self.dots < VBLANK && self.dots % 456 == 252 {
             self.draw_line(vram, oam);
+            if let Some(c) = &mut self.color {
+                c.transfer.hblank();
+            }
         } else if self.dots == VBLANK {
             // Preserve the scanout even when VBlank changes the tile map.
             std::mem::swap(&mut self.drawing, &mut self.frozen);
@@ -141,11 +171,12 @@ impl Lcd {
         let control = self.regs[0];
         let start = line * WIDTH * 3;
         let row = &mut self.drawing[start..start + WIDTH * 3];
-        let mut bg = [0; WIDTH];
+        let mut bg = [Background::default(); WIDTH];
+        let enabled = self.color.is_some() || control & 1 != 0;
         let wx = self.regs[11] as usize;
-        let window = control & 0x21 == 0x21 && self.window_started && wx < WIDTH + 7;
+        let window = enabled && control & 0x20 != 0 && self.window_started && wx < WIDTH + 7;
         for (x, pixel) in row.chunks_exact_mut(3).enumerate() {
-            if control & 1 != 0 {
+            if enabled {
                 let (px, py, high) = if window && x + 7 >= wx {
                     (x + 7 - wx, self.window_row, control & 64 != 0)
                 } else {
@@ -156,26 +187,55 @@ impl Lcd {
                     )
                 };
                 let map = if high { 0x1c00 } else { 0x1800 };
-                let id = vram[map + py / 8 * 32 + px / 8];
+                let offset = map + py / 8 * 32 + px / 8;
+                let id = vram[offset];
+                let attr = self.color.as_ref().map_or(0, |c| c.vram[offset]);
                 let tile = if control & 16 != 0 {
                     id as usize
                 } else {
                     (256 + id as i8 as i16) as usize
                 };
-                bg[x] = tile_pixel(vram, tile, px % 8, py % 8);
+                let data = video(vram, self.color.as_ref(), attr);
+                let tx = (px & 7) ^ if attr & 32 != 0 { 7 } else { 0 };
+                let ty = (py & 7) ^ if attr & 64 != 0 { 7 } else { 0 };
+                let index = tile_pixel(data, tile, tx, ty);
+                let rgb = match &self.color {
+                    None => [shade(self.regs[7], index); 3],
+                    Some(c) => c.rgb(false, attr, index),
+                };
+                bg[x] = Background { index, attr, rgb };
             }
-            pixel.fill(if control & 1 == 0 {
-                255
-            } else {
-                shade(self.regs[7], bg[x])
-            });
+            pixel.copy_from_slice(&bg[x].rgb);
         }
         if window {
             self.window_row += 1;
         }
         if control & 2 != 0 {
-            objects(row, &bg, line, vram, oam, &self.regs);
+            objects(row, &bg, line, vram, oam, &self.regs, self.color.as_ref());
         }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Background {
+    index: u8,
+    attr: u8,
+    rgb: [u8; 3],
+}
+impl Default for Background {
+    fn default() -> Self {
+        Self {
+            index: 0,
+            attr: 0,
+            rgb: [255; 3],
+        }
+    }
+}
+
+fn video<'a>(vram: &'a [u8; 8192], color: Option<&'a Color>, attr: u8) -> &'a [u8; 8192] {
+    match color {
+        Some(c) if attr & 8 != 0 => &c.vram,
+        _ => vram,
     }
 }
 
@@ -190,11 +250,12 @@ fn tile_pixel(vram: &[u8; 8192], tile: usize, x: usize, y: usize) -> u8 {
 
 fn objects(
     row: &mut [u8],
-    bg: &[u8; WIDTH],
+    bg: &[Background; WIDTH],
     line: usize,
     vram: &[u8; 8192],
     oam: &[u8; 160],
     regs: &[u8; 12],
+    color: Option<&Color>,
 ) {
     let height = if regs[0] & 4 != 0 { 16 } else { 8 };
     let mut winner = [u8::MAX; WIDTH];
@@ -211,22 +272,26 @@ fn objects(
         let tile = if height == 16 { obj[2] & !1 } else { obj[2] };
         for dx in 0..8 {
             let x = (obj[1] as usize + dx).wrapping_sub(8);
-            if x >= WIDTH || obj[1] >= winner[x] {
+            let priority = if color.is_some() { 0 } else { obj[1] };
+            if x >= WIDTH || priority >= winner[x] {
                 continue;
             }
             let tx = if flags & 32 != 0 { 7 - dx } else { dx };
-            let index = tile_pixel(vram, tile as usize, tx, y);
+            let index = tile_pixel(video(vram, color, flags), tile as usize, tx, y);
             if index == 0 {
                 continue;
             }
             // Resolve object priority before testing the winning pixel against BG.
-            winner[x] = obj[1];
-            let color = if flags & 128 != 0 && bg[x] != 0 {
-                shade(regs[7], bg[x])
+            winner[x] = priority;
+            let behind = regs[0] & 1 != 0 && bg[x].index != 0 && (flags | bg[x].attr) & 128 != 0;
+            let rgb = if behind {
+                bg[x].rgb
+            } else if let Some(c) = color {
+                c.rgb(true, flags, index)
             } else {
-                shade(regs[8 + ((flags >> 4) & 1) as usize], index)
+                [shade(regs[8 + usize::from((flags >> 4) & 1)], index); 3]
             };
-            row[x * 3..x * 3 + 3].fill(color);
+            row[x * 3..x * 3 + 3].copy_from_slice(&rgb);
         }
     }
 }
@@ -237,7 +302,7 @@ mod tests {
 
     #[test]
     fn hidden_sprites_count_and_transparent_pixels_let_the_next_object_show() {
-        let mut lcd = Lcd::new();
+        let mut lcd = Lcd::new(false);
         let mut vram = [0; 8192];
         vram[16] = 0x80;
         vram[33] = 0xff;
@@ -258,7 +323,7 @@ mod tests {
 
     #[test]
     fn flipped_tall_winner_masks_lower_object_even_behind_background() {
-        let mut lcd = Lcd::new();
+        let mut lcd = Lcd::new(false);
         let mut vram = [0; 8192];
         vram[0] = 0x80;
         vram[3 * 16 + 15] = 3; // Bottom right pixels of tile 3
@@ -280,7 +345,7 @@ mod tests {
 
     #[test]
     fn wy_is_sampled_at_the_start_of_a_line_and_remains_latched_until_next_frame() {
-        let mut lcd = Lcd::new();
+        let mut lcd = Lcd::new(false);
         let mut vram = [0; 8192];
         vram[0x1c00] = 1;
         vram[16] = 0x80;
@@ -288,17 +353,17 @@ mod tests {
         lcd.write(0xff47, 0xe4);
         lcd.write(0xff4b, 7);
         let oam = [0; 160];
-        lcd.tick(&vram, &oam);
+        lcd.tick(&vram, &oam, 4);
         // Entry has already sampled WY=LY=0. Changing WY mid-line
         // cannot clear that condition on DMG (Pan Docs, Window).
         lcd.write(0xff4a, 1);
         for _ in 1..FRAME_CYCLES / 4 {
-            lcd.tick(&vram, &oam);
+            lcd.tick(&vram, &oam, 4);
         }
         assert_eq!(lcd.pixels[0], 170);
         // On the next frame WY=1 before line zero starts.
         for _ in 0..FRAME_CYCLES / 4 {
-            lcd.tick(&vram, &oam);
+            lcd.tick(&vram, &oam, 4);
         }
         assert_eq!(lcd.pixels[0], 255);
         assert_eq!(lcd.pixels[WIDTH * 3], 170);
@@ -306,7 +371,7 @@ mod tests {
 
     #[test]
     fn hidden_window_pauses_its_tile_row() {
-        let mut lcd = Lcd::new();
+        let mut lcd = Lcd::new(false);
         let mut vram = [0; 8192];
         vram[0x1c00] = 1;
         vram[18] = 0x80;
@@ -326,7 +391,7 @@ mod tests {
 
     #[test]
     fn scroll_wraps_in_both_axes_and_uses_signed_tiles_and_palette() {
-        let mut lcd = Lcd::new();
+        let mut lcd = Lcd::new(false);
         let mut vram = [0; 8192];
         lcd.write(0xff40, 0x89); // Upper map, signed tile IDs
         lcd.write(0xff42, 255);
@@ -338,7 +403,7 @@ mod tests {
         vram[0x1000] = 0x80;
         vram[0x1001] = 0x80;
         for _ in 0..FRAME_CYCLES / 4 {
-            lcd.tick(&vram, &[0; 160]);
+            lcd.tick(&vram, &[0; 160], 4);
         }
         assert_eq!(&lcd.pixels[..6], &[85, 85, 85, 170, 170, 170]);
         assert_eq!(
@@ -349,15 +414,15 @@ mod tests {
 
     #[test]
     fn stat_is_edge_triggered_across_coincident_sources() {
-        let mut lcd = Lcd::new();
+        let mut lcd = Lcd::new(false);
         assert_eq!(lcd.write(0xff41, 0x60), 2);
         assert_eq!(lcd.write(0xff41, 0x60), 0);
         let vram = [0; 8192];
         for _ in 0..113 {
-            assert_eq!(lcd.tick(&vram, &[0; 160]), 0);
+            assert_eq!(lcd.tick(&vram, &[0; 160], 4), 0);
         }
         // LY stops matching at the same time as mode 2 starts.
-        assert_eq!(lcd.tick(&vram, &[0; 160]), 0);
+        assert_eq!(lcd.tick(&vram, &[0; 160], 4), 0);
         assert_eq!(lcd.read(0xff44), 1);
         assert_eq!(lcd.write(0xff40, 0), 0);
         assert_eq!(lcd.read(0xff44), 0);

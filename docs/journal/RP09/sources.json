@@ -1,0 +1,89 @@
+[
+  {
+    "project": "gbdev/pandocs",
+    "revision": "38c5a295bb8dbadfa3f2aa07cc56e53ae811a67a",
+    "spdx": "CC0-1.0",
+    "files": [
+      {
+        "path": "src/Power_Up_Sequence.md",
+        "lines": "238-249,269-280",
+        "sha256": "64e94a1c2a6cff4da9a8d3c8a48d822d686557ccc3cbef4619c68c4717938872"
+      },
+      {
+        "path": "src/CGB_Registers.md",
+        "lines": "32-111,166-204",
+        "sha256": "de822d2af5b570c0e48380107ae664c8d205a765ecebbb745c545ad80b938632"
+      },
+      {
+        "path": "src/VDMA.md",
+        "lines": "1-92",
+        "sha256": "d12ad96fb0ffda32040307a54c04912b410906064323c3bf6cf632729c8b8561"
+      },
+      {
+        "path": "src/Tile_Maps.md",
+        "lines": "19-53",
+        "sha256": "2c398dc2033bcdb4112ec0bea533daa499207a73ba5aa19e2bc1b8ce593b2fe4"
+      },
+      {
+        "path": "src/OAM.md",
+        "lines": "15-131",
+        "sha256": "a9eb8b0d8f97eb2565f555b129b8407707fef733481b7ed9f744dc5a0bfe079b"
+      },
+      {
+        "path": "src/Window.md",
+        "lines": "18-40",
+        "sha256": "4c7ebba5092db3f41813043bd41cc33b4e1a2be7ce20167391c2a7395f4ab220"
+      },
+      {
+        "path": "src/Palettes.md",
+        "lines": "36-104",
+        "sha256": "6f24b6750fb60070af057b2bdb77fb87b819447343c692235f315f2c6d06f11f"
+      },
+      {
+        "path": "src/OAM_DMA_Transfer.md",
+        "lines": "4-34",
+        "sha256": "398be939be1d84d12a88ea6cb17f3b857767958f330e7cf6395c75c5dce43769"
+      }
+    ],
+    "use": "Register, banking, rendering, transfer and clock facts. Original implementation."
+  },
+  {
+    "project": "mattcurrie/cgb-acid2",
+    "revision": "fa5b7f86d6fb599f79e55169494d981a7af75a31",
+    "spdx": "MIT",
+    "files": [
+      "README.md:13-31",
+      "img/reference.png",
+      "v1.1/cgb-acid2.gbc"
+    ],
+    "use": "External static rendering test, indexed PNG and 5-bit expansion. Includes mattcurrie/mgblib 5d829bf2ffa1447dcfd63c5dab2c44488632617e under the same MIT notice."
+  },
+  {
+    "project": "robin7g/gbc-conway",
+    "revision": "72811427e6d21ac70fa41c405ee9a7dd94d30eec",
+    "spdx": "MIT",
+    "files": [
+      "Makefile:16-34,52-54",
+      "src/main.c:14-67",
+      "src/app.c:20-110",
+      "src/input.c:13-48",
+      "src/platform_gbc.c:6-16",
+      "src/patterns.c:3-10,28-60,118-126",
+      "src/life.c:307-329",
+      "src/life.h:6-12",
+      "src/render.c:25-61,74-83",
+      "src/menu.c:24-67,251-271",
+      "src/music.c:28-156"
+    ],
+    "use": "Build C sources only. Gosper seed coordinates, viewport, ages, input and palette expectations for an independent B3/S23 check. MIT notice in LICENSES/gbc-conway-MIT.txt."
+  },
+  {
+    "project": "gbdk-2020/gbdk-2020",
+    "revision": "5d955df81231a00b8ea23aa3e493f7b6d4aa8091",
+    "files": [
+      "gbdk-linux64.tar.gz",
+      "licenses/"
+    ],
+    "use": "External compiler and runtime, mixed licensing per reference/lock.json and THIRD_PARTY_NOTICES.md. No translated code or binary redistribution."
+  }
+]

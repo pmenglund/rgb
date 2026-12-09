@@ -28,3 +28,10 @@ only for the internal comparisons. Retain the MIT notices for the
 [RGBDS tools](LICENSES/RGBDS-MIT.txt). Pan Docs and the hardware.inc
 register definitions are CC0-1.0. The public fixtures and reference pixels
 stay outside Git and uploads. The startup logo restriction above still applies.
+
+The [CGB cases](docs/journal/RP09/sources.json) use
+[cgb-acid2 and mgblib](LICENSES/acid2-MIT.txt) and
+[GBC Conway](LICENSES/gbc-conway-MIT.txt) under MIT. The latter's patterns,
+glyphs, palette and music are in its C sources. The build uses the pinned
+GBDK Linux package with its upstream license directory intact. No GIF,
+ROM, toolchain archive, music or third-party screenshot is published.

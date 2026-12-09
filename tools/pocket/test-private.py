@@ -49,6 +49,15 @@ with tempfile.TemporaryDirectory() as folder:
     run("digest mismatch before play", sha256="0"*64)
     run("pass (3 checkpoints)", True)
     run("first differing checkpoint 1", pyboy_boot_ticks=60)
+    run("blocked", system="CGB")
+    # Clear all 64 CGB background palette bytes, including any boot tiles.
+    color = bytearray(rom)
+    color[0x143], color[0x14d] = 0xc0, 0x27
+    code = bytes.fromhex("f044fe9038faafe0403e80e0680640afe0690520fb3e91e04018fe")
+    color[0x150:0x150+len(code)] = code
+    cart.write_bytes(color)
+    run("pass (3 checkpoints)", True, system="CGB", sha256=sha256(color).hexdigest())
+    cart.write_bytes(rom)
     run("pending", rom="absent.gb")
     run("blocked", authorized=False)
     link = work / "alias.gb"

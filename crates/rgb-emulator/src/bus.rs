@@ -41,7 +41,7 @@ pub(crate) struct Bus {
     select: u8,
     timer: Timer,
     vram: Box<[u8; 8192]>,
-    wram: Box<[u8; 8192]>,
+    wram: Box<[u8]>,
     oam: [u8; 160],
     dma: Option<u16>,
     hram: [u8; 127],
@@ -52,6 +52,7 @@ pub(crate) struct Bus {
 
 impl Bus {
     pub fn new(cart: Cartridge) -> Self {
+        let cgb = cart.cgb;
         Self {
             cart,
             #[cfg(test)]
@@ -65,19 +66,20 @@ impl Bus {
             interrupt_enable: 0,
             timer: Timer::new(),
             vram: Box::new([0; 8192]),
-            wram: Box::new([0; 8192]),
+            wram: vec![0; if cgb { 32768 } else { 8192 }].into_boxed_slice(),
             oam: [0; 160],
             dma: None,
             hram: [0; 127],
-            lcd: Lcd::new(),
+            lcd: Lcd::new(cgb),
             watch: None,
             transfers_in_flight: Transfers::default(),
         }
     }
 
     pub fn begin_instruction(&mut self, budget: u64) {
+        let dots = self.dots_per_cycle();
         let t = &mut self.transfers_in_flight;
-        t.limit = t.previous + (budget / 4) as usize;
+        t.limit = t.previous + (budget / dots) as usize;
         t.cursor = 0;
     }
 
@@ -108,15 +110,83 @@ impl Bus {
         }
     }
 
+    pub fn dots_per_cycle(&self) -> u64 {
+        if self.lcd.color.as_ref().is_some_and(|c| c.double) {
+            2
+        } else {
+            4
+        }
+    }
+
+    pub fn switch_speed(&mut self) -> bool {
+        if let Some(c) = self.lcd.color.as_mut().filter(|c| c.speed_armed) {
+            c.speed_armed = false;
+            c.switching = 2050;
+            true
+        } else {
+            false
+        }
+    }
+
+    // In both speed modes the session clock measures LCD dots. A VRAM
+    // transfer takes 32 dots per block. Stall in bounded machine cycles.
+    pub fn halt_tick(&mut self) {
+        self.tick();
+        if let Some(color) = &mut self.lcd.color {
+            color.transfer.skip_hblank();
+        }
+    }
+
+    pub fn stall(&mut self) -> bool {
+        let Some(color) = &self.lcd.color else {
+            return false;
+        };
+        if color.switching > 0 {
+            self.clock();
+            let color = self.lcd.color.as_mut().unwrap();
+            color.switching -= 1;
+            if color.switching == 0 {
+                color.double = !color.double;
+            }
+        } else if color.transfer.stalled() {
+            for _ in 0..self.dots_per_cycle() / 2 {
+                let (src, dst) = self.lcd.color.as_mut().unwrap().transfer.next();
+                let value = self.peek(src);
+                self.video_mut()[dst] = value;
+            }
+            self.clock();
+        } else {
+            return false;
+        }
+        true
+    }
+
+    fn video_mut(&mut self) -> &mut [u8; 8192] {
+        match self.lcd.color.as_mut() {
+            Some(c) if c.bank != 0 => &mut c.vram,
+            _ => &mut self.vram,
+        }
+    }
+
+    fn work_index(&self, address: u16) -> usize {
+        let offset = address as usize & 0x1fff;
+        if offset < 4096 {
+            return offset;
+        }
+        let bank = self.lcd.color.as_ref().map_or(1, |c| c.wram.max(1));
+        (offset & 4095) + 4096 * usize::from(bank)
+    }
+
     fn clock(&mut self) {
-        self.cycles += 4;
+        let dots = self.dots_per_cycle();
+        self.cycles += dots;
         if let Some(src) = self.dma {
             let offset = src as u8 as usize;
             self.oam[offset] = self.peek(src);
             self.dma = (offset < 159).then_some(src + 1);
         }
-        self.interrupt_flags |= self.lcd.tick(&self.vram, &self.oam);
-        if self.timer.tick() {
+        self.interrupt_flags |= self.lcd.tick(&self.vram, &self.oam, dots as u32);
+        if !self.lcd.color.as_ref().is_some_and(|c| c.switching != 0) && self.timer.tick() {
             self.interrupt_flags |= 4;
         }
     }
@@ -160,13 +230,24 @@ impl Bus {
         }
         match address {
             0..=0x7fff => self.cart.read(address),
-            0x8000..=0x9fff => self.vram[address as usize & 0x1fff],
-            0xc000..=0xfdff => self.wram[address as usize & 0x1fff],
+            0x8000..=0x9fff => {
+                let vram = match &self.lcd.color {
+                    Some(c) if c.bank != 0 => &c.vram,
+                    _ => &self.vram,
+                };
+                vram[address as usize & 0x1fff]
+            }
+            0xc000..=0xfdff => self.wram[self.work_index(address)],
             0xfe00..=0xfe9f => self.oam[address as usize - 0xfe00],
             0xff00 => self.joyp(),
             0xff04..=0xff07 => self.timer.read(address),
             0xff0f => self.interrupt_flags | 0xe0,
             0xff40..=0xff4b => self.lcd.read(address),
+            0xff4c..=0xff7f => self
+                .lcd
+                .color
+                .as_ref()
+                .map_or(0xff, |c| c.read(address, self.lcd.mode())),
             0xff80..=0xfffe => self.hram[address as usize - 0xff80],
             0xffff => self.interrupt_enable,
             _ => 0xff,
@@ -178,7 +259,7 @@ impl Bus {
         if !t.live() {
             return t.reads[t.cursor - 1];
         }
-        let dma_active = self.dma.is_some();
+        let dma_source = self.dma;
         self.clock();
         #[cfg(test)]
         if let Some(ram) = &self.flat_ram {
@@ -186,7 +267,7 @@ impl Bus {
             self.transfers.push((self.cycles, 1, address, value));
             return value;
         }
-        let value = if self.blocked(address, dma_active) {
+        let value = if self.blocked(address, dma_source) {
             0xff
         } else {
             self.peek(address)
@@ -198,9 +279,16 @@ impl Bus {
         value
     }
 
-    fn blocked(&self, address: u16, dma_active: bool) -> bool {
-        if dma_active && !(0xff80..=0xfffe).contains(&address) && address != 0xff46 {
-            return true;
+    fn blocked(&self, address: u16, dma_source: Option<u16>) -> bool {
+        if let Some(src) = dma_source {
+            // CGB permits CPU access to the opposite cartridge/WRAM bus.
+            let opposite = self.cart.cgb
+                && matches!((src,address),
+                (0xc000..=0xdfff,0..=0x7fff | 0xa000..=0xbfff) |
+                (0..=0x7fff | 0xa000..=0xbfff,0xc000..=0xfdff));
+            if !opposite && !(0xff80..=0xfffe).contains(&address) && address != 0xff46 {
+                return true;
+            }
         }
         match address {
             0x8000..=0x9fff => self.lcd.mode() == 3,
@@ -213,7 +301,7 @@ impl Bus {
         if !self.transfers_in_flight.live() {
             return;
         }
-        let dma_active = self.dma.is_some();
+        let dma_source = self.dma;
         self.clock();
         #[cfg(test)]
         if let Some(ram) = &mut self.flat_ram {
@@ -221,14 +309,15 @@ impl Bus {
             ram[address as usize] = value;
             return;
         }
-        if self.blocked(address, dma_active) {
+        if self.blocked(address, dma_source) {
             return;
         }
         match address {
             0..=0x7fff => self.cart.write(address, value),
-            0x8000..=0x9fff => self.vram[address as usize & 0x1fff] = value,
+            0x8000..=0x9fff => self.video_mut()[address as usize & 0x1fff] = value,
             0xc000..=0xfdff => {
-                self.wram[address as usize & 0x1fff] = value;
+                let index = self.work_index(address);
+                self.wram[index] = value;
                 if let Some(watch) = &mut self.watch {
                     let address = 0xc000 | (address & 0x1fff);
                     if (watch.first..watch.end).contains(&address) {
@@ -257,6 +346,12 @@ impl Bus {
                 self.dma = Some(u16::from(page) << 8);
             }
             0xff40..=0xff4b => self.interrupt_flags |= self.lcd.write(address, value),
+            0xff4c..=0xff7f => {
+                let mode = self.lcd.mode();
+                if let Some(c) = &mut self.lcd.color {
+                    c.write(address, value, mode);
+                }
+            }
             0xff80..=0xfffe => self.hram[address as usize - 0xff80] = value,
             0xffff => self.interrupt_enable = value,
             _ => {}
@@ -267,6 +362,182 @@ impl Bus {
 #[cfg(test)]
 mod tests {
     use crate::{Machine, DMG_ENTRY};
+
+    fn color_bus() -> super::Bus {
+        let mut rom = vec![0; 32768];
+        rom[0x143] = 0xc0;
+        rom[0x14d] = 0x27;
+        Machine::load(rom, crate::CGB_ENTRY).unwrap().bus
+    }
+
+    #[test]
+    fn color_banks_are_independent_and_echo_tracks_the_mapped_page() {
+        let mut b = color_bus();
+        b.write(0xff40, 0);
+        for n in 1..=7 {
+            b.write(0xff70, n);
+            b.write(0xd123, n + 10);
+        }
+        for n in 0..=7 {
+            b.write(0xff70, n);
+            assert_eq!(b.read(0xf123), n.max(1) + 10);
+            assert_eq!(b.read(0xff70), 0xf8 | n);
+        }
+        b.write(0x8000, 42);
+        b.write(0xff4f, 1);
+        assert_eq!(b.read(0x8000), 0);
+        b.write(0x8000, 11);
+        b.write(0xff4f, 0);
+        assert_eq!(b.read(0x8000), 42);
+    }
+
+    #[test]
+    fn color_oam_dma_allows_the_opposite_bus_and_halt_skips_hblank_dma() {
+        let mut b = color_bus();
+        b.write(0xc000, 42);
+        b.write(0xff46, 0xc0);
+        assert_eq!(b.read(0), 0);
+        assert_eq!(b.read(0xc000), 255);
+        b.write(0xff46, 0);
+        assert_eq!(b.read(0), 255);
+        assert_eq!(b.read(0xc000), 42);
+        while b.dma.is_some() {
+            b.tick();
+        }
+        while b.lcd.mode() != 2 {
+            b.tick();
+        }
+        b.write(0xff51, 0xc0);
+        b.write(0xff55, 0x80);
+        while b.lcd.mode() != 0 {
+            b.halt_tick();
+        }
+        assert!(!b.stall());
+        assert_eq!(b.peek(0x8000), 0);
+        while b.lcd.mode() == 0 {
+            b.tick();
+        }
+        while b.lcd.mode() != 0 {
+            b.tick();
+        }
+        while b.stall() {}
+        assert_eq!(b.peek(0x8000), 42);
+    }
+
+    #[test]
+    fn hblank_pauses_the_remaining_transfers_of_an_instruction() {
+        let mut rom = vec![0; 32768];
+        rom[0x143] = 0xc0;
+        rom[0x14d] = 0x27;
+        // LD (c000),A. Opcode fetch ends at dot 252. The DMA must see
+        // the original source byte before the final CPU store.
+        rom[0x100..0x103].copy_from_slice(&[0xea, 0, 0xc0]);
+        for double in [false, true] {
+            let mut m = Machine::load(rom.clone(), crate::CGB_ENTRY).unwrap();
+            m.bus.lcd.color.as_mut().unwrap().double = double;
+            m.bus.write(0xc000, 42);
+            m.bus.write(0xff51, 0xc0);
+            m.bus.write(0xff55, 0x80);
+            let width = m.cycle_width();
+            while m.cycles() < 252 - width {
+                m.bus.tick();
+            }
+            let _ = m.advance(0, 32 + width, || false);
+            assert_eq!(m.cycles(), 284);
+            assert_eq!(m.peek(0x8000), 42);
+            assert_eq!(m.peek(0xc000), 42);
+            assert_eq!(m.registers().pc, 0x100);
+            let _ = m.advance(0, 3 * width, || false);
+            assert_eq!(m.peek(0xc000), 0x11);
+            assert_eq!(m.registers().pc, 0x103);
+        }
+    }
+
+    #[test]
+    fn hblank_copies_one_block_per_line_and_stops_at_the_video_boundary() {
+        for double in [false, true] {
+            for (dest, blocks) in [(0x8000, 3), (0x9ff0, 1)] {
+                let mut b = color_bus();
+                b.lcd.color.as_mut().unwrap().double = double;
+                b.write(0xff40, 0);
+                for n in 0..48 {
+                    b.write(0xc000 + n, n as u8 + 1);
+                }
+                b.write(0xff51, 0xc0);
+                b.write(0xff53, (dest >> 8) as u8);
+                b.write(0xff54, dest as u8);
+                b.write(0xff40, 0x91);
+                b.write(0xff55, 0x82);
+                for block in 0..blocks {
+                    while b.lcd.mode() == 0 {
+                        assert!(!b.stall());
+                        b.tick();
+                    }
+                    assert_eq!(b.peek(0xff55), 2 - block as u8);
+                    let base = dest + 16 * block;
+                    assert_eq!(b.peek(base), 0);
+                    while b.lcd.mode() != 0 {
+                        assert!(!b.stall());
+                        b.tick();
+                    }
+                    let start = b.cycles;
+                    while b.stall() {}
+                    assert_eq!(b.cycles - start, 32);
+                    for n in 0..16 {
+                        assert_eq!(b.peek(base + n), (16 * block + n + 1) as u8);
+                    }
+                }
+                assert_eq!(b.peek(0xff55), 255);
+                for _ in 0..456 {
+                    b.tick();
+                    assert!(!b.stall());
+                }
+                if dest == 0x9ff0 {
+                    assert_eq!(b.peek(0x8000), 0);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn transfer_duration_tracks_dots_and_hblank_can_be_cancelled() {
+        for double in [false, true] {
+            let mut b = color_bus();
+            b.lcd.color.as_mut().unwrap().double = double;
+            b.write(0xff40, 0);
+            for n in 0..48 {
+                b.write(0xc000 + n, n as u8 + 1);
+            }
+            b.write(0xff51, 0xc0);
+            b.write(0xff52, 15);
+            b.write(0xff53, 0xe0);
+            b.write(0xff54, 15);
+            b.write(0xff55, 0);
+            let start = b.cycles;
+            while b.stall() {}
+            assert_eq!(b.cycles - start, 32);
+            assert_eq!(b.peek(0x800f), 16);
+            assert_eq!(b.peek(0xff55), 255);
+            b.write(0xff40, 0x91);
+            b.write(0xff55, 0x81);
+            assert!(!b.stall());
+            while b.lcd.mode() != 0 {
+                b.tick();
+            }
+            let start = b.cycles;
+            while b.stall() {}
+            assert_eq!(b.cycles - start, 32);
+            assert_eq!(b.peek(0x801f), 32);
+            assert_eq!(b.peek(0xff55), 0);
+            b.write(0xff55, 0);
+            assert_eq!(b.peek(0xff55), 128);
+            for _ in 0..456 {
+                b.tick();
+            }
+            assert!(!b.stall());
+            assert_eq!(b.peek(0x8020), 0);
+        }
+    }
 
     #[test]
     fn oam_transfer_allows_hram_and_restart_and_blocks_through_the_last_byte() {

@@ -22,3 +22,14 @@ The inspection fields describe what the player sees on the completed picture.
 
 The [compatibility check](../../compatibility/rgb-pocket/README.md) runs both
 builds and checks the field values and rendered pixels separately.
+
+## Color scenes
+
+The same command also builds two CGB-only scenes. Play fourteen pictures,
+holding Right on 8, 9 and 10. Expect the change on 9 through 11. Picture 2
+is the first complete scene on Pocket. PyBoy settles on sample 6.
+
+| Case and object field | Expected result |
+| --- | --- |
+| `palette.blue` | The upper left square turns from red (0) to blue (1) while the tile index stays fixed. |
+| `graphics.attributes` | General DMA copies a vertical stripe from work RAM bank 3 to video RAM bank 1. The green stripe moves from the left edge (8) to the right (40) when the tile flips. |

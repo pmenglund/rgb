@@ -65,6 +65,16 @@
       "use": "DMG register facts only"
     }
   },
+  "cgb_startup": {
+    "id": "cgb-entry-v1",
+    "system": "CGB",
+    "boot_rom": false,
+    "cpu": {"a": 17, "f": 128, "bc": 0, "de": 65366, "hl": 13, "pc": 256, "sp": 65534, "ime": false},
+    "io": {"key1": 126, "vbk": 254, "svbk": 249, "palette_index": 64, "palette_fill": 255, "hdma5": 255},
+    "timing": {"unit": "LCD dot", "cycle": 0, "double_speed": false},
+    "assumptions": "Use the DMG deterministic RAM, divider and LCD phase conventions. Both palette banks start white. No compatibility-mode boot or silicon revision claim.",
+    "source": "gbdev/pandocs 38c5a295bb8dbadfa3f2aa07cc56e53ae811a67a src/Power_Up_Sequence.md:238-249 CC0-1.0"
+  },
   "tools": {
     "contract_validation": {
       "wheels": "tools/pocket/contract-requirements.txt",

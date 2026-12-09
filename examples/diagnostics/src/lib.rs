@@ -43,10 +43,60 @@ fn setup() {
         );
         put(0x9c00 + i, if i & 1 == 0 { 3 } else { 0 });
     }
+    #[cfg(any(diagnostic = "palette", diagnostic = "graphics"))]
+    {
+        // Palette zero holds black, red, green and blue. Clear attributes
+        // even when a replacement boot ROM drew into the second bank.
+        put(0xff68, 0x80);
+        for byte in [0, 0, 31, 0, 224, 3, 0, 124] {
+            put(0xff69, byte);
+        }
+        put(0xff4f, 1);
+        for i in 0..1024 {
+            put(0x9800 + i, 0);
+        }
+        #[cfg(diagnostic = "graphics")]
+        {
+            // Copy tile 1 from WRAM bank 3 to VRAM bank 1. A vertical
+            // green stripe on the left will flip to the right.
+            put(0xff70, 3);
+            for y in 0..8 {
+                put(0xd000 + 2 * y, 0);
+                put(0xd001 + 2 * y, 128);
+            }
+            put(0xff51, 0xd0);
+            put(0xff52, 0);
+            put(0xff53, 0);
+            put(0xff54, 16);
+            put(0xff55, 0);
+            put(0xff70, 1);
+        }
+        put(0xff4f, 0);
+        put(0x9800, 1);
+    }
     put(0xff42, 0);
     put(0xff43, 0);
     put(0xff47, 0xe4);
     put(0xff48, 0xe4);
+}
+
+#[cfg(diagnostic = "palette")]
+fn scene(active: bool) -> u8 {
+    put(0xff68, 0x82);
+    put(0xff69, if active { 0 } else { 31 });
+    put(0xff69, if active { 124 } else { 0 });
+    put(0xff40, 0x91);
+    u8::from(active)
+}
+
+#[cfg(diagnostic = "graphics")]
+fn scene(active: bool) -> u8 {
+    let attributes = if active { 0x28 } else { 8 };
+    put(0xff4f, 1);
+    put(0x9800, attributes);
+    put(0xff4f, 0);
+    put(0xff40, 0x91);
+    attributes
 }
 
 #[cfg(diagnostic = "sprites")]

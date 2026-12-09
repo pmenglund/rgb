@@ -1,5 +1,5 @@
 use crate::*;
-use rgb_emulator::{DMG_ENTRY, FRAME_CYCLES, Machine, StopReason};
+use rgb_emulator::{CGB_ENTRY, DMG_ENTRY, FRAME_CYCLES, Machine, StopReason};
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     sync::{
@@ -136,15 +136,18 @@ impl Session {
         if seconds > MAX_HISTORY_SECONDS {
             return Err(Error::InvalidRange);
         }
+        // Keep dual-mode games on the established DMG path.
+        let color = rom.get(0x143).is_some_and(|v| v & 0xc0 == 0xc0);
+        let entry = if color { CGB_ENTRY } else { DMG_ENTRY };
         let profile = Profile {
             version: 1,
             rom_sha256: digest(&rom),
             descriptor_sha256: descriptor.as_deref().map(digest),
             engine_revision: REVISION.into(),
-            system: "DMG".into(),
-            startup_profile: DMG_ENTRY.into(),
+            system: if color { "CGB" } else { "DMG" }.into(),
+            startup_profile: entry.into(),
         };
-        let mut m = Machine::load(rom, DMG_ENTRY).map_err(Error::InvalidRom)?;
+        let mut m = Machine::load(rom, entry).map_err(Error::InvalidRom)?;
         let mut inspection =
             inspection::Inspection::parse(descriptor.as_deref(), &profile.rom_sha256);
         if let Ok(layout) = &mut inspection {
@@ -159,8 +162,13 @@ impl Session {
         });
         let startup: serde_json::Value =
             serde_json::from_str(include_str!("../../../reference/rgb-pocket.json")).unwrap();
-        let initial =
-            digest(&serde_json::to_vec(&(&identity.profile, &startup["startup"])).unwrap());
+        let initial = digest(
+            &serde_json::to_vec(&(
+                &identity.profile,
+                &startup[if color { "cgb_startup" } else { "startup" }],
+            ))
+            .unwrap(),
+        );
         let worker = Worker {
             inspection,
             m,
@@ -358,7 +366,7 @@ impl Worker {
     }
 
     fn advance(&mut self, budget: u64, mut cancel: impl FnMut() -> bool) -> Result<Arc<Snapshot>> {
-        if !(4..=STEP_BUDGET).contains(&budget) {
+        if !(self.m.cycle_width()..=STEP_BUDGET).contains(&budget) {
             return Err(Error::InvalidRange);
         }
         let cycle = self.m.cycles();

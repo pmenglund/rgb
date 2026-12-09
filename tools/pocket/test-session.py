@@ -7,11 +7,11 @@ import sys
 from jsonschema import Draft202012Validator
 
 validator = Draft202012Validator(json.loads(Path("compatibility/rgb-pocket/contracts.schema.json").read_text()))
-for role in ("lantern-room", "pressure-plate", "paging", "handoff"):
+for role in ("lantern-room", "pressure-plate", "paging", "handoff", "color"):
     directory = Path(sys.argv[1]) / role
     replay = json.loads((directory / "replay.json").read_text())
     validator.validate(replay)
-    expected = 2 if role in ("paging", "handoff") else 12
+    expected = 2 if role in ("paging", "handoff", "color") else 12
     if len(replay["checkpoints"]) != expected:
         raise ValueError(f"{role} expected {expected} checkpoints")
     for point in replay["checkpoints"]:
@@ -22,7 +22,7 @@ for role in ("lantern-room", "pressure-plate", "paging", "handoff"):
         validator.validate(data)
         if any(point[key] != data[key] for key in ("frame", "cycle")):
             raise ValueError(f"{name} has the wrong frame or cycle")
-print("Validated 4 replays and 28 observations against the Pocket file contracts.")
+print("Validated 5 replays and 30 observations against the Pocket file contracts.")
 
 
 # Independently reconstruct the build identity using package-relative names.

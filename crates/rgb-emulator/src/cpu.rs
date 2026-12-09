@@ -42,7 +42,7 @@ impl Machine {
             }
         }
         if self.halted {
-            self.bus.tick();
+            self.bus.halt_tick();
             return Ok(Step::Halted);
         }
 
@@ -299,7 +299,7 @@ impl Machine {
                 // Normal DMG STOP consumes its padding byte without an extra cycle.
                 self.regs.pc = self.regs.pc.wrapping_add(1);
                 self.bus.reset_divider();
-                self.stopped = self.bus.peek(0xff00) & 15 == 15;
+                self.stopped = !self.bus.switch_speed() && self.bus.peek(0xff00) & 15 == 15;
             }
             0x18 | 0x20 | 0x28 | 0x30 | 0x38 => {
                 let displacement = self.byte() as i8;

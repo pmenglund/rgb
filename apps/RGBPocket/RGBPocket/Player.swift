@@ -30,7 +30,7 @@ struct PocketError: LocalizedError {
     switch Int(code) {
     case RP_FILE:
       return "Couldn’t read the cartridge or create a private session. Check file access."
-    case RP_ROM: return "Unsupported cartridge. Open a valid DMG ROM with a supported mapper."
+    case RP_ROM: return "Unsupported cartridge. Open a valid Game Boy or Game Boy Color ROM with a supported mapper."
     case RP_BUSY: return "Reclaim control before playing."
     case RP_REPLAY:
       return "The replay is invalid or belongs to another cartridge, descriptor or engine build."

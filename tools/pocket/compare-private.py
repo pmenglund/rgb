@@ -28,7 +28,7 @@ def external(path, limit):
 def play(probe, directory, case):
     keys = {"authorized", "rom", "system", "sha256", "inputs", "pyboy_boot_ticks", "checkpoints"}
     require(type(case) is dict and set(case) == keys and case["authorized"] is True, "authorization")
-    require(case["system"] == "DMG" and isinstance(case["rom"], str) and case["rom"], "case")
+    require(case["system"] in ("DMG","CGB") and isinstance(case["rom"], str) and case["rom"], "case")
     require(re.fullmatch("[0-9a-f]{64}", case["sha256"]), "digest")
     points = case["checkpoints"]
     require(type(case["inputs"]) is list and type(points) is list and points and
@@ -46,7 +46,7 @@ def play(probe, directory, case):
 def playback(probe, rom, case):
     # Isolate the native reference emulator, including its logging. Give it
     # only the verified bytes and the comparison parameters, never the path.
-    params = {k: case[k] for k in ("sha256", "inputs", "pyboy_boot_ticks", "checkpoints")}
+    params = {k: case[k] for k in ("sha256", "system", "inputs", "pyboy_boot_ticks", "checkpoints")}
     proc = subprocess.run([sys.executable, "-B", __file__, probe, "--worker"],
                           input=json.dumps(params).encode() + b"\n" + rom,
                           capture_output=True, timeout=150)

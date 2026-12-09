@@ -370,6 +370,7 @@ fn production_session() {
     }
     verify_paging(&dir);
     verify_handoff(&dir);
+    verify_color(&dir);
     let rom = fs::read(fixtures.join("lantern-room.gb")).unwrap();
     let session = Session::open(rom, None, 10).unwrap();
     let c = session.connect(true).unwrap();
@@ -482,4 +483,32 @@ fn verify_handoff(root: &Path) {
     let log = export(&second, &dir, &[a, b]).unwrap();
     log.play(program(&[0x18, 0xfe]), None, 0, false, &dir, |_| {})
         .unwrap();
+}
+
+fn verify_color(root: &Path) {
+    let mut rom = program(&[0x3e, 1, 0xe0, 0x4d, 0x10, 0, 0x18, 0xfe]);
+    rom[0x143] = 0xc0;
+    rom[0x14d] = 0x27;
+    let session = Session::open(rom.clone(), None, 0).unwrap();
+    let c = session.connect(true).unwrap();
+    let i = c.status().unwrap().identity;
+    assert_eq!(i.profile.system, "CGB");
+    assert_eq!(i.profile.startup_profile, "cgb-entry-v1");
+    let a = take(&c, &i, 1);
+    assert_eq!(a.snapshot.read(0xff4d, 1).unwrap(), [0xfe]);
+    assert_eq!(a.snapshot.cycle, FRAME_CYCLES);
+    assert!(matches!(
+        c.step_with(
+            Request::new(&i, "short"),
+            2,
+            Arc::new(AtomicBool::new(false))
+        ),
+        Err(Error::Interrupted { elapsed: 2, .. })
+    ));
+    c.set_buttons(Request::new(&i, "right"), 1).unwrap();
+    let b = take(&c, &i, 2);
+    let dir = root.join("color");
+    let log = export(&c, &dir, &[a, b]).unwrap();
+    assert_eq!(log.inputs.last().unwrap().cycle, FRAME_CYCLES + 2);
+    log.play(rom, None, 0, false, &dir, |_| {}).unwrap();
 }

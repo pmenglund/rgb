@@ -1,0 +1,55 @@
+{
+  "system": "CGB",
+  "manifest": "7e3ce0564bbca77ef4fc5bef1a4d549355d2e39c3a0248838d8bfce2fe680f98",
+  "sources": {
+    "cgb-acid2": "fa5b7f86d6fb599f79e55169494d981a7af75a31",
+    "gbc-conway": "72811427e6d21ac70fa41c405ee9a7dd94d30eec",
+    "gbdk": "5d955df81231a00b8ea23aa3e493f7b6d4aa8091",
+    "diagnostics": "examples/diagnostics/src/lib.rs",
+    "diagnostics_sha256": "c65550f93db43ca34ad884f93d7eb7778944d4311344a3279450827ef0dcbff4"
+  },
+  "startup": "cgb-entry-v1",
+  "reference": "PyBoy 2.9.0 replacement boot, RGB555 channels expanded by bit replication",
+  "cases": [
+    {
+      "id": "cgb-acid2",
+      "evidence": "cgb-acid2.json",
+      "sha256": "416c72b98565cf64a18824e40f96bfa48a0d53c4c82d06cc64161af37077820e",
+      "pocket": "pass",
+      "pyboy": "pass",
+      "comparison": "pass",
+      "chromatic": "pending",
+      "nintendo_cgb": "pending"
+    },
+    {
+      "id": "gbc-conway",
+      "evidence": "gbc-conway.json",
+      "sha256": "54d13800cc87c1312cd85423621f30217176df1e1283806788986e646dfc1755",
+      "pocket": "pass",
+      "pyboy": "pass",
+      "comparison": "pass",
+      "chromatic": "pending",
+      "nintendo_cgb": "pending"
+    },
+    {
+      "id": "palette",
+      "evidence": "palette.json",
+      "sha256": "751e6f01dcf1ff08211ba4e6e378c9873bc01afb31e1404fc1b44bb390d80f34",
+      "pocket": "pass",
+      "pyboy": "pass",
+      "comparison": "pass",
+      "chromatic": "pending",
+      "nintendo_cgb": "pending"
+    },
+    {
+      "id": "graphics",
+      "evidence": "graphics.json",
+      "sha256": "07d00801169981f31b1412a66707940925dd5037f4aff5c5bba408c4c93d2026",
+      "pocket": "pass",
+      "pyboy": "pass",
+      "comparison": "pass",
+      "chromatic": "pending",
+      "nintendo_cgb": "pending"
+    }
+  ]
+}

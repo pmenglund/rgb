@@ -62,13 +62,12 @@ pub struct Cpu {
 impl Cpu {
     fn sample(m: &Machine) -> Self {
         let r = m.registers();
-        let unavailable = [
+        let mut unavailable: Vec<_> = [
             (0xa000, 0xbfff, "no_cartridge_ram"),
             (0xfea0, 0xfeff, "unusable"),
             (0xff01, 0xff03, "unsupported_io"),
             (0xff08, 0xff0e, "unsupported_io"),
             (0xff10, 0xff3f, "unsupported_io"),
-            (0xff4c, 0xff7f, "unsupported_io"),
         ]
         .map(|(start, end, reason)| Region {
             start,
@@ -76,6 +75,23 @@ impl Cpu {
             reason: reason.into(),
         })
         .into();
+        let missing: &[(u16, u16)] = if m.is_cgb() {
+            &[
+                (0xff4c, 0xff4c),
+                (0xff4e, 0xff4e),
+                (0xff50, 0xff54),
+                (0xff56, 0xff67),
+                (0xff6d, 0xff6f),
+                (0xff71, 0xff7f),
+            ]
+        } else {
+            &[(0xff4c, 0xff7f)]
+        };
+        unavailable.extend(missing.iter().map(|&(start, end)| Region {
+            start,
+            end,
+            reason: "unsupported_io".into(),
+        }));
         Self {
             af: u16::from_be_bytes([r.a, r.f]),
             bc: r.bc,

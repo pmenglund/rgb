@@ -1,12 +1,12 @@
 {
   "system": "DMG",
-  "manifest": "a0bfa0c1cd84eaeb94e3bfda2fc64e4c17a562a906b2f8b22b75ffac6c24e76a",
+  "manifest": "d4265f43c4932a00288a60615326969e914e747ab06d30ffbd08a71ce9ce822d",
   "sources": {
     "mooneye": "31510e12eea6286d36eea060a6adde755e1067aa",
     "dmg-acid2": "dc2295408f881637ff69f784d8d93f3d2db30181",
     "gb-pong": "be8c382fa7cd8a78c472fce7f4d84b047d129a00",
     "diagnostics": "examples/diagnostics/src/lib.rs",
-    "diagnostics_sha256": "26a2450c9dd6c1d213848208452e55a234c89dac6c749135ee01b46b908c929b"
+    "diagnostics_sha256": "c65550f93db43ca34ad884f93d7eb7778944d4311344a3279450827ef0dcbff4"
   },
   "startup": "dmg-entry-v1",
   "reference": "PyBoy 2.9.0 replacement boot ROM, DMG grayscale 255/170/85/0",
@@ -14,7 +14,7 @@
     {
       "id": "mooneye-ei_sequence",
       "evidence": "mooneye-ei_sequence.json",
-      "sha256": "69c15cb35b00a464d35301b74532bd18e74309400cf68f5976ec6d365ee789e9",
+      "sha256": "ce731684669b4e5d1c3deb1356763d408bdce701e8c51270dbaccd7c45d198e2",
       "pocket": "pass",
       "pyboy": "pass",
       "comparison": "pass",
@@ -24,7 +24,7 @@
     {
       "id": "mooneye-if_ie_registers",
       "evidence": "mooneye-if_ie_registers.json",
-      "sha256": "e32a60c5ea92be4e86d07b00d217a82116a9768671ef7411778a8b47f3c5b383",
+      "sha256": "bcb32144ef93a51f9d4eac0b41bca19c59c6e57fde1b8d97596603c34ce7c77e",
       "pocket": "pass",
       "pyboy": "pass",
       "comparison": "pass",
@@ -34,7 +34,7 @@
     {
       "id": "mooneye-daa",
       "evidence": "mooneye-daa.json",
-      "sha256": "aa88e61e4e0316789016046f8ac590b557576e909f31863fc8b1707cc0b4868c",
+      "sha256": "68f6935469e1000fb9ed8efb5ab779e7db92a67a7ea38808dea0f62614a10e52",
       "pocket": "pass",
       "pyboy": "pass",
       "comparison": "pass",
@@ -44,7 +44,7 @@
     {
       "id": "mooneye-tim00",
       "evidence": "mooneye-tim00.json",
-      "sha256": "4839234cc6fe9ecaa47bb0ca7249b9eae8cd987367efeb85f0cef42a0bb4c02a",
+      "sha256": "e5a1bb67d9d5aa4d65badd3e7f0a0f8d6e0b36596d2fc2eef48cefce419b05e2",
       "pocket": "pass",
       "pyboy": "pass",
       "comparison": "pass",
@@ -54,7 +54,7 @@
     {
       "id": "dmg-acid2",
       "evidence": "dmg-acid2.json",
-      "sha256": "1b3e696749807c23d1eb7f9e8d036853548515cdfb96949cccb1ae7ff6b9ce59",
+      "sha256": "d952a32e9471e26865669127882ab172af22e0e213dd7d334ab9439e1decef37",
       "pocket": "pass",
       "pyboy": "pass",
       "comparison": "pass",
@@ -64,7 +64,7 @@
     {
       "id": "gb-pong",
       "evidence": "gb-pong.json",
-      "sha256": "fab935fdaac281071d91173de194e07d1703d3d72ca488317106cb3d1951d452",
+      "sha256": "a34d00017d1e8350341687f54a9bda29308af039e2d81092d057c0349b74cb2b",
       "pocket": "pass",
       "pyboy": "pass",
       "comparison": "pass",
@@ -74,7 +74,7 @@
     {
       "id": "sprites",
       "evidence": "sprites.json",
-      "sha256": "e5c2ed00d193ceee78b8763e801c022c824e7be84d1ff1ae57611c1ba700e294",
+      "sha256": "8f60d30e5e1ff97df01c3961cb3a74d9bf15146a87e592b67b2dec69d8a5e1d3",
       "pocket": "pass",
       "pyboy": "pass",
       "comparison": "pass",
@@ -84,7 +84,7 @@
     {
       "id": "window",
       "evidence": "window.json",
-      "sha256": "38a27054df21b08708bd1f00d5c6be0fbc05e07f7f7aeda256e9af7553c5df21",
+      "sha256": "cdb964d9462d4b9a4f59be7cc054c7cd7c9f30049d270f76221181702929fcf8",
       "pocket": "pass",
       "pyboy": "pass",
       "comparison": "pass",
@@ -94,7 +94,7 @@
     {
       "id": "interrupts",
       "evidence": "interrupts.json",
-      "sha256": "b6376060a05c8cd5391f162f32099c1c96bb05e2276deffeafff876f5f8412a2",
+      "sha256": "2b2570e31d8ea5501f4b6d924d2b938951add5f7f41bdba443a41119b4f59d24",
       "pocket": "pass",
       "pyboy": "pass",
       "comparison": "pass",
@@ -104,7 +104,7 @@
     {
       "id": "banks",
       "evidence": "banks.json",
-      "sha256": "3cb65b237f18db33d28a0653122e672b5a5c06ea86db60aa75df6cbcee3f9df3",
+      "sha256": "d5e0a275f0e7491296865886f57c660cbc66e275646cef78edc82014403546e9",
       "pocket": "pass",
       "pyboy": "pass",
       "comparison": "pass",

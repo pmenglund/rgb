@@ -85,6 +85,26 @@ struct Exercise {
     let out = URL(fileURLWithPath: args[3])
     try player.open(rom, running: false)
     let game = player.game!
+    if args[1] == "color" {
+      let samples = try JSONDecoder().decode(
+        [String].self, from: Data(contentsOf: URL(fileURLWithPath: args[4])))
+      try require(samples.count == 14, "missing color samples")
+      for (index, expected) in samples.enumerated() {
+        try game.set((7...9).contains(index) ? 1 : 0)
+        try game.step()
+        player.refresh()
+        try require(try hash(game.picture().1) == expected, "color mismatch at frame \(index+1)")
+      }
+      let deadline = Date(timeIntervalSinceNow: 2)
+      while player.frame < 14 && Date() < deadline {
+        settle(0.01)
+        player.refresh()
+      }
+      try require(player.image != nil && player.frame == 14, "no final color picture")
+      try snapshot(window, width: 400, to: out.appendingPathComponent("color-400.png"))
+      print("Console verified 14 color frames.")
+      return
+    }
     if args[1] == "replay" {
       for _ in 0..<12 {
         let transient = try Game(replaying: game, bundle: out, paced: true)

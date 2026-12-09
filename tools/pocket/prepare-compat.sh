@@ -44,6 +44,25 @@ docker run --rm --platform linux/amd64 --network none --read-only --cap-drop ALL
         /rgbds/rgbfix -v -p 0 /out/pong.gb
     '
 cp "$work/build/pong.gb" "$out/"
+fetch cgb-acid2.gbc https://github.com/mattcurrie/cgb-acid2/releases/download/v1.1/cgb-acid2.gbc \
+    197fb0bcec544f0400527fc707e0a94f55435974986e6986b424ace5de81720e
+fetch reference-cgb.png https://raw.githubusercontent.com/mattcurrie/cgb-acid2/fa5b7f86d6fb599f79e55169494d981a7af75a31/img/reference.png \
+    9ea9c262c5383353e77d715d021a0f7c5ccbe438f88082cb225756e50c4fdf01
+cp "$work/cgb-acid2.gbc" "$work/reference-cgb.png" "$out/"
+life=72811427e6d21ac70fa41c405ee9a7dd94d30eec
+fetch life.tar.gz "https://codeload.github.com/robin7g/gbc-conway/tar.gz/$life" \
+    22f54cb456a171c28d105aa3ab66632fa5140cea696ff85b6e57f7417a2fd614
+fetch gbdk.tar.gz https://github.com/gbdk-2020/gbdk-2020/releases/download/4.5.0/gbdk-linux64.tar.gz \
+    d7857a5f6d135ee4c249043ca26aad9f2ec8ab5d4106d97720d404114f42605c
+tar -xzf "$work/gbdk.tar.gz" -C "$work"
+tar -xzf "$work/life.tar.gz" -C "$work" "gbc-conway-$life/src"
+docker run --rm --platform linux/amd64 --network none --read-only --cap-drop ALL \
+    --user "$(id -u):$(id -g)" --security-opt no-new-privileges --tmpfs /tmp:exec,mode=1777 \
+    -v "$work/gbc-conway-$life/src:/src:ro" -v "$work/gbdk:/gbdk:ro" -v "$work/build:/out" -w /out \
+    python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 \
+    /gbdk/bin/lcc -I/src -Wm-yC -o /out/life.gbc /src/app.c /src/main.c /src/life.c /src/music.c \
+    /src/patterns.c /src/menu.c /src/render.c /src/input.c /src/platform_gbc.c
+cp "$work/build/life.gbc" "$out/"
 case ${1:-all} in
     all) python3 -B tools/pocket/build-diagnostics.py "$out/diagnostics" ;;
     public-only) ;;

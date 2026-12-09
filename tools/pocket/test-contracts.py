@@ -83,6 +83,8 @@ reject({**replay, "inputs": replay["inputs"][::-1]}, check_replay)
 digest = sha256((root / "named.inspect.json").read_bytes()).hexdigest()
 for name in ("replay", "observation"):
     record = examples[name]
+    validator.validate({**record, "system": "CGB", "startup_profile": "cgb-entry-v1"})
+    reject({**record, "system": "CGB"}, lambda _: None)
     if record["descriptor_sha256"] != digest or record["rom_sha256"] != examples["named.inspect"]["rom_sha256"]:
         raise ValueError(f"{name} identity differs from the example descriptor")
 observation = examples["observation"]

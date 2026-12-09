@@ -8,7 +8,7 @@
     "dmg-acid2": "dc2295408f881637ff69f784d8d93f3d2db30181",
     "gb-pong": "be8c382fa7cd8a78c472fce7f4d84b047d129a00",
     "diagnostics": "examples/diagnostics/src/lib.rs",
-    "diagnostics_sha256": "26a2450c9dd6c1d213848208452e55a234c89dac6c749135ee01b46b908c929b"
+    "diagnostics_sha256": "c65550f93db43ca34ad884f93d7eb7778944d4311344a3279450827ef0dcbff4"
   },
   "cases": [
     {

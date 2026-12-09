@@ -50,10 +50,26 @@ impl Machine {
     }
 
     pub fn step(&mut self) -> Result<Step, Fault> {
-        self.step_bounded(MAX_INSTRUCTION_CYCLES)
+        loop {
+            let result = self.step_bounded(MAX_INSTRUCTION_CYCLES);
+            if self.in_flight.is_none() || result.is_err() {
+                return result;
+            }
+        }
     }
 
     fn step_bounded(&mut self, budget: u64) -> Result<Step, Fault> {
+        if self.bus.stall() {
+            return Ok(Step::Stalled);
+        }
+        // A block can begin between two transfers of the same instruction.
+        // Suspend at that edge and resume only after the DMA stall.
+        let budget = budget.min(
+            self.bus
+                .lcd
+                .until_hblank_dma()
+                .max(self.bus.dots_per_cycle()),
+        );
         if self.in_flight.is_none() && budget >= MAX_INSTRUCTION_CYCLES {
             return self.execute_step(self.bus.pending());
         }
@@ -95,14 +111,14 @@ impl Machine {
                 break StopReason::Cancelled;
             }
             let left = budget - (self.cycles() - start);
-            if left < 4 {
+            if left < self.bus.dots_per_cycle() {
                 break StopReason::NoCompletedFrame;
             }
             if self.cycles() == start {
                 self.set_buttons(buttons);
             }
             let limit = left
-                .min(self.bus.lcd.remaining())
+                .min(self.bus.lcd.remaining().max(self.bus.dots_per_cycle()))
                 .min(MAX_INSTRUCTION_CYCLES);
             match self.step_bounded(limit) {
                 Err(fault) => break StopReason::Fault(fault),

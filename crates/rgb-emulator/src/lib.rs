@@ -1,4 +1,4 @@
-//! RGB Pocket's deterministic DMG core. The caller owns pacing and ROM identity.
+//! RGB Pocket's deterministic DMG and CGB core. The caller owns pacing and ROM identity.
 #![forbid(unsafe_code)]
 
 mod advance;
@@ -9,6 +9,7 @@ pub use advance::{AdvanceError, StopReason};
 pub use lcd::{FRAME_CYCLES, HEIGHT, WIDTH};
 mod bus;
 mod cartridge;
+mod color;
 mod cpu;
 mod timing;
 #[cfg(test)]
@@ -18,6 +19,7 @@ use bus::Bus;
 use cartridge::Cartridge;
 pub use cartridge::LoadError;
 
+pub const CGB_ENTRY: &str = "cgb-entry-v1";
 pub const DMG_ENTRY: &str = "dmg-entry-v1";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,6 +49,7 @@ pub enum Step {
         vector: u16,
     },
     Halted,
+    Stalled,
     /// Clock suspended. Wait for a selected button before stepping again.
     Stopped,
 }
@@ -64,22 +67,23 @@ pub struct Machine {
 
 impl Machine {
     pub fn load(bytes: Vec<u8>, profile: &str) -> Result<Self, LoadError> {
-        if profile != DMG_ENTRY {
+        if !matches!(profile, DMG_ENTRY | CGB_ENTRY) {
             return Err(LoadError::UnsupportedProfile);
         }
-        Ok(Self::start(Cartridge::new(bytes)?))
+        Ok(Self::start(Cartridge::new(bytes, profile == CGB_ENTRY)?))
     }
 
     fn start(mut cart: Cartridge) -> Self {
         cart.bank = 1;
         let f = if cart.read(0x14d) == 0 { 0x80 } else { 0xb0 };
+        let cgb = cart.cgb;
         Self {
             regs: Registers {
-                a: 1,
-                f,
-                bc: 0x13,
-                de: 0xd8,
-                hl: 0x14d,
+                a: if cgb { 0x11 } else { 1 },
+                f: if cgb { 0x80 } else { f },
+                bc: if cgb { 0 } else { 0x13 },
+                de: if cgb { 0xff56 } else { 0xd8 },
+                hl: if cgb { 0x0d } else { 0x14d },
                 sp: 0xfffe,
                 pc: 0x100,
                 ime: false,
@@ -104,8 +108,16 @@ impl Machine {
         *self = Self::start(self.bus.cart.clone());
     }
 
+    pub fn is_cgb(&self) -> bool {
+        self.bus.cart.cgb
+    }
+
     pub fn registers(&self) -> Registers {
         self.regs
+    }
+    /// One CPU machine cycle in units of the base 4,194,304 Hz clock.
+    pub fn cycle_width(&self) -> u64 {
+        self.bus.dots_per_cycle()
     }
     pub fn cycles(&self) -> u64 {
         self.bus.cycles

@@ -1,4 +1,4 @@
-"""Shared in-memory DMG comparison. No path, save file or dashboard access."""
+"""Shared in-memory DMG and CGB comparison. No path, save file or dashboard access."""
 from hashlib import sha256
 from importlib.metadata import version
 import io
@@ -24,6 +24,8 @@ def compare(probe, rom, case, descriptor=None):
     require(type(skip) is int and 0 <= skip <= 3600, "invalid startup interval")
     require(len(addresses) <= 32 and all(type(a) is int and 0 <= a <= 65535 for a in addresses),
             "invalid checkpoint addresses")
+    cgb = case.get("system", "DMG") == "CGB"
+    require(len(rom) >= 0x150 and (rom[0x143] & 0xc0 == 0xc0) == cgb, "cartridge system differs")
     request = json.dumps(dict(rom_bytes=len(rom), addresses=addresses, descriptor=descriptor)).encode()
     result = subprocess.run([probe], input=request + b"\n" + rom + bytes(masks),
                             capture_output=True, timeout=120)
@@ -31,7 +33,7 @@ def compare(probe, rom, case, descriptor=None):
     pocket = [json.loads(line) for line in result.stdout.splitlines()]
     require(len(pocket) == len(masks), "incomplete Pocket trace")
     reference = []
-    gb = PyBoy(io.BytesIO(rom), window="null", cgb=False, sound_emulated=False, log_level="ERROR",
+    gb = PyBoy(io.BytesIO(rom), window="null", cgb=cgb, sound_emulated=False, log_level="ERROR",
                color_palette=(0xffffff, 0xaaaaaa, 0x555555, 0))
     try:
         gb.set_emulation_speed(0)
@@ -45,9 +47,14 @@ def compare(probe, rom, case, descriptor=None):
             previous = mask
             require(gb.tick(1, True), "reference stopped")
             r = gb.register_file
+            rgb = gb.screen.ndarray[:, :, :3]
+            if cgb:
+                # PyBoy exposes the high five bits. Expand them by replication
+                # to match cgb-acid2's published 8-bit representation.
+                rgb = (rgb & 248) | (rgb >> 5)
             reference.append(dict(tick=skip+i, pc=r.PC, registers=[r.B*256+r.C, r.D*256+r.E, r.HL],
                                   bytes=[gb.memory[a] for a in addresses],
-                                  rgb=sha256(gb.screen.ndarray[:, :, :3].tobytes()).hexdigest()))
+                                  rgb=sha256(rgb.tobytes()).hexdigest()))
     finally:
         gb.stop(save=False)
     return pocket, reference

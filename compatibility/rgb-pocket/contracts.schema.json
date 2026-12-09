@@ -9,6 +9,11 @@
     {"$ref": "#/$defs/failure"}
   ],
   "$defs": {
+    "systemProfile": {
+      "if": {"properties": {"system": {"const": "CGB"}}},
+      "then": {"properties": {"startup_profile": {"const": "cgb-entry-v1"}}},
+      "else": {"properties": {"startup_profile": {"const": "dmg-entry-v1"}}}
+    },
     "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "id": {"type": "string", "minLength": 1},
     "word": {"type": "integer", "minimum": 0, "maximum": 65535},
@@ -88,6 +93,7 @@
     },
     "replay": {
       "type": "object",
+      "$ref": "#/$defs/systemProfile",
       "required": [
         "version",
         "rom_sha256",
@@ -104,8 +110,8 @@
         "rom_sha256": {"$ref": "#/$defs/sha256"},
         "descriptor_sha256": {"anyOf": [{"$ref": "#/$defs/sha256"},{"type": "null"}]},
         "engine_revision": {"$ref": "#/$defs/id"},
-        "system": {"const": "DMG"},
-        "startup_profile": {"const": "dmg-entry-v1"},
+        "system": {"enum": ["DMG", "CGB"]},
+        "startup_profile": {"enum": ["dmg-entry-v1", "cgb-entry-v1"]},
         "initial_state_sha256": {"$ref": "#/$defs/sha256"},
         "inputs": {
           "type": "array",
@@ -140,6 +146,7 @@
     },
     "observation": {
       "type": "object",
+      "$ref": "#/$defs/systemProfile",
       "required": [
         "version",
         "rom_sha256",
@@ -161,8 +168,8 @@
         "rom_sha256": {"$ref": "#/$defs/sha256"},
         "descriptor_sha256": {"anyOf": [{"$ref": "#/$defs/sha256"},{"type": "null"}]},
         "engine_revision": {"$ref": "#/$defs/id"},
-        "system": {"const": "DMG"},
-        "startup_profile": {"const": "dmg-entry-v1"},
+        "system": {"enum": ["DMG", "CGB"]},
+        "startup_profile": {"enum": ["dmg-entry-v1", "cgb-entry-v1"]},
         "session_id": {"$ref": "#/$defs/id"},
         "run_id": {"$ref": "#/$defs/id"},
         "capture_id": {"$ref": "#/$defs/id"},

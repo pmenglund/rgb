@@ -398,3 +398,53 @@ fn pending_interrupt_after_ei_halt_returns_to_halt() {
     assert_eq!(m.step(), Ok(Step::Halted));
     assert_eq!(m.registers().pc, 0x107);
 }
+
+#[test]
+fn color_entry_speed_round_trip_and_frame_clock_survive_split_execution() {
+    use rgb_emulator::{CGB_ENTRY, FRAME_CYCLES};
+    let mut rom = cartridge(
+        &[
+            0x3e, 1, 0xe0, 0x4d, 0x10, 0, // Normal to double
+            0xe0, 0x4d, 0, 0x10, 0, // An odd number of fast cycles before switching back
+            0x18, 0xfe,
+        ],
+        false,
+    );
+    assert!(matches!(
+        Machine::load(rom.clone(), CGB_ENTRY),
+        Err(LoadError::UnsupportedProfile)
+    ));
+    rom[0x143] = 0xc0;
+    checksum(&mut rom);
+    let mut m = Machine::load(rom.clone(), CGB_ENTRY).unwrap();
+    let initial = m.registers();
+    assert_eq!(
+        (initial.a, initial.f, initial.bc, initial.de, initial.hl),
+        (0x11, 0x80, 0, 0xff56, 13)
+    );
+    run(&mut m, 3);
+    let before = m.cycles();
+    for _ in 0..2050 {
+        assert_eq!(m.step(), Ok(Step::Stalled));
+    }
+    assert_eq!(m.cycles() - before, 8200);
+    assert_eq!(m.peek(0xff04), 0);
+    assert_eq!(m.peek(0xff4d), 0xfe);
+    run(&mut m, 3);
+    assert_eq!(m.cycles() - before, 8210);
+    let mut split = Machine::load(rom, CGB_ENTRY).unwrap();
+    for frame in 1..=2 {
+        assert_eq!(m.advance(0, FRAME_CYCLES + 4, || false), Ok(frame));
+        while split.frames() < frame {
+            let _ = split.advance(0, split.cycle_width(), || false);
+            assert!(split.cycles() <= frame * FRAME_CYCLES + 4);
+        }
+        assert_eq!(m.cycles(), frame * FRAME_CYCLES + 2);
+        assert_eq!(m.peek(0xff4d), 0x7e);
+        assert_eq!(split.cycles(), m.cycles());
+        assert_eq!(split.registers(), m.registers());
+    }
+    m.reset();
+    assert_eq!(m.registers(), initial);
+    assert!(m.is_cgb());
+}

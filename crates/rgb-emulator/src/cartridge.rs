@@ -1,4 +1,4 @@
-//! DMG ROM-only and eight-bank, RAM-less MBC5 cartridges.
+//! DMG and CGB ROM-only and eight-bank, RAM-less MBC5 cartridges.
 use std::{fmt, sync::Arc};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -24,7 +24,7 @@ impl fmt::Display for LoadError {
                 "unsupported ROM size code {code:#04x} or length {bytes} for mapper"
             ),
             Self::HeaderChecksum => write!(f, "invalid cartridge header checksum"),
-            Self::UnsupportedProfile => write!(f, "expected startup profile dmg-entry-v1"),
+            Self::UnsupportedProfile => write!(f, "unsupported startup profile for this cartridge"),
         }
     }
 }
@@ -34,15 +34,19 @@ impl std::error::Error for LoadError {}
 pub(crate) struct Cartridge {
     rom: Arc<[u8]>,
     mbc5: bool,
+    pub cgb: bool,
     pub bank: u8,
 }
 
 impl Cartridge {
-    pub fn new(rom: Vec<u8>) -> Result<Self, LoadError> {
+    pub fn new(rom: Vec<u8>, cgb: bool) -> Result<Self, LoadError> {
         if rom.len() < 0x150 {
             return Err(LoadError::ShortHeader);
         }
-        if rom[0x143] & 0xc0 == 0xc0 {
+        if cgb && rom[0x143] & 0x80 == 0 {
+            return Err(LoadError::UnsupportedProfile);
+        }
+        if !cgb && rom[0x143] & 0xc0 == 0xc0 {
             return Err(LoadError::CgbOnly);
         }
         let (mbc5, size_code, bytes) = match rom[0x147] {
@@ -68,6 +72,7 @@ impl Cartridge {
         Ok(Self {
             rom: rom.into(),
             mbc5,
+            cgb,
             bank: 1,
         })
     }

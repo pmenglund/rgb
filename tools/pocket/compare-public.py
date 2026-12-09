@@ -1,4 +1,4 @@
-"""Run only the reviewed DMG cases and emit a separate per-platform dashboard."""
+"""Run only the reviewed DMG and CGB cases and emit a separate per-platform dashboard."""
 from hashlib import sha256
 import json
 import os
@@ -9,10 +9,9 @@ import sys
 import zlib
 
 from comparison import compare, require
+from life_oracle import generations
 
-PROBE, INPUT, OUT = map(Path, sys.argv[1:])
-MANIFEST = Path("compatibility/rgb-pocket/dmg.json")
-PLAN = json.loads(MANIFEST.read_bytes())
+PROBE, INPUT, ROOT = map(Path, sys.argv[1:])
 
 
 def checked(path, digest):
@@ -24,22 +23,42 @@ def checked(path, digest):
 
 
 def acid_reference(case):
-    # This exact, hash-pinned PNG uses unfiltered, two-bit grayscale rows.
-    png = checked(INPUT / "reference-dmg.png", case["reference_png_sha256"])
+    # Both pinned images use unfiltered rows. DMG uses two-bit grayscale,
+    # CGB uses four-bit indices into the PNG palette.
+    cgb = case["system"] == "CGB"
+    png = checked(INPUT / ("reference-cgb.png" if cgb else "reference-dmg.png"), case["reference_png_sha256"])
+    palette = b""
     offset, stream = 8, bytearray()
     while offset < len(png):
         size, kind = struct.unpack_from(">I4s", png, offset)
+        if kind == b"PLTE":
+            palette = png[offset+8:offset+8+size]
         if kind == b"IDAT":
             stream.extend(png[offset+8:offset+8+size])
         offset += size + 12
     rows = zlib.decompress(stream)
-    require(len(rows) == 144*41 and not any(rows[::41]), "unexpected reference format")
-    rgb = bytes(85 * ((byte >> shift) & 3) for y in range(144)
-                for byte in rows[y*41+1:(y+1)*41] for shift in (6, 4, 2, 0) for _ in range(3))
+    stride = 81 if cgb else 41
+    require(len(rows) == 144*stride and not any(rows[::stride]), "unexpected reference format")
+    samples = (b for i,b in enumerate(rows) if i % stride)
+    if cgb:
+        rgb = b"".join(palette[3*index:3*index+3] for byte in samples for index in (byte>>4, byte&15))
+    else:
+        rgb = bytes(85 * ((byte >> shift) & 3) for byte in samples for shift in (6, 4, 2, 0) for _ in range(3))
     require(sha256(rgb).hexdigest() == case["rgb"], "wrong reference pixels")
 
 
 def expected_image(name, active):
+    if name in ("palette", "graphics"):
+        pixels = bytearray(160*144*3)
+        for y in range(8):
+            for x in range(8):
+                pos = 3*(160*y+x)
+                if name == "palette":
+                    pixels[pos+(2 if active else 0)] = 255
+                elif x == (7 if active else 0):
+                    pixels[pos+1] = 255
+        return sha256(pixels).hexdigest()
+
     def color(x, y):
         if name == "window":
             edge = 64 if active else 80
@@ -64,13 +83,20 @@ def assess(case, rows, system, regular=None):
     count = len(case["inputs"]) if "inputs" in case else case["frames"]
     require(len(rows) == count and count >= 2, "incomplete comparison")
     if system == "pocket":
-        require(all(r["startup"] == PLAN["startup"] and r["frame"] == i
+        require(all(r["startup"] == case["system"].lower()+"-entry-v1" and r["frame"] == i
                     for i,r in enumerate(rows,1)), "wrong frame or startup")
     if case["kind"] == "registers":
         require(all(r["pc"] == case["pc"] and r["registers"] == case["registers"] for r in rows[-2:]),
                 "terminal PC or Fibonacci registers differ")
     elif case["kind"] == "image":
         require(all(r["rgb"] == case["rgb"] for r in rows[-2:]), "reference image differs")
+    elif case["kind"] == "life":
+        expected = generations()
+        for frame, generation in case["checkpoints"].items():
+            row = rows[int(frame)-1]
+            require(row["bytes"][0] & 128 and row["bytes"][1] == 0xd1,
+                    f"wrong speed or display mode at frame {frame}")
+            require(row["rgb"] == expected[generation], f"wrong cell ages at frame {frame}")
     elif case["kind"] == "game":
         for frame, values in case["checkpoints"].items():
             require(rows[int(frame)-1]["bytes"] == values, f"gameplay differs at frame {frame}")
@@ -93,6 +119,12 @@ def assess(case, rows, system, regular=None):
                         f"wrong publication at frame {frame}")
 
 
+def life_differences(case, pocket, reference):
+    samples = [n for n,(a,b) in enumerate(zip(pocket,reference),1) if a["rgb"] != b["rgb"]]
+    require(samples == case["startup_differences"], f"unexpected differing samples {samples}")
+    return samples
+
+
 def run(case, result):
     name = case["id"]
     base = INPUT
@@ -111,12 +143,25 @@ def run(case, result):
         result[system] = {"status": "pass", "last": trace[-1]}
         if regular[i]:
             result[system]["regular_rgb"] = [r["rgb"] for r in regular[i]]
+        if case["kind"] == "life":
+            result[system]["frames"] = [trace[n-1] for n in sorted({1, *case["startup_differences"], *map(int,case["checkpoints"])})]
         if case["kind"] in ("diagnostic", "game"):
             result[system]["frames"] = trace
         try:
             assess(case, trace, system, regular[i])
         except ValueError as error:
             result[system].update(status="fail", reason=str(error))
+    if case["kind"] == "life":
+        result["expected_rgb"] = generations()
+        result["different_samples"] = life_differences(case, *rows)
+        changed = list(rows[1])
+        changed[1] = {**changed[1], "rgb": "0"*64}
+        try:
+            life_differences(case, rows[0], changed)
+        except ValueError:
+            result["extra_difference_rejected"] = True
+        else:
+            raise ValueError("unexpected picture difference passed")
     if case["kind"] == "game":
         for frame, (a,b) in enumerate(zip(*rows), 1):
             if a["bytes"] != b["bytes"] or (frame >= case["first_pixel_check"] and a["rgb"] != b["rgb"]):
@@ -131,21 +176,29 @@ def run(case, result):
             raise ValueError("wrong reference passed")
 
 
-def main():
-    cases = PLAN["cases"]
+def dashboard_for(model):
+    out = ROOT / (model.lower()+"-results")
+    out.mkdir()
+    manifest = Path("compatibility/rgb-pocket") / (model.lower()+".json")
+    plan = json.loads(manifest.read_bytes())
+    cases = plan["cases"]
     required = {"mooneye-daa", "mooneye-ei_sequence", "mooneye-if_ie_registers", "mooneye-tim00",
                 "gb-pong", "dmg-acid2", "banks", "interrupts", "window", "sprites"}
+    if model == "CGB":
+        required = {"cgb-acid2", "gbc-conway", "palette", "graphics"}
     require({c["id"] for c in cases} == required and len(cases) == len(required), "missing or duplicate cases")
-    require(PLAN["system"] == "DMG" and PLAN["startup"] == "dmg-entry-v1", "wrong system")
-    checked(Path("examples/diagnostics/src/lib.rs"), PLAN["sources"]["diagnostics_sha256"])
+    require(plan["system"] == model and plan["startup"] == model.lower()+"-entry-v1", "wrong system")
+    checked(Path("examples/diagnostics/src/lib.rs"), plan["sources"]["diagnostics_sha256"])
     dashboard = []
-    lines = ["# DMG compatibility", "", "Hardware is pending without direct device observations.", "",
-             "| Case | Behavior | Pocket | PyBoy | Comparison | Chromatic | Nintendo DMG |",
+    lines = [f"# {model} compatibility", "", "Hardware is pending without direct device observations.", "",
+             f"| Case | Behavior | Pocket | PyBoy | Comparison | Chromatic | Nintendo {model} |",
              "| --- | --- | --- | --- | --- | --- | --- |"]
     failed = False
+    device = "nintendo_" + model.lower()
     for case in cases:
-        result = dict(case=case, system="DMG", target=PLAN["target"], reference=PLAN["reference"], startup=PLAN["startup"], comparison="pass",
-                      chromatic="pending", nintendo_dmg="pending")
+        case = {**case, "system":model}
+        result = dict(case=case, system=model, target=plan["target"], reference=plan["reference"], startup=plan["startup"], comparison="pass",
+                      chromatic="pending", **{device:"pending"})
         try:
             run(case, result)
         except (OSError, ValueError, KeyError, IndexError, RuntimeError, subprocess.TimeoutExpired) as error:
@@ -157,17 +210,17 @@ def main():
             result["comparison"] = "failed" if result["comparison"] == "pass" else result["comparison"]
         failed |= result["comparison"] != "pass"
         name = case["id"]
-        path = OUT / (name+".json")
+        path = out / (name+".json")
         path.write_text(json.dumps(result, separators=(",",":"))+"\n")
         dashboard.append(dict(id=name, evidence=path.name, sha256=sha256(path.read_bytes()).hexdigest(),
-                              pocket=a, pyboy=b, comparison=result["comparison"], chromatic="pending", nintendo_dmg="pending"))
+                              pocket=a, pyboy=b, comparison=result["comparison"], chromatic="pending", **{device:"pending"}))
         lines.append(f'| [{name}]({path.name}) | {case["behavior"]} | {a} | {b} | {result["comparison"]} | pending | pending |')
-    (OUT/"dashboard.json").write_text(json.dumps(dict(system="DMG", manifest=sha256(MANIFEST.read_bytes()).hexdigest(),
-                                                       sources=PLAN["sources"], startup=PLAN["startup"], reference=PLAN["reference"], cases=dashboard), indent=2)+"\n")
-    (OUT/"DASHBOARD.md").write_text("\n".join(lines)+"\n")
+    (out/"dashboard.json").write_text(json.dumps(dict(system=model, manifest=sha256(manifest.read_bytes()).hexdigest(),
+                                                       sources=plan["sources"], startup=plan["startup"], reference=plan["reference"], cases=dashboard), indent=2)+"\n")
+    (out/"DASHBOARD.md").write_text("\n".join(lines)+"\n")
     print("\n".join(lines))
     return int(failed)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(any([dashboard_for("DMG"), dashboard_for("CGB")]))
