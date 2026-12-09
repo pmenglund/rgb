@@ -127,24 +127,35 @@ struct Shared {
     peers: Mutex<Vec<(u64, UnixStream)>>,
 }
 pub struct LocalServer {
-    dir: PathBuf,
+    dir: SessionDir,
     shared: Arc<Shared>,
     listener: Option<thread::JoinHandle<()>>,
+}
+
+struct SessionDir(PathBuf);
+impl Drop for SessionDir {
+    fn drop(&mut self) {
+        for name in ["observer", "controller", "socket"] {
+            let _ = fs::remove_file(self.0.join(name));
+        }
+        let _ = fs::remove_dir(&self.0);
+    }
 }
 
 impl LocalServer {
     /// The launcher chooses a fresh directory. Existing directories are never reused.
     pub fn bind(dir: &Path, session: Session) -> io::Result<Self> {
         DirBuilder::new().mode(0o700).create(dir)?;
-        let dir = dir.canonicalize()?;
-        if !private(&dir)?.is_dir() {
+        let mut dir = SessionDir(dir.to_path_buf());
+        dir.0 = dir.0.canonicalize()?;
+        if !private(&dir.0)?.is_dir() {
             return Err(denied());
         }
-        let path = dir.join("socket");
+        let path = dir.0.join("socket");
         let socket = UnixListener::bind(&path)?;
         fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
         socket.set_nonblocking(true)?;
-        let observer = invitation(&dir, "observer", &session.id)?;
+        let observer = invitation(&dir.0, "observer", &session.id)?;
         let shared = Arc::new(Shared {
             session,
             observer,
@@ -157,7 +168,7 @@ impl LocalServer {
             peers: Mutex::new(vec![]),
         });
         let state = shared.clone();
-        let root = dir.clone();
+        let root = dir.0.clone();
         let listener = thread::Builder::new()
             .name("pocket-listener".into())
             .spawn(move || {
@@ -201,7 +212,7 @@ impl LocalServer {
             return Err(denied());
         }
         lease.token = Some(invitation(
-            &self.dir,
+            &self.dir.0,
             "controller",
             &self.shared.session.id,
         )?);
@@ -210,7 +221,7 @@ impl LocalServer {
     pub fn reclaim(&self) {
         let mut lease = self.shared.grant.lock().unwrap();
         lease.token = None;
-        let _ = fs::remove_file(self.dir.join("controller"));
+        let _ = fs::remove_file(self.dir.0.join("controller"));
         if let Some((client, stream)) = lease.active.take() {
             let _ = client.revoke();
             let _ = stream.shutdown(Shutdown::Both);
@@ -232,10 +243,6 @@ impl Drop for LocalServer {
         for (_, s) in self.shared.peers.lock().unwrap().iter() {
             let _ = s.shutdown(Shutdown::Both);
         }
-        for name in ["observer", "socket"] {
-            let _ = fs::remove_file(self.dir.join(name));
-        }
-        let _ = fs::remove_dir(&self.dir);
     }
 }
 

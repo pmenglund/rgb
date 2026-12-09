@@ -467,6 +467,13 @@ name = "rgb-emulator"
 version = "0.0.0"
 
 [[package]]
+name = "rgb-pocket-ffi"
+version = "0.0.0"
+dependencies = [
+ "rgb-pocket-session",
+]
+
+[[package]]
 name = "rgb-pocket-mcp"
 version = "0.0.0"
 dependencies = [

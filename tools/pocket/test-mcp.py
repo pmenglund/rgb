@@ -13,7 +13,7 @@ import tempfile
 from threading import Barrier
 import time
 
-BINARY, FIXTURES, OUT = (Path(p).resolve() for p in sys.argv[1:])
+BINARY, FIXTURES, OUT = (Path(p).resolve() for p in sys.argv[1:4])
 NAMES = set("sessions history capture screen read_memory list_objects get_object release_capture replay_log start set_buttons pause step_frame resume".split())
 SECRETS = []
 COUNTS = {}
@@ -277,6 +277,9 @@ def stalled_reader(directory, driver):
 
 
 def attachment(tmp, config):
+    too_long = tmp / ("x" * 120)
+    rejected("--local-host", config, too_long)
+    require(not too_long.exists(), "failed socket setup leaked a directory")
     directory = tmp / "owner"
     proc = launch("--local-host", config, directory)
     def owner(action):
@@ -337,6 +340,52 @@ def attachment(tmp, config):
     finally:
         close(proc)
     require(not directory.exists(), "stale socket or invitation")
+
+
+def console(executable):
+    rom = FIXTURES / "inspection/named.gb"
+    with subprocess.Popen([executable, "attach", rom, OUT], stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE, text=True) as host:
+        try:
+            require(select.select([host.stdout], [], [], 10)[0], "console did not start")
+            directory = Path(host.stdout.readline().strip())
+            require(directory.is_absolute() and (directory / "socket").is_socket(), "missing console socket")
+            with client("--control", directory) as driver:
+                for n in range(2, 17):
+                    mask = 1 if 6 <= n <= 10 else 8 if n >= 14 else 0
+                    driver.command("set_buttons", buttons=mask)
+                    pin = driver.command("step_frame")
+                    driver.release(pin)
+                host.stdin.write("status\n")
+                host.stdin.flush()
+                require(host.stdout.readline().strip() == "16 8 false false", "console did not reflect automation")
+            with client("--observe", directory) as observer:
+                old = observer.command("capture", frame=16, image=True)
+                require(old["game"]["objects"]["door"]["open"]["value"], "missing door latch")
+                observer.command("resume", error="forbidden")
+            with client("--observe", directory) as observer:
+                observer.tool("screen", capture_id=old["capture_id"], error="capture_expired")
+                new = observer.command("capture", frame=16, image=True)
+                require(new["capture_id"] != old["capture_id"] and new["_png"] == old["_png"] and
+                        new["game"] == old["game"], "reconnection changed the picture")
+                frames = observer.command("history", first=15, last=16, fields=["door.open"])["frames"]
+                require([f["fields"]["door.open"]["value"] for f in frames] == [False, True], "lost history")
+                host.stdin.write("reclaim\n")
+                host.stdin.flush()
+                require(host.stdout.readline().strip() == "16 0 true false", "failed to return control")
+                require(observer.info()["status"]["frame"] == 16, "unexpected execution on disconnect")
+            host.stdin.write("quit\n")
+            host.stdin.flush()
+            require(host.wait(timeout=6) == 0 and not directory.exists(), "console did not clean up")
+        finally:
+            if host.poll() is None:
+                host.kill()
+    print("Verified attached Mac control, observer reconnect, fresh handles and retained frames 15 and 16.")
+
+
+if len(sys.argv) == 5:
+    console(sys.argv[4])
+    sys.exit(0)
 
 
 with tempfile.TemporaryDirectory(dir="/tmp") as work:

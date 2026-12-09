@@ -3,9 +3,9 @@ use crate::*;
 use rgb_emulator::StopReason;
 use serde_json::{Value, json};
 use std::{
-    fs,
-    io::{self, Read},
+    fs, io,
     path::Path,
+    sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
 };
 
@@ -50,18 +50,8 @@ impl From<Error> for ReplayError {
 }
 type Checked<T> = std::result::Result<T, ReplayError>;
 
-fn read(path: &Path, limit: u64) -> Checked<Vec<u8>> {
-    if !path.symlink_metadata()?.is_file() {
-        return Err(ReplayError::Invalid("not a regular file"));
-    }
-    let mut data = Vec::new();
-    fs::File::open(path)?
-        .take(limit + 1)
-        .read_to_end(&mut data)?;
-    if data.len() as u64 > limit {
-        return Err(ReplayError::Invalid("oversized evidence file"));
-    }
-    Ok(data)
+fn read(path: &Path, limit: usize) -> Checked<Vec<u8>> {
+    Ok(local::read_regular(path, limit)?)
 }
 
 fn picture_digest(path: &Path) -> Checked<String> {
@@ -228,12 +218,38 @@ impl Replay {
         seconds: u32,
         paced: bool,
         dir: &Path,
-        mut present: impl FnMut(&Capture),
+        present: impl FnMut(&Capture),
     ) -> Checked<Status> {
         let session = Session::open(rom, descriptor, seconds)?;
+        let client = self.controller(&session)?;
+        self.drive(client, paced, dir, Arc::default(), present)
+    }
+
+    /// Validate a fresh isolated worker before replacing a console view.
+    pub fn controller(&self, session: &Session) -> Checked<Client> {
         let client = session.connect(true)?;
-        let mut status = client.status()?;
+        self.initial_status(&client)?;
+        Ok(client)
+    }
+
+    fn initial_status(&self, client: &Client) -> Checked<Status> {
+        let status = client.status()?;
         self.validate(&client.inputs(&status.identity.run_id, 0, 1)?)?;
+        if status.running || status.cycle != 0 || status.queued != 0 {
+            return Err(ReplayError::Invalid("replay requires a fresh session"));
+        }
+        Ok(status)
+    }
+
+    pub fn drive(
+        &self,
+        client: Client,
+        paced: bool,
+        dir: &Path,
+        cancel: Arc<AtomicBool>,
+        mut present: impl FnMut(&Capture),
+    ) -> Checked<Status> {
+        let mut status = self.initial_status(&client)?;
         let mut changes = self.inputs.iter().peekable();
         let start = Instant::now();
         for checkpoint in &self.checkpoints {
@@ -255,7 +271,7 @@ impl Replay {
                 let budget = changes
                     .peek()
                     .map_or(STEP_BUDGET, |i| (i.cycle - status.cycle).min(STEP_BUDGET));
-                let cap = match client.step_with(req("step"), budget, Arc::default()) {
+                let cap = match client.step_with(req("step"), budget, cancel.clone()) {
                     Ok(cap) => cap,
                     Err(Error::Interrupted {
                         reason: StopReason::NoCompletedFrame,
@@ -270,7 +286,12 @@ impl Replay {
                 status = client.status()?;
                 if paced {
                     let due = Duration::from_secs_f64(status.cycle as f64 / CLOCK as f64);
-                    std::thread::sleep(due.saturating_sub(start.elapsed()));
+                    while let Some(wait) = due.checked_sub(start.elapsed()) {
+                        if cancel.load(Ordering::Acquire) {
+                            return Err(ReplayError::Invalid("cancelled"));
+                        }
+                        std::thread::sleep(wait.min(Duration::from_millis(10)));
+                    }
                 }
                 present(&cap);
                 if status.frame == checkpoint.frame {

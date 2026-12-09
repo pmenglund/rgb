@@ -1,0 +1,49 @@
+import XCTest
+
+@testable import RGBPocket
+
+final class ConsoleTests: XCTestCase {
+  func testIntegerPixels() {
+    for scale in [CGFloat(1), 2] {
+      for width in 300...600 {
+        let size = CGSize(width: CGFloat(width), height: CGFloat(width) * 1.7)
+        let lcd = LCDLayout(enclosure: size, scale: scale)
+        let zoom = lcd.size.width * scale / 160
+        XCTAssertEqual(zoom, zoom.rounded())
+        XCTAssertEqual(lcd.size.height * scale, 144 * zoom)
+        XCTAssertEqual(lcd.origin.x * scale, (lcd.origin.x * scale).rounded())
+        XCTAssertEqual(lcd.origin.y * scale, (lcd.origin.y * scale).rounded())
+      }
+    }
+  }
+}
+
+extension ConsoleTests {
+  func testAllInputBitsHaveDistinctAccessibleNames() {
+    XCTAssertEqual(ButtonID.allCases.map(\.mask), [1, 2, 4, 8, 16, 32, 64, 128])
+    XCTAssertEqual(
+      ButtonID.allCases.map(\.label), ["Right", "Left", "Up", "Down", "A", "B", "Select", "Start"])
+  }
+
+  @MainActor func testOpenPreservesRunningCartridgeAndHandoffIsExclusive() throws {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let fixture = root.appendingPathComponent("target/rgb-pocket/fixtures/lantern-room.gb")
+    let player = Player()
+    defer { player.close() }
+    try player.open(fixture)
+    let game = try XCTUnwrap(player.game)
+    XCTAssertThrowsError(try player.open(root.appendingPathComponent("Cargo.toml")))
+    XCTAssertTrue(player.game === game)
+    XCTAssertTrue(player.running)
+    player.grant()
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+    XCTAssertFalse(player.manual)
+    XCTAssertThrowsError(try game.set(1))
+    player.reclaim()
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+    XCTAssertTrue(player.manual)
+    XCTAssertFalse(player.running)
+    XCTAssertEqual(player.effective, 0)
+  }
+}

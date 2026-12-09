@@ -1,0 +1,314 @@
+import AppKit
+import SwiftUI
+
+enum ButtonID: Int, CaseIterable {
+  case right, left, up, down, a, b, select, start
+  var mask: UInt8 { 1 << rawValue }
+  var label: String { ["Right", "Left", "Up", "Down", "A", "B", "Select", "Start"][rawValue] }
+  var key: String { ["→", "←", "↑", "↓", "X", "Z", "Space", "Return"][rawValue] }
+  static func mapped(_ event: NSEvent) -> Self? {
+    switch event.keyCode {
+    case 124: return .right
+    case 123: return .left
+    case 126: return .up
+    case 125: return .down
+    case 36, 76: return .start
+    case 49: return .select
+    default:
+      switch event.charactersIgnoringModifiers?.lowercased() {
+      case "x": return .a
+      case "z": return .b
+      default: return nil
+      }
+    }
+  }
+}
+
+struct PocketError: LocalizedError {
+  let code: Int32
+  var errorDescription: String? {
+    switch Int(code) {
+    case RP_FILE:
+      return "Couldn’t read the cartridge or create a private session. Check file access."
+    case RP_ROM: return "Unsupported cartridge. Open a valid DMG ROM with a supported mapper."
+    case RP_BUSY: return "Reclaim control before playing."
+    case RP_REPLAY:
+      return "The replay is invalid or belongs to another cartridge, descriptor or engine build."
+    case RP_FAULT: return "The emulator stopped. Check the cartridge and reopen it."
+    default: return "Pocket couldn’t complete this action (\(code))."
+    }
+  }
+}
+
+final class Game: @unchecked Sendable {
+  static let owner = DispatchQueue(label: "org.rgb.pocket.owner", qos: .userInteractive)
+  let id: RPGame
+  let directory: URL?
+  private static func check(_ code: Int32) throws {
+    if code != 0 { throw PocketError(code: code) }
+  }
+
+  init(rom: URL, sharing: Bool = true) throws {
+    let sibling = rom.deletingPathExtension().appendingPathExtension("inspect.json")
+    let descriptor = FileManager.default.fileExists(atPath: sibling.path) ? sibling.path : nil
+    let directory = sharing ? URL(fileURLWithPath: "/tmp/rgb-\(UUID().uuidString)") : nil
+    var token: RPGame = 0
+    try Self.check(rp_open(rom.path, descriptor, directory?.path, &token))
+    self.id = token
+    self.directory = directory
+  }
+  init(replaying source: Game, bundle: URL, paced: Bool) throws {
+    var token: RPGame = 0
+    try Self.check(rp_replay(source.id, bundle.path, paced ? 1 : 0, &token))
+    id = token
+    directory = nil
+  }
+  deinit {
+    let token = id
+    Self.owner.async { rp_close(token) }
+  }
+  struct Display {
+    let status: RPStatus
+    let picture: (UInt64, Data)?
+  }
+  func display(after frame: UInt64) throws -> Display {
+    let state = try status()
+    return try Display(
+      status: state, picture: state.frame > 0 && state.frame != frame ? picture() : nil)
+  }
+  func status() throws -> RPStatus {
+    var s = RPStatus()
+    let result = rp_status(id, &s)
+    if result == RP_REPLAY {
+      throw NSError(
+        domain: "RGBPocket", code: Int(result),
+        userInfo: [
+          NSLocalizedDescriptionKey: "Replay verification failed at frame \(s.frame)."
+        ])
+    }
+    try Self.check(result)
+    return s
+  }
+  func picture() throws -> (UInt64, Data) {
+    var handle: RPImage = 0
+    try Self.check(rp_capture(id, &handle))
+    defer { rp_release(handle) }
+    var frame: UInt64 = 0
+    var bytes = Data(count: Int(RP_RGB_BYTES))
+    try bytes.withUnsafeMutableBytes { raw in
+      try Self.check(rp_copy(handle, raw.bindMemory(to: UInt8.self).baseAddress, raw.count, &frame))
+    }
+    return (frame, bytes)
+  }
+  func set(_ mask: UInt8) throws { try Self.check(rp_input(id, mask)) }
+  func run(_ active: Bool) throws { try Self.check(rp_run(id, active ? 1 : 0)) }
+  func step() throws { try Self.check(rp_step(id)) }
+  func grant() throws { try Self.check(rp_grant(id)) }
+  func reclaim() throws { try Self.check(rp_reclaim(id)) }
+}
+
+@MainActor
+final class Player: ObservableObject {
+  @Published private(set) var image: CGImage?
+  @Published private(set) var effective: UInt8 = 0
+  @Published private(set) var running = false
+  @Published private(set) var manual = false
+  @Published private(set) var replaying = false
+  @Published var message: String?
+  var stateLabel: String {
+    if game == nil { return "Ready" }
+    if replaying { return running ? "Replay" : "Replay complete" }
+    if !manual { return "Codex control" }
+    return running ? "Playing" : "Paused"
+  }
+  private(set) var game: Game?
+  private(set) var frame: UInt64 = 0
+  private var playback: Game?
+  private var keyboard: UInt8 = 0
+  private var pointer: UInt8 = 0
+  private var pulse: UInt8 = 0
+  private var releases: [ButtonID: Task<Void, Never>] = [:]
+  private var timer: Timer?
+  private var generation: UInt64 = 0
+  private var reading = false
+  private var handoff = false
+
+  func startDisplay() {
+    guard timer == nil else { return }
+    let timer = Timer(timeInterval: 1 / 60, repeats: true) { [weak self] _ in
+      MainActor.assumeIsolated { self?.refresh() }
+    }
+    RunLoop.main.add(timer, forMode: .common)
+    self.timer = timer
+  }
+  func close() {
+    timer?.invalidate()
+    timer = nil
+    clear()
+    playback = nil
+    game = nil
+    resetDisplay()
+  }
+  private func resetDisplay() {
+    generation &+= 1
+    reading = false
+    handoff = false
+    image = nil
+    frame = 0
+    effective = 0
+    running = false
+    manual = false
+    replaying = playback != nil
+  }
+  func open(_ url: URL, running: Bool = true) throws {
+    let candidate = try Game(rom: url)
+    if running { try candidate.run(true) }
+    clear()
+    playback = nil
+    game = candidate
+    resetDisplay()
+    startDisplay()
+    manual = true
+    self.running = running
+    refresh()
+  }
+  func replay(_ bundle: URL, paced: Bool = true) throws {
+    guard let game, manual else { throw PocketError(code: Int32(RP_BUSY)) }
+    let candidate = try Game(replaying: game, bundle: bundle, paced: paced)
+    clear()
+    if try game.status().running != 0 { try game.run(false) }
+    playback = candidate
+    resetDisplay()
+    running = true
+    refresh()
+  }
+  func endReplay() {
+    playback = nil
+    resetDisplay()
+    refresh()
+  }
+  // Keep one outstanding read. Frames that arrive while it is pending are
+  // retained by Rust, and the next tick picks up the latest one.
+  func refresh() {
+    guard !reading, !handoff, let active = playback ?? game else { return }
+    reading = true
+    let ticket = generation
+    let previous = frame
+    Game.owner.async { [weak self] in
+      let result = Result { try active.display(after: previous) }
+      DispatchQueue.main.async { [weak self] in
+        guard let self, self.generation == ticket else { return }
+        self.reading = false
+        self.present(result)
+      }
+    }
+  }
+  private func present(_ result: Result<Game.Display, Error>) {
+    do {
+      let update = try result.get()
+      let status = update.status
+      if running != (status.running != 0) { running = status.running != 0 }
+      if manual != (status.manual != 0) { manual = status.manual != 0 }
+      if effective != status.buttons { effective = status.buttons }
+      guard let (n, data) = update.picture else { return }
+      let provider = CGDataProvider(data: data as CFData)!
+      image = CGImage(
+        width: 160, height: 144, bitsPerComponent: 8, bitsPerPixel: 24,
+        bytesPerRow: 480, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+        bitmapInfo: CGBitmapInfo(rawValue: 0), provider: provider, decode: nil,
+        shouldInterpolate: false, intent: .defaultIntent)
+      frame = n
+    } catch {
+      if playback != nil {
+        endReplay()
+      } else {
+        timer?.invalidate()
+        timer = nil
+        running = false
+      }
+      message = error.localizedDescription
+    }
+  }
+  func grant() { transfer(granting: true) }
+  func reclaim() { transfer(granting: false) }
+  private func transfer(granting: Bool) {
+    guard !replaying, manual == granting, let game else { return }
+    clear()
+    change { if granting { try game.grant() } else { try game.reclaim() } }
+  }
+  func togglePause() {
+    guard manual, let game else { return }
+    if running { clear() }
+    let resume = !running
+    change { try game.run(resume) }
+  }
+  private func change(_ operation: @escaping @Sendable () throws -> Void) {
+    guard !handoff else { return }
+    generation &+= 1
+    let ticket = generation
+    reading = false
+    handoff = true
+    manual = false
+    Game.owner.async { [weak self] in
+      let result = Result { try operation() }
+      DispatchQueue.main.async { [weak self] in
+        guard let self, self.generation == ticket else { return }
+        self.handoff = false
+        if case .failure(let error) = result { self.message = error.localizedDescription }
+        self.refresh()
+      }
+    }
+  }
+  func input(_ button: ButtonID, down: Bool, key: Bool = false) {
+    guard manual && running else { return }
+    guard ((key ? keyboard : pointer) & button.mask != 0) != down else { return }
+    if key {
+      keyboard = update(keyboard, button, down)
+    } else {
+      pointer = update(pointer, button, down)
+    }
+    send()
+  }
+  func activate(_ button: ButtonID) {
+    guard manual && running else { return }
+    releases[button]?.cancel()
+    pulse |= button.mask
+    send()
+    releases[button] = Task { [weak self] in
+      try? await Task.sleep(for: .milliseconds(110))
+      guard !Task.isCancelled, let self else { return }
+      pulse &= ~button.mask
+      send()
+      releases[button] = nil
+    }
+  }
+  private func update(_ mask: UInt8, _ button: ButtonID, _ down: Bool) -> UInt8 {
+    down ? mask | button.mask : mask & ~button.mask
+  }
+  private func send() {
+    guard manual, let game else { return }
+    let mask = keyboard | pointer | pulse
+    let ticket = generation
+    Game.owner.async { [weak self] in
+      do { try game.set(mask) } catch {
+        DispatchQueue.main.async { [weak self] in
+          guard self?.generation == ticket else { return }
+          self?.message = error.localizedDescription
+        }
+      }
+    }
+  }
+  func releasePointer() {
+    guard pointer != 0 else { return }
+    pointer = 0
+    send()
+  }
+  func clear() {
+    for release in releases.values { release.cancel() }
+    releases.removeAll()
+    keyboard = 0
+    pointer = 0
+    pulse = 0
+    send()
+  }
+}
