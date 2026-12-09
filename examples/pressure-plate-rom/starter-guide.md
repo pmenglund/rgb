@@ -16,7 +16,17 @@ From this directory:
 
 On macOS and Linux, `./play` builds the game with Cargo and opens it in PyBoy. To build the cartridge on its own, run `cargo gb build`. The ROM is `target/pressure-plate.gb`. Use the arrow keys. Release each direction before pressing it again.
 
-While playing, ask a local Codex chat with access to this project, “What’s on the game screen?” The launcher prints the path to `target/rgb-emulator/screen.png`. Codex can open it again after you move. Run `./tools/rgb-emulator --screen` to check that this project is sharing a live image. Closing the window ends sharing.
+To play in **RGB Pocket** on macOS, build with `cargo gb build`. In the RGB checkout,
+open `apps/RGBPocket/RGBPocket.xcodeproj` and run the RGBPocket scheme.
+Choose **File → Open Cartridge** and select your game's `target/pressure-plate.gb`.
+For inspection, run `./play --inspect` once, close PyBoy and open
+`target/inspection/pressure-plate.gb` in Pocket. Keep its sibling
+`.inspect.json` file alongside it. **Game → Copy Session Path** gives you the
+path for the MCP observer described in the RGB checkout's `pocket/mcp/README.md`.
+Only grant control when you want Codex to operate the game. Use **Reclaim Control**
+and Command-P to resume playing yourself.
+
+While playing in PyBoy, ask a local Codex chat with access to this project, “What’s on the game screen?” The launcher prints the path to `target/rgb-emulator/screen.png`. Codex can open it again after you move. Run `./tools/rgb-emulator --screen` to check that this project is sharing a live image. Closing the window ends sharing.
 
 In the original game, press **Right, Down** to open the door. Press **Up, Right, Right, Right** to pass through.
 

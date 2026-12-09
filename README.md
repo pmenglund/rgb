@@ -8,6 +8,19 @@ The optimized Rust game matches C across 66 emulator frames. The lantern uses 15
 
 Physical Chromatic and Cloud verification are pending. The historical `cargo xtask verify-pilot` and `cargo xtask verify-profile` commands reproduce the original pre-optimization results from local Git history. [Results and footage](docs/journal/I01/RESULTS.md) · [Compatibility](docs/journal/I01/DASHBOARD.md) · [Time and tokens](docs/journal/I01/EFFORT.md)
 
+## Play in RGB Pocket
+
+On macOS, run the shared RGBPocket scheme in [Xcode](apps/RGBPocket/README.md).
+Choose **File → Open Cartridge** and select a locally built game. Use the
+arrow keys, X and Z, Space and Return. To inspect a running game, copy
+the session path from the Game menu and [attach a local MCP observer](pocket/mcp/README.md).
+The player decides when to grant and reclaim control. The existing
+`./play` launcher still opens PyBoy.
+
+Run `cargo xtask verify-pocket` with the [prepared fixtures and host tools](compatibility/rgb-pocket/README.md).
+It runs the scripted player offline, including both versions of the
+Pressure Plate door and a replay of each recording.
+
 ## Play Lantern Room
 
 Build the Rust demo with `cargo xtask demo` using the pinned SM83 toolchain. Open `target/p01/rust/lantern-room.gb` in a Game Boy emulator. Move with the directional pad and press A beside the lantern to light it. [Setup and game source](examples/demo-rom/README.md) · [C and Rust replay](docs/journal/P01/PROGRESS.md)

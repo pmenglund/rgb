@@ -66,3 +66,62 @@ python3 -m venv target/rgb-pocket/schema
 target/rgb-pocket/schema/bin/python -m pip install --require-hashes --only-binary=:all: -r tools/pocket/contract-requirements.txt
 PATH="$PWD/target/rgb-pocket/schema/bin:$PATH" cargo xtask verify-pocket-contracts
 ```
+
+## Scripted PR check and replay
+
+After preparing the host dependencies and Python environment above, run
+`cargo xtask verify-pocket` from the checkout. For a fresh target build
+without PyBoy or the C oracle, run `sh tools/pocket/build-fixtures.sh /path/to/new-build`
+in the SM83 shell first and set `RGB_POCKET_FIXTURES=/path/to/new-build/fixtures`
+in the host shell. This builds both production games, the named, missed-redraw
+and extended fixtures and their matching descriptors. Keep the production
+checks and the PyBoy launcher available for independent comparisons.
+
+The [PR workflow](../../.github/workflows/rgb-pocket.yml) uses one disposable
+Linux runner. A separate checkout pins the reviewed preparation scripts and
+artifact verifier. Review workflow changes and pin updates together. Update
+the reviewed revision when changing dependencies, schemas or tool versions.
+The networked containers receive manifests, locks, empty Cargo targets and
+compiler setup scripts. The PR checkout arrives after dependency preparation.
+The networked phase prepares a fresh compiler, packager,
+target dependencies and host dependencies. Separate containers build
+cartridges and test the player with networking disabled. Each sees a
+read-only checkout. Only the fixture builder sees the SM83 toolchain.
+There is no shared cache, model credential or device. To run the same
+sequence on Linux x86-64 with Docker, choose a new scratch directory.
+
+```sh
+work=$(mktemp -d)/pocket
+sh tools/pocket/ci.sh prepare "$work"
+sh tools/pocket/ci.sh fixtures "$work"
+sh tools/pocket/ci.sh verify "$work"
+sh tools/pocket/ci.sh evidence "$work" 0
+```
+
+For a failed verification use 1 in the last command. A failed preparation
+cannot produce a recording. Inspect the failed step before retrying in a new
+directory. The verifier prints the local `share` directory. Only its verified
+contents may enter private Actions storage. Keep `raw`, build directories,
+ROMs, MCP invitations and local memory dumps private. Scripted observations
+carry the SHA-256 of the mapped bytes in place of a memory file. Replay checks
+that digest, the raw RGB pixels, machine fields and game values at each frame.
+
+Extract a verified recording into a new directory. From the same revision
+with matching local fixtures on macOS, run the following for both roles.
+
+```sh
+bundle=target/rgb-pocket/linux
+python3 -B tools/pocket/evidence.py verify "$bundle" 0
+for role in named faulty; do
+    sh tools/pocket/replay.sh headless "$bundle/$role/replay.json"
+    sh tools/pocket/replay.sh console "$bundle/$role/replay.json"
+done
+```
+
+Use a graphical login for the console. A missing local ROM or mismatched
+descriptor, build or startup profile stops the comparison. Never upload a
+cartridge to make the comparison work. Keep successful PR evidence for 14
+days, failures for 30 days and any future post-merge evidence for 90 days.
+Before expiry, copy selected milestones to owner-approved private storage,
+verify hashes against the manifest and record the durable location in the
+task journal. No automatic publication or live Codex job is enabled.
