@@ -69,7 +69,7 @@ def summary(value):
 
 
 @lru_cache(maxsize=12)
-def picture(data):
+def rgb_pixels(data):
     # Only the RGB encoder's three chunk types are safe to retain. In particular
     # reject text, arbitrary attachments and anything after the end marker.
     require(data.startswith(b"\x89PNG\r\n\x1a\n"), "invalid PNG")
@@ -97,7 +97,7 @@ def picture(data):
     rows = decoder.decompress(stream, size + 1)
     require(len(rows) == size and decoder.eof and not decoder.unused_data, "wrong image size or trailing data")
     # Undo PNG row filters for this fixed RGB8, non-interlaced format.
-    pixels = sha256()
+    pixels = bytearray()
     prior = bytearray(480)
     for start in range(0, size, 481):
         mode = rows[start]
@@ -113,9 +113,13 @@ def picture(data):
             else:
                 prediction = (0, left, up, (left + up) // 2)[mode]
             row[i] = (byte + prediction) & 255
-        pixels.update(row)
+        pixels.extend(row)
         prior = row
-    return pixels.hexdigest()
+    return bytes(pixels)
+
+
+def picture(data):
+    return sha256(rgb_pixels(data)).hexdigest()
 
 
 def check(name, data):

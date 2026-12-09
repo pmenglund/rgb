@@ -144,10 +144,60 @@ report the frame and write `divergence-*.json` in a fresh `replay.*` directory
 under `RGB_POCKET_EVIDENCE` (default `target/rgb-pocket/evidence`). This
 private file contains the expected and actual observations, including memory
 digests. It stays outside the selected artifact. Keep successful PR evidence for 14
-days, failures for 30 days and any future post-merge evidence for 90 days.
+days, failures for 30 days and post-merge evidence for 90 days.
 Before expiry, copy selected milestones to owner-approved private storage,
 verify hashes against the manifest and record the durable location in the
-task journal. No automatic publication or live Codex job is enabled.
+task journal. Keep all evidence private.
+
+## Live Pressure Plate diagnosis
+
+The [post-merge workflow](../../.github/workflows/rgb-pocket-live.yml) runs
+on pushes to `main` in the private owner repository. It builds the exact
+revision and tests both cartridges offline before starting one billable
+Codex investigation. The live model gets one randomly selected cartridge
+under the name `plate`. It reports the first open frame and whether the door
+still has bars. The checker compares consecutive frames with the original
+door artwork and published latch, then replays the applied inputs on Linux.
+
+The owner selected the Actions repository secret `OPENAI_API_KEY`. Only
+the investigation step receives its value. A pinned Codex Responses proxy
+reads it on stdin. The agent and stdio server run without the key in their
+environments. Repository secrets can be referenced by other workflows.
+The workflow names the `rgb-pocket-live` environment. Before rollout,
+restrict that environment to `main`, provision the same secret there from
+a dedicated API project and remove the repository copy after checking
+other consumers. Naming the environment alone leaves repository secrets
+available to other workflows. Review all merged preparation code as
+trusted because the build and investigation share a disposable runner.
+Missing credentials or runner capacity leave live acceptance pending.
+A failed setup produces a 90-day stage report even without a recording.
+
+To test without a key, use a fresh scratch directory and run the `prepare`
+and `fixtures` commands from the PR instructions above, then run the following.
+
+```sh
+sh tools/pocket/live.sh prepare "$work"
+sh tools/pocket/live.sh test "$work"
+```
+
+The second command runs the pinned CLI, local proxy, real server and a
+scripted model in a network-disabled container. It includes a deliberately
+wrong answer. Offline results cannot satisfy live acceptance.
+
+Download the private `pocket-live-<revision>-<attempt>` artifact from the
+trusted run. Check its source and 90-day retention in Actions. On a Mac
+with a graphical login, check out that revision, activate the Python
+environment above and prepare the identical inspection builds. Run this
+from the repository root with the extracted directory.
+
+```sh
+python3 -B tools/pocket/live.py replay target/rgb-pocket/live
+```
+
+This verifies the revision, selected ROM and descriptor, evidence hashes,
+controls and diagnosis before starting headless and console replay. Both
+must pass to close live R5. A manifest alone cannot authenticate the source.
+Keep private prompts, raw transcripts, memory dumps and ROMs out of artifacts.
 
 ## Public compatibility
 
