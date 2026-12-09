@@ -1,0 +1,323 @@
+//! Local evidence bundles. File names are derived from frame numbers, never from paths in JSON.
+use crate::*;
+use rgb_emulator::StopReason;
+use serde_json::{Value, json};
+use std::{
+    fs,
+    io::{self, Read},
+    path::Path,
+    time::{Duration, Instant},
+};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Checkpoint {
+    pub frame: u64,
+    pub cycle: u64,
+    pub observation: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Replay {
+    #[serde(flatten)]
+    pub profile: Profile,
+    pub initial_state_sha256: String,
+    pub inputs: Vec<Input>,
+    pub checkpoints: Vec<Checkpoint>,
+}
+
+#[derive(Debug)]
+pub enum ReplayError {
+    Io(io::Error),
+    Session(Error),
+    Invalid(&'static str),
+    Diverged {
+        frame: u64,
+        expected: Box<Value>,
+        actual: Box<Value>,
+    },
+}
+impl From<io::Error> for ReplayError {
+    fn from(e: io::Error) -> Self {
+        Self::Io(e)
+    }
+}
+impl From<Error> for ReplayError {
+    fn from(e: Error) -> Self {
+        Self::Session(e)
+    }
+}
+type Checked<T> = std::result::Result<T, ReplayError>;
+
+fn read(path: &Path, limit: u64) -> Checked<Vec<u8>> {
+    if !path.symlink_metadata()?.is_file() {
+        return Err(ReplayError::Invalid("not a regular file"));
+    }
+    let mut data = Vec::new();
+    fs::File::open(path)?
+        .take(limit + 1)
+        .read_to_end(&mut data)?;
+    if data.len() as u64 > limit {
+        return Err(ReplayError::Invalid("oversized evidence file"));
+    }
+    Ok(data)
+}
+
+fn picture_digest(path: &Path) -> Checked<String> {
+    let bytes = read(path, 1024 * 1024)?;
+    let mut reader = png::Decoder::new(io::Cursor::new(bytes))
+        .read_info()
+        .map_err(|_| ReplayError::Invalid("invalid checkpoint PNG"))?;
+    let info = reader.info();
+    if (info.width, info.height, info.color_type, info.bit_depth)
+        != (160, 144, png::ColorType::Rgb, png::BitDepth::Eight)
+    {
+        return Err(ReplayError::Invalid(
+            "invalid checkpoint dimensions or format",
+        ));
+    }
+    let mut rgb = vec![0; 160 * 144 * 3];
+    reader
+        .next_frame(&mut rgb)
+        .map_err(|_| ReplayError::Invalid("incomplete checkpoint PNG"))?;
+    Ok(digest(&rgb))
+}
+
+impl Capture {
+    pub fn observation(&self) -> Value {
+        let s = &self.snapshot;
+        let mut record = json!(s.identity);
+        record["capture_id"] = json!(self.id);
+        record["frame"] = json!(s.frame);
+        record["cycle"] = json!(s.cycle);
+        record["machine"] = json!(s.cpu);
+        record["machine"]["mapped_memory"] = json!(format!("frame-{}.bin", s.frame));
+        record["screen"] = json!({"width":160,"height":144,"format":"rgb8","rgb_sha256":s.rgb_sha256,
+            "png":format!("frame-{}.png",s.frame)});
+        record["game"] = json!(s.game);
+        record
+    }
+
+    fn save(&self, dir: &Path) -> Checked<Checkpoint> {
+        let frame = self.snapshot.frame;
+        let observation = format!("frame-{frame}.json");
+        fs::write(
+            dir.join(format!("frame-{frame}.png")),
+            self.snapshot.png().map_err(io::Error::other)?,
+        )?;
+        fs::write(
+            dir.join(format!("frame-{frame}.bin")),
+            self.snapshot.memory(),
+        )?;
+        fs::write(
+            dir.join(&observation),
+            serde_json::to_vec_pretty(&self.observation()).unwrap(),
+        )?;
+        Ok(Checkpoint {
+            frame,
+            cycle: self.snapshot.cycle,
+            observation,
+        })
+    }
+}
+
+/// Write a fresh private directory from selected immutable captures and a paused run.
+pub fn export(client: &Client, dir: &Path, captures: &[Capture]) -> Checked<Replay> {
+    use std::os::unix::fs::DirBuilderExt;
+    let status = client.status()?;
+    if status.running || captures.is_empty() {
+        return Err(ReplayError::Invalid("pause and select checkpoints"));
+    }
+    let mut last = 0;
+    for c in captures {
+        if *c.snapshot.identity != *status.identity || c.snapshot.frame <= last {
+            return Err(ReplayError::Invalid("checkpoint identity or order"));
+        }
+        last = c.snapshot.frame;
+    }
+    let run = &status.identity.run_id;
+    let mut page = client.inputs(run, 0, PAGE_LIMIT)?;
+    let mut inputs = Vec::new();
+    loop {
+        let full = page.inputs.len() == PAGE_LIMIT;
+        inputs.append(&mut page.inputs);
+        if !full {
+            break;
+        }
+        page = client.inputs(run, page.last_cycle.unwrap() + 1, PAGE_LIMIT)?;
+    }
+    // The evidence ends at the final selected observation. Later changes
+    // would be impossible to apply or verify in this bundle.
+    inputs.retain(|event| event.cycle < captures.last().unwrap().snapshot.cycle);
+    if client.status()? != status {
+        return Err(ReplayError::Invalid("run changed during export"));
+    }
+    fs::DirBuilder::new().mode(0o700).create(dir)?;
+    let checkpoints = captures
+        .iter()
+        .map(|c| c.save(dir))
+        .collect::<Checked<_>>()?;
+    let replay = Replay {
+        profile: page.profile,
+        initial_state_sha256: page.initial_state_sha256,
+        inputs,
+        checkpoints,
+    };
+    fs::write(
+        dir.join("replay.json"),
+        serde_json::to_vec_pretty(&replay).unwrap(),
+    )?;
+    Ok(replay)
+}
+
+fn canonical(mut value: Value, memory: &[u8]) -> Checked<Value> {
+    let obj = value
+        .as_object_mut()
+        .ok_or(ReplayError::Invalid("observation"))?;
+    for k in ["session_id", "run_id", "capture_id"] {
+        obj.remove(k);
+    }
+    obj.insert("memory_sha256".into(), json!(digest(memory)));
+    Ok(value)
+}
+
+impl Replay {
+    pub fn load(dir: &Path) -> Checked<Self> {
+        serde_json::from_slice(&read(&dir.join("replay.json"), 8 * 1024 * 1024)?)
+            .map_err(|_| ReplayError::Invalid("replay JSON"))
+    }
+    fn validate(&self, page: &InputPage) -> Checked<()> {
+        if self.profile != page.profile || self.initial_state_sha256 != page.initial_state_sha256 {
+            return Err(ReplayError::Invalid(
+                "ROM, descriptor, revision or startup mismatch",
+            ));
+        }
+        if self
+            .inputs
+            .first()
+            .is_none_or(|i| i.cycle != 0 || i.boundary != 0)
+            || self.inputs.iter().any(|i| i.cycle % 4 != 0)
+            || self
+                .inputs
+                .windows(2)
+                .any(|p| p[0].cycle >= p[1].cycle || p[0].boundary > p[1].boundary)
+            || self.checkpoints.is_empty()
+            || self.inputs.last().unwrap().cycle >= self.checkpoints.last().unwrap().cycle
+            || self.checkpoints.iter().any(|p| {
+                p.frame == 0
+                    || p.frame > 1_000_000
+                    || p.cycle % 4 != 0
+                    || p.observation != format!("frame-{}.json", p.frame)
+            })
+            || self
+                .checkpoints
+                .windows(2)
+                .any(|p| p[0].frame >= p[1].frame || p[0].cycle >= p[1].cycle)
+        {
+            return Err(ReplayError::Invalid("invalid replay timeline"));
+        }
+        Ok(())
+    }
+
+    /// Drive an isolated, paused worker. A failed comparison preserves both observations.
+    pub fn play(
+        &self,
+        rom: Vec<u8>,
+        descriptor: Option<Vec<u8>>,
+        seconds: u32,
+        paced: bool,
+        dir: &Path,
+        mut present: impl FnMut(&Capture),
+    ) -> Checked<Status> {
+        let session = Session::open(rom, descriptor, seconds)?;
+        let client = session.connect(true)?;
+        let mut status = client.status()?;
+        self.validate(&client.inputs(&status.identity.run_id, 0, 1)?)?;
+        let mut changes = self.inputs.iter().peekable();
+        let start = Instant::now();
+        for checkpoint in &self.checkpoints {
+            while status.frame < checkpoint.frame {
+                let req =
+                    |tag: &str| Request::new(&status.identity, format!("{tag}-{}", status.cycle));
+                if let Some(change) = changes.peek() {
+                    if change.cycle < status.cycle || change.boundary < status.frame {
+                        return Err(ReplayError::Invalid("missed input boundary"));
+                    }
+                    if change.cycle == status.cycle {
+                        if change.boundary != status.frame {
+                            return Err(ReplayError::Invalid("wrong input boundary"));
+                        }
+                        client.set_buttons(req("input"), change.buttons)?;
+                        changes.next();
+                    }
+                }
+                let budget = changes
+                    .peek()
+                    .map_or(STEP_BUDGET, |i| (i.cycle - status.cycle).min(STEP_BUDGET));
+                let cap = match client.step_with(req("step"), budget, Arc::default()) {
+                    Ok(cap) => cap,
+                    Err(Error::Interrupted {
+                        reason: StopReason::NoCompletedFrame,
+                        status: stop,
+                        ..
+                    }) if changes.peek().is_some_and(|i| i.cycle == stop.cycle) => {
+                        status = *stop;
+                        continue;
+                    }
+                    Err(e) => return Err(e.into()),
+                };
+                status = client.status()?;
+                if paced {
+                    let due = Duration::from_secs_f64(status.cycle as f64 / CLOCK as f64);
+                    std::thread::sleep(due.saturating_sub(start.elapsed()));
+                }
+                present(&cap);
+                if status.frame == checkpoint.frame {
+                    let frame = status.frame;
+                    let expected: Value = serde_json::from_slice(&read(
+                        &dir.join(&checkpoint.observation),
+                        1024 * 1024,
+                    )?)
+                    .map_err(|_| ReplayError::Invalid("observation JSON"))?;
+                    let mem = read(&dir.join(format!("frame-{frame}.bin")), 65536)?;
+                    let mut expected = canonical(expected, &mem)?;
+                    let png_digest = picture_digest(&dir.join(format!("frame-{frame}.png")))?;
+                    if expected["screen"]["rgb_sha256"] != png_digest {
+                        expected["stored_png_rgb_sha256"] = json!(png_digest);
+                    }
+                    if checkpoint.cycle != status.cycle {
+                        expected["checkpoint_cycle"] = json!(checkpoint.cycle);
+                    }
+                    let actual = canonical(cap.observation(), &cap.snapshot.memory())?;
+                    if checkpoint.cycle != status.cycle || expected != actual {
+                        return Err(ReplayError::Diverged {
+                            frame,
+                            expected: Box::new(expected),
+                            actual: Box::new(actual),
+                        });
+                    }
+                }
+                client.release(&cap.id)?;
+            }
+        }
+        if changes.next().is_some() {
+            return Err(ReplayError::Invalid("unconsumed input"));
+        }
+        Ok(status)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn accepted_replay_shape_is_strict() {
+        let fixture = include_str!("../../../compatibility/rgb-pocket/replay.json");
+        let mut value: Value = serde_json::from_str(fixture).unwrap();
+        serde_json::from_value::<Replay>(value.clone()).unwrap();
+        value["extra"] = true.into();
+        assert!(serde_json::from_value::<Replay>(value).is_err());
+    }
+}

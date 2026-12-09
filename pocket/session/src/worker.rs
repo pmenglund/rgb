@@ -1,0 +1,651 @@
+use crate::*;
+use rgb_emulator::{DMG_ENTRY, FRAME_CYCLES, Machine, StopReason};
+use std::{
+    collections::{HashMap, HashSet, VecDeque},
+    sync::{
+        atomic::{AtomicBool, AtomicU64, Ordering},
+        mpsc,
+    },
+    thread,
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+};
+
+static NEXT: AtomicU64 = AtomicU64::new(1);
+fn id(kind: &str) -> String {
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    let time = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    format!("{kind}-{:x}-{time:x}-{n:x}", std::process::id())
+}
+
+type Job = Box<dyn FnOnce(&mut Worker) + Send>;
+#[derive(Clone)]
+pub struct Session {
+    tx: mpsc::SyncSender<Job>,
+    pub id: String,
+}
+#[derive(Clone)]
+pub struct Client(Arc<Connection>);
+struct Connection {
+    session: Session,
+    id: String,
+    revoked: Arc<AtomicBool>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Request {
+    pub session: String,
+    pub run: String,
+    pub id: String,
+}
+impl Request {
+    pub fn new(identity: &Identity, id: impl Into<String>) -> Self {
+        Self {
+            session: identity.session_id.clone(),
+            run: identity.run_id.clone(),
+            id: id.into(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct FrameInfo {
+    pub frame: u64,
+    pub cycle: u64,
+    pub buttons: u8,
+    pub game: Game,
+}
+#[derive(Debug, Serialize)]
+pub struct History {
+    pub earliest: u64,
+    pub latest: u64,
+    pub frames: Vec<FrameInfo>,
+}
+#[derive(Debug, Serialize)]
+pub struct InputPage {
+    pub profile: Profile,
+    pub run_id: String,
+    pub initial_state_sha256: String,
+    pub inputs: Vec<Input>,
+    pub last_cycle: Option<u64>,
+}
+
+// Keep old IDs as compact tombstones after their replies expire. A stale ID
+// must never become executable again. The run limit accommodates the maximum
+// replay length with one input change and one step per frame.
+const MAX_REQUESTS: usize = 2_100_000;
+const RECENT_REPLIES: usize = 128;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Operation {
+    Buttons(u8),
+    Pause,
+    Resume,
+    Reset,
+    Step(u64),
+}
+
+#[derive(Clone)]
+enum Reply {
+    State(Status),
+    Pin(Capture),
+}
+
+struct Receipt {
+    key: [u8; 32],
+    client: String,
+    op: Operation,
+    result: Result<Reply>,
+}
+
+struct Worker {
+    m: Machine,
+    identity: Arc<Identity>,
+    initial: String,
+    running: bool,
+    deadline: Instant,
+    queued: u8,
+    inputs: Vec<Input>,
+    window: u64,
+    history: VecDeque<Arc<Snapshot>>,
+    pins: HashMap<String, HashMap<String, Arc<Snapshot>>>,
+    seen: HashSet<[u8; 32]>,
+    receipts: VecDeque<Receipt>,
+    steps: HashMap<[u8; 32], (u64, Capture)>,
+    controller: Option<String>,
+    fault: Option<String>,
+}
+
+impl Session {
+    pub fn open(rom: Vec<u8>, descriptor: Option<Vec<u8>>, seconds: u32) -> Result<Self> {
+        let profile = Profile {
+            version: 1,
+            rom_sha256: digest(&rom),
+            descriptor_sha256: descriptor.as_deref().map(digest),
+            engine_revision: REVISION.into(),
+            system: "DMG".into(),
+            startup_profile: DMG_ENTRY.into(),
+        };
+        let m = Machine::load(rom, DMG_ENTRY).map_err(Error::InvalidRom)?;
+        let (tx, rx) = mpsc::sync_channel(64);
+        let session = Self {
+            tx,
+            id: id("session"),
+        };
+        let identity = Arc::new(Identity {
+            session_id: session.id.clone(),
+            run_id: id("run"),
+            profile,
+        });
+        let startup: serde_json::Value =
+            serde_json::from_str(include_str!("../../../reference/rgb-pocket.json")).unwrap();
+        let initial =
+            digest(&serde_json::to_vec(&(&identity.profile, &startup["startup"])).unwrap());
+        let worker = Worker {
+            m,
+            identity,
+            initial,
+            running: false,
+            deadline: Instant::now(),
+            queued: 0,
+            inputs: vec![],
+            window: CLOCK * u64::from(seconds),
+            history: VecDeque::new(),
+            pins: HashMap::new(),
+            seen: HashSet::new(),
+            receipts: VecDeque::new(),
+            steps: HashMap::new(),
+            controller: None,
+            fault: None,
+        };
+        thread::Builder::new()
+            .name("rgb-pocket".into())
+            .spawn(move || worker.run(rx))
+            .map_err(|_| Error::Closed)?;
+        Ok(session)
+    }
+
+    fn call<T: Send + 'static>(
+        &self,
+        f: impl FnOnce(&mut Worker) -> Result<T> + Send + 'static,
+    ) -> Result<T> {
+        let (tx, rx) = mpsc::sync_channel(1);
+        self.tx
+            .send(Box::new(move |worker| {
+                let _ = tx.send(f(worker));
+            }))
+            .map_err(|_| Error::Closed)?;
+        rx.recv().map_err(|_| Error::Closed)?
+    }
+
+    pub fn connect(&self, control: bool) -> Result<Client> {
+        let id = id("client");
+        if control {
+            let owner = id.clone();
+            self.call(move |w| {
+                if w.controller.is_some() {
+                    return Err(Error::Forbidden);
+                }
+                w.controller = Some(owner);
+                Ok(())
+            })?;
+        }
+        Ok(Client(Arc::new(Connection {
+            session: self.clone(),
+            id,
+            revoked: Arc::new(AtomicBool::new(false)),
+        })))
+    }
+}
+
+impl Drop for Connection {
+    fn drop(&mut self) {
+        self.revoked.store(true, Ordering::Release);
+        let id = self.id.clone();
+        let _ = self.session.call(move |w| {
+            w.disconnect(&id);
+            Ok(())
+        });
+    }
+}
+
+impl Worker {
+    fn run(mut self, rx: mpsc::Receiver<Job>) {
+        loop {
+            if self.running {
+                let now = Instant::now();
+                if now >= self.deadline {
+                    let start = self.m.cycles();
+                    let result = self.advance(FRAME_CYCLES, || false);
+                    if let Err(Error::Interrupted { reason, .. }) = result {
+                        self.running = reason == StopReason::NoCompletedFrame;
+                    }
+                    self.deadline +=
+                        Duration::from_secs_f64((self.m.cycles() - start) as f64 / CLOCK as f64);
+                    // Service queued readers even when emulation is behind schedule.
+                    match rx.try_recv() {
+                        Ok(job) => job(&mut self),
+                        Err(mpsc::TryRecvError::Disconnected) => break,
+                        Err(mpsc::TryRecvError::Empty) => {}
+                    }
+                    continue;
+                }
+                match rx.recv_timeout(self.deadline - now) {
+                    Ok(job) => job(&mut self),
+                    Err(mpsc::RecvTimeoutError::Timeout) => continue,
+                    Err(_) => break,
+                }
+            } else if let Ok(job) = rx.recv() {
+                job(&mut self)
+            } else {
+                break;
+            }
+        }
+    }
+
+    fn execute(
+        &mut self,
+        client: &str,
+        op: Operation,
+        cancel: impl FnMut() -> bool,
+    ) -> Result<Reply> {
+        match op {
+            Operation::Reset => {
+                self.m.reset();
+                self.running = false;
+                self.queued = 0;
+                self.fault = None;
+                Arc::make_mut(&mut self.identity).run_id = id("run");
+                self.history.clear();
+                self.pins.clear();
+                self.inputs.clear();
+                self.seen.clear();
+                self.steps.clear();
+                self.receipts.clear();
+            }
+            _ if self.fault.is_some() => return Err(Error::InvalidTransition),
+            Operation::Buttons(buttons) => self.queued = buttons,
+            Operation::Pause if self.running => self.running = false,
+            Operation::Resume if !self.running => {
+                self.running = true;
+                self.deadline = Instant::now();
+            }
+            Operation::Step(budget) if !self.running => {
+                self.check_pin(client)?;
+                let frame = self.advance(budget, cancel)?;
+                return Ok(Reply::Pin(self.pin(client.to_owned(), frame)));
+            }
+            _ => return Err(Error::InvalidTransition),
+        }
+        Ok(Reply::State(self.status()))
+    }
+
+    fn disconnect(&mut self, client: &str) {
+        self.pins.remove(client);
+        if self.controller.as_deref() == Some(client) {
+            self.controller = None;
+            self.running = false;
+            self.queued = 0;
+            self.steps.clear();
+            if self.m.buttons() != 0 {
+                self.m.set_buttons(0);
+                self.record_input(self.m.cycles(), self.m.frames());
+            }
+        }
+    }
+
+    fn status(&self) -> Status {
+        Status {
+            identity: self.identity.clone(),
+            running: self.running,
+            display_enabled: self.m.display_enabled(),
+            frame: self.m.frames(),
+            cycle: self.m.cycles(),
+            pc: self.m.registers().pc,
+            buttons: self.m.buttons(),
+            queued: self.queued,
+            earliest: self.history.front().map(|f| f.frame),
+            fault: self.fault.clone(),
+        }
+    }
+
+    fn record_input(&mut self, cycle: u64, boundary: u64) {
+        // Coalesce a handoff and a new mask before the same machine cycle.
+        if self.inputs.last().is_some_and(|i| i.cycle == cycle) {
+            self.inputs.pop();
+        }
+        if self.inputs.last().is_none_or(|i| i.buttons != self.queued) {
+            self.inputs.push(Input {
+                cycle,
+                boundary,
+                buttons: self.queued,
+            });
+        }
+    }
+
+    fn advance(&mut self, budget: u64, mut cancel: impl FnMut() -> bool) -> Result<Arc<Snapshot>> {
+        if !(4..=STEP_BUDGET).contains(&budget) {
+            return Err(Error::InvalidRange);
+        }
+        let cycle = self.m.cycles();
+        let boundary = self.m.frames();
+        let outcome = self.m.advance(self.queued, budget, &mut cancel);
+        if self.m.cycles() > cycle {
+            self.record_input(cycle, boundary);
+        }
+        let now = self.m.cycles();
+        while self.history.len() > 1 && now - self.history[0].cycle > self.window {
+            self.history.pop_front();
+        }
+        if let Err(err) = outcome {
+            self.running = false;
+            if let StopReason::Fault(fault) = err.reason {
+                self.fault = Some(format!("{fault:?}"))
+            }
+            return Err(Error::Interrupted {
+                reason: err.reason,
+                elapsed: err.elapsed,
+                status: Box::new(self.status()),
+            });
+        }
+        let snapshot = Arc::new(Snapshot::new(
+            &self.m,
+            self.identity.clone(),
+            self.history.back().map(AsRef::as_ref),
+            Game::unavailable(if self.identity.profile.descriptor_sha256.is_some() {
+                "unsupported_schema"
+            } else {
+                "missing_descriptor"
+            }),
+        ));
+        self.history.push_back(snapshot.clone());
+        while now - self.history[0].cycle > self.window {
+            self.history.pop_front();
+        }
+        Ok(snapshot)
+    }
+
+    fn check_pin(&self, client: &str) -> Result<()> {
+        if self.pins.get(client).is_some_and(|p| p.len() >= PIN_LIMIT) {
+            Err(Error::PinLimit)
+        } else {
+            Ok(())
+        }
+    }
+    fn pin(&mut self, client: String, snapshot: Arc<Snapshot>) -> Capture {
+        let id = id("capture");
+        self.pins
+            .entry(client)
+            .or_default()
+            .insert(id.clone(), snapshot.clone());
+        Capture { id, snapshot }
+    }
+}
+
+impl Client {
+    fn query<T: Send + 'static>(
+        &self,
+        run: &str,
+        f: impl FnOnce(&mut Worker, String) -> Result<T> + Send + 'static,
+    ) -> Result<T> {
+        let client = self.0.id.clone();
+        let run = run.to_owned();
+        let revoked = self.0.revoked.clone();
+        self.0.session.call(move |w| {
+            if revoked.load(Ordering::Acquire) {
+                return Err(Error::Forbidden);
+            }
+            if w.identity.run_id != run {
+                return Err(Error::StaleRun);
+            }
+            f(w, client)
+        })
+    }
+
+    fn control(
+        &self,
+        req: Request,
+        op: Operation,
+        cancel: Option<Arc<AtomicBool>>,
+    ) -> Result<Reply> {
+        if req.session != self.0.session.id {
+            return Err(Error::WrongSession);
+        }
+        if req.id.is_empty() || req.id.len() > 128 {
+            return Err(Error::InvalidRange);
+        }
+        let revoked = self.0.revoked.clone();
+        self.query(&req.run, move |w, client| {
+            if w.controller.as_ref() != Some(&client) {
+                return Err(Error::Forbidden);
+            }
+            let key: [u8; 32] = Sha256::digest(req.id.as_bytes()).into();
+            if w.seen.contains(&key) {
+                if let Some((budget, id)) = w.steps.get(&key) {
+                    return if op == Operation::Step(*budget) {
+                        Ok(Reply::Pin(id.clone()))
+                    } else {
+                        Err(Error::DuplicateRequest)
+                    };
+                }
+                let receipt = w
+                    .receipts
+                    .iter()
+                    .find(|r| r.key == key && r.client == client && r.op == op)
+                    .ok_or(Error::DuplicateRequest)?;
+                return receipt.result.clone();
+            }
+            if op != Operation::Reset && w.seen.len() >= MAX_REQUESTS {
+                return Err(Error::RequestLimit);
+            }
+            let result = w.execute(&client, op, || {
+                revoked.load(Ordering::Acquire)
+                    || cancel.as_ref().is_some_and(|c| c.load(Ordering::Relaxed))
+            });
+            if op == Operation::Reset && result.is_ok() {
+                return result;
+            }
+            w.seen.insert(key);
+            if let (Operation::Step(budget), Ok(Reply::Pin(id))) = (op, &result) {
+                w.steps.insert(key, (budget, id.clone()));
+            } else {
+                if w.receipts.len() == RECENT_REPLIES {
+                    w.receipts.pop_front();
+                }
+                w.receipts.push_back(Receipt {
+                    key,
+                    client,
+                    op,
+                    result: result.clone(),
+                });
+            }
+            result
+        })
+    }
+    fn state_change(&self, req: Request, op: Operation) -> Result<Status> {
+        let Reply::State(s) = self.control(req, op, None)? else {
+            unreachable!()
+        };
+        Ok(s)
+    }
+
+    pub fn status(&self) -> Result<Status> {
+        let revoked = self.0.revoked.clone();
+        self.0.session.call(move |w| {
+            if revoked.load(Ordering::Acquire) {
+                Err(Error::Forbidden)
+            } else {
+                Ok(w.status())
+            }
+        })
+    }
+    pub fn revoke(&self) -> Result<()> {
+        self.0.revoked.store(true, Ordering::Release);
+        let client = self.0.id.clone();
+        self.0.session.call(move |w| {
+            w.disconnect(&client);
+            Ok(())
+        })
+    }
+    pub fn set_buttons(&self, req: Request, buttons: u8) -> Result<Status> {
+        self.state_change(req, Operation::Buttons(buttons))
+    }
+    pub fn pause(&self, req: Request) -> Result<Status> {
+        self.state_change(req, Operation::Pause)
+    }
+    pub fn resume(&self, req: Request) -> Result<Status> {
+        self.state_change(req, Operation::Resume)
+    }
+    pub fn reset(&self, req: Request) -> Result<Status> {
+        self.state_change(req, Operation::Reset)
+    }
+    pub fn step(&self, req: Request) -> Result<Capture> {
+        self.step_with(req, STEP_BUDGET, Arc::default())
+    }
+    pub fn step_with(&self, req: Request, budget: u64, cancel: Arc<AtomicBool>) -> Result<Capture> {
+        let Reply::Pin(capture) = self.control(req, Operation::Step(budget), Some(cancel))? else {
+            unreachable!()
+        };
+        Ok(capture)
+    }
+    pub fn capture(&self, run: &str, frame: Option<u64>) -> Result<Capture> {
+        self.query(run, move |w, client| {
+            let latest = w.history.back().ok_or(Error::NotReady)?.frame;
+            let earliest = w.history[0].frame;
+            let n = frame.unwrap_or(latest);
+            if n < earliest {
+                return Err(Error::FrameEvicted { earliest, latest });
+            }
+            if n > latest {
+                return Err(Error::NotReady);
+            }
+            w.check_pin(&client)?;
+            Ok(w.pin(client, w.history[(n - earliest) as usize].clone()))
+        })
+    }
+    pub fn pinned(&self, id: &str) -> Result<Arc<Snapshot>> {
+        self.access_pin(id, false)
+    }
+    pub fn release(&self, id: &str) -> Result<()> {
+        self.access_pin(id, true).map(drop)
+    }
+    fn access_pin(&self, id: &str, release: bool) -> Result<Arc<Snapshot>> {
+        let client = self.0.id.clone();
+        let id = id.to_owned();
+        self.0.session.call(move |w| {
+            let pins = w.pins.get_mut(&client).ok_or(Error::CaptureExpired)?;
+            if release {
+                w.steps.retain(|_, (_, p)| p.id != id);
+                pins.remove(&id)
+            } else {
+                pins.get(&id).cloned()
+            }
+            .ok_or(Error::CaptureExpired)
+        })
+    }
+    pub fn history(&self, run: &str, first: u64, last: u64, limit: usize) -> Result<History> {
+        if first == 0 || first > last || !(1..=PAGE_LIMIT).contains(&limit) {
+            return Err(Error::InvalidRange);
+        }
+        self.query(run, move |w, _| {
+            let latest = w.history.back().ok_or(Error::NotReady)?.frame;
+            let earliest = w.history[0].frame;
+            let frames = w
+                .history
+                .iter()
+                .filter(|s| (first..=last).contains(&s.frame))
+                .take(limit)
+                .map(|s| FrameInfo {
+                    frame: s.frame,
+                    cycle: s.cycle,
+                    buttons: s.cpu.buttons,
+                    game: s.game.clone(),
+                })
+                .collect();
+            Ok(History {
+                earliest,
+                latest,
+                frames,
+            })
+        })
+    }
+    pub fn inputs(&self, run: &str, from: u64, limit: usize) -> Result<InputPage> {
+        if !(1..=PAGE_LIMIT).contains(&limit) {
+            return Err(Error::InvalidRange);
+        }
+        self.query(run, move |w, _| {
+            let start = w.inputs.partition_point(|i| i.cycle < from);
+            let inputs = w.inputs[start..]
+                .iter()
+                .take(limit)
+                .cloned()
+                .collect::<Vec<_>>();
+            Ok(InputPage {
+                profile: w.identity.profile.clone(),
+                run_id: w.identity.run_id.clone(),
+                initial_state_sha256: w.initial.clone(),
+                last_cycle: inputs.last().map(|i| i.cycle),
+                inputs,
+            })
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cancellation_after_execution_preserves_the_actual_input_and_cycle() {
+        let mut rom = vec![0; 32768];
+        rom[0x100..0x102].copy_from_slice(&[0x18, 0xfe]);
+        rom[0x14d] = 0xe7;
+        let session = Session::open(rom, None, 10).unwrap();
+        let client = session.connect(true).unwrap();
+        let i = client.status().unwrap().identity;
+        client.set_buttons(Request::new(&i, "hold"), 1).unwrap();
+        let err = session
+            .call(|w| {
+                let mut polls = 0;
+                w.advance(FRAME_CYCLES, || {
+                    polls += 1;
+                    polls == 4
+                })
+            })
+            .unwrap_err();
+        let Error::Interrupted {
+            reason,
+            elapsed,
+            status,
+        } = err
+        else {
+            panic!("missing cancellation")
+        };
+        assert_eq!(reason, StopReason::Cancelled);
+        assert_eq!(
+            (elapsed, status.cycle, status.frame, status.buttons),
+            (36, 36, 0, 1)
+        );
+        assert!(!status.running);
+        client.set_buttons(Request::new(&i, "release"), 0).unwrap();
+        let frame = client.step(Request::new(&i, "continue")).unwrap();
+        assert_eq!(frame.snapshot.cycle, FRAME_CYCLES);
+        assert_eq!(
+            client.inputs(&i.run_id, 0, 10).unwrap().inputs,
+            [
+                Input {
+                    boundary: 0,
+                    cycle: 0,
+                    buttons: 1
+                },
+                Input {
+                    boundary: 0,
+                    cycle: 36,
+                    buttons: 0
+                }
+            ]
+        );
+    }
+}

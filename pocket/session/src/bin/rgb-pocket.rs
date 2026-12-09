@@ -1,7 +1,7 @@
 //! Headless frame stream. Each decimal button mask advances one picture.
-use rgb_emulator::{DMG_ENTRY, FRAME_CYCLES, Machine};
+use rgb_pocket_session::{Request, Session};
 use serde_json::json;
-use sha2::{Digest, Sha256};
+
 use std::{
     env,
     fs::File,
@@ -15,11 +15,11 @@ fn run() -> Result<(), String> {
     File::open(path)
         .and_then(|f| f.take(131073).read_to_end(&mut bytes))
         .map_err(|e| e.to_string())?;
-    let digest: String = Sha256::digest(&bytes)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
-    let mut machine = Machine::load(bytes, DMG_ENTRY).map_err(|e| e.to_string())?;
+    let session = Session::open(bytes, None, 0).map_err(|e| format!("{e:?}"))?;
+    let client = session.connect(true).map_err(|e| format!("{e:?}"))?;
+    let identity = client.status().map_err(|e| format!("{e:?}"))?.identity;
+    let mut index = 0u64;
+    let mut before = 0;
     let mut out = io::BufWriter::new(io::stdout().lock());
     let mut line = String::new();
     let mut input = io::stdin().lock();
@@ -41,23 +41,26 @@ fn run() -> Result<(), String> {
             .trim()
             .parse::<u8>()
             .map_err(|_| "expected a mask from 0 to 255")?;
-        let before = machine.vblank_interrupts();
-        machine
-            .advance(mask, FRAME_CYCLES * 360, || false)
-            .map_err(|e| {
-                format!(
-                    "advance failed at PC {:#06x}: {e:?}",
-                    machine.registers().pc
-                )
-            })?;
-        let header = json!({"frame":machine.frames(),"cycle":machine.cycles(),"pc":machine.registers().pc,
-            "rom_sha256":digest,"buttons":machine.buttons(),"lcdc":machine.peek(0xff40),
-            "vblank_interrupts":machine.vblank_interrupts()-before,"irq_line":machine.last_vblank_interrupt_line()});
-        let map: [u8; 360] =
-            std::array::from_fn(|i| machine.peek(0x9800 + (i / 20 * 32 + i % 20) as u16));
+        index += 1;
+        client
+            .set_buttons(Request::new(&identity, format!("buttons-{index}")), mask)
+            .map_err(|e| format!("{e:?}"))?;
+        let capture = client
+            .step(Request::new(&identity, format!("step-{index}")))
+            .map_err(|e| format!("{e:?}"))?;
+        let s = &capture.snapshot;
+        let header = json!({"frame":s.frame,"cycle":s.cycle,"pc":s.cpu.pc,
+            "rom_sha256":identity.profile.rom_sha256,"buttons":s.cpu.buttons,"lcdc":s.read(0xff40,1).unwrap()[0],
+            "vblank_interrupts":s.interrupts-before,"irq_line":s.irq_line});
+        before = s.interrupts;
+        let mut map = Vec::with_capacity(360);
+        for y in 0..18 {
+            map.extend(s.read(0x9800 + y * 32, 20).unwrap());
+        }
+        client.release(&capture.id).map_err(|e| format!("{e:?}"))?;
         writeln!(out, "{header}")
             .and_then(|_| out.write_all(&map))
-            .and_then(|_| out.write_all(machine.pixels().unwrap()))
+            .and_then(|_| out.write_all(&s.pixels))
             .and_then(|_| out.flush())
             .map_err(|e| e.to_string())?;
     }

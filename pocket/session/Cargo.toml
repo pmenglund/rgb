@@ -11,7 +11,10 @@ serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 
-# Exercise both client formats offline before RP03 and RP05 consume them.
-[dev-dependencies]
 png.workspace = true
+
+[build-dependencies]
+sha2.workspace = true
+
+[dev-dependencies]
 rmcp.workspace = true
