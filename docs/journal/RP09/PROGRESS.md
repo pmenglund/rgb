@@ -37,3 +37,16 @@ CPU vectors passed again. A future change can move speed, WRAM and DMA
 register ownership from the LCD to the bus. That refactor spans both
 clock domains and is separate from the observed transfer errors.
 Simultaneous speed changes and HBlank DMA remain unverified.
+
+**06:22 UTC.** Pinned the reviewed CI checkout to
+`0af998d4f8b98f1b6ee9590081b61131c035da50`. Actionlint passed.
+Ran `sh tools/pocket/ci.sh` with `compatibility`, `verify` and
+`evidence` in separate offline containers using the pinned tree and
+Mac-built cartridges. All dashboard files matched the Mac results.
+Linux verified 519 calls across 14 tools and 86 selected files in a
+93-second scripted run. Its manifest SHA-256 was
+`0e73c36969df4754e5c883d850be40252ef0049fa2fdd0b5daa2d70359dfdaca`.
+Both `sh tools/pocket/replay.sh` modes on Mac verified the named and
+faulty recordings through frame 20. The local ARM Docker VM reports
+2,066,329,600 bytes of memory. A cold native Linux compiler build and
+hosted PR remain pending. No upload.
