@@ -333,3 +333,22 @@ unmeasured. See the [run record](20261210T192509Z.json) and
 [reproduction steps](../../../compatibility/rgb-pocket/README.md#scripted-pr-check-and-replay).
 
 Finished at 19:46:09 UTC after 1260 seconds.
+
+## 2026-12-10 20:08:41 UTC · Verify PR 5 and the combined tree
+
+[PR 5](https://github.com/pmenglund/rgb/pull/5) merged at `df6e54c`
+before the [Pocket run](https://github.com/pmenglund/rgb/actions/runs/48606783208)
+finished. Both PR checks passed. Only the five PR policy files differed
+between the tested revision and the merge. The private archive matched
+GitHub’s SHA-256 and 14-day retention. Both Mac players replayed both
+recordings through frame 20 at the exact tested revision `a76a5ce`.
+
+Foundation was cancelled at that merge and passed on the next main
+revision `ff3e309`. Paid diagnosis stayed off. With prepared cartridges,
+the local offline suite passed 693 MCP calls on that main revision and
+694 on its trial merge with `906ad8b`. Both passed all 14 compatibility
+cases and verified 86 evidence files. The trial used the Git tree ID as
+its revision label. No hosted run used the compiler archive.
+
+[Run record](20261210T200841Z.json) · Finished at 20:15:53 UTC
+after 432 seconds.

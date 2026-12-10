@@ -1,0 +1,78 @@
+{
+  "task_id": "RP07a",
+  "run_id": "20261210T200841Z",
+  "start_utc": "2026-12-10T20:08:41+00:00",
+  "end_utc": "2026-12-10T20:15:53+00:00",
+  "elapsed_seconds": 432,
+  "active_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "baseline_commit": "906ad8b175d5cc30be60ebf3af7c59acfd761425",
+  "goal": "Verify the PR 5 merge, its hosted recording and compatibility with the compiler changes.",
+  "hypothesis": "The changed main base leaves Pocket behavior and the verified replay unchanged.",
+  "environment": "macOS arm64, Docker 29.8.0, Linux x86-64, actionlint 1.7.9",
+  "commands": [
+    "git diff --stat a76a5ce df6e54c",
+    "python3 -B tools/pocket/replay_pr.py BUNDLE",
+    "git merge-tree --write-tree origin/main HEAD",
+    "python3 -B .github/scripts/test_owner_merge.py",
+    "actionlint .github/workflows/*.yml",
+    "sh tools/pocket/ci.sh verify WORK",
+    "sh tools/pocket/ci.sh compatibility WORK",
+    "sh tools/pocket/ci.sh evidence WORK 0 success"
+  ],
+  "hosted": {
+    "run": 48606783208,
+    "head": "96ce90d29e076aa3d1995fa04a50fdd9dbe9d802",
+    "prepare_seconds": 8444,
+    "merge": "df6e54c4ad643b61165e2d3e8e85fec23c8ff7a8",
+    "merged_utc": "2026-12-10T18:52:35Z",
+    "foundation_pr": 48606783616,
+    "foundation_at_merge": "cancelled",
+    "live_at_merge": "skipped",
+    "artifact_id": 16452125464,
+    "archive_sha256": "7b2a361d1bc20dfa483dd9023e78240e3f225d54906a751a7d2ae7f449233a97",
+    "expires_utc": "2026-12-24T20:08:21Z",
+    "retention_days": 14,
+    "recording": {
+      "revision": "a76a5ce5cea13fa6f775257737030bf10c2dbc7c",
+      "sha256": "77fa64aabdc08b657e74608935074b077aacaff86ed5c1603a66d9a6ab53a63f",
+      "files": 86,
+      "cases": 14,
+      "result": "passed"
+    },
+    "mac_replay_log_sha256": "5d1965a67b0fcf52b8ffe775e273e7132e9924608e8220edc8a058a9e847ffac",
+    "mac_replays_through_frame_20": 4
+  },
+  "main_push": {
+    "revision": "ff3e309cef60efad4aaa89976734ea8daed744b5",
+    "foundation_run": 48621474017,
+    "foundation": "success",
+    "live": "skipped"
+  },
+  "results": {
+    "check-main": {
+      "revision": "ff3e309cef60efad4aaa89976734ea8daed744b5",
+      "sha256": "f91890837a956ba3a0ec7cbd14aca316f06b82794e8ab513ae85b4d1e3f92f08",
+      "files": 86,
+      "cases": 14,
+      "result": "passed",
+      "revision_kind": "commit",
+      "mcp_calls": 693
+    },
+    "combined": {
+      "revision": "a1ede79267685817dc44bda5e4a7bd40f5020d6b",
+      "sha256": "a9c2dce71e1e242f6d5ee2e1aa0383ede445016d34d3e6050bc8a7ae1fed38fb",
+      "files": 86,
+      "cases": 14,
+      "result": "passed",
+      "revision_kind": "git_tree",
+      "mcp_calls": 694
+    }
+  },
+  "limitations": [
+    "PR 5 was already merged before its Pocket run finished. Its tested tree differs from the merge by the PR 6 policy files.",
+    "The hosted run used cold preparation. Both local reruns reused prepared cartridges and dependency inputs. No hosted compiler download was tested."
+  ]
+}
