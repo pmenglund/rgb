@@ -1,0 +1,56 @@
+"""Exercise the actual PR failure script with no checkout and untrusted partial output."""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import textwrap
+
+
+workflow = Path(".github/workflows/rgb-pocket.yml").read_text()
+steps, fallback = workflow.split("        id: failure_record\n")
+record, upload = fallback.split("      - name: ", 1)
+config, script = record.split("        run: |\n")
+stages = re.findall(r"^        id: (\w+)$", steps, re.M)
+bindings = re.findall(r"^          (\w+): \$\{\{ steps\.(\w+)\.outcome \}\}$", config, re.M)
+if stages != "space reviewed prepare candidate fixtures checks compatibility evidence recording".split() or (
+        bindings != [(stage.upper(), stage) for stage in stages]):
+    raise ValueError("missing or miswired PR stage")
+# Check both branches explicitly. A verified failure recording already
+# carries 30-day retention and must suppress the separate failure record.
+if ("if: always() && github.event.repository.private && steps.evidence.outcome == 'success'\n" not in steps
+        or "if: failure() && github.event.repository.private && steps.recording.outcome != 'success'\n" not in config):
+    raise ValueError("only a successful verified upload may suppress the failure record")
+if ("working-directory: ${{ runner.temp }}" not in config
+        or "if: failure() && github.event.repository.private && steps.failure_record.outcome == 'success'" not in upload
+        or "path: ${{ steps.failure_record.outputs.manifest }}\n" not in upload
+        or "retention-days: 30\n" not in upload):
+    raise ValueError("failure upload must be private, manifest-only and retained for 30 days")
+
+for failed in stages:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        partial = root / "pocket/verified"
+        partial.mkdir(parents=True)
+        (partial / "manifest.json").write_text("unverified")
+        (partial / "private.gb").write_bytes(b"private")
+        output = root / "output"
+        outcomes = {s: "success" if i < stages.index(failed) else "skipped"
+                    for i, s in enumerate(stages)}
+        outcomes[failed] = "failure"
+        if failed in ("checks", "compatibility"):
+            outcomes["evidence"] = "failure"
+        env = dict(PATH=os.environ["PATH"], RUNNER_TEMP=str(root), GITHUB_OUTPUT=str(output),
+                   RGB_POCKET_REVISION="a" * 40, UNRELATED="private")
+        env.update({s.upper(): value for s, value in outcomes.items()})
+        subprocess.run(["bash", "-e", "-c", textwrap.dedent(script)], cwd=root, env=env, check=True)
+        key, value = output.read_text().strip().split("=", 1)
+        path = Path(value)
+        if (key != "manifest" or path.name != "manifest.json" or path.resolve().parent.parent != root
+                or list(path.parent.iterdir()) != [path] or path.is_symlink()):
+            raise ValueError("failure file was not isolated")
+        if json.loads(path.read_bytes()) != dict(revision="a" * 40, result="failed",
+                                                retention_days=30, stages=outcomes):
+            raise ValueError(f"incorrect failure evidence for {failed}")
+print("Verified private failure manifests for all nine PR stages without a checkout.")

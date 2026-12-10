@@ -6,7 +6,8 @@ An RGB developer should be able to light the lantern in a handheld-style Mac win
 | --- | --- |
 | Status | accepted |
 | Author | Codex |
-| Created and updated | 2026-12-08 |
+| Created | 2026-12-08 |
+| Progress updated | 2026-12-10 UTC |
 | Accepted by | Martin Englund |
 | Accepted on | 2026-12-08 |
 | Sources | [INTENT.md](INTENT.md) and [SPEC.md](SPEC.md), both accepted by Martin Englund on 2026-12-08 |
@@ -28,13 +29,19 @@ This is the single implementation plan. The integration owner maintains the prog
 
 - [x] 2026-12-09 01:58 UTC · Checked the accepted source pair, repository baseline and destination.
 - [x] 2026-12-09 01:59 UTC · Checked workspace metadata, archived inspection evidence and game reference counts.
-- [x] 2026-12-08 · Martin Englund accepted the plan. Implementation has not started.
-- [ ] RP00–RP02 · Prepare reproducible inputs and run both DMG cartridges.
-- [ ] RP03–RP04 · Verify replay, history and the frame-to-object relationship.
-- [ ] RP05–RP06 · Exercise MCP and the native console against the same session.
-- [ ] RP07a · Prove offline PR checks and replay the scripted Linux run on Mac.
-- [ ] RP07b · Deferred until authentication is selected. Verify live Codex after each merge to `main` and replay its run on Mac.
-- [ ] RP08–RP10 · Compare independent games and Rust diagnostics across DMG, CGB and available devices. Keep commercial game checks private.
+- [x] 2026-12-08 · Martin Englund accepted the plan.
+- [x] [RP00](../../journal/RP00/PROGRESS.md)–[RP02](../../journal/RP02/PROGRESS.md) · Prepared reproducible inputs, checked the [CPU](../../journal/RP01/PROGRESS.md) and matched 66 Lantern Room frames and 20 Pressure Plate checkpoints.
+- [x] [RP03](../../journal/RP03/PROGRESS.md)–[RP04](../../journal/RP04/PROGRESS.md) · Verified history, replay and the exact frame that published the open latch.
+- [x] [RP05](../../journal/RP05/PROGRESS.md) · Exercised the 14 MCP tools, including control handoff, observer access and reconnects.
+- [x] [RP06](../../journal/RP06/PROGRESS.md) · Launched both production cartridges and verified the Mac controls, display, history, replay and MCP integration in automated checks.
+- [x] [RP06 Mac check](../../journal/RP06/20261210T072315Z.json) · Opened both production cartridges through the system picker, lit the lantern, opened the door and dragged the window during play.
+- [x] [RP07a](../../journal/RP07a/PROGRESS.md) · Passed the hosted offline PR checks and replayed both Linux recordings in both Mac players.
+- [x] [RP07a archive](../../journal/RP07a/20261210T173705Z.json) · Saved and verified PR 4’s recording and Mac replay evidence in private local storage.
+- [ ] RP07a · Verify the actual 30-day expiry on the next genuine PR failure that produces an artifact.
+- [ ] [RP07b](../../journal/RP07b/PROGRESS.md) · Paid execution paused by the owner. Live diagnosis and both Mac replays remain pending.
+- [x] [RP08](../../journal/RP08/PROGRESS.md)–[RP09](../../journal/RP09/PROGRESS.md) · Passed ten [DMG](../../../compatibility/rgb-pocket/dmg-results/DASHBOARD.md) and four [CGB](../../../compatibility/rgb-pocket/cgb-results/DASHBOARD.md) cases. Tested the private runner with synthetic inputs.
+- [x] [RP10](../../journal/RP10/PROGRESS.md) · Prepared six diagnostics and checked the hardware observation format.
+- [ ] RP10 · Record direct observations separately for each available device and mode. All four [device comparisons](../../../compatibility/rgb-pocket/hardware.json) remain pending.
 
 ## Surprises and discoveries
 
@@ -49,6 +56,8 @@ The [Lantern oracle](../../../tools/demo-oracle.py) takes the 66 expected frames
 **2026-12-08 · Keep evidence for publication.** Retain sanitized diagnostics and gameplay recordings for successful and failed runs. Preserve selected milestones indefinitely in a private archive. Publication requires separate owner approval.
 
 **2026-12-08 · Defer live Codex authentication.** Proceed with scripted MCP tests and replay without provisioning model credentials. Keep per-session emulator permissions in force. Live R5 acceptance stays pending until the trusted post-merge job runs successfully.
+
+**2026-12-09 · Protect the live credential and pause paid runs.** The owner moved the key to the main-only `rgb-pocket-live` environment and authorized the merge with the paid check skipped. The [workflow](../../../.github/workflows/rgb-pocket-live.yml) requires explicit opt-in. The [post-merge job](https://github.com/pmenglund/rgb/actions/runs/48467015604) was skipped.
 
 **2026-12-08 · Accepted product choices.** Use one Rust engine, a SwiftUI and AppKit console, headless macOS and Linux sessions, read-only inspection by default and explicit session control. Keep configurable history in host memory. Start with the proposed ten seconds of emulated time and measure memory use. Test offline on each PR and with Codex after every merge to `main`. Compare hardware results independently.
 
@@ -218,12 +227,14 @@ Ship the player as an opt-in choice. If it regresses, select the existing PyBoy 
 
 ## Open decisions and evidence gaps
 
-- **RP07b authentication is deferred by owner decision.** Choose the credential source before enabling live testing. The evidence retention policy is settled.
-- **Before accepting R4 and R5**, RP04 must establish the exact publication window on the new engine. Existing PyBoy observations alone cannot prove it.
-- **Before broader R7 claims**, pin and license-check the specific public suites, games and assets, confirm authorization for each private case and verify each device’s capabilities. Missing devices remain pending. Report the [compatibility statuses](../../COMPATIBILITY.md) per behavior, with reasons and links for failures, blocked and inapplicable cases.
+- **Retention.** [PR 4’s milestone](../../journal/RP07a/20261210T173705Z.json) is archived. The [compiler failure](https://github.com/pmenglund/rgb/actions/runs/48428607715) preceded artifact collection. The [fallback tests](../../journal/RP07a/20261210T061741Z.json) verify the requested 30 days locally. The owner chose normal CI, so the actual expiry check awaits a genuine failure.
+- **Live R5.** Keep the paid job paused until the owner resumes it. Acceptance still requires a real Codex diagnosis on the merged revision and matching headless and graphical Mac replays.
+- **Additional R7 claims.** No authorized commercial case was supplied. The Mac inventory on 2026-12-10 recognized no Chromatic USB or camera interface. Chromatic and Nintendo observations remain independent and optional for the first playable release. No cartridge writes are authorized.
 
 ## Outcomes and retrospective
 
 **Observed during planning.** On Apple Silicon with Cargo and rustc 1.100.1, `cargo metadata --locked --offline --format-version 1 --no-deps` listed the five existing packages. The Python inspection contract passed. Reading the current demo oracle confirmed 66 frames and the V04 production identity. The Pressure Plate record contains 20 checkpoints. Xcode 27.2 and Swift 6.4.2 were present. The active shell lacked `cargo-gb`. No cartridge was built, and no Pocket implementation, live CI job or physical device was tested.
 
-**Next action.** Once implementation is authorized, begin RP00 by reproducing the existing baseline and recording its input hashes.
+**Implementation results.** [PR 4](https://github.com/pmenglund/rgb/pull/4) merged as `61d19f9` after [Foundation](https://github.com/pmenglund/rgb/actions/runs/48444883263) and [Pocket](https://github.com/pmenglund/rgb/actions/runs/48444883237) passed. The tested tree matches the merge. The Mac verified 86 selected files and replayed both recordings through frame 20 in each player.
+
+**What the comparison established.** [RP04](../../journal/RP04/20261209T043345Z.json) observed 156 complete publications. Both variants first reported an open latch at frame 16. Only the faulty variant still showed the closed door. The [session checks](../../journal/RP05/20261209T190945Z.json) retrieved the transition after crossing the doorway. This establishes the frame relationship for R4. R5 still needs the live investigation.

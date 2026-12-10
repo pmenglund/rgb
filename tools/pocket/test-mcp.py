@@ -147,8 +147,15 @@ def ordinary(config):
         c.command("start", rom="plate", run="idle", error="invalid_transition")
         c.command("capture", error="not_ready")
         c.command("step_frame", run="wrong", error="stale_run")
-        c.command("step_frame", session="wrong", error="wrong_session")
-        c.command("set_buttons", buttons=256, error="invalid_arguments")
+        initial = c.info()["status"]
+        wrong = c.command("step_frame", session="wrong", error="wrong_session")
+        malformed = c.command("set_buttons", session="wrong", buttons=256, error="invalid_arguments")
+        missing = c.tool("history", run=c.run, error="invalid_arguments")
+        require(all("status" not in reply for reply in (wrong, malformed, missing)),
+                "invalid session exposed the current run")
+        bad = c.command("set_buttons", buttons=256, error="invalid_arguments")
+        require(bad["operation"] == "set_buttons" and bad.get("status") == initial,
+                "rejected input omitted or changed the current run")
         c.command("set_buttons", buttons=1)
         a = c.command("step_frame", request_id="unique", image=True)
         b = c.command("step_frame", request_id="unique")
@@ -158,16 +165,30 @@ def ordinary(config):
         require(c.tool("screen", capture_id=pin)["_png"] == a["_png"], "pin image changed")
         require(c.tool("read_memory", capture_id=pin, address=256, length=32)["bytes"] ==
                 list((FIXTURES / "pressure-plate.gb").read_bytes()[256:288]), "mapped ROM differs")
-        c.tool("list_objects", capture_id=pin, error="missing_descriptor")
+        current = c.info()["status"]
+        for op, args in [("list_objects", {}), ("get_object", {"object": "player"})]:
+            failure = c.tool(op, capture_id=pin, error="missing_descriptor", **args)
+            require(failure["operation"] == op and failure.get("status") == current,
+                    "unavailable game objects omitted the current run")
         for address, length, error in [(0, 0, "invalid_arguments"), (65536, 1, "invalid_arguments"),
                                        (65535, 2, "invalid_range"), (40960, 1, "memory_unavailable"),
                                        (0, 4097, "invalid_arguments"), (-1, 1, "invalid_arguments")]:
-            c.tool("read_memory", capture_id=pin, address=address, length=length, error=error)
+            failure = c.tool("read_memory", capture_id=pin, address=address, length=length, error=error)
+            require(failure.get("status") == current, "failed memory read omitted or changed the run")
         c.release(a)
         c.tool("screen", capture_id=pin, error="capture_expired")
         c.command("set_buttons", buttons=0)
-        c.command("step_frame", budget=4000, error="no_completed_frame")
-        require(c.info()["status"]["frame"] == 1, "timeout advanced a picture")
+        timeout = dict(request_id="timeout", budget=4000, error="no_completed_frame")
+        stopped = c.command("step_frame", **timeout)
+        require(stopped["status"] == c.info()["status"] and stopped["status"]["frame"] == 1
+                and stopped["elapsed_cycles"] == stopped["status"]["cycle"] - current["cycle"] == 4000,
+                "timeout lost its stopping point")
+        c.release(c.command("step_frame"))
+        advanced = c.info()["status"]
+        require(advanced["frame"] == 2 and advanced["cycle"] > stopped["status"]["cycle"],
+                "step did not resume from the timeout")
+        require(c.command("step_frame", **timeout) == stopped and c.info()["status"] == advanced,
+                "retry changed the timeout receipt or advanced the machine")
         c.command("resume")
         c.command("step_frame", error="invalid_transition")
         c.command("pause")
@@ -318,7 +339,8 @@ def attachment(tmp, config):
         rejected("--control", directory)
         with client("--observe", directory) as observer:
             for action in ("pause", "resume", "start", "set_buttons", "step_frame"):
-                observer.command(action, error="forbidden")
+                denied = observer.command(action, error="forbidden")
+                require("status" not in denied, "forbidden control exposed the current run")
             initial = observer.info()["status"]
             require(initial["cycle"] == 0, "observer mutated state")
             owner("grant")
@@ -333,7 +355,8 @@ def attachment(tmp, config):
                 a = driver.command("step_frame", request_id="lost")
                 b = observer.command("capture", frame=1)
                 require(a["machine"] == b["machine"], "attached frames differ")
-                observer.tool("screen", capture_id=a["capture_id"], error="capture_expired")
+                expired = observer.tool("screen", capture_id=a["capture_id"], error="capture_expired")
+                require(expired.get("status") == observer.info()["status"], "attached error omitted run state")
                 driver.command("resume")
                 stalled_reader(directory, driver)
                 require(driver.info()["status"]["running"], "observer loss paused execution")

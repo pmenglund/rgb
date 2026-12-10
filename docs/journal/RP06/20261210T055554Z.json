@@ -1,0 +1,42 @@
+{
+  "task_id": "RP06",
+  "run_id": "20261210T055554Z",
+  "baseline_commit": "fe322fe37513552715f446c83a6e48ffb9bf3c23",
+  "start_utc": "2026-12-10T05:55:54+00:00",
+  "end_utc": "2026-12-10T06:10:48+00:00",
+  "elapsed_seconds": 894,
+  "active_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Run the native console tests against the selected fixture directory and check the window.",
+  "hypothesis": "A shared fixture lookup can support isolated builds and explicitly fail on missing input.",
+  "environment": "macOS 27.2 arm64, Xcode 27.2 (27B52), Swift 6.4.2, rustc 1.100.1",
+  "commands": [
+    "xcrun swift-format lint --strict apps/RGBPocket/Tests/ConsoleTests.swift",
+    "xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -destination platform=macOS,arch=arm64 -derivedDataPath <scratch>/DerivedData CODE_SIGNING_ALLOWED=NO test",
+    "Repeat with TEST_RUNNER_RGB_POCKET_FIXTURES set to an external directory, then to a missing directory.",
+    "RGB_POCKET_COMPAT=<builds> sh tools/pocket/verify-console.sh"
+  ],
+  "results": {
+    "initial_missing_default_failures": 2,
+    "explicit_missing_failures": 2,
+    "custom_passed": 6,
+    "default_passed": 6,
+    "lantern_pictures": 66,
+    "color_pictures": 14,
+    "accessible_controls": 8,
+    "console_replay_through": 53
+  },
+  "log_sha256": {
+    "build.log": "3debf744f0c49375ec3d1f1e601dce31ac69ebff45b98d63b4073f69cc18c183",
+    "missing.log": "41421172b8317e4509f48e369ecbd6dc772800306e99ad94056791a1d5f423cc",
+    "custom-final.log": "f53087d10112d98ccea44d71024eed244cdfe13083adc63c40a78dc0ad40102e",
+    "default-final.log": "78fb9d5cbfa55a0c5c554f540a359a53f6b79f17e7cc1d21195a48946603c39c",
+    "console.log": "6bbd59cf03595624f2d5eb8f3fd3d32f667ca32f7454be237a559776974f61cd"
+  },
+  "limits": [
+    "Locked Mac prevented hands-on file picker and window dragging checks."
+  ],
+  "human_interventions": []
+}

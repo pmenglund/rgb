@@ -1,0 +1,39 @@
+{
+  "task_id": "RP07a",
+  "run_id": "20261210T173705Z",
+  "baseline_commit": "bf1de3faf429e8636510b03bc3080ea8e95d4e03",
+  "start_utc": "2026-12-10T17:37:05+00:00",
+  "end_utc": "2026-12-10T17:38:58+00:00",
+  "elapsed_seconds": 113,
+  "active_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "goal": "Keep the selected PR 4 recording and Mac replay evidence indefinitely outside version control.",
+  "source_record": "20261210T054520Z.json",
+  "artifact_id": 16364715047,
+  "workflow_run": 48444883237,
+  "archive": "~/src/pmenglund/rgb/evidence/rgb-pocket/pr-4",
+  "retention": "indefinite",
+  "sha256": {
+    "20261210T054520Z.json": "7eb00f3d28f65f348b935f8de5ccff0f53c04e4322e06c28058d7b0584035d01",
+    "SHA256SUMS": "89e4b1a94542dd077e2f15c7c28f016edb02a0bfeb41319ae593764ba6a9cb2f",
+    "recording.zip": "960a2c309f96ced35d9a2946f4eb5a67f7b30c2f581cfae85bf41a7ea34dd0da"
+  },
+  "verified_files": 86,
+  "verified_compatibility_cases": 14,
+  "folder_mode": "0700",
+  "file_mode": "0600",
+  "commands": [
+    "git check-ignore -v -- evidence/rgb-pocket/pr-4/recording.zip",
+    "shasum -a 256 -c SHA256SUMS in the archive",
+    "RGB_POCKET_REVISION=c4a2baa85da4ab2d8d3a5f4377a32fbf7d40186e python3 -B tools/pocket/evidence.py verify EXTRACTED 0",
+    "git status --porcelain --ignored -- evidence/"
+  ],
+  "human_interventions": [
+    "Owner selected the local evidence directory, requested .gitignore exclusion and chose normal PR checks."
+  ],
+  "limits": [
+    "Local copy only. Backup coverage is unknown.",
+    "Actual 30-day hosted failure retention awaits a genuine failed run with an artifact."
+  ]
+}

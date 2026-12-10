@@ -241,3 +241,63 @@ See the [run record](20261209T203455Z.json) for hashes and commands.
 A manifest cannot authenticate its source. Hosted execution and storage
 remain unverified. The Mac was locked during the separate manual window
 check, so physical dragging and the system file picker remain unverified.
+
+## Hosted PR replay · 2026-12-10 05:45:20 UTC
+
+[PR 4](https://github.com/pmenglund/rgb/pull/4) passed
+[scripted Linux verification](https://github.com/pmenglund/rgb/actions/runs/48444883237).
+The tested tree at `c4a2baa` matches merged main at `61d19f9`. The private
+archive matched GitHub's SHA-256 and 14-day expiry. At the exact tested
+revision, `python3 -B tools/pocket/replay_pr.py BUNDLE` verified 86 files,
+14 compatibility cases and the Mac fixture identities. Both recordings
+matched through frame 20 in the headless player and graphical console.
+
+[Run record](20261210T054520Z.json) · Finished at 05:47:58 UTC after 158
+seconds. The earlier hosted failure preceded artifact collection. Only
+local tests verified the 30-day failure policy. Select any milestones for
+durable private storage before the successful artifact expires on December
+24 at 03:46 UTC. The paid investigation remains paused.
+
+## 2026-12-10 06:11:29 UTC · Reconcile rollout evidence
+
+At `2153cbf` the accepted plan still listed RP00 as the next step.
+Checked its source hashes and linked the task results without changing
+the acceptance criteria. The only failed Pocket run, `48428607715`,
+had zero artifacts. The successful ZIP matched all 86 files and the
+manifest. A temporary private copy and its Mac replay record passed the
+checksum check. Durable storage is still pending.
+
+[Run record](20261210T061129Z.json) · Finished at 06:16:41 UTC after 312 seconds.
+
+## 2026-12-10 06:17:41 UTC · Keep a record when no PR recording uploads
+
+At `7a3f844` a compiler failure could leave no artifact, as happened in
+[run 48428607715](https://github.com/pmenglund/rgb/actions/runs/48428607715).
+The private PR workflow now tries to save a fresh 30-day manifest of the
+revision and step outcomes when a failed job has no uploaded recording.
+It reads no checkout files. A verified recording still takes precedence.
+
+Security review found no issues. QA identified a gap when verification
+passed but the upload failed. The fallback now checks the upload outcome.
+The Mac and offline Linux suites exercised all nine stages and passed
+682 and 680 MCP calls respectively across 14 tools. Five workflow mutations
+were rejected. With fixtures withheld, Linux selected the expected 30-day
+failure manifest. Actual hosted expiry still requires a failed run with
+a successful upload. An exhausted runner or unavailable artifact service
+can prevent the fallback itself from completing.
+
+[Run record](20261210T061741Z.json) · Finished at 06:23:55 UTC after 374 seconds.
+
+## 2026-12-10 17:37:05 UTC · Archive the PR 4 milestone
+
+At `bf1de3f` the owner selected `~/src/pmenglund/rgb/evidence` on the
+Mac. Verified that the root `/evidence/` ignore rule excludes the entire
+archive before copying the recording, Mac replay record and checksums to
+`~/src/pmenglund/rgb/evidence/rgb-pocket/pr-4`. The directories use mode
+0700 and the files use 0600. The ZIP matched GitHub’s SHA-256. Extracting
+it again verified the manifest, all 86 files and 14 compatibility cases.
+Retain this copy indefinitely. Backup coverage is unknown.
+
+The owner chose normal PR checks. Check actual 30-day retention on the
+next genuine failure that produces an artifact.
+[Archive record](20261210T173705Z.json) · Finished at 17:38:58 UTC after 113 seconds.

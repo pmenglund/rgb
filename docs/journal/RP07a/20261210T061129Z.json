@@ -1,0 +1,37 @@
+{
+  "task_id": "RP07a",
+  "run_id": "20261210T061129Z",
+  "baseline_commit": "2153cbf03b617cac84d7d48d3f61af4366d414f6",
+  "start_utc": "2026-12-10T06:11:29+00:00",
+  "end_utc": "2026-12-10T06:16:41+00:00",
+  "elapsed_seconds": 312,
+  "active_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "goal": "Reconcile the plan with recorded results and check for a hosted failure artifact.",
+  "environment": "macOS 27.2 arm64",
+  "commands": [
+    "gh run list --repo pmenglund/rgb --workflow rgb-pocket.yml --status failure --limit 50",
+    "GitHub Actions artifact listing for run 48428607715",
+    "python3 -B tools/pocket/evidence.py verify BUNDLE 0",
+    "shasum -a 256 -c SHA256SUMS",
+    "git diff --check"
+  ],
+  "results": {
+    "failed_runs": [
+      48428607715
+    ],
+    "failure_artifacts": 0,
+    "verified_pass_files": 86,
+    "manifest_verified": true,
+    "private_archive_pending": true,
+    "original_plan_requirements_unchanged": true,
+    "source_hashes_match": true,
+    "local_plan_links_resolve": true
+  },
+  "limits": [
+    "No hosted 30-day expiry to inspect.",
+    "Temporary copy only. No durable location selected.",
+    "Paid run paused by owner."
+  ]
+}

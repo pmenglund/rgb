@@ -31,6 +31,12 @@ IDs. Use run `idle` only for start. Each control request needs a unique
 and budget. Release each pin after reading it. Use `history` to find frame
 numbers and `capture` to pin one, including after a new observer connects.
 
+Tool errors include `operation` and `reason`. For an authorized request
+against an active session, `status` describes the current run. A failed
+step that executed cycles includes its stopping state and `elapsed_cycles`.
+A forbidden command or a request with a missing or incorrect session ID
+does not return run state.
+
 Keep configuration and the session directory under the owner's control.
 Processes with the same OS account and access to these files are trusted.
 Never paste invitation contents into a chat. The local socket has no network

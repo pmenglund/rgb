@@ -1,0 +1,76 @@
+{
+  "task_id": "RP07a",
+  "run_id": "20261210T061741Z",
+  "baseline_commit": "7a3f844ff72e27405c06b76872b5f0c54b33ca0d",
+  "start_utc": "2026-12-10T06:17:41+00:00",
+  "end_utc": "2026-12-10T06:23:55+00:00",
+  "elapsed_seconds": 374,
+  "active_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Preserve a private failure record when a PR fails without an uploaded recording.",
+  "hypothesis": "A fresh manifest of runner outcomes can identify failed stages even before checkout or after a rejected recording.",
+  "environment": "macOS arm64 and network-disabled linux/amd64, actionlint 1.7.9",
+  "commands": [
+    "actionlint .github/workflows/rgb-pocket.yml",
+    "sh -n tools/pocket/verify.sh",
+    "python3 -B tools/pocket/test-pr-workflow.py",
+    "python3 -B tools/pocket/test-live-workflow.py (offline Linux)",
+    "cargo xtask verify-pocket (Mac)",
+    "sh tools/pocket/ci.sh verify WORK (Linux)",
+    "Repeat Linux verify with an empty fixture directory, then sh tools/pocket/ci.sh evidence WORK 1 skipped",
+    "git diff --check"
+  ],
+  "results": {
+    "mac": {
+      "tools": {
+        "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+        "jq": "jq-1.7.1-apple",
+        "python3": "Python 3.14.3",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)"
+      },
+      "mcp_calls": 682,
+      "mcp_tools": 14,
+      "selected_files": 86,
+      "log_sha256": "84b519bbb5087d9124afe890c3823cc7549ee5be19522c99ce9708f38e9895c0",
+      "manifest_sha256": "53fa78ff6bc3d7bfa96e7cd732f71bc3b9aaabce85047195e07b5a3490d0acbb"
+    },
+    "linux": {
+      "tools": {
+        "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+        "jq": "jq-1.6",
+        "python3": "Python 3.13.18",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+      },
+      "mcp_calls": 680,
+      "mcp_tools": 14,
+      "selected_files": 86,
+      "log_sha256": "5b62c46098e87bfff72b828e448d55badde967bb69b5c6e118afff10853c1f99",
+      "manifest_sha256": "0abbf06b02d59fe0ec2079a5f2bb947846fcab7f4d8f39f33682ae1926a4ad8f"
+    },
+    "missing_fixtures": {
+      "stage": "inputs",
+      "result": "failed",
+      "retention_days": 30,
+      "manifest_sha256": "ad0bd43b7c2c3965a9a7983e3d8598374b97c7f0cc70c87ac998ba5b62ec283a"
+    }
+  },
+  "fallback_stages_tested": 9,
+  "rejected_mutations": [
+    "gate on verification instead of upload",
+    "gate on successful upload",
+    "short retention",
+    "upload all runner temp files",
+    "unexpected environment value"
+  ],
+  "review": {
+    "security": "No findings.",
+    "qa": "Added the recording upload outcome and fallback on upload failure. Actual hosted expiry remains unverified."
+  },
+  "limits": [
+    "No hosted run. Runner termination, disk exhaustion or an artifact service outage can prevent even a manifest upload.",
+    "Owner paused paid live execution."
+  ],
+  "human_interventions": []
+}

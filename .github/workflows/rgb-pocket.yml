@@ -14,6 +14,7 @@ jobs:
         working-directory: reviewed
     steps:
       - name: Make room for Rust and LLVM on the disposable runner
+        id: space
         working-directory: ${{ github.workspace }}
         run: |
           df -h /
@@ -22,19 +23,23 @@ jobs:
           df -h /
       # Changes to this workflow and the reviewed revision require owner review.
       - name: Check out reviewed preparation and evidence tools
+        id: reviewed
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: 0b05373ae4b2031f09d51155f734ceb2234fa9ce
           path: reviewed
           persist-credentials: false
       - name: Prepare the pinned SM83 toolchain and locked dependencies
+        id: prepare
         run: sh tools/pocket/ci.sh prepare "$RUNNER_TEMP/pocket"
       - name: Check out the PR only after networked preparation
+        id: candidate
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: candidate
           persist-credentials: false
       - name: Build disposable cartridges offline
+        id: fixtures
         run: sh tools/pocket/ci.sh fixtures "$RUNNER_TEMP/pocket"
       - name: Run scripted checks offline
         id: checks
@@ -47,6 +52,7 @@ jobs:
         if: always() && (steps.checks.outcome == 'success' || steps.checks.outcome == 'failure')
         run: sh tools/pocket/ci.sh evidence "$RUNNER_TEMP/pocket" "${{ steps.checks.outcome == 'success' && '0' || '1' }}" "${{ steps.compatibility.outcome }}"
       - name: Keep verified recordings in private Actions storage
+        id: recording
         if: always() && github.event.repository.private && steps.evidence.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -54,3 +60,38 @@ jobs:
           path: ${{ runner.temp }}/pocket/verified/
           if-no-files-found: error
           retention-days: ${{ steps.checks.outcome == 'success' && steps.compatibility.outcome == 'success' && 14 || 30 }}
+
+      # A failed checkout or compiler build can leave no recording. Never
+      # upload partial verifier output, even when the verifier itself fails.
+      - name: Record the failed PR stages without reading the checkout
+        id: failure_record
+        if: failure() && github.event.repository.private && steps.recording.outcome != 'success'
+        working-directory: ${{ runner.temp }}
+        env:
+          SPACE: ${{ steps.space.outcome }}
+          REVIEWED: ${{ steps.reviewed.outcome }}
+          PREPARE: ${{ steps.prepare.outcome }}
+          CANDIDATE: ${{ steps.candidate.outcome }}
+          FIXTURES: ${{ steps.fixtures.outcome }}
+          CHECKS: ${{ steps.checks.outcome }}
+          COMPATIBILITY: ${{ steps.compatibility.outcome }}
+          EVIDENCE: ${{ steps.evidence.outcome }}
+          RECORDING: ${{ steps.recording.outcome }}
+        run: |
+          dir=$(mktemp -d "$RUNNER_TEMP/pocket-failure.XXXXXXXX")
+          jq -n '{
+            revision: env.RGB_POCKET_REVISION, result: "failed", retention_days: 30,
+            stages: {space: env.SPACE, reviewed: env.REVIEWED, prepare: env.PREPARE,
+                     candidate: env.CANDIDATE, fixtures: env.FIXTURES, checks: env.CHECKS,
+                     compatibility: env.COMPATIBILITY, evidence: env.EVIDENCE,
+                     recording: env.RECORDING}
+          }' > "$dir/manifest.json"
+          echo "manifest=$dir/manifest.json" >> "$GITHUB_OUTPUT"
+      - name: Retain only the failed PR stage record
+        if: failure() && github.event.repository.private && steps.failure_record.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pocket-failure-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ steps.failure_record.outputs.manifest }}
+          if-no-files-found: error
+          retention-days: 30

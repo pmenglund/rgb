@@ -1,0 +1,75 @@
+{
+  "task_id": "RP06",
+  "run_id": "20261210T072315Z",
+  "baseline_commit": "561a6cdaf37f6e225eb67be758d45f4d36e6da59",
+  "start_utc": "2026-12-10T07:23:15+00:00",
+  "end_utc": "2026-12-10T07:25:19+00:00",
+  "elapsed_seconds": 124,
+  "active_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "goal": "Verify both production cartridges through the system picker and confirm the top strip moves the console without activating game controls.",
+  "environment": "macOS 27.2.1 arm64, Xcode 27.2 (27B52), Debug RGBPocket",
+  "app_sha256": {
+    "RGBPocket": "a94f42fa48b608c1d61e835522fda4cb1d0e7fb6ac1eec98b9774e7df1844efc",
+    "RGBPocket.debug.dylib": "2f865bfd0f10627f60d8cf2abe6a0ca02a9b53598a46e9ddc01d4f42787210f2"
+  },
+  "rom_sha256": {
+    "lantern-room.gb": "9fb9d6be478bee387fa641ca354dedbd763262355ba746084186755e641ceb42",
+    "pressure-plate.gb": "c944ab717a86ab5479155267736d33a2c7d2424194c3addb6e679ad57eb34cb3"
+  },
+  "checks": [
+    "Open the isolated Debug app and use Command-O to select lantern-room.gb.",
+    "Drag the title strip right and down. Move right beside the lantern and press X.",
+    "Use Command-O and double-click pressure-plate.gb. Press Right, release and press Down.",
+    "Drag the title strip left and down, then choose File > Close."
+  ],
+  "observations": {
+    "ready": true,
+    "lantern_lit": true,
+    "door_bars_removed": true,
+    "drag_checks": [
+      {
+        "rom": "lantern-room.gb",
+        "start_px": [
+          373,
+          30
+        ],
+        "end_px": [
+          529,
+          107
+        ]
+      },
+      {
+        "rom": "pressure-plate.gb",
+        "start_px": [
+          562,
+          34
+        ],
+        "end_px": [
+          406,
+          111
+        ]
+      }
+    ],
+    "drag_evidence": "On each drag the pointer remained over its starting grip in the window-relative screenshot. The console stayed Playing with the same scene and all eight buttons released.",
+    "accessible_buttons": [
+      "Up",
+      "Left",
+      "Right",
+      "B",
+      "A",
+      "Down",
+      "Select",
+      "Start"
+    ],
+    "closed": true
+  },
+  "limits": [
+    "The macOS sharing indicator occupied the native window control area during the drag checks. See the earlier native button measurements for clearance.",
+    "Window movement was checked visually. No absolute desktop coordinates were collected."
+  ],
+  "human_interventions": [
+    "Owner requested a retry after the Mac was previously locked."
+  ]
+}

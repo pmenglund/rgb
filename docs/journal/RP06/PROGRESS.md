@@ -151,3 +151,31 @@ rim stop growing near the controls. [Six Xcode tests and the console exercise](2
 passed, including 66 Lantern pictures, 14 color pictures and all eight keys.
 Focused AppKit previews and logs stay local. Xcode still reports the
 existing thread-priority warning.
+
+## 2026-12-10 05:55:54 UTC · Isolated Mac fixture checks
+
+At `fe322fe`, two Xcode tests failed with error 3 when the fixture
+directory was outside the checkout. Both looked only in the default
+directory. They now share a lookup and explain how to pass the fixture
+path through Xcode. All six tests passed with each location. An explicitly
+missing directory failed both cartridge tests even with a default ROM
+present. Swift lint and the console exercise passed, including all eight
+accessible controls, 66 Lantern pictures, 14 color pictures and replay
+through frame 53. The Mac was locked during the hands-on check. Physical
+window dragging and the system picker remain unverified.
+
+[Run record](20261210T055554Z.json) · Finished at 06:10:48 UTC after 894 seconds.
+
+## 2026-12-10 07:23:15 UTC · Open cartridges and move the Mac window
+
+At `561a6cd`, the system picker opened both production cartridges in
+the same Debug window. Moving right and pressing X lit the lantern.
+In Pressure Plate, Right followed by Down removed the bars from the door.
+Dragging the top strip moved the window in both games. The pointer stayed
+over the grip, play continued and all eight accessible buttons stayed
+released. File → Close exited the app.
+
+The sharing indicator covered the native buttons during the drag check.
+The [previous clearance measurements](20261209T224259Z.json) cover the
+three native controls. Both ROMs matched the fixture manifest.
+[Run record](20261210T072315Z.json) · Finished at 07:25:19 UTC after 124 seconds.
