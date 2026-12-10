@@ -129,3 +129,74 @@ The scripted Linux suite passed 691 MCP calls and all 14 compatibility
 cases. Both Mac players matched each scripted recording through frame 20.
 Six Xcode tests passed. The paid check remains off and live R5 is pending.
 [Run record](20261210T063125Z.json) · Finished at 06:35:08 UTC after 223 seconds.
+
+## 2026-12-10 20:39:12 UTC · Cover merges made by the PR policy
+
+Start from `ff3e309` on `task/RP07b-merge-checks`. RP07b requires the
+merged revision after each merge to main. The PR policy uses a workflow
+token, which suppresses the push trigger. Its dispatch to Foundation
+does not yet identify the merge. Check whether the same event can select
+the right Pocket revision even if main advances before dispatch.
+
+Require a verified owner merge on private main and the existing opt-in.
+Reject forged or unmerged revisions before the protected job. Keep
+regular pushes working. Use local event fixtures, read-only metadata,
+workflow lint and checkout-free failure reports. Stop before any GitHub
+write, credential access or paid invocation. Live acceptance stays pending.
+
+The [policy](../../../.github/PULL_REQUESTS.md) now sends the PR number
+and merge SHA in the existing Foundation dispatch. The
+[live workflow](../../../.github/workflows/rgb-pocket-live.yml) checks
+the repository, actor and merge before requesting the protected
+environment. If another merge lands first, the earlier merge must be
+an ancestor of the dispatch revision. The verified SHA identifies the
+checkout and recording. Both jobs still require the owner to opt in.
+
+GitHub documents the [workflow token trigger rules](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow)
+and [dispatch revision](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#repository_dispatch).
+Read-only metadata confirmed the ancestry of PR 6 after two newer
+merges. All three were manual. No Foundation dispatch was on record.
+Verify the dispatch actor and merge actor on the first genuine policy
+merge before relying on hosted behavior.
+
+QA found that a lost response could leave the merge without a confirmed
+dispatch. Added a tested owner recovery procedure and checked the
+90-day failure upload path, condition and missing-file behavior.
+Security found no actionable issues. Both reviewers cleared the revision.
+
+On macOS and offline Linux, 10 merge-policy tests passed and all 16
+weakened workflow copies failed verification. Actionlint passed. The
+pinned offline Codex client made 42 MCP calls per case. It identified
+the two frame-16 outcomes and the verifier rejected the wrong answer.
+No paid call, credential change, dispatch or push occurred. Live R5 and
+both Mac replays of a live recording remain pending.
+[Run record](20261210T203912Z.json).
+
+Finished at 20:54:12 UTC after 900 seconds.
+
+## 2026-12-10 22:36:47 UTC · Share the verified compiler with live diagnosis
+
+Start from `8fc7479` on `task/RP07b-live-cache`. Combine the automatic
+merge checks from `4c298a2` with the compiler download used in PR 7.
+Check that only the verified commit selects the compiler, the read token
+stays out of builds and a corrupted archive stops the job. Exercise the
+offline diagnoses with the restored compiler. Keep paid execution paused.
+
+The [live workflow](../../../.github/workflows/rgb-pocket-live.yml) now
+checks the selected commit before running the same compiler helper as
+PR checks. The helper drops the read token before building. An unavailable
+archive selects the source build. A bad digest stops preparation and the
+pending report identifies the toolchain stage.
+
+On macOS and offline Linux the policy, workflow and compiler tests passed.
+All 23 weakened workflow variants failed their checks. The private release
+digest matched the pin. The restored compiler reproduced all 10 game files
+and 18 diagnostic files. The offline client identified both door images at
+frame 16 and the verifier rejected a deliberately wrong answer.
+
+Security and QA found no actionable issues. The main-only environment
+restriction is in place and the opt-in variable is absent. The first
+automatic dispatch from the updated policy still needs hosted observation.
+Live R5 and both Mac replays remain pending.
+[Local run record](20261210T223647Z.json) · Finished at 22:47:47 UTC
+after 660 seconds.

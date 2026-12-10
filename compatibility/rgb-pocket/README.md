@@ -83,10 +83,11 @@ artifact verifier. Review workflow changes and pin updates together. Update
 the reviewed revision when changing dependencies, schemas or tool versions.
 The networked containers receive manifests, locks, empty Cargo targets and
 compiler setup scripts. The PR checkout arrives after dependency preparation.
-The private PR job tries to download the Linux x86-64 compiler archive
-from the owner repository with a read-only token. It drops the token
-before calling the build scripts. When the archive is unavailable or the
-reviewed inputs have changed, it builds the pinned compiler from source
+Both the private PR job and the protected live job use the same
+[download script](../../tools/pocket/prepare-pr.sh) to fetch the Linux
+x86-64 compiler archive from the owner repository. The script drops its
+read-only token before calling the build scripts. When the archive is
+unavailable or the inputs have changed, it builds the compiler from source
 in a fresh Docker volume. The cold build passed locally with eight CPUs
 and 16 GB of memory. A 2 GB VM ran out of memory building LLVM.
 
@@ -95,8 +96,8 @@ and LLVM revisions, target image, build and export scripts, and lockfiles.
 The runner checks the entire archive's SHA-256 before unpacking. A bad
 digest stops the job. The compiler is installed after networked setup and
 mounted read-only for the offline cartridge builds. Cargo dependencies,
-cargo-gb, games, tests and evidence are prepared afresh. The live workflow
-still builds from source. A newer run for the same PR cancels the old run.
+cargo-gb, games, tests and evidence are prepared afresh. A newer run for
+the same PR cancels the old run.
 
 To reproduce the cold path with Linux x86-64 containers, choose a new
 scratch directory. For the fast path, supply the pinned archive as the
@@ -182,14 +183,29 @@ task journal. Keep all evidence private.
 ## Live Pressure Plate diagnosis
 
 The [post-merge workflow](../../.github/workflows/rgb-pocket-live.yml) skips
-the paid job by default. To enable it for future pushes to `main` in the
-private owner repository, set the Actions **repository variable**
+both jobs by default. To enable paid checks for future pushes and automatic
+merges to `main` in the private owner repository, set the Actions **repository variable**
 `RGB_POCKET_LIVE_ENABLED` to `true`. Delete the variable or set it to
-`false` to pause future investigations. The job checks this setting before
+`false` to pause future investigations. Both jobs check this setting before
 allocating a runner or requesting access to the protected environment.
 
-When enabled, the job builds the exact revision and tests both cartridges
-offline before starting one billable Codex investigation. The live model gets one randomly selected cartridge
+Direct pushes use the pushed commit. The [PR policy](../../.github/PULL_REQUESTS.md)
+sends a separate event for automatic merges. A read-only job checks the
+PR number, owner, repository, base branch, merge actor and commit against
+GitHub. If main has advanced, it verifies that the merge is an ancestor of
+the event revision. Only the verified commit goes to the protected job.
+A failed check leaves a private 90-day `pocket-live-pending` report with
+the event revision and no accepted merge. If the policy failed after the
+merge, [check for a missing dispatch](../../.github/PULL_REQUESTS.md#recover-a-missing-dispatch)
+before retrying.
+
+The protected job checks the exact commit before using that revision's
+[compiler pin](../../reference/pocket-compiler.json). A failed download
+allows a source build. A corrupt archive stops the job at the `toolchain`
+stage, before any billable investigation. The job rebuilds the cartridges
+and tests both offline before starting Codex.
+
+The live model gets one randomly selected cartridge
 under the name `plate`. It reports the first open frame and whether the door
 still has bars. The checker compares consecutive frames with the original
 door artwork and published latch, then replays the applied inputs on Linux.
