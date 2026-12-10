@@ -2,6 +2,9 @@
 set -eu
 python=${RGB_EMULATOR_PYTHON:-python3}
 evidence=${RGB_EVIDENCE_DIR:-target/p01}
+if [ "${RGB_PILOT_FULL_RESET:-0}" = 1 ]; then
+    RGB_EVIDENCE_DIR="$evidence" exec python3 tools/reproduce-pilot.py tools/verify-demo.sh
+fi
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 trap 'exit 1' HUP INT TERM

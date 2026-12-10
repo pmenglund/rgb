@@ -7,6 +7,9 @@ import tempfile
 
 
 REVISIONS = {
+    # The B02 control predates both the script launch and operand fetch changes.
+    "tools/verify-demo.sh": "33f71157d9109ea63645d009ee110355e17cf103",
+    "tools/verify-viability.sh": "33f71157d9109ea63645d009ee110355e17cf103",
     "tools/verify-pilot.sh": "3e55a6237506f59e2a255b8d6ab6d6d569e45a06",
     "tools/verify-vm-profile.sh": "f41e3082d1ec5c8aaec22db2f73f8a47606e6602",
 }

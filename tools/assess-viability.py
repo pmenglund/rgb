@@ -49,7 +49,20 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for key in ("demo", "intrinsic", "output"):
         p.add_argument(key, type=Path)
+    p.add_argument("--show-cycles", action="store_true",
+                   help="print peak frame T-cycles for each C and Rust workload")
     args = p.parse_args()
-    result = assess(json.loads(args.demo.read_text()), json.loads(args.intrinsic.read_text()))
+    demo = json.loads(args.demo.read_text())
+    intrinsic = json.loads(args.intrinsic.read_text())
+    result = assess(demo, intrinsic)
     args.output.write_text(json.dumps(result, indent=2) + "\n")
+    if args.show_cycles:
+        print(f"{'Peak T-cycles per frame':<26} {'C':>9} {'Rust':>9}")
+        for name, workload in intrinsic["workloads"].items():
+            cycles = workload["frame_cycles"]
+            print(f"{name:<26} {max(cycles['c']):>9,} {max(cycles['rust']):>9,}")
+        c_builds = demo["c_builds"].values() if "c_builds" in demo else [demo["c"]]
+        c_peak = max(frame["active"] for build in c_builds for frame in build["frames"])
+        rust_peak = max(frame["active"] for frame in demo["rust"]["frames"])
+        print(f"{'Lantern Room (active)':<26} {c_peak:>9,} {rust_peak:>9,}")
     print("Local Rust performance verdict:", result["local_performance"].upper())
