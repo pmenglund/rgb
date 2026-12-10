@@ -1,0 +1,85 @@
+{
+  "task_id": "RP07b",
+  "run_id": "20261210T063125Z",
+  "baseline_commit": "39b8f21d4e33e1e93d60ee4c4f3efb0ce3ab7483",
+  "start_utc": "2026-12-10T06:31:25+00:00",
+  "end_utc": "2026-12-10T06:35:08+00:00",
+  "elapsed_seconds": 223,
+  "active_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Check both offline diagnoses and Mac replay after the MCP status change, without using a credential.",
+  "hypothesis": "A changed engine identity requires fresh recordings from the same source. The live gate must reject every offline sample.",
+  "environment": "macOS arm64, Xcode 27.2, local network-disabled linux/amd64 containers, pinned Codex CLI 0.174.0 with scripted model",
+  "tools": {
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "jq": "jq-1.6",
+    "python3": "Python 3.13.18",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  },
+  "commands": [
+    "xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -destination platform=macOS,arch=arm64 -derivedDataPath <scratch>/DerivedData CODE_SIGNING_ALLOWED=NO test",
+    "sh tools/pocket/ci.sh verify WORK",
+    "sh tools/pocket/ci.sh compatibility WORK",
+    "sh tools/pocket/ci.sh evidence WORK 0 success",
+    "sh tools/pocket/live.sh test WORK",
+    "python3 -B tools/pocket/replay_pr.py WORK/verified",
+    "python3 -B tools/pocket/live.py replay OFFLINE_BUNDLE (expected rejection)",
+    "sh tools/pocket/replay.sh MODE OFFLINE_BUNDLE/replay.json"
+  ],
+  "xcode_tests_passed": 6,
+  "scripted": {
+    "verified_files": 86,
+    "compatibility_cases": 14,
+    "mcp_calls": 691,
+    "mcp_tools": 14,
+    "manifest_sha256": "25828eaa121bd1db65d78eb8285e9b8f4360ba670fffac4fcd3f1e1215402818",
+    "both_mac_modes_through_frame": 20
+  },
+  "offline": {
+    "named": {
+      "manifest_sha256": "67b99004685dea4081cf0bde0e07432056d6731a929f5c97d15089e47556cd3c",
+      "result": "offline_verified",
+      "stage": "complete",
+      "diagnosis": {
+        "bars_visible": false,
+        "frame": 16
+      },
+      "live_acceptance_rejected": true,
+      "mac_replay_through": {
+        "headless": 16,
+        "console": 16
+      }
+    },
+    "faulty": {
+      "manifest_sha256": "9db807d3827b802658df1e30da3c7054075361d452cd882f1b6a82bf7c41f3de",
+      "result": "offline_verified",
+      "stage": "complete",
+      "diagnosis": {
+        "bars_visible": true,
+        "frame": 16
+      },
+      "live_acceptance_rejected": true,
+      "mac_replay_through": {
+        "headless": 16,
+        "console": 16
+      }
+    },
+    "wrong": {
+      "manifest_sha256": "12751e28ca2333bc9719450a95c0eb270929280b3cd679c370610a470fb4d997",
+      "result": "failed",
+      "stage": "diagnosis",
+      "diagnosis": {
+        "bars_visible": false,
+        "frame": 16
+      }
+    }
+  },
+  "limits": [
+    "Used prepared fixtures and cached dependencies. No cold build or hosted run.",
+    "Live R5 remains pending by owner choice. No paid requests.",
+    "Mac desktop locked. Physical drag and system picker checks remain pending."
+  ],
+  "human_interventions": []
+}

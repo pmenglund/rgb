@@ -115,3 +115,17 @@ Ubuntu runner before checkout and print disk usage before and after.
 The paid job still requires opt-in. Actionlint, shell syntax, step order
 and the live fallback test passed locally at 01:01:20 UTC, 32 seconds
 after diagnosis. Only the hosted retry can verify the available space.
+
+## 2026-12-10 06:31:25 UTC · Offline acceptance after the MCP error fix
+
+The session source changed at `39b8f21`. To check the new build identity,
+ran the pinned Codex CLI with a scripted model and the real MCP server
+in an offline Linux container. At frame 16 both builds reported an open
+latch and only the faulty build showed bars. The verifier rejected an
+incorrect diagnosis. The live acceptance command rejected both offline
+recordings. Ordinary replay matched through frame 16 in each Mac player.
+
+The scripted Linux suite passed 691 MCP calls and all 14 compatibility
+cases. Both Mac players matched each scripted recording through frame 20.
+Six Xcode tests passed. The paid check remains off and live R5 is pending.
+[Run record](20261210T063125Z.json) · Finished at 06:35:08 UTC after 223 seconds.
