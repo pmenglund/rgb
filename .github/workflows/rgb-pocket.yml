@@ -1,0 +1,56 @@
+name: RGB Pocket
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  scripted:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      RGB_POCKET_REVISION: ${{ github.sha }}
+      RGB_POCKET_SOURCE: ${{ github.workspace }}/candidate
+    defaults:
+      run:
+        working-directory: reviewed
+    steps:
+      - name: Make room for Rust and LLVM on the disposable runner
+        working-directory: ${{ github.workspace }}
+        run: |
+          df -h /
+          # Both builds use container toolchains. Leave the runner and Docker intact.
+          sudo rm -rf -- /usr/local/lib/android/sdk /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          df -h /
+      # Changes to this workflow and the reviewed revision require owner review.
+      - name: Check out reviewed preparation and evidence tools
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: 0b05373ae4b2031f09d51155f734ceb2234fa9ce
+          path: reviewed
+          persist-credentials: false
+      - name: Prepare the pinned SM83 toolchain and locked dependencies
+        run: sh tools/pocket/ci.sh prepare "$RUNNER_TEMP/pocket"
+      - name: Check out the PR only after networked preparation
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - name: Build disposable cartridges offline
+        run: sh tools/pocket/ci.sh fixtures "$RUNNER_TEMP/pocket"
+      - name: Run scripted checks offline
+        id: checks
+        run: sh tools/pocket/ci.sh verify "$RUNNER_TEMP/pocket"
+      - name: Compare public cases against the reviewed oracle offline
+        id: compatibility
+        run: sh tools/pocket/ci.sh compatibility "$RUNNER_TEMP/pocket"
+      - name: Verify the selected evidence and retention
+        id: evidence
+        if: always() && (steps.checks.outcome == 'success' || steps.checks.outcome == 'failure')
+        run: sh tools/pocket/ci.sh evidence "$RUNNER_TEMP/pocket" "${{ steps.checks.outcome == 'success' && '0' || '1' }}" "${{ steps.compatibility.outcome }}"
+      - name: Keep verified recordings in private Actions storage
+        if: always() && github.event.repository.private && steps.evidence.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pocket-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pocket/verified/
+          if-no-files-found: error
+          retention-days: ${{ steps.checks.outcome == 'success' && steps.compatibility.outcome == 'success' && 14 || 30 }}

@@ -2,17 +2,15 @@
 set -eu
 python=${RGB_EMULATOR_PYTHON:-python3}
 evidence=${RGB_EVIDENCE_DIR:-target/p01}
+if [ "${RGB_PILOT_FULL_RESET:-0}" = 1 ]; then
+    RGB_EVIDENCE_DIR="$evidence" exec python3 tools/reproduce-pilot.py tools/verify-demo.sh
+fi
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 trap 'exit 1' HUP INT TERM
 mkdir -p "$evidence"
-golden=docs/journal/P01/comparison.json
-if [ "${RGB_PILOT_FULL_RESET:-0}" != 1 ]; then
-    jq --slurpfile launch docs/journal/B02/script-launch.json \
-        '.rust = $launch[0].replay | .production.rust = $launch[0].production' \
-        "$golden" > "$scratch/current.json"
-    golden="$scratch/current.json"
-fi
+golden="$scratch/comparison.json"
+python3 tools/demo-oracle.py > "$golden"
 for run in first repeat; do
     dir="$scratch/$run"
     mkdir -p "$dir"

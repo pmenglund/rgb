@@ -1,0 +1,82 @@
+{
+  "task_id": "RP05",
+  "run_id": "20261209T044253Z",
+  "agent": "Codex",
+  "model": null,
+  "start_utc": "2026-12-09T04:42:53+00:00",
+  "end_utc": "2026-12-09T04:56:10+00:00",
+  "elapsed_seconds": 797,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "baseline_commit": "d72fab9cdd3d1813c2da0162e55eb5a0b2e098f9",
+  "result_commit": null,
+  "goal": "Inspect and control exactly one authorized emulator through a local MCP server.",
+  "hypothesis": "Separate invitations and worker-side lease checks preserve single-controller ownership.",
+  "environment": {
+    "host": "Apple Silicon, rustc and cargo 1.100.1, Python 3.14.3, cargo-audit 0.23.0",
+    "reference": "rmcp 3.12.1, Apache-2.0, f68d901718a0df0d05ac8d205bc883d93f09aa3e, crates/rmcp/src/model.rs CallToolResult::structured and model/content.rs ContentBlock::image. Dependency APIs only.",
+    "dependencies": "rustix 1.1.6 (MIT option), getrandom 0.4.4 and base64 0.22.1 (MIT OR Apache-2.0), subtle 2.6.1 (BSD-3-Clause). No source translated."
+  },
+  "commands": [
+    "cargo fetch --manifest-path pocket/Cargo.toml",
+    "cargo audit --db \"$RP/advisory-db\" --no-fetch --file pocket/Cargo.lock --format json",
+    "cargo fmt --all --check",
+    "cargo fmt --manifest-path pocket/Cargo.toml --all --check",
+    "cargo clippy --workspace --all-targets --locked --offline -- -D warnings",
+    "cargo test --workspace --locked --offline",
+    "cargo clippy --manifest-path pocket/Cargo.toml --workspace --all-targets --locked --offline -- -D warnings",
+    "cargo test --manifest-path pocket/Cargo.toml --workspace --locked --offline",
+    "cargo xtask verify-pocket-games verify-pocket-contracts verify-pocket-inspect verify-pocket-mcp verify-pocket-session",
+    "git diff --check"
+  ],
+  "results": {
+    "calls": {
+      "sessions": 49,
+      "start": 11,
+      "capture": 6,
+      "step_frame": 100,
+      "set_buttons": 86,
+      "screen": 5,
+      "read_memory": 45,
+      "list_objects": 39,
+      "release_capture": 84,
+      "resume": 4,
+      "pause": 2,
+      "history": 3,
+      "get_object": 76,
+      "replay_log": 2
+    },
+    "first_open_frame": 16,
+    "offline_audit": "97 dependencies, 1629 cached advisories, no warnings or vulnerabilities",
+    "regression": "Both workspaces passed formatting, tests and Clippy. 66 Lantern frames, 20 Plate checks, 156 publications, 4 replays and 28 observations.",
+    "images": {
+      "control.png": "2172971685b156b7d545e1fcc50a066ea84df491d523b0d105d09deb96e7f8b7",
+      "skipped-redraw.png": "41ca7083d1e562da99ae80520e360b7ffacba60a718986cca44c91bd53f8ec4f"
+    },
+    "artifacts": "Local ignored target/rgb-pocket/evidence. PNG pixels matched docs/journal/P05.",
+    "ci": "pending",
+    "live": "deferred"
+  },
+  "attempts": [
+    "Sandbox denied the Unix socket. Retested with local socket access.",
+    "Set blocking mode on accepted sockets after the macOS observer disconnected during handshake.",
+    "RUSTSEC-2026-0486 on rustix 1.1.5 prompted an update to 1.1.6.",
+    "Restricted the coverage counter to advertised names after adding unknown-tool probes."
+  ],
+  "human_interventions": [],
+  "review": {
+    "qa": "Exercised synchronized contenders, cancellation during LCD-off execution, pin exhaustion and lost history ranges.",
+    "security": "Bound history to 1200 snapshots and up to 20 seconds. Open launch files without following links and validate the handle."
+  },
+  "limitations": [
+    "Processes under the same OS account are trusted.",
+    "Scripted MCP checks do not satisfy live R5."
+  ],
+  "publication_notes": [
+    "One invitation admitted exactly one of two competing clients.",
+    "Both door images matched the independent P05 references after decoding. Keep credentials and game bytes private."
+  ],
+  "next": "RP06 Mac console and C ABI."
+}

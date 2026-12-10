@@ -1,0 +1,14 @@
+{
+  "rom_sha256": "bf9bd0d8a184f698e5e9a0382fca89bdf24b354bbfb46363b7cda8f8d8bf8931",
+  "emulator_frame": 136,
+  "state": {
+    "game_update": 44,
+    "player_x": 7,
+    "player_y": 9,
+    "door_open": true
+  },
+  "screen": "on-plate.png",
+  "visible_door": "closed",
+  "screen_sha256": "10c575a6863a2d929a18d9632383e3687757785ec70972cc484ccc824d93ce69",
+  "first_open_frame_in_tick_replay": 131
+}

@@ -1,0 +1,192 @@
+{
+  "task_id": "RP07a",
+  "run_id": "20261209T164006Z",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "52ec1307ec1a8a7fa49cd0081062b519891d0a8c",
+  "result_commit": "0b05373ae4b2031f09d51155f734ceb2234fa9ce",
+  "start_utc": "2026-12-09T16:40:06+00:00",
+  "end_utc": "2026-12-09T18:51:48+00:00",
+  "elapsed_seconds": 7902,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Complete uninterrupted local Linux preparation and check the committed revision on Linux and Mac.",
+  "hypothesis": "An anonymous Linux volume and a verified export can reproduce the target compiler and game builds without manual recovery.",
+  "environment": {
+    "mac": "macOS 27.2.1 arm64, Xcode 27.2 (27B52)",
+    "docker": "Local linux/amd64 containers on arm64, eight CPUs and 16 GB VM memory. Docker image layers available locally.",
+    "mac_tools": {
+      "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+      "jq": "jq-1.7.1-apple",
+      "python3": "Python 3.14.3",
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)"
+    },
+    "linux_tools": {
+      "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "jq": "jq-1.6",
+      "python3": "Python 3.13.18",
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+    },
+    "actionlint": "1.7.9",
+    "linux_toolchain": {
+      "rust": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+      "llvm": "3363179afe9a06272d1da3036476767a0232f4ba",
+      "checksums": "4caeece650b381f52d9e7817e24b72c57d4096057d8279c8eb801e043504f4ca  bin/rustc\n0dd2bef8c95ce5eb43aa2a9b52132b56e8674608ace51213f38c7a37b8f8abd6  lib/librustc_driver-2d02fa3f382440bc.so\nbe2473e41667ab4a598382767fa87309985d260b7670c975570d6c50850aada6  lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld/ld.lld\ne7e194b29c385936a0eb01c3cbd209c076bcddaa989a2e26bd99ffd2bfd6e92e  lib/rustlib/x86_64-unknown-linux-gnu/bin/rust-lld\nbe4c5341f2fda3ca7196436c726e6916654c6f23b520e8fccf848eb6eecc29fb  lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-ar\n"
+    },
+    "layout_tools_sha256": {
+      "llvm-nm": "0deebc123b153b0203fccd593dd220d6f316bd201decb4ed9cecfea554e9f487",
+      "llvm-size": "68f0e13058afcd45ad71b3e22a9539a7fc8d714f33a631b5718877f339c52031"
+    },
+    "preparation_sha256": {
+      "tools/pocket/ci.sh": "3920a790fec4dff91f62c11487a688895a8ddd79429fbccd70148eea61678015",
+      "tools/pocket/Dockerfile": "607136b0c3a7b2db499980c634be68eb8bf64a547bc46919625b36aa0239568d",
+      "tools/pocket/prepare-target.sh": "c9ce86afade0d68f8b8d6311bf454f8cb2156a972660caa62f5f813553d5af83",
+      "tools/pocket/export_toolchain.py": "8c2f48211851938001744182291f9303f888747bc1541f1399b2bc7978101fd1"
+    },
+    "source": "Pinned upstream builds. No upstream code translated."
+  },
+  "commands": [
+    "sh tools/pocket/ci.sh prepare <new-absolute-path>",
+    "python3 -B tools/pocket/test-export.py",
+    "python3 -B tools/pocket/test-evidence.py <scripted-run>",
+    "git archive <result-commit> into separate reviewed and candidate trees",
+    "shasum -a 256 -c <preparation-input-hashes>",
+    "sh tools/pocket/ci.sh inputs <check> and diff -qr against prepared manifests, scripts and locks",
+    "sh tools/pocket/ci.sh fixtures <work>",
+    "diff -qr <mac-fixtures> <linux-fixtures> and repeat for diagnostics",
+    "sh tools/pocket/ci.sh verify <work>",
+    "sh tools/pocket/ci.sh compatibility <work>",
+    "diff -qr compatibility/rgb-pocket/<model>-results <work>/comparison/<model>-results",
+    "sh tools/pocket/ci.sh evidence <work> 0 success",
+    "Repeat verify with faulty.gb withheld, then sh tools/pocket/ci.sh evidence <missing-faulty> 1 skipped",
+    "Repeat compatibility with pong.gb withheld, then sh tools/pocket/ci.sh evidence <missing-pong> 0 failure",
+    "cargo xtask verify-pocket on Mac with an empty target directory",
+    "python3 -B tools/pocket/evidence.py verify <bundle> <status>",
+    "sh tools/pocket/replay.sh headless <linux>/<role>/replay.json",
+    "sh tools/pocket/replay.sh console <linux>/<role>/replay.json",
+    "actionlint .github/workflows/rgb-pocket.yml, sh -n on changed shell scripts, git diff --check"
+  ],
+  "results": {
+    "cold_prepare": {
+      "start_utc": "2026-12-09T18:04:17+00:00",
+      "end_utc": "2026-12-09T18:37:49+00:00",
+      "elapsed_seconds": 2012,
+      "compiler_seconds": 1768,
+      "exit_code": 0,
+      "exported_files": 88,
+      "identical_to_prior_export": 88,
+      "inputs": "Checked against the committed revision, including the synthetic dependency tree. No compiler or game cache reused."
+    },
+    "bundles": {
+      "mac": {
+        "platform": "Darwin-arm64",
+        "result": "passed",
+        "stage": "complete",
+        "elapsed_seconds": 54,
+        "retention_days": 14,
+        "files": 86,
+        "cases": 0,
+        "manifest_sha256": "c5fd5b36e46e075153c3ba911404ce67742c0ee3cd8f244f5755c0ec967e9bce"
+      },
+      "linux": {
+        "platform": "Linux-x86_64",
+        "result": "passed",
+        "stage": "complete",
+        "elapsed_seconds": 257,
+        "retention_days": 14,
+        "files": 86,
+        "cases": 14,
+        "manifest_sha256": "f952b7128f392077862db282ac30076b945af6ad32799e1b217085253e53f198"
+      },
+      "missing-faulty": {
+        "platform": "Linux-x86_64",
+        "result": "failed",
+        "stage": "inputs",
+        "elapsed_seconds": 0,
+        "retention_days": 30,
+        "files": 0,
+        "cases": 0,
+        "manifest_sha256": "8554a3ebd9af7e4f62c3acc26738d2e2c046cf1b54266a32a1243335a87c5259"
+      },
+      "missing-pong": {
+        "platform": "Linux-x86_64",
+        "result": "failed",
+        "stage": "compatibility",
+        "elapsed_seconds": 257,
+        "retention_days": 30,
+        "files": 86,
+        "cases": 14,
+        "manifest_sha256": "89640c0c8445e2241d5a310e79102771c1443cc379f2b94978f92e9f8fca5a3a"
+      }
+    },
+    "local_evidence": "target/rgb-pocket/rp07a-20261209T164006Z",
+    "fixture_sha256": {
+      "inspection/extended.gb": "740a3d102791d6a28fad6a8d6828404f30e36181d29211a8daefa8eadfd64013",
+      "inspection/faulty.gb": "ed6b37aca21b7345df4133c60849d8852b8984051cfadead62d72dd4c378cda3",
+      "inspection/named.gb": "784193c17b4f9cc9bded628e2e1fe7ad98e274c376ac3aa2f115ebc4f620bb23",
+      "lantern-room.gb": "9fb9d6be478bee387fa641ca354dedbd763262355ba746084186755e641ceb42",
+      "pressure-plate.gb": "c944ab717a86ab5479155267736d33a2c7d2424194c3addb6e679ad57eb34cb3"
+    },
+    "identical_diagnostic_pairs": 6,
+    "lantern_frames": 66,
+    "pressure_plate_checkpoints": 20,
+    "publications": 156,
+    "linux_mcp_calls": 516,
+    "mac_mcp_calls": 519,
+    "mcp_tools": 14,
+    "first_open_frame": 16,
+    "regressions": {
+      "pixel": [
+        4,
+        "rgb"
+      ],
+      "shift": [
+        3,
+        "map"
+      ]
+    },
+    "other_rejections": [
+      "observer control",
+      "replay memory change at frame 5",
+      "extra evidence",
+      "wrong retention",
+      "altered LLVM tools",
+      "symlink",
+      "unexpected comparison field"
+    ],
+    "compatibility": "All ten DMG and four CGB reports matched the checked-in reports byte for byte.",
+    "withheld_pong": {
+      "pocket": "blocked",
+      "pyboy": "blocked",
+      "sha256": "816da372b829deea71f10136276d6abd5865844e7cfcf496e193d8c6584f1a21",
+      "verdict": "missing_input"
+    },
+    "replay": "Compared both input logs and 40 checkpoint observations excluding volatile capture, run and session IDs. Both Linux recordings passed in both Mac modes.",
+    "benchmarks": null
+  },
+  "failed_approaches": [
+    "A trial nested mount could not create a mount point under a read-only parent. The complete tools mount worked read-only.",
+    "The first wrapper exited 2 after a successful compiler build. Its script was replaced during execution. Two subsequent fixed snapshots exited 0 including the final reviewed exporter.",
+    "An existing Mac Cargo target resolved xtask scripts from a prior checkout. Replaced with empty, per-checkout targets and checked the new tests in the output."
+  ],
+  "review": {
+    "security": "Required fresh staging, strict file inventory and validation of the LLVM helpers. Rechecked the fixes and reported no remaining consequential issues.",
+    "qa": "Required both helper mutation tests and public case details in retained evidence. Rechecked the changes and reported no remaining consequential issues."
+  },
+  "human_interventions": [
+    "Owner limited the retry to local execution."
+  ],
+  "limitations": [
+    "A clean hosted PR and actual Actions retention remain unverified. No push, upload or live agent run.",
+    "Prepared from fresh dependency and compiler directories with available Docker image layers. No claim of a cold image pull."
+  ],
+  "next_steps": "Only an authorized hosted PR can establish the remaining hosted acceptance criterion.",
+  "publication_notes": [
+    "Two independent cold builds produced identical hashes for all 88 exported files.",
+    "The public comparison preserves the failing case and report digest without copying arbitrary error text.",
+    "Two Mac modes reproduced all 40 Linux checkpoints. Keep raw outputs and ROMs private."
+  ]
+}

@@ -1,0 +1,243 @@
+# RP07a · Run the scripted player offline
+
+Started 2026-12-09 05:21:29 UTC at `079eb12adc78016137255f1f123299c8d3159856`
+on `task/RP07a-offline-verification`. The RP05 Linux protocol and RP06
+Mac replay must agree on one sanitized timeline. Test whether a cold
+provisioning job can prepare inputs for a network-disabled, read-only
+checkout. Require explicit failures for missing fixtures, gameplay, replay
+and authorization regressions. Check retained evidence for secrets, raw ROM
+bytes and memory. Stop publication if access or retention cannot be verified.
+The owner's live authentication decision remains deferred.
+
+**05:30 UTC.** The first Linux run stopped during executable selection.
+Debian jq 1.6 returned status 4 for a final Cargo event with no match.
+Selecting from the full event array worked on macOS and Linux. From an
+empty registry cache, the pinned host image fetched locked dependencies
+and then passed the offline suite on a read-only checkout. A separate
+fresh Mac target build reproduced all five cartridge roles byte for byte.
+Linux used those same Mac-built fixtures. The cold Linux compiler bootstrap
+and hosted pull request remain unverified.
+
+**05:34 UTC.** The isolated runner selected 86 files and checked them
+again after the writer exited. Both Mac replay modes verified all 20
+frames of each Linux recording. The opening at frame 16 matched the latch
+in both builds, with bars visible only in the missed redraw. Disposable
+changes to memory, gameplay, observer outcomes, the file list and retention
+failed their intended checks. A withheld faulty cartridge produced an
+explicit input failure and a 30-day manifest. The repository reported
+private visibility and a 90-day retention limit. No artifact was uploaded.
+
+**05:40 UTC.** QA replaced a PNG and updated its file hash. The verifier
+now decodes the RGB rows and checks them against the sibling observation.
+A disposable frame swap with an updated manifest fails this check. Security
+review prompted separate preparation and candidate checkouts. The workflow
+pins [the reviewed scripts](../../../tools/pocket/ci.sh) at
+`6822f2812b5424d8363720fb7d1fb32a958e24bc`. The networked containers see
+only the compiler setup, manifests, locks and empty Cargo targets. The
+offline verifier reads the finished recording from a read-only mount.
+
+Both images rebuilt with checked package inventories and Rust component
+digests. The Linux cargo-gb install and offline resolution of both target
+lockfiles passed. The packager runs as a Cargo subcommand with its bin
+directory on PATH and only accepts build, run and clean. An exploratory
+help probe was unsupported. No cache is shared across workflow runs.
+
+**05:41 UTC.** The pinned tooling checkout and separate candidate passed
+the Linux verification and upload checks locally. The final Mac and Linux
+runs each exercised 519 MCP calls. Compared every observation, excluding
+volatile handles, and both input logs. Both console and headless replays
+passed through frame 20 for each role. The [record](20261209T052129Z.json)
+lists hashes, commands and limits. The workflow passed actionlint. The
+hosted PR and the cold Linux compiler remain pending. RP07b stays deferred.
+
+## 2026-12-09 14:15:19 UTC · Retry the cold build and replay
+
+Started at `6b154d48fb78e8d0ff342e6d7bb75fb02bb23458` on a clean RP10
+tree. Use `task/RP07a-retry` for the retry. Test whether the pinned
+preparation can provision the Linux target compiler in a fresh directory.
+Require offline game and MCP checks, regression rejection, both retention
+paths and both Mac replay modes. Keep hosted PR evidence separate. Stop
+on unverifiable inputs or resource exhaustion. The local Docker VM has
+four CPUs, 2,066,329,600 bytes of RAM and 1 GiB of swap. Xcode first-launch
+setup now reports success.
+
+**14:19 UTC.** The owner selected a local retry. No branch or artifact
+will be uploaded. Fresh target builds on Mac reproduced all five fixture
+roles and six diagnostic pairs. The offline Mac suite passed 519 calls
+across 14 tools. The console verified 66 Lantern pictures, all eight
+keys, release and handoff behavior. Xcode 27.2 passed all three scheme
+tests. It reported a thread priority warning in the handoff test.
+An independent Linux run with the faulty ROM withheld stopped at input
+validation and produced a verified failure manifest with 30-day retention.
+
+**14:26 UTC.** Linux verified 518 calls across all 14 tools and 86
+selected files for 14 days. Both Mac modes replayed each Linux recording
+through frame 20. Compared the two input logs and all 40 observations
+across hosts, excluding volatile session, run and capture handles. They
+matched, along with the gameplay, inspection and 14 public case reports.
+Linux used the new Mac-built cartridges for these checks.
+
+The first cold preparation stopped at the compiler clean-tree guard on
+the Mac bind mount. Both hosts subsequently reported clean individual
+trees, so the original cause is uncertain. Reconstructed the pinned
+compiler and submodules from their Git objects on a separate Linux volume.
+The unmodified guard passed there. Stage-zero downloads began.
+
+**15:23 UTC.** Four parallel jobs lost the compiler process on
+`InstrRefBasedImpl.cpp`. With two jobs that file built, then Linux
+killed the compiler on `SLPVectorizer.cpp`. The container recorded
+`oom_kill 1`. Retrying with a single job on the same new Linux volume,
+without changing the shared VM limits, source or acceptance checks.
+
+**15:42 UTC.** The single-job build passed the vectorizer. Docker exited
+with status 137 after 349 more steps and its socket disappeared. When it
+returned, the same local Docker context reported eight CPUs and
+16,746,086,400 bytes of RAM. Verified both source revisions and the Ninja
+log on the surviving Linux volume. Continued the same build with eight
+jobs. No shared Docker settings were changed by the agent.
+
+**16:28 UTC.** The pinned compiler built on Linux from the fresh source
+and object directories after resuming the interrupted work. The final
+invocation reported 44 minutes 41 seconds of wall time. The
+toolchain reported Rust 1.101.0-nightly at `09f857042` and LLVM 23.1.5.
+Two source links could not be dereferenced when copying the stage-one
+compiler out of the volume. Verified every regular file against the
+volume and all five compiler and linker digests before starting the
+offline build. The target fetch succeeded on retry after a temporary DNS
+failure. Both lockfiles also resolved with networking disabled in Cargo.
+
+**16:35 UTC.** The Linux-built fixtures, descriptors and all six pairs
+of diagnostic cartridges matched the new Mac builds byte for byte.
+The final network-disabled Linux run used the Linux builds. It passed
+518 calls across 14 tools, 156 publications, 66 Lantern frames and 20
+Pressure Plate checkpoints. All 14 compatibility cases matched the
+checked-in reports. Withholding the faulty cartridge failed explicitly.
+The verifier confirmed the 14-day and 30-day manifest policies.
+
+Mac replayed both Linux recordings through picture 20 in the headless
+runner and in the console. Both input sequences and all 40 observations
+matched after removing volatile handles. The [retry record](20261209T141519Z.json)
+identifies the builds, failures and results. To reproduce, follow the
+[offline steps](../../../compatibility/rgb-pocket/README.md#scripted-pr-check-and-replay)
+on a Linux filesystem, running `sh tools/pocket/ci.sh compatibility "$work"`
+after verification. Use the same revision on Mac. The local target build
+started cold and needed recovery. An uninterrupted hosted check and actual
+Actions retention remain unverified. No push, PR or upload.
+
+## 2026-12-09 16:40:06 UTC · Uninterrupted preparation
+
+Started from `52ec1307ec1a8a7fa49cd0081062b519891d0a8c` on
+`task/RP07a-retry`. The last local check rebuilt Linux cartridges but
+required manual staging. Test whether an empty Linux-native build volume
+and automatic export of the compiler files let one prepare command
+finish without recovery on the eight-CPU local VM. Keep the reviewed
+inputs separate from the candidate. Require matching ROMs, offline
+verification, failure controls and both Mac replay modes. Stop on
+identity or isolation failures. Keep the owner's local-only scope.
+
+**16:45 UTC.** The previous compiler passed a disposable export check.
+All five digests matched and the staged compiler ran without source
+links. The workflow also selected 14 days after a successful scripted
+run even if the public comparison failed. Exercise that path with a
+withheld public input. Require a verified 30-day bundle while preserving
+the complete scripted recording. Reject incomplete success evidence.
+
+**16:49 UTC.** Withholding the faulty cartridge stopped verification at
+inputs. Withholding Pong from a separate copy of the previous Linux
+run failed only that public case. The reviewed verifier retained the
+86 checked files with a 30-day failure manifest. A nested test mount
+failed because its parent was read-only. Mounting the complete tools
+directory read-only allowed a byte-identical Lantern build.
+
+**17:21 UTC.** The first bootstrap finished in 35 minutes 17 seconds
+and the exported compiler passed its checks. The outer shell exited 2
+with an unmatched quote after the command. I had replaced its script
+while it was running. Both versions parse independently. Started another
+empty preparation from a fixed copy with before and after hashes.
+
+**17:37 UTC.** The first exported compiler built matching game fixtures
+and all six diagnostic pairs. The offline checks passed on Linux (519
+MCP calls) and Mac (516 calls). All 14 compatibility reports matched.
+The two Linux recordings matched 40 Mac observations and passed both
+replay modes. These runs used the baseline plus the working CI changes.
+
+**18:01 UTC.** The fixed copy completed preparation in one invocation
+from 17:21:40 to 18:01:01 UTC. The compiler build took 34 minutes 39
+seconds. The before and after hashes matched for the wrapper, Dockerfile
+and target script. Both exports had identical tool manifests. Docker
+image layers were available locally. The compiler checkout, volume,
+dependency directories and game inputs were fresh. Removed an extra
+newline in the checksum input and verified all five entries without the
+format warning.
+
+**18:05 UTC.** Security and QA review found that the export omitted
+copy checks for two LLVM tools. Security also requested a fresh staging
+directory and rejection of links and extra files. The new exporter
+verified all 88 files on a previous Linux build. Disposable mutations of
+both LLVM tools, a link and an extra file failed validation. Began a
+new preparation at 18:04:17 with the revised export in a fixed snapshot.
+
+QA found that the compatibility failure manifest lacked case details.
+The reviewed verifier now checks each report digest and its dashboard
+verdict, then saves only the public case ID, fixed verdicts and digest.
+The withheld Pong case retained `missing_input` and 30 days. The
+positive path kept all 14 cases and 14 days. Extra fields were rejected.
+
+**18:37 UTC.** The revised cold preparation finished at 18:37:49 UTC
+in 33 minutes 32 seconds. The compiler itself took 29 minutes 28 seconds.
+Every one of the 88 exported files matched the previous cold build by
+relative path and SHA-256. No symlinks remained.
+
+**18:39 UTC.** The first Mac rerun reused an xtask executable that
+resolved its scripts against a previous checkout. Discarded that run
+as evidence for the new tests. A fresh Cargo target passed with the
+export mutation checks in the log, 518 calls across 14 tools and all
+compatibility rejection tests. Both reviewers checked the changes
+again and reported no remaining substantive findings.
+
+**18:51 UTC.** Pinned the workflow to `0b05373`. Checked the cold
+preparation inputs against that commit and used separate archives of
+it for the reviewed runner and the candidate. Fresh offline builds
+matched every Mac fixture and diagnostic. Linux passed 516 MCP calls
+and Mac passed 519 across the same 14 tools. All 156 publications,
+14 compatibility cases and 40 cross-host observations matched. Both
+Mac modes replayed both Linux recordings through frame 20.
+
+Withholding the faulty ROM stopped the committed revision at input
+validation. Withholding Pong kept 86 verified files and the blocked
+case. Both failure manifests requested 30 days and the successful
+manifest requested 14. The [run record](20261209T164006Z.json) includes
+the hashes and the private local evidence directory. Follow the
+[Docker and replay steps](../../../compatibility/rgb-pocket/README.md#scripted-pr-check-and-replay)
+to reproduce. The local retry passed. The hosted PR and actual storage
+retention remain unverified under the owner's local-only instruction.
+
+## Check the recording before Mac replay
+
+Started 2026-12-09 20:34:55 UTC on `task/RP07a-replay-origin` from
+`6bb9bc00751ec4d7c108eccb79295b6943fa7bd7`. During a clean local rerun
+the documented generic verification accepted a prior Mac recording and
+a prior Linux recording without an expected revision. Both were valid
+recordings. Neither was the Linux result for the current checkout.
+Require the Mac PR replay procedure to check the checkout revision,
+Linux platform, selected compatibility results and both local fixture
+identities before starting playback. Stop on any mismatch. Keep standalone
+replay available for personal recordings. No hosted runs or uploads.
+
+Finished 2026-12-09 20:39:15 UTC after 260 seconds. The clean source
+run at `6bb9bc0` used the pinned tools and previously prepared inputs.
+Mac and offline Linux each exercised 680 calls across 14 MCP tools.
+All 14 compatibility reports, 40 observations and nine additional
+crossing checkpoints agreed. Both Mac modes reached frame 53. Withholding
+the faulty cartridge stopped input validation and requested 30 days of
+retention. The successful run selected 86 files for 14 days.
+
+The [PR replay command](../../../tools/pocket/replay_pr.py) then rejected
+the real earlier Linux recording and the current Mac recording. It played
+both matching Linux recordings through frame 20 in both modes. QA asked
+for independent mutations of both ROMs and descriptors and proof that
+no player starts on any rejection. Both hosts passed the expanded checks.
+See the [run record](20261209T203455Z.json) for hashes and commands.
+A manifest cannot authenticate its source. Hosted execution and storage
+remain unverified. The Mac was locked during the separate manual window
+check, so physical dragging and the system file picker remain unverified.

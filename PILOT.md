@@ -41,7 +41,21 @@ At integration, update **Total tokens** from the journals for each ID. Count eac
 
 The December 8 B02 lantern profile used **10,511,260 additional measured tokens (partial)** after the I01 cutoff. The pilot table above records the original measurement window. [Profile](docs/journal/B02/PROFILE.md) · [Follow-up token record](docs/journal/B02/profile-usage.json)
 
+**V03** · [Script startup](docs/journal/V03/PROGRESS.md) used **7,155,134 measured tokens (partial)**. [Usage record](docs/journal/V03/token-usage.json)
+
+**V04** · [Bytecode fetching](docs/journal/V04/PROGRESS.md) used **6,465,212 measured tokens (partial)**. [Usage record](docs/journal/V04/token-usage.json)
+
+**I02** · [Cargo integration](docs/journal/I02/PROGRESS.md) used **6,889,342 measured tokens (partial)**. [Usage record](docs/journal/I02/token-usage.json)
+
+**P02** · [Rust pressure-plate game](docs/journal/P02/PROGRESS.md) used **9,820,795 measured tokens (partial)**. [Usage record](docs/journal/P02/token-usage.json)
+
+**P03** · [Standalone Rust game starter](docs/journal/P03/PROGRESS.md) used **6,896,225 measured tokens (partial)**. [Usage record](docs/journal/P03/token-usage.json)
+
+**P04** · [Live emulator screen in Codex](docs/journal/P04/PROGRESS.md) used **6,290,789 measured tokens (partial)**. [Usage record](docs/journal/P04/token-usage.json)
+
+**P05** · [Pressure Plate state and redraw inspection](docs/journal/P05/PROGRESS.md) used **11,952,520 measured tokens (partial)**. [Usage record](docs/journal/P05/token-usage.json)
+
 ## Gate rules
-Proposed pilot thresholds: all in-scope opcode cases and deterministic fixtures pass; zero unexplained divergence; all defined performance budgets pass or explicitly report no-go; device automation goal above is proposed, not yet demonstrated. Distinguish infrastructure unavailable from failed and passed. No complete feature claims based solely on code presence. Use a single entry command (e.g. `cargo xtask verify`) to run build/test/report; define `cargo xtask verify-hardware` separately for trusted runner. Run `cargo xtask verify-pilot` to reproduce the local candidate and its recorded performance failure.
+Proposed pilot thresholds: all in-scope opcode cases and deterministic fixtures pass; zero unexplained divergence; all defined performance budgets pass or explicitly report no-go; device automation goal above is proposed, not yet demonstrated. Distinguish infrastructure unavailable from failed and passed. No complete feature claims based solely on code presence. Use a single entry command (e.g. `cargo xtask verify`) to run build/test/report; define `cargo xtask verify-hardware` separately for trusted runner. Run `cargo xtask verify-pilot` to reproduce the original pilot package. Use `cargo xtask verify-demo verify-benchmark verify-viability` for the optimized VM.
 
 Parallel workstreams: toolchain, VM core, HAL, oracle/testing, benchmarks, hardware, licensing/provenance (foundation and ongoing), documentation/publication, integration. If compiler fails, keep host and oracle work moving while investigating alternatives; report feasibility decision before building a custom compiler.

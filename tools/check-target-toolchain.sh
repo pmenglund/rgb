@@ -12,7 +12,7 @@ sysroot=$(rustc --print sysroot)
 manifest="$sysroot/rgb-toolchain.json"
 jq -en --slurpfile lock reference/rust-target.json --slurpfile build "$manifest" \
     '$build[0].rust == $lock[0].rust.commit and $build[0].llvm == $lock[0].llvm.commit' >/dev/null
-(cd "$sysroot" && jq -er '.checksums' "$manifest" | shasum -a 256 -c -)
+(cd "$sysroot" && jq -ej '.checksums' "$manifest" | shasum -a 256 -c -)
 packager=$(command -v cargo-gb)
 install_root=$(cd "$(dirname "$packager")/.." && pwd -P)
 revision=$(jq -er .rust_gb.commit reference/rust-target.json)

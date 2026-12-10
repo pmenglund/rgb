@@ -1,0 +1,322 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RGB Pocket file contracts",
+  "oneOf": [
+    {"$ref": "#/$defs/production"},
+    {"$ref": "#/$defs/inspection"},
+    {"$ref": "#/$defs/replay"},
+    {"$ref": "#/$defs/observation"},
+    {"$ref": "#/$defs/failure"}
+  ],
+  "$defs": {
+    "systemProfile": {
+      "if": {"properties": {"system": {"const": "CGB"}}},
+      "then": {"properties": {"startup_profile": {"const": "cgb-entry-v1"}}},
+      "else": {"properties": {"startup_profile": {"const": "dmg-entry-v1"}}}
+    },
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "id": {"type": "string", "minLength": 1},
+    "word": {"type": "integer", "minimum": 0, "maximum": 65535},
+    "byte": {"type": "integer", "minimum": 0, "maximum": 255},
+    "count": {"type": "integer", "minimum": 0},
+    "production": {
+      "type": "object",
+      "required": ["version", "build_revision", "roms"],
+      "properties": {
+        "version": {"const": 1},
+        "build_revision": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "roms": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["role", "source", "file", "bytes", "sha256", "descriptor_sha256"],
+            "properties": {
+              "role": {"enum": ["lantern-room", "pressure-plate"]},
+              "source": {"$ref": "#/$defs/id"},
+              "file": {"enum": ["lantern-room.gb", "pressure-plate.gb"]},
+              "bytes": {"enum": [32768, 131072]},
+              "sha256": {"$ref": "#/$defs/sha256"},
+              "descriptor_sha256": {"type": "null"}
+            },
+            "additionalProperties": false
+          },
+          "maxItems": 2,
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "inspection": {
+      "type": "object",
+      "required": ["version", "rom_sha256", "symbol", "address", "slot_size", "game_update", "objects"],
+      "properties": {
+        "version": {"const": 2},
+        "rom_sha256": {"$ref": "#/$defs/sha256"},
+        "symbol": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
+        "address": {"type": "integer", "minimum": 49152, "maximum": 53243},
+        "slot_size": {"type": "integer", "minimum": 2, "maximum": 255},
+        "game_update": {
+          "type": "object",
+          "required": ["type", "offset"],
+          "properties": {"type": {"const": "u16le"}, "offset": {"type": "integer", "minimum": 0, "maximum": 253}},
+          "additionalProperties": false
+        },
+        "objects": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["name", "fields"],
+            "properties": {
+              "name": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
+              "fields": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": ["name", "type", "offset"],
+                  "properties": {
+                    "name": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
+                    "type": {"enum": ["u8", "u16le", "bool"]},
+                    "offset": {"type": "integer", "minimum": 0, "maximum": 254}
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "replay": {
+      "type": "object",
+      "$ref": "#/$defs/systemProfile",
+      "required": [
+        "version",
+        "rom_sha256",
+        "descriptor_sha256",
+        "engine_revision",
+        "system",
+        "startup_profile",
+        "initial_state_sha256",
+        "inputs",
+        "checkpoints"
+      ],
+      "properties": {
+        "version": {"const": 1},
+        "rom_sha256": {"$ref": "#/$defs/sha256"},
+        "descriptor_sha256": {"anyOf": [{"$ref": "#/$defs/sha256"},{"type": "null"}]},
+        "engine_revision": {"$ref": "#/$defs/id"},
+        "system": {"enum": ["DMG", "CGB"]},
+        "startup_profile": {"enum": ["dmg-entry-v1", "cgb-entry-v1"]},
+        "initial_state_sha256": {"$ref": "#/$defs/sha256"},
+        "inputs": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "type": "object",
+            "required": ["boundary", "cycle", "buttons"],
+            "properties": {
+              "boundary": {"$ref": "#/$defs/count"},
+              "cycle": {"$ref": "#/$defs/count"},
+              "buttons": {"$ref": "#/$defs/byte"}
+            },
+            "additionalProperties": false
+          }
+        },
+        "checkpoints": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "type": "object",
+            "required": ["frame", "cycle", "observation"],
+            "properties": {
+              "frame": {"type": "integer", "minimum": 1},
+              "cycle": {"$ref": "#/$defs/count"},
+              "observation": {"$ref": "#/$defs/id"}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "observation": {
+      "type": "object",
+      "$ref": "#/$defs/systemProfile",
+      "required": [
+        "version",
+        "rom_sha256",
+        "descriptor_sha256",
+        "engine_revision",
+        "system",
+        "startup_profile",
+        "session_id",
+        "run_id",
+        "capture_id",
+        "frame",
+        "cycle",
+        "screen",
+        "machine",
+        "game"
+      ],
+      "properties": {
+        "version": {"const": 1},
+        "rom_sha256": {"$ref": "#/$defs/sha256"},
+        "descriptor_sha256": {"anyOf": [{"$ref": "#/$defs/sha256"},{"type": "null"}]},
+        "engine_revision": {"$ref": "#/$defs/id"},
+        "system": {"enum": ["DMG", "CGB"]},
+        "startup_profile": {"enum": ["dmg-entry-v1", "cgb-entry-v1"]},
+        "session_id": {"$ref": "#/$defs/id"},
+        "run_id": {"$ref": "#/$defs/id"},
+        "capture_id": {"$ref": "#/$defs/id"},
+        "frame": {"type": "integer", "minimum": 1},
+        "cycle": {"$ref": "#/$defs/count"},
+        "screen": {
+          "type": "object",
+          "required": ["width", "height", "format", "rgb_sha256", "png"],
+          "properties": {
+            "width": {"const": 160},
+            "height": {"const": 144},
+            "format": {"const": "rgb8"},
+            "rgb_sha256": {"$ref": "#/$defs/sha256"},
+            "png": {"$ref": "#/$defs/id"}
+          },
+          "additionalProperties": false
+        },
+        "machine": {
+          "type": "object",
+          "required": [
+            "af",
+            "bc",
+            "de",
+            "hl",
+            "pc",
+            "sp",
+            "ime",
+            "ie",
+            "if",
+            "rom_bank",
+            "ram_bank",
+            "buttons",
+            "unavailable"
+          ],
+          "oneOf": [{"required": ["mapped_memory"]}, {"required": ["memory_sha256"]}],
+          "properties": {
+            "af": {"$ref": "#/$defs/word"},
+            "bc": {"$ref": "#/$defs/word"},
+            "de": {"$ref": "#/$defs/word"},
+            "hl": {"$ref": "#/$defs/word"},
+            "pc": {"$ref": "#/$defs/word"},
+            "sp": {"$ref": "#/$defs/word"},
+            "ime": {"type": "boolean"},
+            "ie": {"$ref": "#/$defs/byte"},
+            "if": {"$ref": "#/$defs/byte"},
+            "rom_bank": {"$ref": "#/$defs/word"},
+            "ram_bank": {"anyOf": [{"$ref": "#/$defs/byte"},{"type": "null"}]},
+            "buttons": {"$ref": "#/$defs/byte"},
+            "mapped_memory": {"$ref": "#/$defs/id"},
+            "memory_sha256": {"$ref": "#/$defs/sha256"},
+            "unavailable": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "type": "object",
+                "required": ["start", "end", "reason"],
+                "properties": {"start": {"$ref": "#/$defs/word"}, "end": {"$ref": "#/$defs/word"}, "reason": {"$ref": "#/$defs/id"}},
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "game": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["available", "reason"],
+              "properties": {
+                "available": {"const": false},
+                "reason": {
+                  "enum": [
+                    "missing_descriptor",
+                    "digest_mismatch",
+                    "unsupported_schema",
+                    "invalid_layout",
+                    "absent_publication",
+                    "invalid_selector",
+                    "invalid_boolean",
+                    "partial_update",
+                    "ambiguous_commit"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": ["available", "schema", "game_update", "objects"],
+              "properties": {
+                "available": {"const": true},
+                "schema": {"enum": [1,2]},
+                "game_update": {"$ref": "#/$defs/word"},
+                "objects": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "propertyNames": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
+                  "additionalProperties": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "propertyNames": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
+                    "additionalProperties": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "required": ["type", "value"],
+                          "properties": {"type": {"const": "bool"}, "value": {"type": "boolean"}},
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": ["type", "value"],
+                          "properties": {"type": {"const": "u8"}, "value": {"$ref": "#/$defs/byte"}},
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": ["type", "value"],
+                          "properties": {"type": {"const": "u16le"}, "value": {"$ref": "#/$defs/word"}},
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "failure": {
+      "type": "object",
+      "required": ["version", "operation", "reason", "run_id", "state", "elapsed_cycles", "last_frame", "pc"],
+      "properties": {
+        "version": {"const": 1},
+        "operation": {"$ref": "#/$defs/id"},
+        "reason": {"$ref": "#/$defs/id"},
+        "run_id": {"$ref": "#/$defs/id"},
+        "state": {"enum": ["running", "paused", "faulted"]},
+        "elapsed_cycles": {"$ref": "#/$defs/count"},
+        "last_frame": {"anyOf": [{"type": "integer", "minimum": 1},{"type": "null"}]},
+        "pc": {"$ref": "#/$defs/word"}
+      },
+      "additionalProperties": false
+    }
+  }
+}

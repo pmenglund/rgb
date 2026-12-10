@@ -1,0 +1,62 @@
+{
+  "task_id": "RP06",
+  "run_id": "20261209T224259Z",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "f37d71dfe906a2c3230a59c9870214a4a3dbd457",
+  "result_commit": null,
+  "start_utc": "2026-12-09T22:42:59+00:00",
+  "end_utc": "2026-12-09T22:47:03+00:00",
+  "elapsed_seconds": 244,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Keep the native window controls clear of the handheld border.",
+  "hypothesis": "A minimum top inset with a whole-pixel offset will preserve game pixels while clearing fixed AppKit controls.",
+  "environment": "Darwin arm64, Xcode 27.2 (27B52), Swift 6.4.2, rustc 1.100.1",
+  "commands": [
+    "sh tools/pocket/verify-console.sh",
+    "xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -destination platform=macOS,arch=arm64 -derivedDataPath <scratch>/DerivedData CODE_SIGNING_ALLOWED=NO test",
+    "Temporary Swift preview using the app sources, native button frames and NSView.cacheDisplay",
+    "git diff --check"
+  ],
+  "results": {
+    "xcode_tests": 6,
+    "lantern_pictures": 66,
+    "color_pictures": 14,
+    "keys": 8,
+    "widths_points": [
+      300,
+      400,
+      500
+    ],
+    "button_bottom_points": 23,
+    "bezel_top_points": 32,
+    "gap_points": 9,
+    "private_directory": "target/rgb-pocket/window-clearance",
+    "sha256": {
+      "console.log": "bfe60c58ccfbbd917a504eaaefff87de0ab3f35026b40bef22fc23166e64847f",
+      "xcode.log": "d958a906e972a09d596649056e959f53070845970c98f2cc625e977590c7745e",
+      "final.log": "41f96d06244c97343e3f572df7816e273f7d96c6c8069e1a1a9c4814848768de",
+      "active-300.png": "81eeb5977b5d14b7052626b2d013e54fcd30ab81d48de008463bb1099dba0c5f",
+      "active-400.png": "3d83063f1bb3801feddecc66dde845cd5c7d3f98bc336328dc09f43cb4f92bde",
+      "active-500.png": "b78a59e308d67a0c80063666062f97522fabd4f6703d527eeca2bccf6020df49"
+    }
+  },
+  "failed_attempts": [
+    "The standalone preview was inactive. Opening a temporary app bundle and yielding the main thread allowed the focused game to draw.",
+    "Window capture was unavailable in the preview bundle. Used AppKit view snapshots instead."
+  ],
+  "human_interventions": [
+    "Owner supplied a screenshot of the overlap."
+  ],
+  "limitations": [
+    "Existing Xcode thread-priority warnings remain. Physical display tested at 2x, geometry tested at 1x and 2x."
+  ],
+  "publication": [
+    "AppKit buttons kept a fixed frame while the case scaled.",
+    "The game retains integer zoom and the original window aspect ratio."
+  ]
+}

@@ -3,8 +3,6 @@ import argparse
 import hashlib
 import json
 import runpy
-import struct
-import zlib
 from pathlib import Path
 
 import numpy as np
@@ -22,13 +20,7 @@ def expected_pixels(column):
     return image
 
 
-def write_capture(path, pixels):
-    # Encode the emulator's grayscale pixels losslessly without a GUI dependency.
-    def chunk(kind, data):
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-    scanlines = b"".join(b"\x00" + row.tobytes() for row in pixels)
-    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 160, 144, 8, 0, 0, 0, 0))
-                     + chunk(b"IDAT", zlib.compress(scanlines)) + chunk(b"IEND", b""))
+write_capture = runpy.run_path(str(Path(__file__).with_name("frame_png.py")))["write_capture"]
 
 
 def replay(path, capture):

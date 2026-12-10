@@ -1,0 +1,119 @@
+{
+  "task_id": "RP02",
+  "run_id": "20261209T041203Z",
+  "agent": "Codex",
+  "model": null,
+  "start_utc": "2026-12-09T04:12:03+00:00",
+  "end_utc": "2026-12-09T04:22:37+00:00",
+  "elapsed_seconds": 634,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "baseline_commit": "f40cdd3e7e582b89eabde07471572891a2469814",
+  "result_commit": null,
+  "goal": "Run both production cartridges through complete DMG frames.",
+  "hypothesis": "Separate frozen scanout from mapped memory observed after VBlank.",
+  "environment": {
+    "mac": "Apple Silicon rustc and cargo 1.100.1, Python 3.14.3",
+    "linux": "offline linux/amd64 rustc and cargo 1.75.0",
+    "foundation_image": "sha256:31ab89e4e5b611882a774963843cc9bcaef86643f261210825ecc1e07fa1d523",
+    "pins": "reference/rgb-pocket.json",
+    "sources": "docs/journal/RP02/sources.json"
+  },
+  "commands": [
+    "cargo xtask verify",
+    "cargo fmt --all --check",
+    "cargo test --locked --offline -p rgb-emulator",
+    "cargo clippy --workspace --all-targets --locked --offline -- -D warnings",
+    "cargo fmt --manifest-path pocket/Cargo.toml --all --check",
+    "cargo test --manifest-path pocket/Cargo.toml --workspace --locked --offline",
+    "cargo clippy --manifest-path pocket/Cargo.toml --workspace --all-targets --locked --offline -- -D warnings",
+    "RGB_SM83_VECTORS=\"$VECTORS\" cargo xtask verify-pocket-cpu",
+    "cargo xtask verify-pocket-games",
+    "sh tools/build-trace-mutant.sh /tmp/mutant (offline Linux)",
+    "\"$RGB_EMULATOR_PYTHON\" \"$S/plate.py\" (temporary per-tick PyBoy probe of the P02 route)"
+  ],
+  "results": {
+    "mac_root": "pass",
+    "linux_core_fmt_clippy_mutant": "pass",
+    "core_tests": 29,
+    "external_cpu_cases": 498000,
+    "lantern_frames": 66,
+    "held_start": 3,
+    "plate_checkpoints": 20,
+    "plate_frames": 155,
+    "plate_pyboy_map_matches": 155,
+    "plate_pyboy_rgb_matches": 154,
+    "boot": {
+      "lantern": [
+        {
+          "buttons": 0,
+          "cycle": 1358364,
+          "frame": 2,
+          "irq_line": 144,
+          "lcdc": 145,
+          "pc": 4597,
+          "rom_sha256": "9fb9d6be478bee387fa641ca354dedbd763262355ba746084186755e641ceb42",
+          "vblank_interrupts": 1
+        },
+        86
+      ],
+      "plate": [
+        {
+          "buttons": 0,
+          "cycle": 1875256,
+          "frame": 2,
+          "irq_line": null,
+          "lcdc": 145,
+          "pc": 2020,
+          "rom_sha256": "c944ab717a86ab5479155267736d33a2c7d2424194c3addb6e679ad57eb34cb3",
+          "vblank_interrupts": 0
+        },
+        91
+      ]
+    },
+    "rejected": {
+      "pixel": [
+        4,
+        "rgb"
+      ],
+      "shift": [
+        3,
+        "map"
+      ]
+    },
+    "ci": "pending",
+    "benchmarks": null
+  },
+  "attempts": [
+    "Added a separate LCD-off setup to the unrestricted memory test after implementing OAM restrictions.",
+    "Independent PyBoy probe found one white startup tick after the door appeared in memory. Preserved the original settling ticks."
+  ],
+  "human_interventions": [],
+  "review": {
+    "qa": "Tested mode-specific access and STOP, bounded child response time.",
+    "architecture": "Centralized split transfers in the bus, guarded cycle limits and tested all legal opcode splits."
+  },
+  "limitations": [
+    "DMG background with fixed transfer duration. No sprites, window, DMA or mid-line rendering.",
+    "Registers reflect the last retired instruction."
+  ],
+  "publication_notes": [
+    "Keep cartridges, frame buffers and private build paths local. No hardware claims."
+  ],
+  "artifact_sha256": {
+    "games.json": "11cf56d6c4a2f14f6c1cab791a3bd7b78e1564ee7802ced5ccaeec5e7a2daacc",
+    "pixel-4/actual.json": "f0d0154caca6e57340be6c8dfda50ba2e5ad0a7a2c7cc5d09c483362edf7eb2d",
+    "pixel-4/actual.map": "ac59b9bdd38bf8df8b27b64c919c0deff8c5733fb8a31a858fd948812e0d1973",
+    "pixel-4/actual.rgb": "427f34ec788aacdb66a2450f41a9728f8f8e9d7b1c7344578ad5d513dfe1f9db",
+    "pixel-4/expected.map": "ac59b9bdd38bf8df8b27b64c919c0deff8c5733fb8a31a858fd948812e0d1973",
+    "pixel-4/expected.rgb": "fa028c34f5c97ee59fb13e2fadfd404bdf5303bbed09791c059df55905d28a70",
+    "shift-3/actual.json": "7018aa2e058d9b396877333f033d086e83362a2f17d0fb828d0928f629ee377e",
+    "shift-3/actual.map": "a463487a7990c0241d78838dad1874504017095b2eac7841274e87d8e9cdceea",
+    "shift-3/actual.rgb": "91ba604ab73e6c8d85507f950c9e7c53e9e6742aeb5dad704b2c7d563023f6ae",
+    "shift-3/expected.map": "ac59b9bdd38bf8df8b27b64c919c0deff8c5733fb8a31a858fd948812e0d1973",
+    "shift-3/expected.rgb": "91ba604ab73e6c8d85507f950c9e7c53e9e6742aeb5dad704b2c7d563023f6ae"
+  },
+  "next": "RP03 session, history and replay"
+}

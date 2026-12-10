@@ -1,0 +1,69 @@
+{
+  "task_id": "RP06",
+  "run_id": "20261209T195113Z",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "145236189654b8ae2ff1f20b0861a73046f1c644",
+  "result_commit": null,
+  "start_utc": "2026-12-09T19:51:13+00:00",
+  "end_utc": "2026-12-09T19:55:58+00:00",
+  "elapsed_seconds": 285,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Surface a live CPU fault in the Mac console with the PC and last completed picture.",
+  "hypothesis": "The session already stops on the offending instruction. Passing the PC and fault state in the same status read lets the console display the retained frame even if a display tick was missed.",
+  "environment": {
+    "mac": "macOS arm64, Xcode 27.2 (27B52), Apple Swift 6.4.2",
+    "linux": "linux/amd64 offline Docker with the prepared Pocket host image and a read-only source snapshot",
+    "rustc": "1.100.1",
+    "cargo": "1.100.1"
+  },
+  "commands": [
+    "cargo fmt --manifest-path pocket/Cargo.toml --all --check",
+    "cargo clippy --manifest-path pocket/Cargo.toml --all-targets --workspace --locked --offline -- -D warnings",
+    "sh tools/pocket/verify-ffi.sh",
+    "sh tools/pocket/verify-console.sh",
+    "xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -destination platform=macOS,arch=arm64 -derivedDataPath <scratch> CODE_SIGNING_ALLOWED=NO test",
+    "git diff --check"
+  ],
+  "results": {
+    "bridge_hosts": [
+      "macOS",
+      "Linux"
+    ],
+    "synthetic_rom_sha256": "6fe4492c2f63e4e22f5b2ac0effdd40378e125fdf35ee31823eb19ce8262cd6d",
+    "bridge_pc": "0x0106",
+    "completed_frames": [
+      0,
+      1
+    ],
+    "xcode_tests": 6,
+    "entry_pc": "0x0100",
+    "lantern_pictures": 66,
+    "color_pictures": 14,
+    "replay_through": 53,
+    "private_directory": "target/rgb-pocket/rp06-20261209T195113Z",
+    "log_sha256": {
+      "clippy.log": "72c8066fe75c9b1d6d5ae7562e681adefa0d065608bbaa026e07877c4f7c72e1",
+      "ffi-linux.log": "403c0e3c210b1f8225cb18351c9ea50b1c006b7509ce47b148e00122d92b66a8",
+      "ffi.log": "670956b7b5300d0ac1bfc432f2c825a48f4e8ad2dd96c4129c1b35ba66253a40",
+      "console.log": "d8d9c51daee9ab7a298ba500a727f27284d31574fa4517c989922367805f8320",
+      "xcode.log": "771958c2831b251e15d466860ec3ab5e4ae353aacb11cb2a1b701fc7933a6b81"
+    }
+  },
+  "failed_attempts": [],
+  "human_interventions": [],
+  "limitations": [
+    "Xcode still reports a thread priority warning while waiting for the session worker.",
+    "Hosted PR and live Codex tests remain pending."
+  ],
+  "publication": [
+    "A fault at cartridge entry produced no picture.",
+    "The console recovered frame 1 even though the CPU stopped before the display refreshed.",
+    "Private logs stay outside Git."
+  ],
+  "reviews": "review-qa found that the displayed mask cleared on a fault while the CPU still had Right applied. Preserve the effective input, clear only local input tracking and assert agreement with the session on both hosts."
+}

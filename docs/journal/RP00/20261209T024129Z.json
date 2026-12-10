@@ -1,0 +1,149 @@
+{
+  "task_id": "RP00",
+  "run_id": "20261209T024129Z",
+  "agent": "Codex",
+  "model": null,
+  "start_utc": "2026-12-09T02:41:29+00:00",
+  "end_utc": "2026-12-09T02:57:28+00:00",
+  "elapsed_seconds": 959,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "baseline_commit": "c7efedbacbe38c590953150d9dab826e00bb7583",
+  "result_commit": null,
+  "goal": "Preserve the existing offline builds and verify both production cartridges before starting the engine.",
+  "hypotheses": [
+    "A nested workspace isolates the host dependency graph.",
+    "Checking a trusted manifest and actual bytes catches swaps even with rewritten hashes."
+  ],
+  "stop_condition": "Existing checks, clean locked host build, Rust 1.75 root and mutant, production identities and negative controls pass.",
+  "human_interventions": [
+    "Owner accepted the plan and authorized RP00."
+  ],
+  "environment": {
+    "pins": "reference/rgb-pocket.json",
+    "target": "reference/rust-target.json",
+    "mac": "aarch64-apple-darwin",
+    "cargo": "1.100.1 (3acc79c0c)",
+    "python": "3.14.3",
+    "jq": "1.7.1-apple",
+    "sdcc": "4.5.1 #15267",
+    "linux": "linux/amd64 rustc and cargo 1.75.0",
+    "offline_image": "sha256:31ab89e4e5b611882a774963843cc9bcaef86643f261210825ecc1e07fa1d523"
+  },
+  "commands": {
+    "host_with_prepared_archives": [
+      "python3 -B tools/test-inspection-contract.py",
+      "cargo metadata --locked --offline --format-version 1",
+      "cargo xtask verify",
+      "sh tools/build-trace-mutant.sh \"$RP/mutant-recheck\""
+    ],
+    "target": [
+      "sh tools/check-target-toolchain.sh",
+      "cargo fetch --locked --offline --manifest-path examples/demo-rom/Cargo.toml",
+      "cargo fetch --locked --offline --manifest-path examples/pressure-plate-rom/Cargo.toml",
+      "cargo xtask verify-demo verify-pressure-plate verify-live-screen verify-starter",
+      "sh tools/pocket/fixtures.sh"
+    ],
+    "linux_network_none_read_only": [
+      "cargo metadata --locked --offline --format-version 1",
+      "cargo xtask verify",
+      "sh tools/build-trace-mutant.sh /tmp/mutant",
+      "test -x /tmp/mutant/rgb-trace-mutant"
+    ],
+    "pocket_clean_target": [
+      "cargo fetch --locked --offline --manifest-path pocket/Cargo.toml",
+      "cargo metadata --locked --offline --format-version 1 --manifest-path pocket/Cargo.toml",
+      "cargo fmt --manifest-path pocket/Cargo.toml --all --check",
+      "cargo test --manifest-path pocket/Cargo.toml --workspace --locked --offline",
+      "cargo clippy --manifest-path pocket/Cargo.toml --workspace --all-targets --locked --offline -- -D warnings",
+      "cargo xtask verify-pocket-baseline",
+      "python -m pip install --no-index --require-hashes --only-binary=:all: --find-links \"$RP/wheels\" -r tools/pocket/contract-requirements.txt",
+      "cargo xtask verify-pocket-contracts",
+      "cargo audit --db \"$RP/advisory-db\" --no-fetch --file pocket/Cargo.lock --format json"
+    ]
+  },
+  "results": {
+    "mac_root": "pass",
+    "linux_root": "pass",
+    "mutant_build": "pass on both hosts",
+    "target_checks": "pass",
+    "production_roms": [
+      {
+        "role": "lantern-room",
+        "source": "examples/demo-rom",
+        "file": "lantern-room.gb",
+        "bytes": 131072,
+        "sha256": "9fb9d6be478bee387fa641ca354dedbd763262355ba746084186755e641ceb42",
+        "descriptor_sha256": null
+      },
+      {
+        "role": "pressure-plate",
+        "source": "examples/pressure-plate-rom",
+        "file": "pressure-plate.gb",
+        "bytes": 32768,
+        "sha256": "c944ab717a86ab5479155267736d33a2c7d2424194c3addb6e679ad57eb34cb3",
+        "descriptor_sha256": null
+      }
+    ],
+    "pocket_offline": "pass on macOS",
+    "pocket_unit_tests": 3,
+    "format_and_clippy": "pass",
+    "contracts": "pass",
+    "fixture_rejections": {
+      "symlink_directory": "expected a fixture directory at <scratch>/link",
+      "non_directory": "expected a fixture directory at <scratch>/builds/p02/pressure-plate.gb",
+      "incomplete_directory": "incomplete fixture directory <scratch>/staged, select a fresh RGB_POCKET_FIXTURES",
+      "symlink_file": "refusing to replace <scratch>/staged/pressure-plate.gb, select a fresh RGB_POCKET_FIXTURES",
+      "corrupt_destination": "refusing to replace <scratch>/staged/pressure-plate.gb, select a fresh RGB_POCKET_FIXTURES",
+      "oversize_build": "expected a regular 32768-byte file at <scratch>/builds/p02/pressure-plate.gb",
+      "missing_manifest": "manifest.json",
+      "missing_rom": "lantern-room.gb",
+      "changed_byte": "SHA-256 mismatch",
+      "swapped_cartridges": "expected 131072 bytes",
+      "rewritten_digests": "mismatched production record",
+      "duplicate_role": "mismatched production record",
+      "wrong_revision": "production build revision"
+    },
+    "custom_directory_and_repeat": "pass",
+    "sm83_as_host": "rejected as prerequisite failure",
+    "benchmark": null,
+    "ci": "pending",
+    "hardware": "not_applicable"
+  },
+  "attempts": [
+    "The initial registry query needed network access. Prepared packages separately before offline checks.",
+    "The older Linux image lacked Python. The later cached VM image ran the entire suite offline.",
+    "Replaced unsupported SHA hex formatting and the deprecated MCP configuration alias. Applied rustfmt to the second xtask registration.",
+    "The original target checksum list has a blank trailing line. All five file checks passed. The packager version came from its install manifest.",
+    "The initial serde_json 1.0.150 pin triggered RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659. Updated to 1.0.157 and repeated the clean build and audit."
+  ],
+  "review": {
+    "qa": "Pinned offline schema wheels and added staging, overlap, bounds, duplicate name and input ordering checks.",
+    "security": "Bounded ROM reads by reviewed lengths and rejected non-regular inputs. Checked the lockfile with cargo-audit.",
+    "cargo_audit": "0.23.0",
+    "rustsec_revision": "35cac1c5054654c38bccc4e77818412dd03f1f3d",
+    "advisories_checked": 1629,
+    "vulnerabilities": 0,
+    "warnings": 0
+  },
+  "artifact_sha256": {
+    "reference/rgb-pocket.json": "db4978219fa8053f0e80837dd10ec9bd360fbaf037fcf549ddfba410b56c088c",
+    "reference/rust-target.json": "d8c54bae3367853526a38e34e6323a8e6272803c958d526d125e6e68ac62f39b",
+    "pocket/Cargo.lock": "72dc15e146ea933bc2fee69a39c79699c3ba0ff4706634419877d883908638b9",
+    "tools/pocket/contract-requirements.txt": "afef954d4456f1441a38f91d53b2e2048910e17e851a5764f5f67aa4512b990d",
+    "compatibility/rgb-pocket/production.json": "66dd58bdcbe9e498df87fd154630dfb0d39980fc311fcbf8ddbe0ad9a5861639",
+    "compatibility/rgb-pocket/contracts.schema.json": "3611caaa5bcf25c1d00c7d0985e5e463539c0c250b59bf978eab2701cd270f4f"
+  },
+  "publication_notes": [
+    "Isolated host dependencies preserved the five-package Rust 1.75 workspace.",
+    "The verifier detects swapped cartridges even after their supplied hashes change.",
+    "Only publish approved sanitized records. Keep ROMs, generated images and local build logs private."
+  ],
+  "limitations": [
+    "The startup profile is a deterministic convention pending engine validation.",
+    "The clean Pocket host build ran on macOS. Linux coverage here is the root foundation and fault-injection build only."
+  ],
+  "next": "CI and integration review remain pending. RP01 owns instruction execution."
+}

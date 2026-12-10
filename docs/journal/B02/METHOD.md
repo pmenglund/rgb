@@ -2,7 +2,7 @@
 
 Prepare the pinned compiler and PyBoy environment in [T01](../T01/BUILD.md). Run `cargo xtask verify-benchmark verify-viability` from the repository root. The first task rebuilds and repeats the four C workloads. The second measures Rust on the same bytecode, replays both production games and prints peak T-cycles side by side. Set `RGB_ARCHIVE_DIR` to verified local archives for an offline C build. The current verdict is written to `target/b02/report.json`.
 
-To reproduce the original launch cost with the same toolchain, run `RGB_PILOT_FULL_RESET=1 RGB_EVIDENCE_DIR=target/b02-pilot cargo xtask verify-viability`. The pilot and profile reproduction commands select that build automatically. [Original verdict](report.json) · [Current launch measurements](script-launch.json)
+To reproduce the original launch cost with the same toolchain, run `RGB_PILOT_FULL_RESET=1 RGB_EVIDENCE_DIR=target/b02-pilot cargo xtask verify-viability`. With this flag, `verify-viability` and `verify-demo` run the original sources from local Git commit `33f7115`. This keeps the later operand fetch optimization out of the control. [Original verdict](report.json) · [Script launch measurements](script-launch.json) · [Current measurements](../V04/PROGRESS.md)
 
 ## Four interpreter workloads
 

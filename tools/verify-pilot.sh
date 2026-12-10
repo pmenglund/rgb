@@ -1,7 +1,6 @@
 #!/bin/sh
 # Run from the repository root with the pinned target compiler first on PATH.
 set -eu
-export RGB_PILOT_FULL_RESET=1
 output=${RGB_EVIDENCE_DIR:-target/i01}
 python=${RGB_EMULATOR_PYTHON:-python3}
 scratch=$(mktemp -d)

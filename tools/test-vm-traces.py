@@ -13,6 +13,44 @@ def replay(binary, fixture, origin=0):
         program.write_bytes(bytes.fromhex(fixture["bytecode"]))
         samples = ",".join(map(str, fixture.get("joy0_by_frame", [0])))
         initial = [f"{i}={word}" for i, word in fixture.get("initial_globals", [])]
+        if fixture.get("ui"):
+            initial.append("--ui-rtl" if fixture["ui"] == "rtl" else "--ui")
+        if fixture.get("music"):
+            initial.append("--music=" + ",".join(map(str, fixture["music"])))
+        if fixture.get("scene"):
+            initial.append("--scene")
+        if fixture.get("save"):
+            initial.append("--save")
+        if fixture.get("rtc"):
+            initial.append("--rtc")
+        if fixture.get("events"):
+            initial.append("--events")
+        if "actor" in fixture:
+            initial.append(f"--actor={fixture['actor']}")
+        if "update_tail" in fixture:
+            initial.append(f"--update-tail={fixture['update_tail']}")
+        if fixture.get("collision"):
+            initial.append("--collision="+",".join(map(str,fixture["collision"])))
+        if fixture.get("palette"):
+            initial.append("--palette="+fixture["palette"])
+        if "audio" in fixture:
+            initial.append("--audio="+str(fixture["audio"]))
+        if "dialog" in fixture:
+            initial.append("--dialog="+",".join(map(str,fixture["dialog"])))
+        if fixture.get("camera"):
+            initial.append("--camera")
+        if "projectile_tail" in fixture:
+            initial.append("--projectile-tail="+str(fixture["projectile_tail"]))
+        if "link" in fixture:
+            initial.append("--link="+";".join(",".join(map(str,row)) for row in fixture["link"]))
+        if fixture.get("sgb"):
+            initial.append("--sgb")
+        if fixture.get("serial"):
+            initial.append("--serial")
+        if fixture.get("video"):
+            initial.append("--video="+fixture["video"])
+        if fixture.get("tilemap"):
+            initial.append("--tilemap="+",".join(map(str,fixture["tilemap"])))
         result = subprocess.run([binary, program, str(origin), samples, *initial],
                                 capture_output=True, text=True, timeout=15)
         if result.returncode:

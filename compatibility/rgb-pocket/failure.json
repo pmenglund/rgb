@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "operation": "step_frame",
+  "reason": "no_completed_frame",
+  "run_id": "run-1",
+  "state": "paused",
+  "elapsed_cycles": 140448,
+  "last_frame": 1,
+  "pc": 336
+}

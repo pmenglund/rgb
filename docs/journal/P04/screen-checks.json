@@ -1,0 +1,38 @@
+{
+  "task": "P04",
+  "emulator": "PyBoy 2.9.0",
+  "rom_sha256": "c944ab717a86ab5479155267736d33a2c7d2424194c3addb6e679ad57eb34cb3",
+  "visible_mac_window_png_sha256": "961bdeda8e767aedeef220e30b720f6ee0ebfc5ce8c8a15520d00e1f384085b6",
+  "automated_sdl_checkpoints": [
+    {
+      "checkpoint": "start",
+      "player": [
+        6,
+        8
+      ],
+      "door_open": false,
+      "pixels_sha256": "71e0f5e5e4cb451d9fac1980bdc3a12f3d3956c82f7cbd4d0931399282d5456f",
+      "png_sha256": "961bdeda8e767aedeef220e30b720f6ee0ebfc5ce8c8a15520d00e1f384085b6"
+    },
+    {
+      "checkpoint": "approach",
+      "player": [
+        7,
+        8
+      ],
+      "door_open": false,
+      "pixels_sha256": "27b81dbe09b5ae51fd6e02eb85036dc9fe29c8fb222229a2e07ff25d52848474",
+      "png_sha256": "972413fb4174e512b5e378086ffd5a4c7e2b34e18180dc518849c05195abd4b3"
+    },
+    {
+      "checkpoint": "plate-opens-door",
+      "player": [
+        7,
+        9
+      ],
+      "door_open": true,
+      "pixels_sha256": "987de66022dac14489895c181db81ab0b277277b85b4feb8bc63efb2c126d900",
+      "png_sha256": "d40348e4e91b1e990d990ea33a7ad2d28c3c0a1cab0b67a2746827d20c76fa63"
+    }
+  ]
+}

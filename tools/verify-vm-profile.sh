@@ -1,6 +1,5 @@
 #!/bin/sh
 set -eu
-export RGB_PILOT_FULL_RESET=1
 export CARGO_NET_OFFLINE=true
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT

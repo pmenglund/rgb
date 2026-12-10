@@ -1,0 +1,37 @@
+{
+  "task_id": "P02",
+  "baseline_commit": "5c774c5",
+  "window_start_utc": "2026-12-08T16:23:07Z",
+  "window_end_utc": "2026-12-08T16:34:07Z",
+  "elapsed_seconds": 660,
+  "active_seconds": null,
+  "measured_total_tokens": 9820795,
+  "status": "partial",
+  "source": "Distinct reported token deltas for this task window. Cached inputs are included once. Final reporting and commit bookkeeping follow the cutoff.",
+  "runs": [
+    {
+      "run": "pressure-plate planner",
+      "events": 3,
+      "input_tokens": 586994,
+      "cached_input_tokens": 412928,
+      "output_tokens": 8738,
+      "total_tokens": 595732
+    },
+    {
+      "run": "main",
+      "events": 41,
+      "input_tokens": 8236350,
+      "cached_input_tokens": 8212096,
+      "output_tokens": 15681,
+      "total_tokens": 8252031
+    },
+    {
+      "run": "qa",
+      "events": 9,
+      "input_tokens": 967283,
+      "cached_input_tokens": 944256,
+      "output_tokens": 5749,
+      "total_tokens": 973032
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+[
+  {
+    "name": "hUGE cartridge routine receives native channel and effect argument",
+    "code": "60 @song 01 18 18 18 18 18 18 18 18 61 00 song: 02 &count &a &b &c &d &duty &wave &noise &routines &waves count: 02 a: &p1 b: &p2 c: &p3 d: &p4 p1: 0c1000 150650 5a0000 5a0000 p2: 0c1000 150640 5a0000 5a0000 p3: 0c1000 150630 5a0000 5a0000 p4: 0c1000 150620 5a0000 5a0000 duty: 00 80 f3 0000 80 wave: 00 20 00 0000 80 noise: a2 0000 800000 waves: 123456789abcdef00123456789abcdef sub: 26 11 02 routines: &callback callback: 7b e024 7a e025 c9",
+    "audio": 4,
+    "expect": [
+      96,
+      97
+    ]
+  }
+]
