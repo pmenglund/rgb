@@ -1,5 +1,5 @@
 #!/bin/sh
-# Networked preparation in the disposable target container. Never reuse this cache.
+# Always prepare a fresh packager and Cargo cache in the disposable target container.
 set -eu
 src=/bootstrap/rust-z80
 pin=reference/rust-target.json
@@ -8,6 +8,12 @@ cargo install --locked --root /tools/packager --git "$(jq -er .rust_gb.repositor
 for game in demo-rom pressure-plate-rom; do
     cargo fetch --locked --manifest-path "examples/$game/Cargo.toml"
 done
+
+case ${1:-build} in
+    dependencies) exit 0 ;;
+    build) ;;
+    *) exit 2 ;;
+esac
 
 mkdir "$src"
 git init -q "$src"
