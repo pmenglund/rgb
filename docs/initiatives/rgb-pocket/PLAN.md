@@ -36,7 +36,8 @@ This is the single implementation plan. The integration owner maintains the prog
 - [x] [RP06](../../journal/RP06/PROGRESS.md) · Launched both production cartridges and verified the Mac controls, display, history, replay and MCP integration in automated checks.
 - [x] [RP06 Mac check](../../journal/RP06/20261210T072315Z.json) · Opened both production cartridges through the system picker, lit the lantern, opened the door and dragged the window during play.
 - [x] [RP07a](../../journal/RP07a/PROGRESS.md) · Passed the hosted offline PR checks and replayed both Linux recordings in both Mac players.
-- [ ] RP07a · Verify the expiry of a hosted failure artifact and record the private location of any selected milestone.
+- [x] [RP07a archive](../../journal/RP07a/20261210T173705Z.json) · Saved and verified PR 4’s recording and Mac replay evidence in private local storage.
+- [ ] RP07a · Verify the actual 30-day expiry on the next genuine PR failure that produces an artifact.
 - [ ] [RP07b](../../journal/RP07b/PROGRESS.md) · Paid execution paused by the owner. Live diagnosis and both Mac replays remain pending.
 - [x] [RP08](../../journal/RP08/PROGRESS.md)–[RP09](../../journal/RP09/PROGRESS.md) · Passed ten [DMG](../../../compatibility/rgb-pocket/dmg-results/DASHBOARD.md) and four [CGB](../../../compatibility/rgb-pocket/cgb-results/DASHBOARD.md) cases. Tested the private runner with synthetic inputs.
 - [x] [RP10](../../journal/RP10/PROGRESS.md) · Prepared six diagnostics and checked the hardware observation format.
@@ -226,7 +227,7 @@ Ship the player as an opt-in choice. If it regresses, select the existing PyBoy 
 
 ## Open decisions and evidence gaps
 
-- **Retention.** The [successful artifact](../../journal/RP07a/20261210T054520Z.json) expires on 2026-12-24 at 03:46 UTC. Select a private archive destination before retaining it indefinitely. Local failure tests verified the 30-day manifest. The only [failed hosted run](https://github.com/pmenglund/rgb/actions/runs/48428607715) ran out of disk during compiler preparation, before recording began. Check the actual expiry on the next failure that produces evidence.
+- **Retention.** [PR 4’s milestone](../../journal/RP07a/20261210T173705Z.json) is archived. The [compiler failure](https://github.com/pmenglund/rgb/actions/runs/48428607715) preceded artifact collection. The [fallback tests](../../journal/RP07a/20261210T061741Z.json) verify the requested 30 days locally. The owner chose normal CI, so the actual expiry check awaits a genuine failure.
 - **Live R5.** Keep the paid job paused until the owner resumes it. Acceptance still requires a real Codex diagnosis on the merged revision and matching headless and graphical Mac replays.
 - **Additional R7 claims.** No authorized commercial case was supplied. The Mac inventory on 2026-12-10 recognized no Chromatic USB or camera interface. Chromatic and Nintendo observations remain independent and optional for the first playable release. No cartridge writes are authorized.
 

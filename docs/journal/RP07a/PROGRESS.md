@@ -287,3 +287,17 @@ a successful upload. An exhausted runner or unavailable artifact service
 can prevent the fallback itself from completing.
 
 [Run record](20261210T061741Z.json) · Finished at 06:23:55 UTC after 374 seconds.
+
+## 2026-12-10 17:37:05 UTC · Archive the PR 4 milestone
+
+At `bf1de3f` the owner selected `~/src/pmenglund/rgb/evidence` on the
+Mac. Verified that the root `/evidence/` ignore rule excludes the entire
+archive before copying the recording, Mac replay record and checksums to
+`~/src/pmenglund/rgb/evidence/rgb-pocket/pr-4`. The directories use mode
+0700 and the files use 0600. The ZIP matched GitHub’s SHA-256. Extracting
+it again verified the manifest, all 86 files and 14 compatibility cases.
+Retain this copy indefinitely. Backup coverage is unknown.
+
+The owner chose normal PR checks. Check actual 30-day retention on the
+next genuine failure that produces an artifact.
+[Archive record](20261210T173705Z.json) · Finished at 17:38:58 UTC after 113 seconds.
