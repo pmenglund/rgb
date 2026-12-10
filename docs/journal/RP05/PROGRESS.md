@@ -57,3 +57,20 @@ through frame 20. The independent QA review found no actionable
 issues. See the [run record](20261209T190945Z.json) for hashes and
 commands. No private checkpoint data entered the CI selection.
 Hosted PR and credentialed live evidence remain pending.
+
+## 2026-12-10 06:25:15 UTC · Return state with authorized tool errors
+
+At `21fa4c0` the stdio test reproduced a rejected button mask without
+run state. Missing game objects also bypassed the worker status lookup.
+Both now return the current state when authorized. Missing or wrong
+required sessions and forbidden controls still return no status.
+
+Security review found no issues. QA requested a retry after the game
+moves. The client now times out after 4,000 cycles, advances to frame 2
+and retries the original step. The response retains its exact stopping
+point and the worker stays at frame 2. The final Mac and Linux protocol
+tests passed 691 and 694 calls across all 14 tools. Both full aggregates
+and the console exercise passed. Both Linux recordings matched through
+frame 20 in both Mac players.
+
+[Run record](20261210T062515Z.json) · Finished at 06:31:13 UTC after 358 seconds.

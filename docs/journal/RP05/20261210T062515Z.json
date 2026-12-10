@@ -1,0 +1,87 @@
+{
+  "task_id": "RP05",
+  "run_id": "20261210T062515Z",
+  "baseline_commit": "21fa4c0ebcdbbc97df8be0afa4cde0241c0bb470",
+  "start_utc": "2026-12-10T06:25:15+00:00",
+  "end_utc": "2026-12-10T06:31:13+00:00",
+  "elapsed_seconds": 358,
+  "active_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Report current state on authorized errors and preserve exact stopping points on interrupted retries.",
+  "hypothesis": "A read-only status query can supply missing context after validation while retaining the controller and session checks.",
+  "environment": "macOS arm64 and network-disabled linux/amd64",
+  "commands": [
+    "cargo fmt --manifest-path pocket/Cargo.toml --all --check",
+    "cargo xtask verify-pocket-mcp",
+    "cargo xtask verify-pocket",
+    "sh tools/pocket/ci.sh verify WORK",
+    "sh tools/pocket/verify-console.sh",
+    "sh tools/pocket/replay.sh MODE BUNDLE/replay.json for each role and Mac player",
+    "python3 -B tools/pocket/test-mcp.py BINARY FIXTURES OUTPUT in the offline Linux host after QA",
+    "git diff --check"
+  ],
+  "results": {
+    "mac": {
+      "tools": {
+        "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+        "jq": "jq-1.7.1-apple",
+        "python3": "Python 3.14.3",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)"
+      },
+      "aggregate_calls": 691,
+      "tool_count": 14,
+      "manifest_sha256": "6f6b6ae5f4d9b2cd49a7a7bfd31689d29826d5b943ee996065750c7b62420625"
+    },
+    "linux": {
+      "tools": {
+        "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+        "jq": "jq-1.6",
+        "python3": "Python 3.13.18",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+      },
+      "aggregate_calls": 687,
+      "tool_count": 14,
+      "manifest_sha256": "39938a58a85e43f5229ffe3089ba488d6223f0f03c4198fb0d567f4e4ad2bfba",
+      "post_review_mcp_calls": 694
+    },
+    "linux_to_mac": {
+      "games": {
+        "named": {
+          "rom_sha256": "784193c17b4f9cc9bded628e2e1fe7ad98e274c376ac3aa2f115ebc4f620bb23",
+          "engine_revision": "a183e3db49258c772fa44d2853506c7c9534ddd38ea50630c4c7731bf43866f3",
+          "descriptor_sha256": "cde85b783c98cec033beeb990e6994ac1a164cc2d2836b6c495dd5f8f7f66cf1"
+        },
+        "faulty": {
+          "rom_sha256": "ed6b37aca21b7345df4133c60849d8852b8984051cfadead62d72dd4c378cda3",
+          "engine_revision": "a183e3db49258c772fa44d2853506c7c9534ddd38ea50630c4c7731bf43866f3",
+          "descriptor_sha256": "8801e7b16fecbc11474485d436ce34ea4eae9e5a81fb726bec0182fe11e50702"
+        }
+      },
+      "headless_through": 20,
+      "console_through": 20
+    }
+  },
+  "log_sha256": {
+    "before.log": "3a4ea07376c60dd06f03352e64b588460c30d4c73b7c54bebcb7f89d32699f5b",
+    "mac-mcp.log": "deabb8489b39ee4541bf392d6a3b3756c3bc9c0be56fabacbfe7d74207886bb2",
+    "mac-final.log": "ba07dd1210482f70587c9df469ef003768a50c7da3dd7e7479154dcda0333055",
+    "linux.log": "9294859756b553ba4674045b5b7699d1fcecf773f07758881a3de3efba369b0c",
+    "console.log": "47db85cb08cab9930455b62ea2a8f42e3200261236303dac2e49efe1a003ff37",
+    "linux-mcp.log": "f52a5001845b6a3ed4454ccaed08f82704d5bc2e43be42e8734353c3d810f2fe",
+    "named-console.log": "769e0e2d9917b6ccd241e6ed97a0541bd50f876feaf9216da0598d7f2ca01eaf",
+    "named-headless.log": "63fc580eb74314d058f94babf814b6d3090876d4b77ec1d3b7ac274ba76f3e7b",
+    "faulty-console.log": "b76f4c3c68bb6271e4d56d7c628c6043c512cff346712b0e252c131c52522b4b",
+    "faulty-headless.log": "e26a2487ef3cbcd27c31ea3b32f167bdd3f8c39957a605da266792f544033afa"
+  },
+  "before": "Previous server returned invalid_arguments without status for an out-of-range button mask.",
+  "review": {
+    "security": "No findings.",
+    "qa": "Retried a timed-out step after advancing. The response stayed identical and no extra cycles ran."
+  },
+  "human_interventions": [],
+  "limits": [
+    "Local scripted checks only. No paid model or hosted job."
+  ]
+}

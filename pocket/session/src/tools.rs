@@ -262,26 +262,32 @@ impl Endpoint {
         if spec.control && !self.control {
             return Outcome::failure(spec.name, "forbidden");
         }
+        // Keep validation precedence without disclosing the active run to
+        // a request that omitted or misidentified its required session.
+        let session_matches = match call.arguments.get("session") {
+            Some(id) => id == &self.session,
+            None => !spec.required.contains(&"session"),
+        };
         if !spec.validate(&call) {
-            return Outcome::failure(spec.name, "invalid_arguments");
+            return if session_matches {
+                self.failure(spec.name, "invalid_arguments")
+            } else {
+                Outcome::failure(spec.name, "invalid_arguments")
+            };
         }
-        if call
-            .arguments
-            .get("session")
-            .is_some_and(|v| v != &self.session)
-        {
+        if !session_matches {
             return Outcome::failure(spec.name, "wrong_session");
         }
         match self.dispatch(call) {
             Ok(result) => result,
             Err(e) => {
-                let mut result = Outcome::failure(spec.name, e.reason());
-                if !matches!(e, Error::Forbidden | Error::WrongSession)
-                    && let Some(c) = &self.active
-                    && let Ok(s) = c.status()
-                {
-                    result.data["status"] = json!(s);
-                }
+                // Interrupted commands already carry their exact stopping point.
+                let mut result = match e {
+                    Error::Forbidden | Error::WrongSession | Error::Interrupted { .. } => {
+                        Outcome::failure(spec.name, e.reason())
+                    }
+                    _ => self.failure(spec.name, e.reason()),
+                };
                 match e {
                     Error::FrameEvicted { earliest, latest } => {
                         result.data["earliest"] = json!(earliest);
@@ -299,6 +305,16 @@ impl Endpoint {
                 result
             }
         }
+    }
+
+    fn failure(&self, op: &str, reason: &str) -> Outcome {
+        let mut result = Outcome::failure(op, reason);
+        if let Some(client) = &self.active
+            && let Ok(status) = client.status()
+        {
+            result.data["status"] = json!(status);
+        }
+        result
     }
 
     fn dispatch(&mut self, call: Call) -> Result<Outcome> {
@@ -403,7 +419,7 @@ impl Endpoint {
             "list_objects" | "get_object" => {
                 let s = pin()?;
                 match &s.game {
-                    Game::Unavailable { reason, .. } => return Ok(Outcome::failure(op, reason)),
+                    Game::Unavailable { reason, .. } => return Ok(self.failure(op, reason)),
                     Game::Available { objects, .. } if op == "get_object" => {
                         let object = string("object");
                         let fields = objects.get(object).ok_or(Error::UnknownObject)?;
