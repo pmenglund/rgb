@@ -116,10 +116,15 @@ The verifier checks the scripted recording against both outcomes. The
 selected manifest lists each available public case, both emulator verdicts
 and the case report digest. A failure before the dashboards exist leaves
 that list empty. A failed comparison keeps the complete recording for
-30 days. A failed preparation
-cannot produce a recording. Inspect the failed step before retrying in a new
-directory. Only the selected files under `$work/verified` may enter
-private Actions storage. Keep `raw`, build directories,
+30 days. If the job fails before it can upload a verified recording,
+the private PR workflow tries to save a separate `pocket-failure-*`
+artifact for 30 days. This also covers a failed recording upload.
+The artifact contains only a fresh
+`manifest.json` with the revision, result, retention and step outcomes.
+It cannot be replayed. Check the failed step before retrying in a new directory.
+
+Only recordings from `$work/verified` and the separate failure manifest
+may enter private Actions storage. Keep `raw`, build directories,
 ROMs, MCP invitations and local memory dumps private. Scripted observations
 carry the SHA-256 of the mapped bytes in place of a memory file. Replay checks
 that digest, the raw RGB pixels, machine fields and game values at each frame.

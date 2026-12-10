@@ -268,3 +268,22 @@ manifest. A temporary private copy and its Mac replay record passed the
 checksum check. Durable storage is still pending.
 
 [Run record](20261210T061129Z.json) · Finished at 06:16:41 UTC after 312 seconds.
+
+## 2026-12-10 06:17:41 UTC · Keep a record when no PR recording uploads
+
+At `7a3f844` a compiler failure could leave no artifact, as happened in
+[run 48428607715](https://github.com/pmenglund/rgb/actions/runs/48428607715).
+The private PR workflow now tries to save a fresh 30-day manifest of the
+revision and step outcomes when a failed job has no uploaded recording.
+It reads no checkout files. A verified recording still takes precedence.
+
+Security review found no issues. QA identified a gap when verification
+passed but the upload failed. The fallback now checks the upload outcome.
+The Mac and offline Linux suites exercised all nine stages and passed
+682 and 680 MCP calls respectively across 14 tools. Five workflow mutations
+were rejected. With fixtures withheld, Linux selected the expected 30-day
+failure manifest. Actual hosted expiry still requires a failed run with
+a successful upload. An exhausted runner or unavailable artifact service
+can prevent the fallback itself from completing.
+
+[Run record](20261210T061741Z.json) · Finished at 06:23:55 UTC after 374 seconds.
