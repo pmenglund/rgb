@@ -14,4 +14,9 @@ test "$(rustc -V | awk '{print $2}')" = "$required" || {
 export CARGO_TARGET_DIR="$PROJECT_TEMP_DIR/pocket-rust"
 cargo build --locked --offline --release --target "$triple" -p rgb-pocket-ffi
 mkdir -p "$BUILT_PRODUCTS_DIR"
-cp "$CARGO_TARGET_DIR/$triple/release/librgb_pocket_ffi.a" "$BUILT_PRODUCTS_DIR/librgb_pocket_ffi.a"
+# Let Cargo check every build. Keep Xcode's link input untouched on a cache hit.
+library="$CARGO_TARGET_DIR/$triple/release/librgb_pocket_ffi.a"
+output="$BUILT_PRODUCTS_DIR/librgb_pocket_ffi.a"
+if ! cmp -s "$library" "$output"; then
+    cp "$library" "$output"
+fi

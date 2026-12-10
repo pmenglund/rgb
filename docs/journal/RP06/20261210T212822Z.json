@@ -1,0 +1,105 @@
+{
+  "task_id": "RP06",
+  "run_id": "20261210T212822Z",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "5ded5ee3dfdd6b911a349c78a0986b6a1e5b62d2",
+  "result_commit": null,
+  "start_utc": "2026-12-10T21:28:22+00:00",
+  "end_utc": "2026-12-10T21:35:48+00:00",
+  "elapsed_seconds": 446,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Avoid redundant Mac links when Cargo returns the same optimized static library.",
+  "hypothesis": "Copying the archive on every build changes its timestamp and makes Xcode link the app again.",
+  "environment": "macOS 27.2.1 arm64, Xcode 27.2 (27B52), Swift 6.4.2, rustc and Cargo 1.100.1, locked offline release Rust, Debug Swift unless specified.",
+  "commands": [
+    "sh -n apps/RGBPocket/build-rust.sh",
+    "git diff --check",
+    "/usr/bin/time -p xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -configuration Debug -destination platform=macOS,arch=arm64 -derivedDataPath <scratch>/DerivedData CODE_SIGNING_ALLOWED=NO -showBuildTimingSummary build",
+    "Repeat with Release, then run the Debug test action with TEST_RUNNER_RGB_POCKET_FIXTURES pointing to the verified fixtures.",
+    "In one disposable git archive, alternate the baseline and updated build-rust.sh five times. Use old first in odd pairs and new first in even pairs. Count lines starting with Ld / and hash RGBPocket.debug.dylib and librgb_pocket_ffi.a after every build.",
+    "In the same disposable copy change the replay worker stopped string in pocket/ffi/src/lib.rs, verify its replacement in the linked debug library, restore, move the product archive aside, rebuild twice and compare hashes and mtimes."
+  ],
+  "results": {
+    "paired_rebuilds": {
+      "old": {
+        "seconds": [
+          1.58,
+          1.49,
+          1.37,
+          1.72,
+          1.34
+        ],
+        "median_seconds": 1.49,
+        "links_each": 2,
+        "script_sha256": "5c652b704a07b1d33c39a2dd4d2a0f487089e8d1a6bc67e67eba2a7ab0d0eee0"
+      },
+      "new": {
+        "seconds": [
+          1.19,
+          1.03,
+          1.76,
+          1.12,
+          1.08
+        ],
+        "median_seconds": 1.12,
+        "links_each": 0,
+        "script_sha256": "b76097b87519e72a83aa4bb8ef0faa0fa25e3f48fb710321ea9d5fdcbf061964"
+      }
+    },
+    "all_ten_matched_sha256": {
+      "debug_dylib": "856849f8dc9ba4d09d5681b56b5288a69a66143f6780e4a79adcf5d414123db7",
+      "rust_archive": "98e36ce1a779163516a89fcf754e84e2b6ca77e852b0dd206e487a14646ca9a9"
+    },
+    "median_reduction_percent": 24.8,
+    "edited_sha256": {
+      "debug_dylib": "3ea749167b1cd2add40e1b63d4070f0501afe33af93e7141250be1a844564867",
+      "rust_archive": "4f033608c3ee8fe88ac956c2ba1010e419d340485107d56ae7d973e2e7f019b7"
+    },
+    "edit_present_in_app": true,
+    "restored_matches_original": true,
+    "missing_library_recovered": true,
+    "release_repeat_links": 0,
+    "debug_tests_passed": 6,
+    "debug_test_failures": 0,
+    "lantern_fixture_sha256": "9fb9d6be478bee387fa641ca354dedbd763262355ba746084186755e641ceb42",
+    "clean_debug_seconds": [
+      16.29,
+      14.33
+    ],
+    "initial_repeat_seconds": [
+      2.03,
+      1.57,
+      1.64
+    ],
+    "first_trial_seconds": [
+      1.23,
+      1.06,
+      1.52
+    ],
+    "fresh_directory_repeat_seconds": [
+      1.64,
+      1.01,
+      1.03
+    ]
+  },
+  "failed_approaches": [
+    "Moving the script behind sources in the app target let the linker run before the library existed.",
+    "A separate aggregate target still ran sequentially even when eager compilation was requested. Discarded all project edits.",
+    "The first pairing loop treated both filenames as one in zsh. Used explicit positional arguments in sh before taking any paired samples."
+  ],
+  "limitations": [
+    "Single Apple Silicon host. Build times exclude opening a game. One of five updated runs was slower. No clean-build speedup established.",
+    "Different DerivedData roots produced different full debug dylib hashes with matching executable text. All ten paired runs used a single root and had identical complete hashes.",
+    "Xcode repeated the existing thread priority warning during cartridge loading."
+  ],
+  "human_interventions": [],
+  "publication_notes": [
+    "Cargo still checks every invocation. Identical archive bytes led to zero repeat link commands.",
+    "An actual FFI source edit reached the linked app and reversing it reproduced the original library hashes."
+  ]
+}

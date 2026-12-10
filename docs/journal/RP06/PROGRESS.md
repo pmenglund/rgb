@@ -179,3 +179,31 @@ The sharing indicator covered the native buttons during the drag check.
 The [previous clearance measurements](20261209T224259Z.json) cover the
 three native controls. Both ROMs matched the fixture manifest.
 [Run record](20261210T072315Z.json) · Finished at 07:25:19 UTC after 124 seconds.
+
+## 2026-12-10 21:28:22 UTC · Time the Mac console build
+
+Measure clean and unchanged Xcode builds at `5ded5ee` with the pinned
+Rust compiler, offline dependencies and a fresh DerivedData directory.
+Check whether the app links again when the Rust library is identical.
+Keep Cargo's dependency checks and the optimized emulator. Require an
+unchanged rebuild to leave the library intact, a Rust edit to reach
+the app, and the Mac tests to pass. Stop if a build can use stale code.
+
+The previous script copied the 11 MB Rust library every time. Xcode
+then linked the Debug app twice even when the bytes matched. The script
+now copies only a missing or changed library. Cargo still checks the
+sources, toolchain and lockfile on every build.
+
+Five paired rebuilds in the same directory took a median of 1.49 seconds
+before and 1.12 seconds after. One pair was slower. Every updated build
+skipped both link steps. All ten produced identical Rust and linked
+Debug libraries. Changing a Rust message changed the app, restoring it
+reproduced both hashes and moving the library aside triggered a new copy.
+An unchanged Release build also skipped the linker.
+
+All six Mac tests passed with the existing thread priority warning during
+cartridge opening. The parallel compilation trials either linked too early
+or ran sequentially. Kept the original Xcode project and make no claim
+about clean-build speed. [Run record](20261210T212822Z.json).
+
+Finished at 21:35:48 UTC after 446 seconds.
