@@ -257,3 +257,14 @@ seconds. The earlier hosted failure preceded artifact collection. Only
 local tests verified the 30-day failure policy. Select any milestones for
 durable private storage before the successful artifact expires on December
 24 at 03:46 UTC. The paid investigation remains paused.
+
+## 2026-12-10 06:11:29 UTC · Reconcile rollout evidence
+
+At `2153cbf` the accepted plan still listed RP00 as the next step.
+Checked its source hashes and linked the task results without changing
+the acceptance criteria. The only failed Pocket run, `48428607715`,
+had zero artifacts. The successful ZIP matched all 86 files and the
+manifest. A temporary private copy and its Mac replay record passed the
+checksum check. Durable storage is still pending.
+
+[Run record](20261210T061129Z.json) · Finished at 06:16:41 UTC after 312 seconds.
