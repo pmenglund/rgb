@@ -165,3 +165,17 @@ through frame 53. The Mac was locked during the hands-on check. Physical
 window dragging and the system picker remain unverified.
 
 [Run record](20261210T055554Z.json) · Finished at 06:10:48 UTC after 894 seconds.
+
+## 2026-12-10 07:23:15 UTC · Open cartridges and move the Mac window
+
+At `561a6cd`, the system picker opened both production cartridges in
+the same Debug window. Moving right and pressing X lit the lantern.
+In Pressure Plate, Right followed by Down removed the bars from the door.
+Dragging the top strip moved the window in both games. The pointer stayed
+over the grip, play continued and all eight accessible buttons stayed
+released. File → Close exited the app.
+
+The sharing indicator covered the native buttons during the drag check.
+The [previous clearance measurements](20261209T224259Z.json) cover the
+three native controls. Both ROMs matched the fixture manifest.
+[Run record](20261210T072315Z.json) · Finished at 07:25:19 UTC after 124 seconds.

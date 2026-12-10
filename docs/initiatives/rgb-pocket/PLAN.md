@@ -34,7 +34,7 @@ This is the single implementation plan. The integration owner maintains the prog
 - [x] [RP03](../../journal/RP03/PROGRESS.md)–[RP04](../../journal/RP04/PROGRESS.md) · Verified history, replay and the exact frame that published the open latch.
 - [x] [RP05](../../journal/RP05/PROGRESS.md) · Exercised the 14 MCP tools, including control handoff, observer access and reconnects.
 - [x] [RP06](../../journal/RP06/PROGRESS.md) · Launched both production cartridges and verified the Mac controls, display, history, replay and MCP integration in automated checks.
-- [ ] RP06 · Open both cartridges through the system picker and drag the window by its top edge in an unlocked Mac session.
+- [x] [RP06 Mac check](../../journal/RP06/20261210T072315Z.json) · Opened both production cartridges through the system picker, lit the lantern, opened the door and dragged the window during play.
 - [x] [RP07a](../../journal/RP07a/PROGRESS.md) · Passed the hosted offline PR checks and replayed both Linux recordings in both Mac players.
 - [ ] RP07a · Verify the expiry of a hosted failure artifact and record the private location of any selected milestone.
 - [ ] [RP07b](../../journal/RP07b/PROGRESS.md) · Paid execution paused by the owner. Live diagnosis and both Mac replays remain pending.
@@ -226,7 +226,6 @@ Ship the player as an opt-in choice. If it regresses, select the existing PyBoy 
 
 ## Open decisions and evidence gaps
 
-- **Mac window.** Both production cartridges [launched with `--rom`](../../journal/RP06/20261209T195713Z.json). The [automated checks](../../journal/RP06/20261210T055554Z.json) passed, but the Mac was locked during the hands-on check. The picker and physical window drag remain unverified.
 - **Retention.** The [successful artifact](../../journal/RP07a/20261210T054520Z.json) expires on 2026-12-24 at 03:46 UTC. Select a private archive destination before retaining it indefinitely. Local failure tests verified the 30-day manifest. The only [failed hosted run](https://github.com/pmenglund/rgb/actions/runs/48428607715) ran out of disk during compiler preparation, before recording began. Check the actual expiry on the next failure that produces evidence.
 - **Live R5.** Keep the paid job paused until the owner resumes it. Acceptance still requires a real Codex diagnosis on the merged revision and matching headless and graphical Mac replays.
 - **Additional R7 claims.** No authorized commercial case was supplied. The Mac inventory on 2026-12-10 recognized no Chromatic USB or camera interface. Chromatic and Nintendo observations remain independent and optional for the first playable release. No cartridge writes are authorized.
