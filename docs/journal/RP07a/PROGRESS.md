@@ -241,3 +241,19 @@ See the [run record](20261209T203455Z.json) for hashes and commands.
 A manifest cannot authenticate its source. Hosted execution and storage
 remain unverified. The Mac was locked during the separate manual window
 check, so physical dragging and the system file picker remain unverified.
+
+## Hosted PR replay · 2026-12-10 05:45:20 UTC
+
+[PR 4](https://github.com/pmenglund/rgb/pull/4) passed
+[scripted Linux verification](https://github.com/pmenglund/rgb/actions/runs/48444883237).
+The tested tree at `c4a2baa` matches merged main at `61d19f9`. The private
+archive matched GitHub's SHA-256 and 14-day expiry. At the exact tested
+revision, `python3 -B tools/pocket/replay_pr.py BUNDLE` verified 86 files,
+14 compatibility cases and the Mac fixture identities. Both recordings
+matched through frame 20 in the headless player and graphical console.
+
+[Run record](20261210T054520Z.json) · Finished at 05:47:58 UTC after 158
+seconds. The earlier hosted failure preceded artifact collection. Only
+local tests verified the 30-day failure policy. Select any milestones for
+durable private storage before the successful artifact expires on December
+24 at 03:46 UTC. The paid investigation remains paused.
