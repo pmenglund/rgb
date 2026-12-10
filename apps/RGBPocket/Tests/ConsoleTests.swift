@@ -3,6 +3,20 @@ import XCTest
 @testable import RGBPocket
 
 final class ConsoleTests: XCTestCase {
+  private let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
+  private func lanternFixture() throws -> URL {
+    let path =
+      ProcessInfo.processInfo.environment["RGB_POCKET_FIXTURES"] ?? "target/rgb-pocket/fixtures"
+    let directory = URL(fileURLWithPath: path, isDirectory: true, relativeTo: root)
+    let fixture = directory.appendingPathComponent("lantern-room.gb")
+    return try XCTUnwrap(
+      FileManager.default.isReadableFile(atPath: fixture.path) ? fixture : nil,
+      "Missing \(fixture.path). Prepare the Pocket fixtures or set TEST_RUNNER_RGB_POCKET_FIXTURES."
+    )
+  }
+
   func testIntegerPixels() {
     for scale in [CGFloat(1), 2] {
       for width in 300...600 {
@@ -84,9 +98,7 @@ extension ConsoleTests {
     let player = Player(preferences: preferences)
     defer { player.close() }
     XCTAssertEqual(player.historySeconds, 10)
-    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    let fixture = root.appendingPathComponent("target/rgb-pocket/fixtures/lantern-room.gb")
+    let fixture = try lanternFixture()
     try player.open(fixture, running: false)
     let first = try XCTUnwrap(player.game)
     try first.step()
@@ -123,9 +135,7 @@ extension ConsoleTests {
   }
 
   @MainActor func testOpenPreservesRunningCartridgeAndHandoffIsExclusive() throws {
-    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    let fixture = root.appendingPathComponent("target/rgb-pocket/fixtures/lantern-room.gb")
+    let fixture = try lanternFixture()
     let player = Player()
     defer { player.close() }
     try player.open(fixture)

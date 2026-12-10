@@ -64,6 +64,10 @@ stays unchanged. Keep comparisons private because they include game state.
 ## Verification
 
 Run these from the repository root with an active graphical login.
+Both checks default to `target/rgb-pocket/fixtures`. If you set
+`RGB_POCKET_FIXTURES` to a custom fixture directory, run
+`export TEST_RUNNER_RGB_POCKET_FIXTURES="$RGB_POCKET_FIXTURES"` before
+`xcodebuild` so Xcode passes that directory to the test process.
 
 ```sh
 xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket \
