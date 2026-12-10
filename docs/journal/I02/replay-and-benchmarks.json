@@ -1,0 +1,94 @@
+{
+  "cargo_baseline": "c4374cd",
+  "vm_tip": "11a0722",
+  "host": "arm64 Darwin",
+  "host_rust": "1.100.1",
+  "emulator": "PyBoy 2.9.0",
+  "target_pins": "reference/rust-target.json",
+  "reference_pins": "reference/lock.json",
+  "production": {
+    "c": {
+      "boot_frame": 75,
+      "rom_sha256": "0cb02cc6a917134fe4208321b8687e377322fb07a6fbaf86a85afd385fd77df5"
+    },
+    "rust": {
+      "boot_frame": 86,
+      "rom_sha256": "9fb9d6be478bee387fa641ca354dedbd763262355ba746084186755e641ceb42"
+    }
+  },
+  "trace": {
+    "c": {
+      "boot_frame": 74,
+      "rom_sha256": "f064bf53f499f0b42de821618317f418fd039422d232da2fa7ca742039132ada"
+    },
+    "rust": {
+      "boot_frame": 85,
+      "rom_sha256": "683c77809eea0456f49ff41c04c8f9499e5ac8f141cd4f1ff8df897dbf57110f"
+    }
+  },
+  "matched_frames": 66,
+  "lantern_frame": 38,
+  "lantern_active_t_cycles": {
+    "c": 6880,
+    "rust": 15804
+  },
+  "interpreter_t_cycles": {
+    "stop": {
+      "c": [
+        1416
+      ],
+      "rust": [
+        4452
+      ]
+    },
+    "copy_eight_words": {
+      "c": [
+        39568
+      ],
+      "rust": [
+        172936
+      ]
+    },
+    "input_across_wait": {
+      "c": [
+        3144,
+        2840
+      ],
+      "rust": [
+        12604,
+        12756
+      ]
+    },
+    "stack_32_words": {
+      "c": [
+        48020
+      ],
+      "rust": [
+        206116
+      ]
+    }
+  },
+  "v04_report_sha256": {
+    "intrinsic": "3d70f1571040af697675ce997cfffd15219399bd2b76fe811710061313192ccf",
+    "demo": "2d54f8cceda5b8c83b5f3f01ace27c4624e5f0b5323ccc567ce281c779b0686e",
+    "report": "75e55b97dd99e6a0215f152b4aa52a76266f8e4ffceedbf01afbdcd222d3a998"
+  },
+  "local_performance": "fail",
+  "chromatic": "pending",
+  "hosted_ci": "pending",
+  "published_package": {
+    "archive": "pilot.zip",
+    "archive_sha256": "0bfcc1ea6a388d24165eed54bc3f1335041fa61cd9ecc8c0c4322c3e0952e182",
+    "archived_files_including_manifest": 260,
+    "manifest_sha256": "88e08c00c4d6be574af67e64b911d1959035103cc7e7b94a6b018db43dad7829",
+    "production_rom_sha256": "691e7eac2418ada7cf7f3b43dea9303d235d741a8e51311ac46d47ba3919ac82"
+  },
+  "published_profile": "Matched both repeated production profiles and the two diagnostic control builds",
+  "local_ci": {
+    "platform": "linux/amd64",
+    "network": "disabled",
+    "cargo_verify": "pass",
+    "c_oracle_and_generated_parity": "pass",
+    "build_image": "sha256:31ab89e4e5b611882a774963843cc9bcaef86643f261210825ecc1e07fa1d523"
+  }
+}

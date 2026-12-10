@@ -1,0 +1,125 @@
+{
+  "task_id": "RP06",
+  "run_id": "20261209T192502Z",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "b6699957f0fdf10233afa45c1c9f2eb955aafe72",
+  "result_commit": null,
+  "start_utc": "2026-12-09T19:25:02+00:00",
+  "end_utc": "2026-12-09T19:38:09+00:00",
+  "elapsed_seconds": 787,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Let a player choose a destination and export selected replay checkpoints without raw memory.",
+  "hypothesis": "A paused manual session can export selected historical observations without changing the active run or exposing cartridge bytes.",
+  "environment": {
+    "hosts": {
+      "mac": {
+        "platform": "Darwin-arm64",
+        "tools": {
+          "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+          "jq": "jq-1.7.1-apple",
+          "python3": "Python 3.14.3",
+          "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)"
+        },
+        "elapsed_seconds": 23,
+        "result": "passed",
+        "retention_days": 14,
+        "manifest_sha256": "6066501760de4ca9267f377fd60c74c694ef7b11d2ace2b586b1e4075dac2b2b",
+        "calls": 686,
+        "mcp_tools": 14,
+        "selected_files": 86
+      },
+      "linux": {
+        "platform": "Linux-x86_64",
+        "tools": {
+          "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+          "jq": "jq-1.6",
+          "python3": "Python 3.13.18",
+          "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+        },
+        "elapsed_seconds": 99,
+        "result": "passed",
+        "retention_days": 14,
+        "manifest_sha256": "a5fc62e3849d4645bdf1328fb8ce38b28e5de7f7124525325d4d843df7c71957",
+        "calls": 684,
+        "mcp_tools": 14,
+        "selected_files": 86
+      }
+    },
+    "xcode": "27.2",
+    "docker": "Offline linux/amd64 with read-only source and prior cold-build inputs."
+  },
+  "commands": [
+    "cargo xtask verify-pocket-session",
+    "sh tools/pocket/verify-ffi.sh",
+    "sh tools/pocket/verify-console.sh",
+    "cargo xtask verify-pocket",
+    "cargo xtask verify-pocket-compat",
+    "xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -destination platform=macOS,arch=arm64 -derivedDataPath <scratch> CODE_SIGNING_ALLOWED=NO test",
+    "sh tools/pocket/ci.sh verify <work>",
+    "sh tools/pocket/ci.sh compatibility <work>",
+    "sh tools/pocket/ci.sh evidence <work> 0 success",
+    "sh tools/pocket/replay.sh <headless|console> <linux-recording>",
+    "rgb-pocket-replay /bundle /fixtures/named.gb /fixtures/named.inspect.json",
+    "git diff --check"
+  ],
+  "results": {
+    "rom_sha256": "784193c17b4f9cc9bded628e2e1fe7ad98e274c376ac3aa2f115ebc4f620bb23",
+    "descriptor_sha256": "cde85b783c98cec033beeb990e6994ac1a164cc2d2836b6c495dd5f8f7f66cf1",
+    "engine_revision": "7321ddfe49a26b6c19df5ae321c8c9c2467bf63672ea0d73960645f3699e3376",
+    "export_sha256": {
+      "frame-15.json": "b005d738e3bf2968d7d481563bb1fb9063ca73dcdd86d8bb8ecc17ddfaf95b85",
+      "frame-15.png": "26787ff587b488a12c1417b2ddae099e467fbe33671d76b86ea45f0652e72790",
+      "frame-16.json": "e55c541161012e1a8cff1963e61afcd4256555f6ce6f5fc946dd01919de1fa44",
+      "frame-16.png": "2172971685b156b7d545e1fcc50a066ea84df491d523b0d105d09deb96e7f8b7",
+      "frame-53.json": "189745cba73b7be862b811dcec5ff1435fb37465e12ad4475ef9aa3d14cf01a6",
+      "frame-53.png": "3e1e30fdae29a965c013341972e102a276588ba666412ed3f9b83080c6dd488b",
+      "replay.json": "80145e54eb8b05432473647c98adaacc0a2876f379427c94987060ddd5a39b7e"
+    },
+    "frames": [
+      {
+        "frame": 15,
+        "cycle": 2788168,
+        "observation": "frame-15.json"
+      },
+      {
+        "frame": 16,
+        "cycle": 2858392,
+        "observation": "frame-16.json"
+      },
+      {
+        "frame": 53,
+        "cycle": 5456680,
+        "observation": "frame-53.json"
+      }
+    ],
+    "round_trip": "Native Swift player output matched original MCP observations and replayed on the Mac console, headless Mac and offline Linux through frame 53. Export left the game paused at its original cycle.",
+    "cross_host": "Matched all 40 scripted observations plus nine private checkpoints, including mapped bytes and pictures. Both Mac players verified both Linux scripted recordings.",
+    "compatibility_cases": 14,
+    "private_directory": "target/rgb-pocket/rp06-20261209T192502Z/reviewed",
+    "xcode_tests": 4,
+    "session_contracts": {
+      "replays": 6,
+      "observations": 32
+    }
+  },
+  "failed_attempts": [
+    "During the first Linux run the producer had already compiled before the selected replay test was added. The newer checker correctly failed on the absent recording. Reran from a fixed copy containing both changes."
+  ],
+  "reviews": {
+    "review-qa": "Added write-failure injection and cleanup checks.",
+    "review-security": "Stage privately, check owner and mode, publish without replacement, and warn about shared storage and inherited access."
+  },
+  "human_interventions": [],
+  "limitations": [
+    "Local runs only. Manifests point to the baseline with working changes.",
+    "The native exercise drives selection and export programmatically. The system folder picker was not clicked manually.",
+    "Xcode repeated the existing priority warning during cartridge open.",
+    "Hosted PR, storage settings and live post-merge checks remain pending."
+  ],
+  "publication": "Private folder only. A digest replaces the emulated memory image. The CI file selection stays unchanged. No ROMs or recordings added to Git."
+}

@@ -1,0 +1,138 @@
+{
+  "task_id": "RP07b",
+  "run_id": "20261209T225024Z",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "8ce39b24e4773dea34ccaf324a0fb7d570117075",
+  "github_main": "32285d484dc45dd17f68414073d75f8282ce2bd0",
+  "result_commit": null,
+  "start_utc": "2026-12-09T22:50:24+00:00",
+  "end_utc": "2026-12-09T23:12:09+00:00",
+  "elapsed_seconds": 1305,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Open a draft PR for hosted checks and stop before merge.",
+  "hypothesis": "The pilot cartridges can retain their reviewed identities alongside the full native VM.",
+  "environment": [
+    "macOS arm64",
+    "Rust 1.100.1",
+    "Swift 6.4.2",
+    "Pinned Rust-Z80",
+    "Docker linux/amd64, offline with cached verified inputs",
+    "Codex CLI 0.174.0 with loopback Responses fixture"
+  ],
+  "commands": [
+    "cargo xtask verify",
+    "cargo fmt --all --check",
+    "cargo test --workspace --locked --offline",
+    "cargo test -p rgb-vm --test core --no-default-features --locked --offline",
+    "cargo test -p rgb-vm --test core --features native-sm83 --locked --offline",
+    "cargo clippy --workspace --all-targets --locked --offline -- -D warnings",
+    "actionlint .github/workflows/*.yml",
+    "python3 -B tools/pocket/test-live-workflow.py",
+    "sh tools/verify-reference.sh --build-oracle /out/oracle (Linux)",
+    "sh tools/verify-generated.sh (RGB_ORACLE_DIR set to the Linux pair)",
+    "sh tools/verify-native.sh (same reference, pinned target shell)",
+    "sh tools/verify-target-vm.sh",
+    "sh tools/pocket/build-fixtures.sh ABSOLUTE_FRESH_DIRECTORY (Mac and Linux)",
+    "cargo xtask verify-pocket",
+    "sh tools/pocket/ci.sh verify WORK",
+    "sh tools/pocket/ci.sh compatibility WORK",
+    "sh tools/pocket/ci.sh evidence WORK 0 success",
+    "sh tools/pocket/live.sh test WORK",
+    "sh tools/pocket/replay.sh MODE RECORDING/replay.json (headless and console, both cases)",
+    "cargo clippy -p rgb-vm --features native-sm83 --all-targets --locked --offline -- -D warnings",
+    "sh tools/verify-viability.sh (pinned target shell)"
+  ],
+  "mac_linux_identical_sha256": {
+    "inspection/extended.gb": "740a3d102791d6a28fad6a8d6828404f30e36181d29211a8daefa8eadfd64013",
+    "inspection/extended.inspect.json": "e50cdb9ff31fec76d82ba3784f671bc8befa8c1ec59d957a0e505668bf8ca582",
+    "inspection/faulty.gb": "ed6b37aca21b7345df4133c60849d8852b8984051cfadead62d72dd4c378cda3",
+    "inspection/faulty.inspect.json": "8801e7b16fecbc11474485d436ce34ea4eae9e5a81fb726bec0182fe11e50702",
+    "inspection/manifest.json": "e03859aa1ca85fd0339d6bd3c62f6a95ca71874be89ab43eae390d5cafd55269",
+    "inspection/named.gb": "784193c17b4f9cc9bded628e2e1fe7ad98e274c376ac3aa2f115ebc4f620bb23",
+    "inspection/named.inspect.json": "cde85b783c98cec033beeb990e6994ac1a164cc2d2836b6c495dd5f8f7f66cf1",
+    "lantern-room.gb": "9fb9d6be478bee387fa641ca354dedbd763262355ba746084186755e641ceb42",
+    "manifest.json": "66dd58bdcbe9e498df87fd154630dfb0d39980fc311fcbf8ddbe0ad9a5861639",
+    "pressure-plate.gb": "c944ab717a86ab5479155267736d33a2c7d2424194c3addb6e679ad57eb34cb3"
+  },
+  "vm": {
+    "host": 131,
+    "target": 134,
+    "native_fixed_rom_free_bytes": 65,
+    "reference_platform": "linux-x64",
+    "shared_programs": 90
+  },
+  "mac_scripted": {
+    "calls": 685,
+    "tools": 14
+  },
+  "offline_diagnosis": {
+    "named": {
+      "result": "offline_verified",
+      "calls": 42,
+      "bars_visible": false,
+      "frame": 16
+    },
+    "faulty": {
+      "result": "offline_verified",
+      "calls": 42,
+      "bars_visible": true,
+      "frame": 16
+    },
+    "wrong": {
+      "result": "failed",
+      "calls": 42,
+      "bars_visible": false,
+      "frame": 16
+    }
+  },
+  "mac_replay": {
+    "named": {
+      "headless": 16,
+      "console": 16
+    },
+    "faulty": {
+      "headless": 16,
+      "console": 16
+    }
+  },
+  "failed_attempts": [
+    "The expanded VM recognized the former unsupported opcode 0x80. Tested both modes and a shared invalid opcode.",
+    "Host lint required registering the SM83 architecture.",
+    "The native build exceeded fixed ROM by 117 bytes with the pilot word reader.",
+    "The Mac color C build was unrecognized. The approved Linux pair passed.",
+    "The native-only linker build script changed Mac pilot layout.",
+    "The first Linux check rejected fixtures built before the preparation script changed. The pinned verifier selected the failure evidence for 30 days."
+  ],
+  "human_interventions": [
+    "Owner restricted the credential to the main-only environment and authorized a draft PR only."
+  ],
+  "live_R5": "pending trusted main run and both Mac replays",
+  "published_artifacts": [],
+  "linux_scripted": {
+    "calls": 684,
+    "tools": 14,
+    "public_cases": 14,
+    "files": 86,
+    "pass_retention_days": 14,
+    "failure_retention_days": 30,
+    "verifier": "0b05373ae4b2031f09d51155f734ceb2234fa9ce",
+    "recording_revision": "8ce39b24e4773dea34ccaf324a0fb7d570117075",
+    "scope": "Local integrated working files before the merge commit. Hosted storage unverified."
+  },
+  "reviews": {
+    "qa": "Preserved extended game state across script launch, tested child join and cold reset, and reproduced the benchmark report.",
+    "architecture": "Restricted compact reads to SM83 native targets, added host feature coverage and kept the entire VM crate in every VM workspace."
+  },
+  "benchmark": {
+    "report_reproduced": true,
+    "existing_cpu_misses": {
+      "copy_eight_words": 172936,
+      "stack_32_words": 206116
+    }
+  }
+}

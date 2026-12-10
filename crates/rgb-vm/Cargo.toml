@@ -13,3 +13,7 @@ native-sm83 = ["extended"]
 
 [dependencies]
 rgb-hal = { path = "../rgb-hal" }
+
+# The pinned Rust-Z80 compiler adds this architecture to rustc's built-in list.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_arch, values("sm83"))'] }

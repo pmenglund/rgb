@@ -105,7 +105,7 @@ def measure(directory, rust, golden):
     production = golden["production"]
     known = [production["rust"]] if rust else list(production["c_builds"].values())
     if digest not in [x["rom_sha256"] for x in known]:
-        raise ValueError("production ROM differs from P01")
+        raise ValueError("production ROM differs from the reviewed build")
     expected = [dict(row, state=None) for row in golden["frames"]]
     meters = []
     for marker in (None, 0xa5, 0x5a):
@@ -122,6 +122,6 @@ def measure(directory, rust, golden):
 
 
 if __name__ == "__main__":
-    golden = json.loads(Path("docs/journal/P01/comparison.json").read_text())
+    golden = runpy.run_path(str(Path(__file__).with_name("demo-oracle.py")))["current_oracle"]()
     report = {name:measure(Path(arg), name=="rust", golden) for name,arg in zip(("c","rust"),sys.argv[1:3])}
     Path(sys.argv[3]).write_text(json.dumps(report,indent=2)+"\n")

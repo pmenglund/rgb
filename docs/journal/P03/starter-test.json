@@ -1,0 +1,101 @@
+{
+  "default_rom_sha256": "c944ab717a86ab5479155267736d33a2c7d2424194c3addb6e679ad57eb34cb3",
+  "default_checkpoints": 20,
+  "edited_replay": {
+    "rom_sha256": "4154f4ef5d471d0723a36758664aade33751cf3c3db4cf7f3abcd64e0b4bd2ed",
+    "boot_frame": 91,
+    "checks": [
+      {
+        "checkpoint": "start",
+        "player": [
+          6,
+          8
+        ],
+        "door_open": false,
+        "screen_sha256": "d213bee7a7a1d6c6c0e153c849d475f3c77b59081779408b42c7e2b5d204fd06"
+      },
+      {
+        "checkpoint": "approach-old-switch",
+        "player": [
+          6,
+          9
+        ],
+        "door_open": false,
+        "screen_sha256": "f94c74c10a741346a30325d92bcd4d6a19a7a1968dd3fdb63e3443debf6ec4f3"
+      },
+      {
+        "checkpoint": "old-switch-is-floor",
+        "player": [
+          7,
+          9
+        ],
+        "door_open": false,
+        "screen_sha256": "5b0f5c65a44fee7d15bd5d01aee872084e4e28bab44ce95a6cec49af7777e272"
+      },
+      {
+        "checkpoint": "leave-old-switch",
+        "player": [
+          6,
+          9
+        ],
+        "door_open": false,
+        "screen_sha256": "f94c74c10a741346a30325d92bcd4d6a19a7a1968dd3fdb63e3443debf6ec4f3"
+      },
+      {
+        "checkpoint": "return-to-start",
+        "player": [
+          6,
+          8
+        ],
+        "door_open": false,
+        "screen_sha256": "d213bee7a7a1d6c6c0e153c849d475f3c77b59081779408b42c7e2b5d204fd06"
+      },
+      {
+        "checkpoint": "moved-switch-opens-door",
+        "player": [
+          7,
+          8
+        ],
+        "door_open": true,
+        "screen_sha256": "edae3d701fa880df81e9d6434f22c8b037e8e14d54eb29e25d2ef7038e7ba3cb"
+      },
+      {
+        "checkpoint": "leave-switch",
+        "player": [
+          8,
+          8
+        ],
+        "door_open": true,
+        "screen_sha256": "09082adbcb7293a71a37beeb0b8623ef52f3fb14dca18fc479201b0b822228d6"
+      },
+      {
+        "checkpoint": "cross-door",
+        "player": [
+          9,
+          8
+        ],
+        "door_open": true,
+        "screen_sha256": "800f421f49dbca2e317aa68f2a5315a018d5473203f94293a30b00a8515c9e67"
+      },
+      {
+        "checkpoint": "through-door",
+        "player": [
+          10,
+          8
+        ],
+        "door_open": true,
+        "screen_sha256": "48a89ead6b7fe3a4948b3afd48005b828b51e22f044a139b6f769b1f9c921470"
+      }
+    ],
+    "directions": [
+      "down",
+      "right",
+      "left",
+      "up",
+      "right",
+      "right",
+      "right",
+      "right"
+    ]
+  }
+}

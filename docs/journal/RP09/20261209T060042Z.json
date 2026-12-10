@@ -1,0 +1,74 @@
+{
+  "agent": "Codex",
+  "model": null,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "result_commit": null,
+  "environment": {
+    "host": "Darwin arm64",
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+    "python": "Python 3.13.15",
+    "pyboy": "2.9.0",
+    "target": "T01 rust-z80 09f85704203cf15f2cd1da7f033a2ce1eb540d0d, cargo-gb 0.2.0",
+    "linux": "amd64 offline Docker with matching Mac-built diagnostic inputs",
+    "provenance": "sources.json"
+  },
+  "task_id": "RP09",
+  "run_id": "20261209T060042Z",
+  "start_utc": "2026-12-09T06:00:42+00:00",
+  "end_utc": "2026-12-09T06:19:32+00:00",
+  "elapsed_seconds": 1130,
+  "baseline_commit": "d29d82a7182a0e808fdd7eaa6e10f76613205866",
+  "goal": "Exercise color-only gameplay with independent evidence while preserving the DMG cases.",
+  "hypothesis": "Comparing generations independently of startup and menu rendering identifies color and gameplay regressions.",
+  "commands": [
+    "sh tools/pocket/prepare-compat.sh",
+    "python3 -B tools/pocket/build-diagnostics.py <fresh-output>",
+    "diff -qr <fresh-output> <inputs>/diagnostics",
+    "cargo test -p rgb-emulator --locked",
+    "cargo xtask verify-pocket-compat",
+    "cargo xtask verify-pocket",
+    "cargo xtask verify-pocket-cpu",
+    "sh tools/pocket/ci.sh compatibility <linux-scratch>",
+    "python3 -B tools/pocket/test-private.py",
+    "sh tools/pocket/verify-console.sh",
+    "git diff --check"
+  ],
+  "results": {
+    "dashboards": {
+      "dmg": {
+        "index": "compatibility/rgb-pocket/dmg-results/dashboard.json",
+        "sha256": "e02bb1b00ff471cca9863be7f263ca4f55d45eceaeb0d6367b9c42621f6d4581"
+      },
+      "cgb": {
+        "index": "compatibility/rgb-pocket/cgb-results/dashboard.json",
+        "sha256": "f83c996772406beb36950bf350b3740d95f4e330a40b74839e9e0ee3188cc501"
+      }
+    },
+    "engine": "8135004e619bd06bfec645a072a91c1c11ab11dc0aa68dd5558e0d04002e8483",
+    "public": "10 DMG and 4 CGB cases, including 9 independently checked Life checkpoints. Offline Linux and Mac dashboards matched.",
+    "private": "Synthetic DMG and CGB, including mismatched mode, bad digest and checkout exclusion.",
+    "host": "Aggregate passed including 5 replays and 30 observations. 498000 pinned SM83 vectors passed separately.",
+    "console": "Native Mac exercise, 14 color frames and 66 production pictures.",
+    "benchmarks": null
+  },
+  "failed_approaches": [
+    "The packager used .gbc for a CGB-only build. Select the actual filename before packaging the paired descriptors.",
+    "The initial color private test cleared one entry and left boot colors in use. Clear every background palette byte before comparing.",
+    "The first console test checked the image before the asynchronous main queue ran. Wait for frame 14 with a bounded deadline."
+  ],
+  "human_interventions": [],
+  "limitations": [
+    "Life menu samples 5 and 9 and transition 19 differ. No timing claim from an image match.",
+    "Dual-mode games stay on the DMG session path. Full LCD contention, speed-change display artifacts, audio, persistent saves, hardware and hosted CI remain unverified."
+  ],
+  "publication_notes": [
+    "Life uses a deterministic input sequence and independent color-by-age simulation.",
+    "The same LCD time base supports double-speed CPU replay.",
+    "No ROM, GIF, game screenshot, music or private data included."
+  ]
+}

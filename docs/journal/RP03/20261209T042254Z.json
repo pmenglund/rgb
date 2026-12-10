@@ -1,0 +1,111 @@
+{
+  "task_id": "RP03",
+  "run_id": "20261209T042254Z",
+  "agent": "Codex",
+  "model": null,
+  "start_utc": "2026-12-09T04:22:54+00:00",
+  "end_utc": "2026-12-09T04:33:30+00:00",
+  "elapsed_seconds": 636,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "baseline_commit": "7aa5ec71b1b7c7c72bc760538fb325b5983905f1",
+  "result_commit": null,
+  "goal": "Serialize execution and retain immutable observations with independent replay evidence.",
+  "hypothesis": "A bounded worker queue and shared pages preserve observation identity under eviction and concurrent readers.",
+  "environment": {
+    "mac": "Apple Silicon Rust and Cargo 1.100.1",
+    "schema": "Python 3.14 and jsonschema 4.25.1",
+    "dependencies": "pocket/Cargo.lock",
+    "source": "Original host implementation. See docs/journal/RP02/sources.json for LCD facts."
+  },
+  "commands": [
+    "cargo fmt --all --check",
+    "cargo fmt --manifest-path pocket/Cargo.toml --all --check",
+    "cargo clippy --manifest-path pocket/Cargo.toml --workspace --all-targets --locked --offline -- -D warnings",
+    "cargo test --manifest-path pocket/Cargo.toml --workspace --locked --offline",
+    "cargo xtask verify-pocket-games verify-pocket-session",
+    "Validate all exported replay and frame JSON with Draft202012Validator and compatibility/rgb-pocket/contracts.schema.json"
+  ],
+  "results": {
+    "roms": [
+      "9fb9d6be478bee387fa641ca354dedbd763262355ba746084186755e641ceb42",
+      "c944ab717a86ab5479155267736d33a2c7d2424194c3addb6e679ad57eb34cb3"
+    ],
+    "revision": "a18e7ea19d2fd88317c1d33dd8d6e449265b4fe8e8bd89e5caf43c421fb79b56",
+    "history_seconds": [
+      0,
+      10
+    ],
+    "pacing": [
+      "normal",
+      "accelerated"
+    ],
+    "production_frames_per_rom": 12,
+    "original_routes": "pass",
+    "replay_comparisons": 8,
+    "first_different_frame": 5,
+    "validated_records": 32,
+    "extra_replays": [
+      "129 input changes across pages and ring eviction",
+      "controller loss and neutral reconnect"
+    ],
+    "partial_cancel_cycle": 36,
+    "memory": [
+      {
+        "frame": 1,
+        "retained": 1,
+        "rss_kib": 8096
+      },
+      {
+        "frame": 300,
+        "retained": 300,
+        "rss_kib": 8464
+      },
+      {
+        "frame": 600,
+        "retained": 598,
+        "rss_kib": 9248
+      },
+      {
+        "frame": 900,
+        "retained": 598,
+        "rss_kib": 9248
+      },
+      {
+        "frame": 1300,
+        "retained": 598,
+        "rss_kib": 9248
+      }
+    ],
+    "ci": "pending"
+  },
+  "attempts": [
+    "Shell CDPATH duplicated fixture paths. Cleared CDPATH in directory substitutions.",
+    "The sandbox denied ps. Repeated on the host with process memory sampling permitted."
+  ],
+  "human_interventions": [],
+  "review": {
+    "architecture": "Recover lost step replies from their live pins, bound receipts and preserve per-run request identities. Log neutral handoff. Include build inputs recursively.",
+    "qa": "Enforce schema checks on exports and test mapped bytes after eviction and multi-page export."
+  },
+  "limitations": [
+    "Memory measurements are process RSS for this replay on macOS. The input log and unique request IDs are retained for the run.",
+    "Real game fields and publication timing are RP04. Linux to Mac comparison belongs to RP07a."
+  ],
+  "publication_notes": [
+    "Retain only hashes and aggregate measurements in Git. Mapped memory can contain ROM bytes. Do not publish bundles."
+  ],
+  "artifact_sha256": {
+    "handoff/replay.json": "c1a82a60fa4e67d844a5d6779f2d7df9846917fe53945334f8b96f8c052c7d95",
+    "lantern-room/divergence.json": "8449473861a337cb93b084bad940d1aada3e51a45103c04e58fe892e1b1350f3",
+    "lantern-room/replay.json": "67389884964eee6da11288ade962dda39e6019d5a5eebbb88a787f676b8969d2",
+    "memory.json": "fcfe3beadb650a9dbf70f20ca9fa3591fbcc2e49c3426efa2e4e0558b97650db",
+    "paging/invalid/replay.json": "6c676452bc08d93415e1b6d82bcbe607cc16aecd2f50d00924e0a6d17ded1881",
+    "paging/replay.json": "64522e4187f8e0d48c6c6f4bf125ea015f8a3af13c73634778bb69121b42bdbb",
+    "pressure-plate/divergence.json": "95801b6e6f212d94e1e9c33f16f823e911194fa1d010657a60ab6cbc040898c3",
+    "pressure-plate/replay.json": "06714ef04a0a32ebb6a1768424deb68bdaa9cc8183638be5e99b8f5e5ed67f53"
+  },
+  "next": "RP04 named publication and timing experiment."
+}

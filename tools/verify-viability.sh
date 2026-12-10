@@ -21,13 +21,14 @@ if [ -z "${RGB_GAME_C_DIR:-}" ]; then sh tools/verify-reference.sh --build-game 
 RGB_REPLAY_STATE=0 sh tools/build-demo.sh "$scratch/game-rust"
 "$python" tools/benchmark-demo.py "$c" "$scratch/game-rust" "$evidence/demo.json"
 python3 tools/assess-viability.py "$evidence/demo.json" "$evidence/intrinsic.json" "$evidence/report.json"
-journal=docs/journal/B02
+journal=docs/journal/$(cat reference/vm-revision)
 cmp "$evidence/intrinsic.json" "$journal/intrinsic.json"
 cmp "$evidence/report.json" "$journal/report.json"
 python3 tools/assess-viability.py "$journal/demo.json" "$journal/intrinsic.json" "$scratch/published.json"
 cmp "$scratch/published.json" "$journal/report.json"
-jq -en --slurpfile observed "$evidence/demo.json" --slurpfile known "$journal/demo.json" '
-    ($observed[0].rust == $known[0].rust) and any($known[0].c_builds[]; . == $observed[0].c)' >/dev/null
+jq -en --slurpfile observed "$evidence/demo.json" --slurpfile known "$journal/demo.json" --slurpfile baseline docs/journal/B02/demo.json '
+    ($observed[0].rust == $known[0].rust) and any($baseline[0].c_builds[]; . == $observed[0].c) and
+    any($baseline[0].c_builds[]; . == $known[0].c)' >/dev/null
 
 # Both faults must fail on the relevant guard before recording timing.
 python3 - "$build" <<'PY'

@@ -128,6 +128,17 @@ pub trait Cartridge {
     /// Returns None when the selected ROM bank or byte is unavailable.
     fn read_rom(&mut self, location: RomAddress) -> Option<u8>;
 
+    /// Read two consecutive bytes as a big-endian u16, or return the first unavailable CPU address.
+    /// Each byte uses its own ROM window. Cartridges with observable reads
+    /// must read in address order and stop at the first failure.
+    fn read_rom_be_u16(&mut self, start: RomAddress) -> Result<u16, u16> {
+        let first_byte = self.read_rom(start).ok_or(start.address())?;
+        let next = start.address() + 1;
+        let second = RomAddress::new(start.requested_bank(), next).ok_or(next)?;
+        let second_byte = self.read_rom(second).ok_or(next)?;
+        Ok(u16::from_be_bytes([first_byte, second_byte]))
+    }
+
     /// Snapshot of the game platform's wrapping 16-bit VBlank clock.
     fn frame_counter(&self) -> Option<u16> {
         None

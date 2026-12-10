@@ -1,0 +1,92 @@
+{
+  "task_id": "RP01",
+  "run_id": "20261209T035744Z",
+  "agent": "Codex",
+  "model": null,
+  "start_utc": "2026-12-09T03:57:44+00:00",
+  "end_utc": "2026-12-09T04:11:47+00:00",
+  "elapsed_seconds": 843,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "baseline_commit": "490e2f2d95f237c04af11231375f7803394b6c75",
+  "result_commit": null,
+  "goal": "Execute DMG instructions, timer and joypad interrupts and two cartridge layouts. Preserve the running machine on load failure.",
+  "hypothesis": "One machine cycle per byte transfer plus explicit idle cycles reproduces instruction timing and ordered transfers.",
+  "environment": {
+    "mac": "Apple Silicon rustc and cargo 1.100.1, Python 3.14.3",
+    "linux": "offline linux/amd64 rustc and cargo 1.75.0",
+    "foundation_image": "sha256:31ab89e4e5b611882a774963843cc9bcaef86643f261210825ecc1e07fa1d523",
+    "pins": "reference/rgb-pocket.json",
+    "sources": "docs/journal/RP01/sources.json"
+  },
+  "commands": [
+    "cargo test --locked --offline -p rgb-emulator",
+    "cargo fmt --all --check",
+    "cargo clippy --workspace --all-targets --locked --offline -- -D warnings",
+    "cargo xtask verify",
+    "sh tools/build-trace-mutant.sh \"$S/mutant\"",
+    "cargo test --locked --offline --workspace --manifest-path pocket/Cargo.toml",
+    "cargo clippy --locked --offline --workspace --manifest-path pocket/Cargo.toml --all-targets -- -D warnings",
+    "cargo xtask verify-pocket-baseline verify-pocket-contracts",
+    "RGB_SM83_VECTORS=\"$S/vectors\" cargo xtask verify-pocket-cpu"
+  ],
+  "results": {
+    "mac_root": "pass",
+    "linux_core_tests_fmt_clippy": "pass",
+    "mutant_mac_and_linux": "pass",
+    "core_tests": 18,
+    "pocket_tests": 3,
+    "host_fixtures_and_contracts": "pass",
+    "external_cpu_cases": 498000,
+    "external_cpu_checks": "Final registers and specified memory, cycle counts, ordered transfers and idle gaps. The separate verifier explicitly runs the data-dependent test.",
+    "roms": [
+      {
+        "role": "lantern-room",
+        "source": "examples/demo-rom",
+        "file": "lantern-room.gb",
+        "bytes": 131072,
+        "sha256": "9fb9d6be478bee387fa641ca354dedbd763262355ba746084186755e641ceb42",
+        "descriptor_sha256": null
+      },
+      {
+        "role": "pressure-plate",
+        "source": "examples/pressure-plate-rom",
+        "file": "pressure-plate.gb",
+        "bytes": 32768,
+        "sha256": "c944ab717a86ab5479155267736d33a2c7d2424194c3addb6e679ad57eb34cb3",
+        "descriptor_sha256": null
+      }
+    ],
+    "benchmarks": null,
+    "ci": "pending",
+    "hardware": "not_applicable"
+  },
+  "review": {
+    "architecture": "Replaced a standalone comparison harness with a crate test adapter, checked the input tree and documented when fault frame identity is absent.",
+    "qa": "Compared ordered bus transfers and idle cycles and added a pending EI/HALT interrupt test."
+  },
+  "attempts": [
+    "The attached checkout required write approval outside the initial sandbox.",
+    "Rust 1.75 Clippy detected an unnecessary binding when test tracing was compiled out. Moved it into the test path and repeated checks."
+  ],
+  "human_interventions": [
+    "Owner requested RP01 and sequential commits for the remaining steps."
+  ],
+  "limitations": [
+    "LCD registers have storage only until RP02. No completed frame exists yet.",
+    "STOP handles ordinary two-byte DMG standby only. No DMA, serial, sound, CGB, external RAM or hardware timing claim."
+  ],
+  "publication_notes": [
+    "498,000 flat-memory CPU cases passed. HALT and STOP were tested separately against the device bus.",
+    "The test ROM reads A and returns from the timer handler to 0x011c.",
+    "Keep commercial assets, ROMs and external vectors outside the journal."
+  ],
+  "next": "RP02 adds LCD timing, rendering and production game replays.",
+  "artifact_sha256": {
+    "crates/rgb-emulator/tests/core.rs": "82b7300778922336625111563bd9c86787b6105f3129227a2116fa1386386419",
+    "crates/rgb-emulator/tests/cycles.txt": "d8a1fc4ee6392a68ff95b5019b7706274ae75383c0c46179d99ecadd46e84b0e",
+    "docs/journal/RP01/sources.json": "62d06dc59084c16acfe61d55b09f9475f0af6c38cf6846cf41c68c52c97727a3"
+  }
+}

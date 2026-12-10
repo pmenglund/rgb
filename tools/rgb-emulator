@@ -1,0 +1,7 @@
+#!/bin/sh
+python=${RGB_EMULATOR_PYTHON:-python3}
+if ! command -v "$python" >/dev/null 2>&1; then
+    echo "Could not find Python at $python. Follow Build and play in README.md and set RGB_EMULATOR_PYTHON." >&2
+    exit 1
+fi
+exec "$python" -B "$(dirname "$0")/rgb_screen.py" "$@"

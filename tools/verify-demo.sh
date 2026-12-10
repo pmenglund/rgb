@@ -6,7 +6,8 @@ scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 trap 'exit 1' HUP INT TERM
 mkdir -p "$evidence"
-golden=docs/journal/P01/comparison.json
+golden="$scratch/comparison.json"
+python3 tools/demo-oracle.py > "$golden"
 for run in first repeat; do
     dir="$scratch/$run"
     mkdir -p "$dir"

@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "rom_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "symbol": "_RGB_INSPECT_V2",
+  "address": 49408,
+  "slot_size": 5,
+  "game_update": {"type": "u16le", "offset": 0},
+  "objects": [
+    {
+      "name": "player",
+      "fields": [{"name": "x", "type": "u8", "offset": 2},{"name": "y", "type": "u8", "offset": 3}]
+    },
+    {"name": "door", "fields": [{"name": "open", "type": "bool", "offset": 4}]}
+  ]
+}

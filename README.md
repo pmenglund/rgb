@@ -8,11 +8,46 @@ The extended Rust runtime implements all 134 instructions defined by GB Studio 4
 
 ## Pilot results
 
-Lantern Room matched the C game across 66 emulator frames. The Rust implementation missed the approved CPU budget in two interpreter workloads and one gameplay frame. All memory budgets passed. Physical Chromatic and Cloud verification are pending. Run `cargo xtask verify-pilot` with the pinned tools to rebuild the local evidence package. [Results and footage](docs/journal/I01/RESULTS.md) · [Compatibility](docs/journal/I01/DASHBOARD.md) · [Time and tokens](docs/journal/I01/EFFORT.md)
+The optimized Rust game matches C across 66 emulator frames. The lantern uses 15,804 active cycles against a 56,179-cycle budget. The copy and stack benchmarks still exceed that limit. Run `cargo xtask verify-demo verify-benchmark verify-viability` with the pinned tools to reproduce the current measurements. [Measured CPU and memory](docs/journal/V04/PROGRESS.md)
+
+Physical Chromatic and Cloud verification are pending. The historical `cargo xtask verify-pilot` and `cargo xtask verify-profile` commands reproduce the original pre-optimization results from local Git history. [Results and footage](docs/journal/I01/RESULTS.md) · [Compatibility](docs/journal/I01/DASHBOARD.md) · [Time and tokens](docs/journal/I01/EFFORT.md)
+
+## Play in RGB Pocket
+
+On macOS, run the shared RGBPocket scheme in [Xcode](apps/RGBPocket/README.md).
+Choose **File → Open Cartridge** and select a locally built game. Use the
+arrow keys, X and Z, Space and Return. To inspect a running game, copy
+the session path from the Game menu and [attach a local MCP observer](pocket/mcp/README.md).
+The player decides when to grant and reclaim control. The existing
+`./play` launcher still opens PyBoy.
+
+Run `cargo xtask verify-pocket` with the [prepared fixtures and host tools](compatibility/rgb-pocket/README.md).
+It runs the scripted player offline, including both versions of the
+Pressure Plate door and a replay of each recording.
 
 ## Play Lantern Room
 
 Build the Rust demo with `cargo xtask demo` using the pinned SM83 toolchain. Open `target/p01/rust/lantern-room.gb` in a Game Boy emulator. Move with the directional pad and press A beside the lantern to light it. [Setup and game source](examples/demo-rom/README.md) · [C and Rust replay](docs/journal/P01/PROGRESS.md)
+
+## Create your own Rust game
+
+From the RGB checkout, create a standalone copy of Pressure Plate. With the [SM83 toolchain and PyBoy](docs/journal/T01/BUILD.md) installed and configured in your shell, run:
+
+```sh
+cargo xtask new-game ../my-game
+cd ../my-game
+./play
+```
+
+While playing, ask a local Codex chat in the new project “What’s on screen?” It can read the open Game Boy display as you move. To build just the cartridge, run `cargo gb build`.
+
+Open `src/game.rs` in your new game and move `PLATE` from `(7, 9)` to `(7, 8)`. Close the emulator and run the last command again. One press of Right now opens the door. To replay the original and edited game automatically, run `cargo xtask verify-starter` from RGB. [Starter guide](examples/pressure-plate-rom/starter-guide.md)
+
+In a generated game, `./play --inspect` also exposes the player coordinates and door state. Ask Codex whether the door’s appearance matches its internal latch. The starter verification includes the normal and deliberately missed redraw. Run just that experiment with `cargo xtask verify-game-state`. [Paired captures](docs/journal/P05/PROGRESS.md)
+
+## Play Pressure Plate
+
+Open a gate by stepping on its switch, then walk through to the other side. Build the standalone Rust game with `cargo xtask pressure-plate` and open `target/p02/pressure-plate.gb` in an emulator. Run `cargo xtask verify-pressure-plate` to replay the interaction. [Play and edit the game](examples/pressure-plate-rom/README.md)
 
 ## Verify a checkout
 

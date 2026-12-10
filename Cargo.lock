@@ -3,6 +3,10 @@
 version = 3
 
 [[package]]
+name = "rgb-emulator"
+version = "0.0.0"
+
+[[package]]
 name = "rgb-hal"
 version = "0.0.0"
 
@@ -13,6 +17,10 @@ dependencies = [
  "rgb-hal",
  "rgb-vm",
 ]
+
+[[package]]
+name = "rgb-inspect"
+version = "0.0.0"
 
 [[package]]
 name = "rgb-target"

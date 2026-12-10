@@ -1,0 +1,88 @@
+name: RGB Pocket live diagnosis
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  live:
+    if: >-
+      github.repository == 'pmenglund/rgb' && github.event.repository.private &&
+      github.ref == 'refs/heads/main' && vars.RGB_POCKET_LIVE_ENABLED == 'true'
+    environment: rgb-pocket-live
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      RGB_POCKET_REVISION: ${{ github.sha }}
+    steps:
+      - name: Check for a configured credential
+        id: credential
+        env:
+          AVAILABLE: ${{ secrets.OPENAI_API_KEY != '' }}
+        run: |
+          if [ "$AVAILABLE" != true ]; then
+            echo "Live R5 pending. OPENAI_API_KEY is absent." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+      - name: Make room for Rust and LLVM on the disposable runner
+        working-directory: ${{ github.workspace }}
+        run: |
+          df -h /
+          # Both builds use container toolchains. Leave the runner and Docker intact.
+          sudo rm -rf -- /usr/local/lib/android/sdk /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          df -h /
+      - id: checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Build matching cartridges and pinned clients
+        id: prepare
+        run: |
+          test "$(git rev-parse HEAD)" = "$RGB_POCKET_REVISION"
+          sh tools/pocket/ci.sh prepare "$RUNNER_TEMP/pocket"
+          sh tools/pocket/ci.sh fixtures "$RUNNER_TEMP/pocket"
+          sh tools/pocket/live.sh prepare "$RUNNER_TEMP/pocket"
+      - name: Check both diagnoses with networking disabled
+        id: offline
+        run: sh tools/pocket/live.sh test "$RUNNER_TEMP/pocket"
+      - name: Run the blind investigation
+        id: investigation
+        timeout-minutes: 12
+        env:
+          POCKET_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          printf '%s\n' "$POCKET_KEY" | env -u POCKET_KEY sh tools/pocket/live.sh run "$RUNNER_TEMP/pocket"
+      # This step also runs if checkout failed and no repository scripts are available.
+      - name: Select the recording or record the failed stage
+        if: always()
+        id: evidence
+        env:
+          CREDENTIAL: ${{ steps.credential.outcome }}
+          CHECKOUT: ${{ steps.checkout.outcome }}
+          PREPARE: ${{ steps.prepare.outcome }}
+          OFFLINE: ${{ steps.offline.outcome }}
+          INVESTIGATION: ${{ steps.investigation.outcome }}
+        run: |
+          dir="$RUNNER_TEMP/pocket/run/selected"
+          if [ "$OFFLINE" != success ] || [ ! -s "$dir/manifest.json" ]; then
+            dir=$(mktemp -d "$RUNNER_TEMP/pending.XXXXXXXX")
+            jq -n --arg revision "$RGB_POCKET_REVISION" --arg credential "$CREDENTIAL" \
+              --arg checkout "$CHECKOUT" --arg prepare "$PREPARE" --arg offline "$OFFLINE" \
+              --arg investigation "$INVESTIGATION" \
+              '{revision: $revision, result: "pending", retention_days: 90,
+                stages: {credential: $credential, checkout: $checkout, prepare: $prepare,
+                         offline: $offline, investigation: $investigation}}' > "$dir/manifest.json"
+          fi
+          echo "directory=$dir" >> "$GITHUB_OUTPUT"
+      - name: Retain selected evidence in private storage
+        if: always() && steps.evidence.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pocket-live-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ steps.evidence.outputs.directory }}/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Record outstanding Mac checks
+        if: always()
+        run: echo "Live R5 pending until this revision passes both Mac replays." >> "$GITHUB_STEP_SUMMARY"

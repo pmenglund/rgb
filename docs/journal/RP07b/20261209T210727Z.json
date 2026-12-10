@@ -1,0 +1,121 @@
+{
+  "task_id": "RP07b",
+  "run_id": "20261209T210727Z",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "5482afff2b21040e2b833e2784d2007c92a86ce5",
+  "result_commit": null,
+  "start_utc": "2026-12-09T21:07:27+00:00",
+  "end_utc": "2026-12-09T21:23:05+00:00",
+  "elapsed_seconds": 938,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Implement the trusted post-merge check locally. Leave hosted acceptance pending.",
+  "hypothesis": "An ephemeral Codex client and the existing MCP and replay contracts can prove the transition without a raw transcript.",
+  "human_intervention": "Owner added the OPENAI_API_KEY repository secret and kept the retry local.",
+  "environment": {
+    "linux": "Docker linux/amd64 with networking disabled, Python 3.13, Rust 1.100.1",
+    "mac": "Darwin arm64, Python 3.14.3, rustc 1.100.1",
+    "client": "codex-cli 0.174.0",
+    "model": "loopback test double",
+    "actionlint": "1.7.9"
+  },
+  "commands": [
+    "sh tools/pocket/live.sh prepare <work>",
+    "sh tools/pocket/live.sh test <work>",
+    "python3 -B tools/pocket/test-evidence.py <prior-scripted-run>",
+    "sh tools/pocket/replay.sh headless <offline-recording>/replay.json",
+    "sh tools/pocket/replay.sh console <offline-recording>/replay.json",
+    "actionlint .github/workflows/rgb-pocket-live.yml",
+    "sh -n tools/pocket/live.sh",
+    "git diff --check",
+    "python3 -B tools/pocket/test-live-workflow.py"
+  ],
+  "input": "Cached Linux Cargo dependencies and existing Linux/Mac fixtures from the RP07a retry. Fresh Linux and Mac player builds.",
+  "attempts": [
+    "Default client provider did not reach the loopback fixture. Set an explicit isolated Responses proxy.",
+    "Updated the test double for the CLI tool namespace and elapsed-time prefix."
+  ],
+  "outcomes": {
+    "named": {
+      "manifest_sha256": "e8d18b353094b3e3f094c40e71cef1367880f33001e919a294b88e4d89a9024e",
+      "calls": 42,
+      "role": "named",
+      "result": "offline_verified",
+      "stage": "complete",
+      "diagnosis": {
+        "bars_visible": false,
+        "frame": 16
+      },
+      "files": 5,
+      "elapsed_seconds": 9,
+      "rom_sha256": "784193c17b4f9cc9bded628e2e1fe7ad98e274c376ac3aa2f115ebc4f620bb23",
+      "descriptor_sha256": "cde85b783c98cec033beeb990e6994ac1a164cc2d2836b6c495dd5f8f7f66cf1",
+      "engine_revision": "7321ddfe49a26b6c19df5ae321c8c9c2467bf63672ea0d73960645f3699e3376",
+      "server_sha256": "b6150c24dfd634559ea8f67ffb43a47b93f265eab413ce0d47d7f49ba245535d",
+      "retention_requested_days": 90
+    },
+    "faulty": {
+      "manifest_sha256": "78cacb0b4876fc724408534e85e70c3a1d5ca8170efbc557addd02c9a4cf19ae",
+      "calls": 42,
+      "role": "faulty",
+      "result": "offline_verified",
+      "stage": "complete",
+      "diagnosis": {
+        "bars_visible": true,
+        "frame": 16
+      },
+      "files": 5,
+      "elapsed_seconds": 10,
+      "rom_sha256": "ed6b37aca21b7345df4133c60849d8852b8984051cfadead62d72dd4c378cda3",
+      "descriptor_sha256": "8801e7b16fecbc11474485d436ce34ea4eae9e5a81fb726bec0182fe11e50702",
+      "engine_revision": "7321ddfe49a26b6c19df5ae321c8c9c2467bf63672ea0d73960645f3699e3376",
+      "server_sha256": "b6150c24dfd634559ea8f67ffb43a47b93f265eab413ce0d47d7f49ba245535d",
+      "retention_requested_days": 90
+    },
+    "wrong": {
+      "manifest_sha256": "9a98a1253cb4d0dfb09deee34a409d22de4d83820d664a2f894cfdab49fc8fde",
+      "calls": 42,
+      "role": "faulty",
+      "result": "failed",
+      "stage": "diagnosis",
+      "diagnosis": {
+        "bars_visible": false,
+        "frame": 16
+      },
+      "files": 5,
+      "elapsed_seconds": 10,
+      "rom_sha256": "ed6b37aca21b7345df4133c60849d8852b8984051cfadead62d72dd4c378cda3",
+      "descriptor_sha256": "8801e7b16fecbc11474485d436ce34ea4eae9e5a81fb726bec0182fe11e50702",
+      "engine_revision": "7321ddfe49a26b6c19df5ae321c8c9c2467bf63672ea0d73960645f3699e3376",
+      "server_sha256": "b6150c24dfd634559ea8f67ffb43a47b93f265eab413ce0d47d7f49ba245535d",
+      "retention_requested_days": 90
+    }
+  },
+  "mac_replay": {
+    "named": {
+      "headless": 16,
+      "console": 16
+    },
+    "faulty": {
+      "headless": 16,
+      "console": 16
+    }
+  },
+  "evidence_directory": "target/rgb-pocket/rp07b/proxy3/test",
+  "hosted_run": "pending",
+  "storage_retention": "unverified",
+  "live_R5": "pending",
+  "notes": [
+    "A correct latch can coexist with a closed door image.",
+    "An incorrect diagnosis retained a replay without storing model prose."
+  ],
+  "remaining": "Run the trusted merged revision in private Actions and verify its selected recording in both Mac modes.",
+  "reviews": {
+    "qa": "Added independent P02 whole-frame checks, strict manifest validation and fallback evidence for all workflow stages.",
+    "security": "Named the rgb-pocket-live environment. Repository-wide scope and shared runner remain rollout considerations. No remote changes."
+  }
+}

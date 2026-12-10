@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "rom_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "descriptor_sha256": "5156afe3607047ca40ef4f2e75606a7f1bca091ef042a20c00f88b1742e9ba73",
+  "engine_revision": "synthetic",
+  "system": "DMG",
+  "startup_profile": "dmg-entry-v1",
+  "initial_state_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+  "inputs": [{"boundary": 0, "cycle": 0, "buttons": 1},{"boundary": 1, "cycle": 70224, "buttons": 0}],
+  "checkpoints": [{"frame": 1, "cycle": 70224, "observation": "observation.json"}]
+}

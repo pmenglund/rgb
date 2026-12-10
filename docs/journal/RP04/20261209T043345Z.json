@@ -1,0 +1,153 @@
+{
+  "task_id": "RP04",
+  "run_id": "20261209T043345Z",
+  "agent": "Codex",
+  "model": null,
+  "start_utc": "2026-12-09T04:33:45+00:00",
+  "end_utc": "2026-12-09T04:42:36+00:00",
+  "elapsed_seconds": 531,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "baseline_commit": "b1f1c5a8fcc0cab202cfb743c29199af126227b9",
+  "result_commit": null,
+  "goal": "Confirm typed objects match completed pictures across a missed door redraw.",
+  "hypothesis": "Two slots and a one-byte selector allow a complete prior-state commit during VBlank.",
+  "environment": {
+    "host": "Apple Silicon rustc and cargo 1.100.1",
+    "linux": "offline linux/amd64 Rust 1.75.0",
+    "target": "reference/rust-target.json",
+    "python": "3.14.3 host, pinned T01 PyBoy environment",
+    "source": "Original implementation using local P05 packaging and artwork. No upstream code translated."
+  },
+  "commands": [
+    "cargo fmt --all --check",
+    "cargo clippy --workspace --all-targets --locked --offline -- -D warnings",
+    "cargo test --workspace --locked --offline",
+    "cargo fmt --manifest-path pocket/Cargo.toml --all --check",
+    "cargo clippy --manifest-path pocket/Cargo.toml --workspace --all-targets --locked --offline -- -D warnings",
+    "cargo test --manifest-path pocket/Cargo.toml --workspace --locked --offline",
+    "cargo xtask verify-pocket-games verify-pocket-contracts verify-pocket-inspect",
+    "sh tools/check-target-toolchain.sh",
+    "sh tools/pocket/fixtures.sh",
+    "cargo xtask verify-starter",
+    "cargo test --locked --offline -p rgb-emulator -p rgb-inspect (Linux)",
+    "sh tools/build-trace-mutant.sh /tmp/mutant (Linux)"
+  ],
+  "results": {
+    "games": {
+      "named": {
+        "frames": 52,
+        "first_open_frame": 16,
+        "first_open_cycle": 2858392,
+        "first_open_rgb": "eddfb10341e47b74778df32a8ab2419c097f9c2f024c3845da26def66dece2a8",
+        "commit_lines": [
+          147,
+          151
+        ],
+        "trace_sha256": "dee04e38f4001d1a99359683af77eda9ec9d13adeb4deb3d41861f6f2be6bb34"
+      },
+      "faulty": {
+        "frames": 52,
+        "first_open_frame": 16,
+        "first_open_cycle": 2858392,
+        "first_open_rgb": "dd4a2ee0339fa7cf2117daa947625e1272b9138ccc20dcc09ccd1c1daa173348",
+        "commit_lines": [
+          147,
+          150
+        ],
+        "trace_sha256": "32f7831087a20f4f72dd0e30dc9c310c8f6865085db7b76f65ee6d6581783d09"
+      },
+      "extended": {
+        "frames": 52,
+        "first_open_frame": 16,
+        "first_open_cycle": 2858392,
+        "first_open_rgb": "eddfb10341e47b74778df32a8ab2419c097f9c2f024c3845da26def66dece2a8",
+        "commit_lines": [
+          147,
+          152
+        ],
+        "trace_sha256": "7c6abad9bcd3a91ebed7ef7144e925886b0df1899ae24fa943dda24a365921c2"
+      }
+    },
+    "fixtures": [
+      {
+        "role": "ordinary",
+        "rom_sha256": "c944ab717a86ab5479155267736d33a2c7d2424194c3addb6e679ad57eb34cb3",
+        "inspection_symbol": false,
+        "build_inputs": {
+          "crates/rgb-hal/Cargo.toml": "8b61ea88d2afdb8f8c15988d2a7d5e93193a569a7052ec4740c4cc4aef26f58e",
+          "crates/rgb-hal/src/lib.rs": "9bbabab34c2ee5e262d6f100e0a4a8ae60f498e3a17f1572c2ef12f9ec3a047b",
+          "crates/rgb-inspect/Cargo.toml": "43fe375ea35d44f358d24aea9c8bdb030a0e11cdd9ec489cb18746f86cbbd7bc",
+          "crates/rgb-inspect/src/lib.rs": "ccbbe4ce84ab773c11b3c8f5fc50a1a9ffa10f3d8917781ab468777e473bd2ee",
+          "crates/rgb-target/Cargo.toml": "a6ea032245ba737972525b540c1871d957be96eba5899fef1f1df642be56a7ce",
+          "crates/rgb-target/src/lib.rs": "b3e63dbbeff24fd67d744fc217c88999ba23955175199ede8d9ab9fee730754a",
+          "crates/xtask/src/starter.rs": "dacc99ed46a84183e7eda773b1823388c3122e0a89c2868457956ca0f6b3ba1f",
+          "examples/pressure-plate-rom/Cargo.lock": "97c98f210936e483d0a52dddd6f84b4be712ef47a5de21679804d1d5c3ef4970",
+          "examples/pressure-plate-rom/Cargo.toml": "5f1c039bae4d0977a08af2c4463a8319daa4b8c50ca6ac8493e9ff79c34d2e99",
+          "examples/pressure-plate-rom/assets/cells.bin": "b0b8ca8303ae039e6d10cc66904fcef99fb8407b3d5629e41f041d512ef18a32",
+          "examples/pressure-plate-rom/assets/tiles.bin": "fbd9f766c70bdec4823fa94d87db176af69b08a2fac7a58f46988da78cfb3904",
+          "examples/pressure-plate-rom/header.toml": "82f587d9d3e44df0f5455806050eb2703bb8bebab192ba109dca8f387afe7b11",
+          "examples/pressure-plate-rom/inspect-objects.json": "ebf79d217532435e3932a6b281c3d498194fbb1e1fdc1bc39dc680a591cccf55",
+          "examples/pressure-plate-rom/src/art.rs": "03bac0a037778ecc2594ff6c53a1a7ba62f2d725507ca8d9adeddf23fcd84e1a",
+          "examples/pressure-plate-rom/src/game.rs": "8f51affe7919016955b7be8f0d7fc44991021b04ec2975f7ee7da7c453473791",
+          "examples/pressure-plate-rom/src/inspection.rs": "4a935a5ecf27fca6eec6709f293117b761c161fcb83c191f5c7acfb8fb4d1baa",
+          "examples/pressure-plate-rom/src/lib.rs": "b87cb90e9816ce396c1c597ce17cd9d6c7d1ebd84c3703713cf097f62d4c43e2",
+          "reference/rust-target.json": "d8c54bae3367853526a38e34e6323a8e6272803c958d526d125e6e68ac62f39b",
+          "tools/game_inspection.py": "c69acffc44a317c05623ad2e3d207887023781fe1fc94121f371be146db89c12",
+          "tools/generate-inspection.py": "e3fc7d377735e683fda0707289c65084fb3cdeb99035f2f47418a6f5f91b359b",
+          "tools/pocket/build-inspection.py": "154eec24d9282395da5778ef47f848d404ca1ef510390565562558cb97413d42",
+          "tools/pocket/inspection_inputs.py": "9431f24471314b469a2d4c8258d8aafdef7b1c2dd04d152e0958f9d5f8466f62",
+          "tools/prepare-target-workspace.sh": "527ae00f3970da15c99c46f62c069ca02077660e1399132f6bac073f1bcc01a4"
+        }
+      },
+      {
+        "role": "named",
+        "rom_sha256": "784193c17b4f9cc9bded628e2e1fe7ad98e274c376ac3aa2f115ebc4f620bb23",
+        "descriptor_sha256": "cde85b783c98cec033beeb990e6994ac1a164cc2d2836b6c495dd5f8f7f66cf1"
+      },
+      {
+        "role": "faulty",
+        "rom_sha256": "ed6b37aca21b7345df4133c60849d8852b8984051cfadead62d72dd4c378cda3",
+        "descriptor_sha256": "8801e7b16fecbc11474485d436ce34ea4eae9e5a81fb726bec0182fe11e50702"
+      },
+      {
+        "role": "extended",
+        "rom_sha256": "740a3d102791d6a28fad6a8d6828404f30e36181d29211a8daefa8eadfd64013",
+        "descriptor_sha256": "e50cdb9ff31fec76d82ba3784f671bc8befa8c1ec59d957a0e505668bf8ca582"
+      }
+    ],
+    "published_frames": 156,
+    "position": [
+      7,
+      9
+    ],
+    "door_open": true,
+    "history_frames": [
+      15,
+      16
+    ],
+    "production": "RP02 routes passed. No inspection symbol or publication writes in the ordinary Pressure Plate build.",
+    "pyboy": "v1 starter, edited game and both P05 controls passed",
+    "linux": "core, publisher, formatting, Clippy and mutant passed",
+    "ci": "pending"
+  },
+  "attempts": [
+    "First Rust-only probe passed before the Python trace checker was in place. Completed and reran the verifier.",
+    "Updated the host test to use fixed RGB chunks after Clippy flagged the old iterator."
+  ],
+  "human_interventions": [],
+  "review": {
+    "architecture": "Use the selector independently of update parity and generate writer parameters from the declaration.",
+    "qa": "Verify recovery, real bus overflow and build-input freshness."
+  },
+  "limitations": [
+    "Measured fixed DMG VBlank for these games only. Larger declarations may exceed the window.",
+    "Trace capture is bounded to 1024 writes per picture. Overflow yields unavailable game state."
+  ],
+  "publication_notes": [
+    "Keep generated cartridges, memory and complete local traces private. Retain the compact trace digests and hashes."
+  ],
+  "next": "RP05 local MCP and session permissions."
+}

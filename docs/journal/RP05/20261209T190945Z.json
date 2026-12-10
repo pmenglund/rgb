@@ -1,0 +1,164 @@
+{
+  "task_id": "RP05",
+  "run_id": "20261209T190945Z",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "d44021be8ef246497489b49cd3fdd4a9bfaa0e80",
+  "result_commit": null,
+  "start_utc": "2026-12-09T19:09:45+00:00",
+  "end_utc": "2026-12-09T19:15:09+00:00",
+  "elapsed_seconds": 324,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Verify R8 retrospective reads during live console play and after accelerated replay.",
+  "hypothesis": "An observer can recover the opening pair after the crossing while the machine and display advance.",
+  "environment": {
+    "mac": {
+      "platform": "Darwin-arm64",
+      "tools": {
+        "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+        "jq": "jq-1.7.1-apple",
+        "python3": "Python 3.14.3",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)"
+      },
+      "elapsed_seconds": 12,
+      "result": "passed",
+      "retention_days": 14,
+      "manifest_sha256": "9765fca1bf3913683cfa34a94627a9ed3bcafedb7778e59e5ceaf2e59872ad9c",
+      "calls": 685,
+      "mcp_tools": 14,
+      "selected_files": 86
+    },
+    "linux": {
+      "platform": "Linux-x86_64",
+      "tools": {
+        "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+        "jq": "jq-1.6",
+        "python3": "Python 3.13.18",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+      },
+      "elapsed_seconds": 99,
+      "result": "passed",
+      "retention_days": 14,
+      "manifest_sha256": "d55d162b1b2ae6fec3f761944ef5bd6ea43295af9cf50916198d920f12dcc50d",
+      "calls": 685,
+      "mcp_tools": 14,
+      "selected_files": 86
+    }
+  },
+  "commands": [
+    "cargo xtask verify-pocket-inspect",
+    "cargo xtask verify-pocket-mcp",
+    "sh tools/pocket/verify-console.sh",
+    "cargo xtask verify-pocket",
+    "cargo xtask verify-pocket-compat",
+    "sh tools/pocket/ci.sh verify <work>",
+    "sh tools/pocket/ci.sh compatibility <work>",
+    "sh tools/pocket/ci.sh evidence <work> 0 success",
+    "sh tools/pocket/replay.sh <headless|console> <linux-recording>",
+    "git diff --check"
+  ],
+  "results": {
+    "stepped_latch_frames": [
+      15,
+      16
+    ],
+    "first_open_frame": 16,
+    "history_rows_per_variant": 52,
+    "through_door": {
+      "frame": 53,
+      "player": [
+        10,
+        8
+      ]
+    },
+    "running_console": "Stepped and retrospective MCP captures matched except for fresh pins. Playback advanced between the history query and retrieval. Input log unchanged.",
+    "accelerated": "All three private replays with history enabled and disabled reached the same final frame and cycle. Both Mac modes also replayed the Linux named route through frame 53.",
+    "cross_host": "Matched the 40 scripted observations and nine private checkpoints including their pictures and mapped bytes.",
+    "compatibility_cases": 14,
+    "private_directory": "target/rgb-pocket/rp05-20261209T190945Z",
+    "routes": {
+      "named": {
+        "rom_sha256": "784193c17b4f9cc9bded628e2e1fe7ad98e274c376ac3aa2f115ebc4f620bb23",
+        "descriptor_sha256": "cde85b783c98cec033beeb990e6994ac1a164cc2d2836b6c495dd5f8f7f66cf1",
+        "engine_revision": "93d8d6a500799cc0199a485a4a81311016ab0b4f4479e81112d95fd4c610c606",
+        "replay_sha256": "3ce7ff76635dda1dd1d2da09e9834b8ca9d5a5c92fd14704a9ffee4e6975faa4",
+        "checkpoints": [
+          {
+            "frame": 15,
+            "cycle": 2788168,
+            "png_sha256": "26787ff587b488a12c1417b2ddae099e467fbe33671d76b86ea45f0652e72790"
+          },
+          {
+            "frame": 16,
+            "cycle": 2858392,
+            "png_sha256": "2172971685b156b7d545e1fcc50a066ea84df491d523b0d105d09deb96e7f8b7"
+          },
+          {
+            "frame": 53,
+            "cycle": 5456680,
+            "png_sha256": "3e1e30fdae29a965c013341972e102a276588ba666412ed3f9b83080c6dd488b"
+          }
+        ]
+      },
+      "faulty": {
+        "rom_sha256": "ed6b37aca21b7345df4133c60849d8852b8984051cfadead62d72dd4c378cda3",
+        "descriptor_sha256": "8801e7b16fecbc11474485d436ce34ea4eae9e5a81fb726bec0182fe11e50702",
+        "engine_revision": "93d8d6a500799cc0199a485a4a81311016ab0b4f4479e81112d95fd4c610c606",
+        "replay_sha256": "2c749a1e67dc1ca32e783fb5a177f25480061f50d5575984ce2d55cf1ac524cb",
+        "checkpoints": [
+          {
+            "frame": 15,
+            "cycle": 2788168,
+            "png_sha256": "26787ff587b488a12c1417b2ddae099e467fbe33671d76b86ea45f0652e72790"
+          },
+          {
+            "frame": 16,
+            "cycle": 2858392,
+            "png_sha256": "41ca7083d1e562da99ae80520e360b7ffacba60a718986cca44c91bd53f8ec4f"
+          },
+          {
+            "frame": 53,
+            "cycle": 5456680,
+            "png_sha256": "3e1e30fdae29a965c013341972e102a276588ba666412ed3f9b83080c6dd488b"
+          }
+        ]
+      },
+      "extended": {
+        "rom_sha256": "740a3d102791d6a28fad6a8d6828404f30e36181d29211a8daefa8eadfd64013",
+        "descriptor_sha256": "e50cdb9ff31fec76d82ba3784f671bc8befa8c1ec59d957a0e505668bf8ca582",
+        "engine_revision": "93d8d6a500799cc0199a485a4a81311016ab0b4f4479e81112d95fd4c610c606",
+        "replay_sha256": "b29a4278f7961e362d838c612ab88e93d3f0fa35e33faf5b6adbc34a23fc182c",
+        "checkpoints": [
+          {
+            "frame": 15,
+            "cycle": 2788168,
+            "png_sha256": "26787ff587b488a12c1417b2ddae099e467fbe33671d76b86ea45f0652e72790"
+          },
+          {
+            "frame": 16,
+            "cycle": 2858392,
+            "png_sha256": "2172971685b156b7d545e1fcc50a066ea84df491d523b0d105d09deb96e7f8b7"
+          },
+          {
+            "frame": 53,
+            "cycle": 5456680,
+            "png_sha256": "3e1e30fdae29a965c013341972e102a276588ba666412ed3f9b83080c6dd488b"
+          }
+        ]
+      }
+    }
+  },
+  "failed_attempts": [
+    "The Mac comparison initially looked for public fixtures under the diagnostics build root. Supplied the prepared public root and separate RGB_POCKET_DIAGNOSTICS. All 14 cases then matched."
+  ],
+  "human_interventions": [],
+  "limitations": [
+    "Local checks only. Reused prior offline inputs and build caches. Manifests identify the baseline plus working test changes.",
+    "Hosted PR, storage settings and live post-merge checks remain pending."
+  ],
+  "publication": "No upload. Private full-memory checkpoint bundles stay in the ignored local evidence directory. The selected evidence format is unchanged."
+}

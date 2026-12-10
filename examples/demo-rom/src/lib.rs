@@ -96,7 +96,7 @@ fn main() -> ! {
             && !active
             && x.abs_diff(LANTERN_X) + y.abs_diff(LANTERN_Y) == 1
         {
-            vm.reset(0, script.origin());
+            vm.start_script(0, script.origin());
             active = true;
         }
         if active {

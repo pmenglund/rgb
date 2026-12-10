@@ -268,20 +268,13 @@ impl Vm {
         }
     }
 
-    /// Reuse statically allocated VM storage for a new script. Target callers
-    /// can const-initialize a single Vm and reset it without moving its arrays.
+    /// Clear all game globals and stack storage, then start at the given entry.
     pub fn reset(&mut self, bank: u8, pc: u16) {
-        self.bank = bank;
-        self.pc = pc;
         self.globals.fill(0);
         self.stack.fill(0);
-        self.depth = 0;
-        self.finished = false;
         #[cfg(feature = "extended")]
         {
-            self.lock_count = 0;
             self.other_stacks.fill([0; STACK_WORDS]);
-            self.threads = threads::Threads::new(pc, bank);
             self.loaded = false;
             self.rng = 1;
             self.actors.fill(actors::Actor::EMPTY);
@@ -298,6 +291,27 @@ impl Vm {
             self.camera = camera::Camera::EMPTY;
             self.dialog = dialog::Dialog::EMPTY;
             self.audio = audio::Audio::EMPTY;
+        }
+        self.start_context(bank, pc);
+    }
+
+    /// Replace the running scripts with one fresh context, keeping game state.
+    /// Mark the old scripts' handles complete so that joins can still finish.
+    pub fn start_script(&mut self, bank: u8, pc: u16) {
+        #[cfg(feature = "extended")]
+        self.finish_script_handles();
+        self.start_context(bank, pc);
+    }
+
+    fn start_context(&mut self, bank: u8, pc: u16) {
+        self.bank = bank;
+        self.pc = pc;
+        self.depth = 0;
+        self.finished = false;
+        #[cfg(feature = "extended")]
+        {
+            self.lock_count = 0;
+            self.threads = threads::Threads::new(pc, bank);
             self.exception_bank = 0;
         }
     }
@@ -725,7 +739,23 @@ impl<C: Cartridge> Stream<'_, C> {
         Ok(value)
     }
 
+    // The banked native runtime shares byte() with the rest of the decoder.
+    // A separate word reader overflows its fixed 16 KiB ROM bank.
+    #[cfg(all(feature = "native-sm83", target_arch = "sm83"))]
     fn word(&mut self) -> Result<u16, Error> {
         Ok(u16::from_be_bytes([self.byte()?, self.byte()?]))
+    }
+
+    #[cfg(not(all(feature = "native-sm83", target_arch = "sm83")))]
+    fn word(&mut self) -> Result<u16, Error> {
+        let bank = self.bank;
+        let address = self.address;
+        let start = RomAddress::new(bank, address).ok_or(Error::MissingByte { bank, address })?;
+        let value = self
+            .cart
+            .read_rom_be_u16(start)
+            .map_err(|address| Error::MissingByte { bank, address })?;
+        self.address += 2;
+        Ok(value)
     }
 }

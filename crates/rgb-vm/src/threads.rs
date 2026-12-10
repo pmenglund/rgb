@@ -218,6 +218,17 @@ impl Vm {
             c = ctx.next;
         }
     }
+    pub(super) fn finish_script_handles(&mut self) {
+        let mut id = self.threads.first;
+        while id != 0 {
+            let ctx = self.threads.contexts[usize::from(id - 1)];
+            if let Some(handle) = ctx.handle {
+                self.set_handle(handle, self.handle_value(handle) | 0x8000);
+            }
+            id = ctx.next;
+        }
+    }
+
     pub(super) fn terminate_thread(&mut self, id: u8) {
         let mut cursor = self.threads.first;
         while cursor != 0 {
