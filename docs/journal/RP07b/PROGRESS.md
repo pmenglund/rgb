@@ -103,3 +103,15 @@ At 23:14:45 UTC, 64 seconds after starting, actionlint passed all three
 workflows. `python3 -B tools/pocket/test-live-workflow.py` passed the
 five fallback stages and recording selection. Removing the opt-in from
 a disposable copy caused the expected rejection. Live R5 is pending.
+
+## Hosted compiler storage · 2026-12-10 01:00:48 UTC
+
+On `4dd948c`, [Foundation passed](https://github.com/pmenglund/rgb/actions/runs/48428607597).
+The [Pocket runner](https://github.com/pmenglund/rgb/actions/runs/48428607715)
+ran out of disk space writing the stage-one Rust LLVM archive before
+candidate checkout. Both Pocket jobs build that compiler in Docker. Free
+the unused Android, .NET and Haskell SDK directories on the disposable
+Ubuntu runner before checkout and print disk usage before and after.
+The paid job still requires opt-in. Actionlint, shell syntax, step order
+and the live fallback test passed locally at 01:01:20 UTC, 32 seconds
+after diagnosis. Only the hosted retry can verify the available space.

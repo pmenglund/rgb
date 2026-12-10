@@ -24,6 +24,13 @@ jobs:
             echo "Live R5 pending. OPENAI_API_KEY is absent." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
+      - name: Make room for Rust and LLVM on the disposable runner
+        working-directory: ${{ github.workspace }}
+        run: |
+          df -h /
+          # Both builds use container toolchains. Leave the runner and Docker intact.
+          sudo rm -rf -- /usr/local/lib/android/sdk /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          df -h /
       - id: checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

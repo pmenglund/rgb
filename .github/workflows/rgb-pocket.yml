@@ -13,6 +13,13 @@ jobs:
       run:
         working-directory: reviewed
     steps:
+      - name: Make room for Rust and LLVM on the disposable runner
+        working-directory: ${{ github.workspace }}
+        run: |
+          df -h /
+          # Both builds use container toolchains. Leave the runner and Docker intact.
+          sudo rm -rf -- /usr/local/lib/android/sdk /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          df -h /
       # Changes to this workflow and the reviewed revision require owner review.
       - name: Check out reviewed preparation and evidence tools
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
