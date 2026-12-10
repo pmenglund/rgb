@@ -1,0 +1,159 @@
+{
+  "task_id": "RP07a",
+  "run_id": "20261210T220800Z",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "ff3e309cef60efad4aaa89976734ea8daed744b5",
+  "result_commit": "8fc7479426f849b0fb5a0a118b3674484e69bbba",
+  "start_utc": "2026-12-10T22:08:00+00:00",
+  "end_utc": "2026-12-10T22:31:04+00:00",
+  "elapsed_seconds": 1384,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Publish the pinned Linux compiler privately, verify a hosted restore and measure the PR job before merging.",
+  "hypothesis": "The verified export can remove the compiler bootstrap from hosted checks while preserving the cartridge and replay results.",
+  "environment": {
+    "local": "macOS arm64, Python 3.14.3, gh 2.106.1, Cargo 1.100.1",
+    "hosted": "GitHub Actions ubuntu-24.04, Linux x86-64 containers",
+    "verifier": {
+      "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "jq": "jq-1.6",
+      "python3": "Python 3.13.18",
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+    }
+  },
+  "commands": [
+    "python3 -B tools/pocket/compiler_cache.py key and restore ARCHIVE DEST",
+    "python3 -B tools/pocket/test-compiler-cache.py",
+    "python3 -B tools/pocket/test-pr-workflow.py",
+    "python3 -B tools/pocket/test-live-workflow.py",
+    "python3 -B .github/scripts/test_owner_merge.py",
+    "actionlint .github/workflows/*.yml",
+    "gh release create pocket-sm83-linux-09f8570-v1 ARCHIVE --repo pmenglund/rgb --prerelease --latest=false --target 3f35ea5af35d62c1d38f808986f958043854f506 --notes-file NOTES --title TITLE",
+    "gh api repos/pmenglund/rgb/actions/jobs/JOB_ID",
+    "gh api repos/pmenglund/rgb/actions/runs/RUN_ID/jobs?filter=latest",
+    "Verify the artifact ZIP and exact file list. Call replay_pr.check_recording with the tested merge SHA and local fixtures, then sh tools/pocket/replay.sh MODE ROLE/replay.json for each role and mode.",
+    "git diff --exit-code c4ee0413d2f574e440a0c15495672b6f826506f8 8fc7479426f849b0fb5a0a118b3674484e69bbba"
+  ],
+  "private_release": {
+    "assets": [
+      {
+        "digest": "sha256:7905fb290ded8b150851b38635e0d83ae3f4276086243a102571ef7b7ccb9ce4",
+        "download_count": 1,
+        "name": "sm83-linux-amd64.tar.gz",
+        "size": 281305230,
+        "state": "uploaded"
+      }
+    ],
+    "draft": false,
+    "id": 477391905,
+    "prerelease": true,
+    "tag_name": "pocket-sm83-linux-09f8570-v1",
+    "target_commitish": "3f35ea5af35d62c1d38f808986f958043854f506"
+  },
+  "pr": 7,
+  "head": "2139f555da7d0a5d714b11069277b910ad6c9048",
+  "tested_merge": "c4ee0413d2f574e440a0c15495672b6f826506f8",
+  "tested_and_merged_tree": "a77e0a41467cbf8032abdb0d61a5e458df8bb08a",
+  "foundation_pr": 48660117367,
+  "merge_policy_run": 48662313654,
+  "main_checks": [
+    {
+      "id": 48662530179,
+      "name": "RGB Pocket live diagnosis",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 48662530181,
+      "name": "Foundation",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "timings": {
+    "baseline": [
+      {
+        "run_id": 48606783208,
+        "job_id": 149367821167,
+        "head_sha": "96ce90d29e076aa3d1995fa04a50fdd9dbe9d802",
+        "preparation_seconds": 8444,
+        "job_seconds": 8948
+      },
+      {
+        "run_id": 48618000628,
+        "job_id": 149408175767,
+        "head_sha": "91522008c1e0b567537c1b7730a78657612bd7ae",
+        "preparation_seconds": 5358,
+        "job_seconds": 5682
+      },
+      {
+        "run_id": 48619910730,
+        "job_id": 149415031808,
+        "head_sha": "b9dbd116b684216e471d9ce8d088580bd5c4d4eb",
+        "preparation_seconds": 8985,
+        "job_seconds": 9497
+      }
+    ],
+    "median": {
+      "preparation_seconds": 8444,
+      "job_seconds": 8948
+    },
+    "cached": {
+      "run_id": 48660117357,
+      "job_id": 149558451933,
+      "head_sha": "2139f555da7d0a5d714b11069277b910ad6c9048",
+      "preparation_seconds": 134,
+      "job_seconds": 560
+    },
+    "saved_seconds": {
+      "preparation_seconds": 8310,
+      "job_seconds": 8388
+    },
+    "speedup": {
+      "preparation_seconds": 63.01,
+      "job_seconds": 15.98
+    },
+    "reduction_percent": {
+      "preparation_seconds": 98.4,
+      "job_seconds": 93.7
+    }
+  },
+  "measurement": "One cached run compared with the median of the prior three successful scripted jobs. Step and job times exclude queueing. Preparation includes dependencies. Runner variability remains.",
+  "restore_log": "2026-12-10T22:18:29.3087622Z Restored the pinned Linux SM83 compiler.",
+  "recording": {
+    "id": 16462750954,
+    "name": "pocket-c4ee0413d2f574e440a0c15495672b6f826506f8-1",
+    "digest": "sha256:44549d2359f3a640b9a620aacef224b950766c04d018c0ebc4db1f7a215aee54",
+    "size_in_bytes": 116206,
+    "created_at": "2026-12-10T22:23:09Z",
+    "expires_at": "2026-12-24T22:23:08Z",
+    "expired": false
+  },
+  "results": {
+    "manifest_sha256": "79372e2824763f10e1d0e7c37ed4163aa3138ddd8546f6e7d8d49e9da75cba99",
+    "selected_files": 86,
+    "compatibility_cases": 14,
+    "publications": 156,
+    "mcp_calls": 702,
+    "mcp_tools": 14,
+    "first_open_frame": 16,
+    "mac_replays_through_frame_20": 4,
+    "mac_log_sha256": "3cf2327c4836ce429d580c92fb80eaf333bf5d6bbe191ded2e6a816fd227aeae"
+  },
+  "review": "Independent rollout QA found no actionable issues. Verified the successful restore in the preparation log before the candidate checkout.",
+  "human_interventions": [
+    "The owner authorized the private prerelease, draft PR, measurement and merge on green checks."
+  ],
+  "failed_approaches": [
+    "The in-progress job log was unavailable. The completed log confirmed a real restore before the later unit tests.",
+    "The owner merge job reported uncertain mergeability. Rechecked all results, base, head and clean merge state before merging with an expected head SHA."
+  ],
+  "publication_notes": [
+    "The cached job finished in 560 seconds. It saved 8,388 seconds against the previous median.",
+    "The same tree ran on the PR and landed on main. All four Mac replays matched. Keep the compiler and recordings private."
+  ]
+}
