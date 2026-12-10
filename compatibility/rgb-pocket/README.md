@@ -83,16 +83,24 @@ artifact verifier. Review workflow changes and pin updates together. Update
 the reviewed revision when changing dependencies, schemas or tool versions.
 The networked containers receive manifests, locks, empty Cargo targets and
 compiler setup scripts. The PR checkout arrives after dependency preparation.
-The networked phase builds the pinned compiler in a disposable Linux
-volume, including on Docker Desktop. It checks the exported compiler
-files, including `llvm-nm` and `llvm-size`, against the build before
-Docker removes the volume. The local test passed with eight CPUs and
-16 GB of memory. A 2 GB VM ran out of memory building LLVM.
-Separate containers build cartridges and test the player with networking
-disabled. Each sees a read-only checkout. Only the fixture builder sees
-the SM83 toolchain, mounted read-only.
-There is no shared cache, model credential or device. To run the same
-sequence with Docker and Linux x86-64 containers, choose a new scratch directory.
+The private PR job tries to download the Linux x86-64 compiler archive
+from the owner repository with a read-only token. It drops the token
+before calling the build scripts. When the archive is unavailable or the
+reviewed inputs have changed, it builds the pinned compiler from source
+in a fresh Docker volume. The cold build passed locally with eight CPUs
+and 16 GB of memory. A 2 GB VM ran out of memory building LLVM.
+
+[The pin](../../reference/pocket-compiler.json) covers the platform, Rust
+and LLVM revisions, target image, build and export scripts, and lockfiles.
+The runner checks the entire archive's SHA-256 before unpacking. A bad
+digest stops the job. The compiler is installed after networked setup and
+mounted read-only for the offline cartridge builds. Cargo dependencies,
+cargo-gb, games, tests and evidence are prepared afresh. The live workflow
+still builds from source. A newer run for the same PR cancels the old run.
+
+To reproduce the cold path with Linux x86-64 containers, choose a new
+scratch directory. For the fast path, supply the pinned archive as the
+third argument to `ci.sh prepare`. Use Python 3.11 or later on the host.
 
 ```sh
 work=$(mktemp -d)/pocket
@@ -111,6 +119,23 @@ work=$(mktemp -d)/pocket
     test "$comparison" = success
 )
 ```
+
+To refresh the archive, run two clean preparations and compare their
+exports. Use a Git checkout of the pinned Rust fork with its LLVM submodule
+for the upstream notices. The packaging command writes a new archive and
+prints the proposed pin. It never uploads anything.
+
+```sh
+python3 -B tools/pocket/pack-compiler.py "$first/tools/rust-z80" \
+    "$second/tools/rust-z80" "$rust_source" sm83-linux-amd64.tar.gz
+```
+
+Verify the refreshed pin and rebuild all fixtures before approving a new
+private release tag in [the download script](../../tools/pocket/prepare-pr.sh).
+Review the script, pin and workflow checkout revision together. Store only
+the compiler export and its notices there. Keep the archive private and
+separate from PR recordings. For a forced cold check, omit the archive
+argument in the local command above.
 
 The verifier checks the scripted recording against both outcomes. The
 selected manifest lists each available public case, both emulator verdicts

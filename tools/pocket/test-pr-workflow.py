@@ -9,6 +9,17 @@ import textwrap
 
 
 workflow = Path(".github/workflows/rgb-pocket.yml").read_text()
+# Only reviewed preparation can fetch the archive. The untrusted checkout
+# arrives after preparation, and its offline build gets no Actions credential.
+prepare = workflow.split("        id: prepare\n", 1)[1].split("      - name:", 1)[0]
+if (prepare != """        env:
+          GH_TOKEN: ${{ github.repository == 'pmenglund/rgb' && github.event.repository.private && github.token || '' }}
+        run: sh tools/pocket/prepare-pr.sh "$RUNNER_TEMP/pocket"
+""" or workflow.count("github.token") != 1 or workflow.count("GH_TOKEN") != 1
+        or "permissions:\n  contents: read\njobs:" not in workflow
+        or not re.search(r"ref: [a-f0-9]{40}\n          path: reviewed\n          persist-credentials: false", workflow)):
+    raise ValueError("compiler download must stay in reviewed, read-only preparation")
+
 steps, fallback = workflow.split("        id: failure_record\n")
 record, upload = fallback.split("      - name: ", 1)
 config, script = record.split("        run: |\n")
