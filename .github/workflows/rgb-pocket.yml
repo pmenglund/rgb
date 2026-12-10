@@ -1,5 +1,8 @@
 name: RGB Pocket
 on: [pull_request]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -26,12 +29,14 @@ jobs:
         id: reviewed
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: 0b05373ae4b2031f09d51155f734ceb2234fa9ce
+          ref: 3f35ea5af35d62c1d38f808986f958043854f506
           path: reviewed
           persist-credentials: false
       - name: Prepare the pinned SM83 toolchain and locked dependencies
         id: prepare
-        run: sh tools/pocket/ci.sh prepare "$RUNNER_TEMP/pocket"
+        env:
+          GH_TOKEN: ${{ github.repository == 'pmenglund/rgb' && github.event.repository.private && github.token || '' }}
+        run: sh tools/pocket/prepare-pr.sh "$RUNNER_TEMP/pocket"
       - name: Check out the PR only after networked preparation
         id: candidate
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

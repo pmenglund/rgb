@@ -301,3 +301,54 @@ Retain this copy indefinitely. Backup coverage is unknown.
 The owner chose normal PR checks. Check actual 30-day retention on the
 next genuine failure that produces an artifact.
 [Archive record](20261210T173705Z.json) · Finished at 17:38:58 UTC after 113 seconds.
+
+## 2026-12-10 19:25:09 UTC · Reuse the Linux compiler across Pocket checks
+
+Baseline `96ce90d`. In [PR 4](https://github.com/pmenglund/rgb/actions/runs/48444883237)
+preparation took 9,354 of 9,867 seconds. Test whether the verified Linux
+x86-64 export can remove the compiler build while keeping dependency
+preparation and every offline check. Compare the two cold exports and
+the rebuilt games. Reject changed bytes, stale pins and unexpected files
+before use. Keep a cold path and leave PR 5 and paid checks unchanged.
+Stop on a provenance mismatch or if any fixture or comparison differs.
+
+Prepared the compiler from two matching cold exports. All 88 files and
+modes matched. The archive contains only those files and 22 upstream
+notice files. The two packaging runs produced the same SHA-256. The
+reviewed setup at `3f35ea5` verifies the archive before extracting it
+and keeps the compiler out of the networked dependency build.
+
+With existing Docker layers and the archive on disk, preparation fell
+from 33 minutes 32 seconds to 62.91 seconds. Restore took 1.96 seconds.
+All 10 game fixture files matched the current Mac build. Only the source
+hashes in an older inspection manifest differed. All 18 diagnostic files
+matched the cold build. The Linux suite passed 692 calls across 14 MCP
+tools and 14 compatibility cases. Both Mac players replayed both games
+through frame 20.
+
+Security found no actionable issues. QA recommended a packaging test.
+Added a synthetic round trip and rejected mismatched exports on Mac and
+Linux. The archive remains private on this Mac. Hosted performance is
+unmeasured. See the [run record](20261210T192509Z.json) and
+[reproduction steps](../../../compatibility/rgb-pocket/README.md#scripted-pr-check-and-replay).
+
+Finished at 19:46:09 UTC after 1260 seconds.
+
+## 2026-12-10 20:08:41 UTC · Verify PR 5 and the combined tree
+
+[PR 5](https://github.com/pmenglund/rgb/pull/5) merged at `df6e54c`
+before the [Pocket run](https://github.com/pmenglund/rgb/actions/runs/48606783208)
+finished. Both PR checks passed. Only the five PR policy files differed
+between the tested revision and the merge. The private archive matched
+GitHub’s SHA-256 and 14-day retention. Both Mac players replayed both
+recordings through frame 20 at the exact tested revision `a76a5ce`.
+
+Foundation was cancelled at that merge and passed on the next main
+revision `ff3e309`. Paid diagnosis stayed off. With prepared cartridges,
+the local offline suite passed 693 MCP calls on that main revision and
+694 on its trial merge with `906ad8b`. Both passed all 14 compatibility
+cases and verified 86 evidence files. The trial used the Git tree ID as
+its revision label. No hosted run used the compiler archive.
+
+[Run record](20261210T200841Z.json) · Finished at 20:15:53 UTC
+after 432 seconds.

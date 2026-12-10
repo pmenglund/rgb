@@ -1,0 +1,102 @@
+{
+  "task_id": "RP07a",
+  "run_id": "20261210T192509Z",
+  "baseline_commit": "96ce90d29e076aa3d1995fa04a50fdd9dbe9d802",
+  "reviewed_tools": "3f35ea5af35d62c1d38f808986f958043854f506",
+  "start_utc": "2026-12-10T19:25:09+00:00",
+  "end_utc": "2026-12-10T19:46:09+00:00",
+  "elapsed_seconds": 1260,
+  "active_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Avoid building the Linux compiler from source for each Pocket PR.",
+  "hypothesis": "A pinned compiler archive can preserve the checks while removing most setup time.",
+  "environment": {
+    "host": "macOS arm64",
+    "python": "3.14.3",
+    "docker": "29.8.0",
+    "docker_cpus": 8,
+    "actionlint": "1.7.9",
+    "linux": {
+      "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "jq": "jq-1.6",
+      "python3": "Python 3.13.18",
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+    }
+  },
+  "baseline": {
+    "github_run": 48444883237,
+    "github_job_seconds": 9867,
+    "github_prepare_seconds": 9354,
+    "local_cold_record": "20261209T164006Z",
+    "local_prepare_seconds": 2012
+  },
+  "commands": [
+    "python3 -B tools/pocket/pack-compiler.py FIRST/tools/rust-z80 SECOND/tools/rust-z80 RUST_SOURCE ARCHIVE",
+    "sh tools/pocket/ci.sh prepare WORK ARCHIVE",
+    "sh tools/pocket/ci.sh fixtures WORK",
+    "sh tools/pocket/ci.sh verify WORK",
+    "sh tools/pocket/ci.sh compatibility WORK",
+    "sh tools/pocket/ci.sh evidence WORK 0 success",
+    "python3 -B tools/pocket/replay_pr.py WORK/verified",
+    "python3 -B tools/pocket/test-compiler-cache.py",
+    "python3 -B tools/pocket/test-pr-workflow.py",
+    "python3 -B tools/pocket/test-live-workflow.py",
+    "actionlint .github/workflows/rgb-pocket*.yml",
+    "git diff --check"
+  ],
+  "archive": {
+    "platform": "linux/amd64",
+    "inputs_sha256": "70dc830dd93d90ea020ab16c7c76ea3cbf38e11ced10cde9ef52d9a338ab8b99",
+    "archive_sha256": "7905fb290ded8b150851b38635e0d83ae3f4276086243a102571ef7b7ccb9ce4",
+    "bytes": 281305230,
+    "compiler_files": 88,
+    "notice_files": 22,
+    "matching_cold_exports": 2
+  },
+  "results": {
+    "restore_seconds": 1.956,
+    "prepare_seconds": 62.91,
+    "fixtures_seconds": 333.53,
+    "verify_seconds": 273.62,
+    "compatibility_seconds": 11.763,
+    "matching_mac_fixture_files": 10,
+    "matching_cold_diagnostic_files": 18,
+    "passed_cases": 14,
+    "selected_files": 86,
+    "mcp_calls": 692,
+    "mcp_tools": 14,
+    "mac_replay_frames": {
+      "headless": [
+        20,
+        20
+      ],
+      "console": [
+        20,
+        20
+      ]
+    },
+    "log_sha256": {
+      "warm-prepare.log": "93bb8575c96f388c97ad52fda1011225a98f673e1b960ce0802c1fef1687eaf1",
+      "warm-fixtures.log": "1fe4be31e6b91b08fdaa0e22c6d5fbba686e0d5b953db1b3211c0d35c559b327",
+      "warm-verify.log": "78d627e8ebf74d6bde2c376b7493c03c7f2ae4bbe6b079f38ef7ebfe5f3436a3",
+      "warm-compare.log": "12465ba34db06234c5735923ca01e31bab0b383fd94e963d9399d93503d69170",
+      "matches.json": "e8ea6c1e1d5bac1af8d64ce5262369801310fdef771421bcdf43e60c9b0c439c",
+      "warm/verified/manifest.json": "719bb01d49202f3962495353feb6b9413165695bf0fd7cff3eaf105ce9118eaf",
+      "replay.log": "2e06adb22e3885f534273cce99665667c4eb533832bcdbcd616029df084a4dda"
+    }
+  },
+  "limitations": [
+    "Local archive with Docker image layers available. Hosted download and end-to-end timings remain unmeasured.",
+    "The working tree run used the baseline revision label. The diagnostic build and host checks overlapped. Stage times are independent.",
+    "The first packer rejected an extra empty directory in the earlier export. Compared all 88 files and modes while omitting empty directories.",
+    "The older inspection manifest differed only in five source input hashes. All 10 current fixture files matched the Mac build.",
+    "The first test used two spellings of the Mac temporary path. The corrected test uses a single resolved path."
+  ],
+  "review": {
+    "security": "No actionable findings. Restore from an immutable reviewed revision.",
+    "qa": "No blocking findings. Added a synthetic round trip and a mismatched export regression test."
+  },
+  "disclosure": "Private local archive only. No release upload, PR dispatch or paid check during this measurement."
+}

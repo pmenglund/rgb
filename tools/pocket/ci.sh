@@ -50,9 +50,14 @@ case "${1:-}" in
         run -v "$work/wheels:/wheels" rgb-pocket-host python3 -m pip download --no-cache-dir \
             --require-hashes --only-binary=:all: -d /wheels -r tools/emulator-requirements.txt
         RGB_POCKET_COMPAT="$work/public" sh tools/pocket/prepare-compat.sh public-only
-        # A new anonymous volume keeps the compiler checkout on a Linux
-        # filesystem even on Docker Desktop. --rm discards it on exit.
-        run -v /bootstrap -v "$work/tools:/tools" rgb-pocket-target sh tools/pocket/prepare-target.sh
+        if [ -n "${3:-}" ]; then
+            # Keep the restored compiler out of the networked dependency build.
+            run -v "$work/tools:/tools" rgb-pocket-target sh tools/pocket/prepare-target.sh dependencies
+            python3 -B tools/pocket/compiler_cache.py restore "$3" "$work/tools/rust-z80"
+        else
+            # Keep the cold build on a Linux filesystem, even on Docker Desktop.
+            run -v /bootstrap -v "$work/tools:/tools" rgb-pocket-target sh tools/pocket/prepare-target.sh
+        fi
         ;;
     fixtures)
         mount=$source_dir

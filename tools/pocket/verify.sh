@@ -30,6 +30,7 @@ for input in manifest.json lantern-room.gb pressure-plate.gb inspection/manifest
 done
 stage=host
 python3 -B tools/pocket/test-export.py
+python3 -B tools/pocket/test-compiler-cache.py
 python3 -B tools/pocket/test-pr-workflow.py
 cargo fmt --all --check
 cargo test --workspace --locked --offline
