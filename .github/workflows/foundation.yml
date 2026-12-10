@@ -1,6 +1,8 @@
 name: Foundation
 on:
   pull_request:
+  repository_dispatch:
+    types: [rgb-owner-merged]
   push:
     branches: [main]
 concurrency:
@@ -18,6 +20,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Test the PR merge policy without GitHub credentials
+        run: python3 -B .github/scripts/test_owner_merge.py
       - name: Prepare Linux build environment
         run: docker build -t rgb-verify - < tools/Dockerfile.verify
       - name: Fetch and verify source and toolchain

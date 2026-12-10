@@ -1,0 +1,114 @@
+"""Merge new owner PRs from trusted default-branch code, using GitHub metadata only."""
+
+from datetime import datetime
+import json
+import os
+from pathlib import Path
+import subprocess
+import time
+
+REPO = "pmenglund/rgb"
+CHECKS = {
+    ".github/workflows/foundation.yml": "reference",
+    ".github/workflows/rgb-pocket.yml": "scripted",
+}
+
+
+def api(path, method="GET", **body):
+    command = ["gh", "api", f"repos/{REPO}/{path}", "--method", method]
+    if body:
+        command += ["--input", "-"]
+    response = subprocess.check_output(command, input=json.dumps(body) if body else None, text=True)
+    return json.loads(response) if response.strip() else None
+
+
+def candidate(event):
+    if "pull_request" in event:
+        return event["pull_request"]
+    run = event["workflow_run"]
+    links = run["pull_requests"]
+    if (run["event"] == "pull_request" and run["conclusion"] == "success"
+            and run["path"] in CHECKS and len(links) == 1
+            and run["head_sha"] == links[0]["head"]["sha"]):
+        return links[0]
+    return None
+
+
+def eligible(pr, repo, sha):
+    return (pr["state"] == "open" and pr["draft"] is False and pr["base"]["ref"] == "main"
+            and pr["user"]["id"] == repo["owner"]["id"]
+            and (pr["head"]["repo"] or {}).get("id") == repo["id"]
+            and pr["head"]["sha"] == sha and not pr["requested_reviewers"]
+            and not pr["requested_teams"])
+
+
+def checks_passed(pr, repo, get):
+    sha = pr["head"]["sha"]
+    results = get(f"actions/runs?event=pull_request&head_sha={sha}&per_page=100")
+    if results["total_count"] != len(results["workflow_runs"]):
+        return False
+    for path, job in CHECKS.items():
+        # A rerun or newer failed attempt must supersede any earlier success.
+        matches = [run for run in results["workflow_runs"]
+                   if run["path"] == path and run["event"] == "pull_request"
+                   and any(link["number"] == pr["number"] for link in run["pull_requests"])]
+        if not matches:
+            return False
+        run = max(matches, key=lambda r: (r["created_at"], r["id"]))
+        if (run["status"] != "completed" or run["conclusion"] != "success"
+                or run["actor"]["id"] != repo["owner"]["id"]
+                or run["head_repository"]["id"] != repo["id"] or run["head_sha"] != sha
+                or not any(link["number"] == pr["number"] and link["head"]["sha"] == sha
+                           and link["base"]["ref"] == "main" and link["base"]["sha"] == pr["base"]["sha"]
+                           for link in run["pull_requests"])):
+            return False
+        jobs = get(f"actions/runs/{run['id']}/jobs?filter=latest&per_page=100")["jobs"]
+        if not any(j["name"] == job and j["conclusion"] == "success" for j in jobs):
+            return False
+    return True
+
+
+def timestamp(value):
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def process(event, request=api):
+    repo = event["repository"]
+    link = candidate(event)
+    if repo["full_name"] != REPO or repo["default_branch"] != "main" or not link:
+        return "No eligible PR in this event."
+    number, sha = link["number"], link["head"]["sha"]
+    path = f"pulls/{number}"
+    pr = request(path)
+    if not eligible(pr, repo, sha):
+        return "Not a ready, clean owner PR at this revision."
+    # The workflows API can use an offset while the PR API reports UTC.
+    started = request("actions/workflows/pr-policy.yml")["created_at"]
+    if timestamp(pr["created_at"]) <= timestamp(started):
+        return "PR predates this policy. Leave it for manual merge."
+    if not checks_passed(pr, repo, request):
+        return "Waiting for both PR checks on this head and base."
+    # The PR status may lag the last successful workflow by a few seconds.
+    for delay in (0, 2, 4, 8):
+        if delay:
+            time.sleep(delay)
+        fresh = request(path)
+        if not eligible(fresh, repo, sha) or fresh["base"]["sha"] != pr["base"]["sha"]:
+            return "PR or base changed while checking."
+        if fresh["mergeable_state"] == "clean":
+            break
+        if fresh["mergeable_state"] not in ("unknown", "unstable"):
+            return "GitHub does not report a clean merge."
+    else:
+        return "Mergeability remained uncertain."
+    # GitHub checks the head SHA atomically when accepting the merge.
+    result = request(f"{path}/merge", "PUT", sha=sha, merge_method="merge")
+    if not result["merged"]:
+        raise RuntimeError("GitHub declined the merge")
+    # A push made by GITHUB_TOKEN does not itself start the normal main checks.
+    request("dispatches", "POST", event_type="rgb-owner-merged")
+    return f"Merged PR #{number} at {result['sha']} and requested Foundation on main."
+
+
+if __name__ == "__main__":
+    print(process(json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())))

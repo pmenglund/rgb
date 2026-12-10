@@ -22,3 +22,22 @@ QA found that the assessor recognized a fresh single-host report but missed the 
 A clean clone of `fd5b077` reproduced the observed no-go. [Measured tokens](token-usage.json)
 
 On December 8, a follow-up profile separated script launch from interpreter work. The Rust launch cleared 1,665 bytes. A one-shot test build removed that clear and brought the heaviest frame under budget. Repeated bytecode fetches accounted for 53% of the copy and stack benchmarks. [Profile and experiments](PROFILE.md)
+
+## 2026-12-08 UTC · Script launch
+
+On Linux x86-64, the pinned compiler reproduced the Rust pilot cartridge byte for byte. Starting the lantern script now preserves globals and sets the stack depth to zero. The full VM reset remains available for workloads that need fresh storage.
+
+| Lantern Room, frame 38 | C | Rust pilot | Rust with the new launch |
+|---|---:|---:|---:|
+| Active SM83 T-cycles | 6,880 | 59,512 | 19,356 |
+| Conservative upper bound | 6,944 | 59,576 | 19,420 |
+
+The change saved 40,156 active T-cycles (67.5%). The upper bound passed the 56,179-cycle budget on all 66 replay frames. Pixels, tile maps, input response and VBlank cadence matched the C game. The interpreter benchmarks start timing after launch. Copying eight words and pushing and popping 32 words still exceed the budget. [Build identities and measured frames](script-launch.json)
+
+A separate ROM reader experiment used wrapping subtraction and the slice bound to reject out-of-range addresses. Copy took 216,664 cycles and stack took 264,276, both slower than the existing reader. The script launch experiment kept the existing reader. The later [V04 operand fetch optimization](../V04/PROGRESS.md) reduced the busiest frame to 15,804 active T-cycles.
+
+## 2026-12-10 UTC · Reconcile PR #2 with the extended VM
+
+The extended VM already preserves globals on launch and completes outstanding script handles. The regression test now also checks the last global slot. The [full-reset comparison](METHOD.md) uses the original source snapshot so later changes to bytecode fetching cannot alter the control.
+
+On Apple Silicon, both builds passed the 66-frame replay and the fault controls. The pilot and V04 reports matched their published files byte for byte. Copy and stack still missed their budgets. The generated tests matched 32 programs and 90 core cases using the pinned Linux reference ROMs. The locally built color ROM has no macOS entry in the [reference manifest](../../../reference/oracle/builds.json).

@@ -5,6 +5,12 @@ evidence=${RGB_EVIDENCE_DIR:-target/b02}
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 trap 'exit 1' HUP INT TERM
+if [ "${RGB_PILOT_FULL_RESET:-0}" = 1 ]; then
+    RGB_EVIDENCE_DIR="$evidence" python3 tools/reproduce-pilot.py tools/verify-viability.sh
+    python3 tools/assess-viability.py --show-cycles "$evidence/demo.json" "$evidence/intrinsic.json" "$scratch/pilot.json"
+    cmp "$scratch/pilot.json" "$evidence/report.json"
+    exit 0
+fi
 sh tools/check-target-toolchain.sh
 "$python" -c 'import runpy; runpy.run_path("tools/test-boot-rom.py")["check_emulator"]()'
 llvm=${RGB_LLVM_BIN:-$(rustc --print sysroot)/../llvm/bin}
@@ -20,11 +26,11 @@ c=${RGB_GAME_C_DIR:-$scratch/game-c}
 if [ -z "${RGB_GAME_C_DIR:-}" ]; then sh tools/verify-reference.sh --build-game "$c"; fi
 RGB_REPLAY_STATE=0 sh tools/build-demo.sh "$scratch/game-rust"
 "$python" tools/benchmark-demo.py "$c" "$scratch/game-rust" "$evidence/demo.json"
-python3 tools/assess-viability.py "$evidence/demo.json" "$evidence/intrinsic.json" "$evidence/report.json"
+python3 tools/assess-viability.py --show-cycles "$evidence/demo.json" "$evidence/intrinsic.json" "$evidence/report.json"
 journal=docs/journal/$(cat reference/vm-revision)
 cmp "$evidence/intrinsic.json" "$journal/intrinsic.json"
 cmp "$evidence/report.json" "$journal/report.json"
-python3 tools/assess-viability.py "$journal/demo.json" "$journal/intrinsic.json" "$scratch/published.json"
+python3 tools/assess-viability.py "$journal/demo.json" "$journal/intrinsic.json" "$scratch/published.json" >/dev/null
 cmp "$scratch/published.json" "$journal/report.json"
 jq -en --slurpfile observed "$evidence/demo.json" --slurpfile known "$journal/demo.json" --slurpfile baseline docs/journal/B02/demo.json '
     ($observed[0].rust == $known[0].rust) and any($baseline[0].c_builds[]; . == $observed[0].c) and

@@ -139,6 +139,7 @@ fn resetting_a_finished_vm_reuses_storage_and_clears_script_state() {
 #[test]
 fn launching_a_second_script_keeps_globals_and_discards_the_previous_stack() {
     let mut vm = Vm::new(0, 0);
+    vm.globals_mut()[rgb_vm::GLOBAL_WORDS - 1] = 123;
     let mut rom = Bytes(&[
         0x14, 0xab, 0xcd, 0, 7, 1, 0x12, 0x34, 0, // set global 7, push, stop
         2, 1, // popping the old stack must fail
@@ -148,6 +149,7 @@ fn launching_a_second_script_keeps_globals_and_discards_the_previous_stack() {
     assert_eq!(vm.stack(), &[0x1234]);
     vm.start_script(6, 9);
     assert_eq!((vm.bank(), vm.pc()), (6, 9));
+    assert_eq!(vm.globals()[rgb_vm::GLOBAL_WORDS - 1], 123);
     assert!(vm.stack().is_empty());
     assert_eq!(vm.step(&mut rom, 0), Err(Error::StackUnderflow));
     assert_eq!(vm.pc(), 9);
