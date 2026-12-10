@@ -9,9 +9,8 @@ import sys
 import zlib
 
 from comparison import compare, require
+from hardware import DEVICES, reviewed_observations
 from life_oracle import generations
-
-PROBE, INPUT, ROOT = map(Path, sys.argv[1:])
 
 
 def checked(path, digest):
@@ -176,8 +175,29 @@ def run(case, result):
             raise ValueError("wrong reference passed")
 
 
-def dashboard_for(model):
-    out = ROOT / (model.lower()+"-results")
+def hardware_cells(model, name, records, out):
+    statuses, evidence, cells = {}, {}, []
+    for device in DEVICES:
+        field = "chromatic" if device == "Chromatic" else "nintendo_" + model.lower()
+        record = records.get((model, device, name))
+        if record is None:
+            statuses[field] = "pending"
+            cells.append("pending")
+            continue
+        path = out / f"{name}-{device.lower()}.json"
+        data = (json.dumps(record, sort_keys=True, indent=2) + "\n").encode()
+        path.write_bytes(data)
+        statuses[field] = record["verdict"]
+        evidence[field] = dict(path=path.name, sha256=sha256(data).hexdigest())
+        label = record["verdict"] if record["first_difference"] is None else f'fail at {record["first_difference"]}'
+        cells.append(f"[{label}]({path.name})")
+    if evidence:
+        statuses["hardware_evidence"] = evidence
+    return statuses, " | ".join(cells)
+
+
+def dashboard_for(model, records, root, runner=run):
+    out = root / (model.lower()+"-results")
     out.mkdir()
     manifest = Path("compatibility/rgb-pocket") / (model.lower()+".json")
     plan = json.loads(manifest.read_bytes())
@@ -190,17 +210,20 @@ def dashboard_for(model):
     require(plan["system"] == model and plan["startup"] == model.lower()+"-entry-v1", "wrong system")
     checked(Path("examples/diagnostics/src/lib.rs"), plan["sources"]["diagnostics_sha256"])
     dashboard = []
-    lines = [f"# {model} compatibility", "", "[Hardware checks](../HARDWARE.md) await direct device observations.", "",
+    note = "[Hardware checks](../HARDWARE.md) await direct device observations."
+    if any(system == model for system, _, _ in records):
+        note = "Linked [hardware results](../HARDWARE.md) apply only to the recorded device and regular ROM."
+    lines = [f"# {model} compatibility", "", note, "",
              f"| Case | Behavior | Pocket | PyBoy | Comparison | Chromatic | Nintendo {model} |",
              "| --- | --- | --- | --- | --- | --- | --- |"]
     failed = False
-    device = "nintendo_" + model.lower()
     for case in cases:
         case = {**case, "system":model}
+        hardware, cells = hardware_cells(model, case["id"], records, out)
         result = dict(case=case, system=model, target=plan["target"], reference=plan["reference"], startup=plan["startup"], comparison="pass",
-                      chromatic="pending", **{device:"pending"})
+                      **hardware)
         try:
-            run(case, result)
+            runner(case, result)
         except (OSError, ValueError, KeyError, IndexError, RuntimeError, subprocess.TimeoutExpired) as error:
             result["comparison"] = str(error)
             for key in ("pocket", "pyboy"):
@@ -213,8 +236,8 @@ def dashboard_for(model):
         path = out / (name+".json")
         path.write_text(json.dumps(result, separators=(",",":"))+"\n")
         dashboard.append(dict(id=name, evidence=path.name, sha256=sha256(path.read_bytes()).hexdigest(),
-                              pocket=a, pyboy=b, comparison=result["comparison"], chromatic="pending", **{device:"pending"}))
-        lines.append(f'| [{name}]({path.name}) | {case["behavior"]} | {a} | {b} | {result["comparison"]} | pending | pending |')
+                              pocket=a, pyboy=b, comparison=result["comparison"], **hardware))
+        lines.append(f'| [{name}]({path.name}) | {case["behavior"]} | {a} | {b} | {result["comparison"]} | {cells} |')
     (out/"dashboard.json").write_text(json.dumps(dict(system=model, manifest=sha256(manifest.read_bytes()).hexdigest(),
                                                        sources=plan["sources"], startup=plan["startup"], reference=plan["reference"], cases=dashboard), indent=2)+"\n")
     (out/"DASHBOARD.md").write_text("\n".join(lines)+"\n")
@@ -223,4 +246,6 @@ def dashboard_for(model):
 
 
 if __name__ == "__main__":
-    sys.exit(any([dashboard_for("DMG"), dashboard_for("CGB")]))
+    PROBE, INPUT, ROOT = map(Path, sys.argv[1:])
+    records = reviewed_observations()
+    sys.exit(any([dashboard_for("DMG", records, ROOT), dashboard_for("CGB", records, ROOT)]))

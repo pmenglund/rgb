@@ -1,55 +1,59 @@
 """Validate a private operator record and its sibling capture without publishing either."""
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 import json
 from pathlib import Path
 import sys
 
 from comparison import require
-from hardware import diagnostics, SCENES
+from hardware import (DEVICES, SCENES, SUMMARY_FIELDS, check_details, diagnostics,
+                      first_difference, load_record)
 
 
 def validate(record, directory, folder):
     device, system = record["device"], record["system"]
-    require(device in ("Chromatic", "Nintendo") and system in SCENES, "unknown device or system")
+    require(device in DEVICES and system in SCENES, "unknown device or system")
     for key in ("model", "revision", "firmware", "startup", "reset", "alignment", "manual_steps"):
         value = record[key]
         require(isinstance(value, str) and not value.strip().startswith("<") and value.strip().lower() not in
                 ("", "unknown", "pending", "unverified", "n/a", "none"), f"missing {key}")
     if device == "Chromatic":
         require(record["firmware"].lower().strip() != "fixed", "missing Chromatic firmware")
-    require(record["input_method"] in ("physical", "injected"), "unknown button source")
     cases = {row["id"]: row for row in diagnostics(directory, system)}
     require(record["case"] in cases, "unexpected diagnostic")
     case = cases[record["case"]]
-    require(record["readback_sha256"] == case["rom_sha256"], "wrong deployed ROM")
-    masks = record["inputs"]
-    require(masks == case["inputs"] and all(type(m) is int for m in masks), "input trace differs")
+    first = first_difference(record, case)
     name = record["capture"]
     require(isinstance(name, str) and name and Path(name).name == name and name != "..", "expected sibling capture")
     capture = folder / name
     require(not capture.is_symlink() and capture.is_file() and capture.stat().st_size > 0, "missing capture")
     with capture.open("rb") as stream:
         require(file_digest(stream, "sha256").hexdigest() == record["capture_sha256"], "wrong capture")
-    # The operator labels one visible state per logical picture starting at two.
-    observed = record["states"]
-    require(isinstance(observed, list) and len(observed) == len(masks) - 1 and
-            all(type(v) is int and v in (0, 1) for v in observed), "missing or invalid scene states")
-    expected = [frame % 2 if case["id"] == "interrupts" else masks[frame - 2]
-                for frame in range(2, len(masks) + 1)]
-    first = next((i for i, pair in enumerate(zip(observed, expected), 2) if pair[0] != pair[1]), None)
-    require(record["verdict"] == ("pass" if first is None else "fail"), "verdict disagrees with observations")
     return first
 
 
+def summary(record, digest, first):
+    check_details(record)
+    candidate = {key: record[key] for key in SUMMARY_FIELDS}
+    candidate.update(record_sha256=digest, first_difference=first)
+    return candidate
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        sys.exit("Usage: python3 -B tools/pocket/check-observation.py DIAGNOSTIC_DIRECTORY PRIVATE_RECORD")
+    emit = sys.argv[3:] == ["--summary"]
+    if len(sys.argv) != 3 and not emit:
+        sys.exit("Usage: python3 -B tools/pocket/check-observation.py DIAGNOSTIC_DIRECTORY PRIVATE_RECORD [--summary]")
     path = Path(sys.argv[2])
     try:
         require(not path.is_symlink() and path.is_file() and path.stat().st_size <= 65536, "invalid record")
-        first = validate(json.loads(path.read_bytes()), Path(sys.argv[1]), path.parent)
+        data = path.read_bytes()
+        record = load_record(data)
+        directory = Path(sys.argv[1])
+        first = validate(record, directory, path.parent)
+        if emit:
+            print(json.dumps(summary(record, sha256(data).hexdigest(), first), indent=2))
     except (ValueError, OSError, TypeError, KeyError):
         sys.exit("Invalid observation. Check required fields, deployed bytes, inputs, capture and verdict.")
     if first is not None:
         sys.exit(f"Recorded divergence at logical picture {first}.")
-    print("Record and capture agree with the declared verdict. Direct review is still required.")
+    if not emit:
+        print("Record and capture agree with the declared verdict. Direct review is still required.")

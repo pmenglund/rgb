@@ -1,0 +1,72 @@
+{
+  "task_id": "RP10",
+  "run_id": "20261210T201814Z",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "ff3e309cef60efad4aaa89976734ea8daed744b5",
+  "result_commit": null,
+  "start_utc": "2026-12-10T20:18:14+00:00",
+  "end_utc": "2026-12-10T20:36:02+00:00",
+  "elapsed_seconds": 1068,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Preserve reviewed diagnostic observations across dashboard regeneration.",
+  "hypothesis": "A separate summary can identify the exact test and first differing picture without opening private captures during comparison.",
+  "environment": {
+    "host": "macOS 27.2.1 arm64",
+    "python": "3.14.3",
+    "emulator_python": "3.13.15",
+    "pyboy": "2.9.0",
+    "rustc": "1.100.1",
+    "linux": "offline linux/amd64 rgb-pocket-host, Rust 1.100.1 and Python 3.13"
+  },
+  "commands": [
+    "python3 -B tools/pocket/hardware.py <diagnostics>",
+    "python3 -B tools/pocket/test-hardware.py <diagnostics>",
+    "python3 -B tools/pocket/check-observation.py <diagnostics> <synthetic-record> --summary",
+    "cargo build --offline --locked --release --manifest-path pocket/Cargo.toml --bin rgb-pocket-compat",
+    "$RGB_EMULATOR_PYTHON -B tools/pocket/compare-public.py <probe> <public> <reports>",
+    "cargo xtask verify-pocket-compat",
+    "sh tools/pocket/ci.sh compatibility <prepared-linux-scratch>",
+    "diff -qr <clean-baseline-reports> <linux-reports>",
+    "diff -qr <clean-baseline-model-results> <mac-model-results>",
+    "tools/pocket/evidence.py comparison_results and verify_comparison for each run",
+    "git diff --check"
+  ],
+  "results": {
+    "regular_diagnostics": 6,
+    "device_observations": 0,
+    "cartridge_writes": 0,
+    "hardware_status": "pending",
+    "sheet_sha256": "03ec0bc99e5ed2f0ec627eba240b60194369549581b55e95c0b050226884174d",
+    "inventory": {
+      "chromatic_cli_on_path": false,
+      "usb": "none_recognized",
+      "camera": "none_recognized"
+    },
+    "passing_software_cases_per_run": 14,
+    "matching_dashboard_files": 18,
+    "dashboard_sha256": {
+      "cgb-results/dashboard.json": "d3f643eb0d30f716cc8e873e01856b916098fa542498f3b69feaef2edc2e7a86",
+      "dmg-results/dashboard.json": "6b2c447fc7d854b0be942428c1975b1eea2115f37690dc7572146662f559b957"
+    },
+    "baseline": "Fresh Mac run from the baseline commit. Older checked-in case reports use a prior engine digest.",
+    "synthetic": "Palette mismatch at logical picture 9. Separate Nintendo pass. A second run with one synthetic failure kept the other three rows pending and all 14 software cases passed. Regeneration preserved the reports byte for byte.",
+    "privacy": "Synthetic capture filename and private annotations absent from both generated reports and summary.",
+    "benchmarks": null
+  },
+  "failed_approaches": [],
+  "human_interventions": [],
+  "review": "Security found no actionable issues. QA identified a stale overview risk. Added hardware.py --table, a checked-in consistency check and a negative test for a mistaken pass.",
+  "limitations": [
+    "No device observation, no allowlisted cartridge and no claim of device compatibility.",
+    "A reviewer must check each private capture, input, readback and summary before accepting a device result.",
+    "The hosted workflow continues to use its separately reviewed tools revision."
+  ],
+  "publication_notes": [
+    "No private capture, operator note, device serial or ROM included. Synthetic records stayed in temporary directories."
+  ]
+}
