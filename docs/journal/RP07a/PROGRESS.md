@@ -352,3 +352,23 @@ its revision label. No hosted run used the compiler archive.
 
 [Run record](20261210T200841Z.json) · Finished at 20:15:53 UTC
 after 432 seconds.
+
+## 2026-12-10 22:08:00 UTC · Deploy the private compiler cache
+
+[PR 7](https://github.com/pmenglund/rgb/pull/7) tested the
+[private compiler prerelease](https://github.com/pmenglund/rgb/releases/tag/pocket-sm83-linux-09f8570-v1)
+on a hosted Linux runner. The [preparation log](https://github.com/pmenglund/rgb/actions/runs/48660117357/job/149558451933)
+confirmed the restore before the PR checkout. Compiler and dependency
+preparation took 2m 14s. The median of the three earlier successful
+runs was 2h 20m 44s. The full job took 9m 20s, down from 2h 29m 08s.
+This comparison covers one cached run and excludes queue time.
+
+All 14 public cases passed. Verified 86 files and replayed both games
+through frame 20 in both Mac players. The automatic merge job reported
+uncertain mergeability. After GitHub reported a clean merge and all
+checks passed, merged the tested head as `8fc7479`. The trees matched.
+[Foundation](https://github.com/pmenglund/rgb/actions/runs/48662530181)
+passed on main. The paid live job stayed paused.
+[Run record](20261210T220800Z.json).
+
+Finished at 22:31:04 UTC after 1384 seconds.
