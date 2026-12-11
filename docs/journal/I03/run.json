@@ -1,0 +1,95 @@
+{
+  "task_id": "I03",
+  "run_id": "20261211T161630Z",
+  "agent": "Codex",
+  "model": null,
+  "goal": "Combine the starter and Pocket work, preserve evidence and retire superseded branch names.",
+  "baseline_commit": "e4af64600daf3ccca4ebc23f3edcebe3f2e5ff5f",
+  "result_commit": "545f2079423caf1e092264d9df19a8f1ab918fd5",
+  "start_utc": "2026-12-11T16:16:30+00:00",
+  "end_utc": "2026-12-11T16:27:53+00:00",
+  "elapsed_seconds": 683,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "scope": "Integration through local verification and review. Publication and cleanup are recorded separately after the push.",
+  "environment": {
+    "host": "Apple Silicon macOS",
+    "rust": "1.100.1",
+    "target": "1.101.0-nightly 09f857042",
+    "pyboy": "2.9.0",
+    "xcode": "27.2 (27B52)",
+    "git": "2.54.0"
+  },
+  "hypothesis": "Keep the Rust-authored v1 starter and generated v2 writer separate at compile time. Both can use the same cartridge packager and preserve the original game and all named fixtures.",
+  "historical_commits": {
+    "P06": "ece72ca",
+    "RP10": "8f99093",
+    "RP06": "356c4f3",
+    "RP07a_records": [
+      "fc307b4",
+      "5ded5ee",
+      "1e238b5"
+    ],
+    "RP07b_replaced": "4c298a2",
+    "RP07b_retained": "b5440e9"
+  },
+  "commands": [
+    "python3 -B tools/test-inspection-contract.py",
+    "cargo xtask verify-starter",
+    "sh tools/pocket/build-fixtures.sh \"$OUT/builds\"",
+    "python3 -B tools/pocket/build-diagnostics.py \"$OUT/diagnostics\"",
+    "python3 -B .github/scripts/test_owner_merge.py",
+    "python3 -B tools/pocket/test-live-workflow.py",
+    "cargo xtask verify",
+    "cargo fmt --manifest-path examples/pressure-plate-rom/Cargo.toml --check",
+    "cargo xtask verify-pocket",
+    "cargo xtask verify-pocket-compat",
+    "sh tools/pocket/verify-console.sh",
+    "xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -destination platform=macOS,arch=arm64 -derivedDataPath \"$OUT/DerivedData\" CODE_SIGNING_ALLOWED=NO test",
+    "Repeat the native build with the same products. In a disposable source copy change the replay worker stopped message in pocket/ffi/src/lib.rs and run apps/RGBPocket/build-rust.sh before, after and on restoration.",
+    "git diff --exit-code e4af646 -- .github reference",
+    "git diff --check e4af646"
+  ],
+  "checks": {
+    "starter": "passed",
+    "key_first_frame": 123,
+    "workspace_reference": "passed",
+    "scripted": "passed",
+    "named_publications": 156,
+    "public_cases_passed": 14,
+    "xcode_tests_passed": 10,
+    "console": "passed",
+    "unchanged_library_mtime": true,
+    "edited_library_changed_and_restored": true,
+    "hardware": null,
+    "workflow_pins_changed": false
+  },
+  "artifacts": {
+    "test_tree": "28f75ee92108f0dd6381bc8be5fbd3a085c380bd",
+    "rom_sha256": {
+      "extended.gb": "740a3d102791d6a28fad6a8d6828404f30e36181d29211a8daefa8eadfd64013",
+      "faulty.gb": "ed6b37aca21b7345df4133c60849d8852b8984051cfadead62d72dd4c378cda3",
+      "named.gb": "784193c17b4f9cc9bded628e2e1fe7ad98e274c376ac3aa2f115ebc4f620bb23",
+      "lantern-room.gb": "9fb9d6be478bee387fa641ca354dedbd763262355ba746084186755e641ceb42",
+      "pressure-plate.gb": "c944ab717a86ab5479155267736d33a2c7d2424194c3addb6e679ad57eb34cb3"
+    }
+  },
+  "human_interventions": [
+    "Owner requested integration, push to main and retirement of eight merged remote branches."
+  ],
+  "new_upstream_sources": [],
+  "attempts": [
+    "Resolved conflicts in starter generation and inspection packaging. The named writer needed an explicit build selection as well.",
+    "Worktree inventory found an additional ignored Xcode workspace. Included it in the verified local backups."
+  ],
+  "review": {
+    "qa": "Added a separate descriptor check for clock.tick location and width. A duplicate of the base descriptor failed as expected. The Rust replay also checks its value on each update.",
+    "architecture": "Preserved both compile paths. Checked the staged files and resulting Git tree against the tested tree to cover every merge resolution."
+  },
+  "limitations": [
+    "Device reports were tested with synthetic records only. No physical hardware was used.",
+    "Hosted PR tooling stays pinned at 3f35ea5. The older local experiment did not replace this pin."
+  ]
+}
