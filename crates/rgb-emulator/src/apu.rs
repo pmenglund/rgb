@@ -18,7 +18,7 @@ struct Voice {
     reg: [u8; 5],
     enabled: bool,
     length: u16,
-    remaining: u32,
+    deadline: u32,
     position: u8,
     volume: u8,
     envelope: u8,
@@ -137,6 +137,8 @@ pub(crate) struct Apu {
     volume: u8,
     routing: u8,
     phase: u32,
+    oscillator_dots: u32,
+    next_edge: u32,
     dc: [i32; 2],
     samples: VecDeque<[i16; 2]>,
 }
@@ -147,7 +149,7 @@ impl Apu {
         let mut voices = [Voice::default(); 4];
         voices[0].reg = [0, 0x80, 0xf3, 0, 0];
         voices[0].enabled = true;
-        voices[0].remaining = voices[0].period(0);
+        voices[0].deadline = voices[0].period(0);
         Self {
             cgb,
             on: true,
@@ -160,6 +162,8 @@ impl Apu {
             volume: 0x77,
             routing: 0xf3,
             phase: 0,
+            oscillator_dots: 0,
+            next_edge: voices[0].deadline,
             dc: [0; 2],
             samples: VecDeque::with_capacity(AUDIO_QUEUE_FRAMES),
         }
@@ -169,7 +173,8 @@ impl Apu {
         let ch = &self.voices[2];
         if ch.enabled {
             // The playing channel owns the wave RAM bus.
-            (self.cgb || ch.remaining == ch.period(2)).then_some((ch.position / 2) as usize)
+            (self.cgb || ch.deadline - self.oscillator_dots == ch.period(2))
+                .then_some((ch.position / 2) as usize)
         } else {
             Some((addr & 15) as usize)
         }
@@ -261,7 +266,10 @@ impl Apu {
         if v.length == 0 {
             v.length = max_length - u16::from(extra);
         }
-        v.remaining = v.period(index);
+        // Deadlines share the last oscillator update as their time origin.
+        // Retriggering can move the next edge earlier, even between samples.
+        v.deadline = self.oscillator_dots + v.period(index);
+        self.next_edge = self.next_edge.min(v.deadline);
         if index == 2 {
             v.position = 0; // The previous sample continues until the next fetch.
         } else {
@@ -297,15 +305,35 @@ impl Apu {
     }
 
     /// Oscillator time is measured in LCD dots even when the CPU runs twice as fast.
+    #[inline]
     pub fn tick(&mut self, dots: u32) {
+        self.oscillator_dots += dots;
+        if self.oscillator_dots >= self.next_edge {
+            self.advance_oscillators();
+        }
+        self.phase += dots * AUDIO_HZ;
+        if self.phase >= CLOCK {
+            self.phase -= CLOCK;
+            if self.samples.len() == AUDIO_QUEUE_FRAMES {
+                self.samples.pop_front();
+            }
+            let sample = self.mix();
+            self.samples.push_back(sample);
+        }
+    }
+
+    fn advance_oscillators(&mut self) {
+        let dots = std::mem::take(&mut self.oscillator_dots);
+        // Bound elapsed time even when every channel is silent.
+        self.next_edge = CLOCK;
         for (i, v) in self.voices.iter_mut().enumerate() {
             if !v.enabled {
                 continue;
             }
-            if v.remaining <= dots {
+            if v.deadline <= dots {
                 let period = v.period(i);
-                while v.remaining <= dots {
-                    v.remaining += period;
+                while v.deadline <= dots {
+                    v.deadline += period;
                     match i {
                         2 => {
                             v.position = (v.position + 1) & 31;
@@ -328,16 +356,8 @@ impl Apu {
                     }
                 }
             }
-            v.remaining -= dots;
-        }
-        self.phase += dots * AUDIO_HZ;
-        if self.phase >= CLOCK {
-            self.phase -= CLOCK;
-            if self.samples.len() == AUDIO_QUEUE_FRAMES {
-                self.samples.pop_front();
-            }
-            let sample = self.mix();
-            self.samples.push_back(sample);
+            v.deadline -= dots;
+            self.next_edge = self.next_edge.min(v.deadline);
         }
     }
 
@@ -411,6 +431,55 @@ mod tests {
         chip.write(base + 2, 0xf0);
         chip.write(base + 3, 0);
         chip.write(base + 4, 0x87); // 131072 / (2048 - 1792) = 512 Hz
+    }
+
+    #[test]
+    fn oscillator_deadlines_match_clocking_every_cycle() {
+        for cgb in [false, true] {
+            let mut chip = Apu::new(cgb);
+            let mut eager = Apu::new(cgb);
+            for step in 0..4096 {
+                for a in [&mut chip, &mut eager] {
+                    match step % 512 {
+                        0 => pulse(a, 0),
+                        5 => {
+                            a.write(0xff30, 0xad);
+                            a.write(0xff31, 0x57);
+                            a.write(0xff1a, 0x80);
+                            a.write(0xff1c, 0x20);
+                            a.write(0xff1d, 0xfb);
+                            a.write(0xff1e, 0x87);
+                        }
+                        19 => a.write(0xff1d, 0xff), // Two wave edges per normal cycle.
+                        65 => {
+                            a.write(0xff21, 0xc0);
+                            a.write(0xff22, 8);
+                            a.write(0xff23, 0x80);
+                        }
+                        93 => a.write(0xff1a, 0),
+                        151 => pulse(a, 1),
+                        310 => a.write(0xff26, 0),
+                        400 => {
+                            a.write(0xff26, 0x80);
+                            a.write(0xff24, 0x77);
+                            a.write(0xff25, 0xff);
+                        }
+                        _ => {}
+                    }
+                    if step % 157 == 0 {
+                        a.sequence();
+                    }
+                }
+                let dots = if cgb && step % 7 == 0 { 2 } else { 4 };
+                eager.next_edge = 0;
+                eager.tick(dots);
+                chip.tick(dots);
+                for address in [0xff26, 0xff30, 0xff31, 0xff76, 0xff77] {
+                    assert_eq!(chip.read(address), eager.read(address), "step {step}");
+                }
+            }
+            assert_eq!(chip.samples, eager.samples);
+        }
     }
 
     #[test]

@@ -11,7 +11,7 @@ pub struct Write {
     pub value: u8,
 }
 
-#[derive(Default, Debug)]
+#[derive(Clone, Default, Debug)]
 pub struct Writes {
     pub events: Vec<Write>,
     pub overflow: bool,

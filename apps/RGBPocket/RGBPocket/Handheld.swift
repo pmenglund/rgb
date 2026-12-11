@@ -74,6 +74,37 @@ private struct KeySurface: NSViewRepresentable {
   }
 }
 
+// Only this leaf observes the picture. The enclosure, controls, accessibility
+// values and status label update independently on Player state changes.
+private struct GameScreen: View {
+  @ObservedObject var picture: LCDPicture
+  let showOpen: Bool
+  let unit: CGFloat
+
+  var body: some View {
+    if let image = picture.image {
+      Canvas { context, size in
+        context.withCGContext { cg in
+          cg.interpolationQuality = .none
+          cg.setShouldAntialias(false)
+          cg.translateBy(x: 0, y: size.height)
+          cg.scaleBy(x: 1, y: -1)
+          cg.draw(image, in: CGRect(origin: .zero, size: size))
+        }
+      }
+    } else {
+      ZStack {
+        Color(0xb7c6a1)
+        if showOpen {
+          Button("Open Cartridge…") { (NSApp.delegate as? AppDelegate)?.openROM() }
+            .buttonStyle(.plain).font(.system(size: 16 * unit, weight: .bold, design: .monospaced))
+            .foregroundStyle(Color(0x24392c)).accessibilityHint("Choose a local Game Boy ROM")
+        }
+      }
+    }
+  }
+}
+
 struct Handheld: View {
   @ObservedObject var player: Player
   @Environment(\.displayScale) private var scale
@@ -130,32 +161,11 @@ struct Handheld: View {
     RoundedRectangle(cornerRadius: 5 * u).fill(Color(0x0d1717))
       .frame(width: lcd.size.width + 12 * u, height: lcd.size.height + 12 * u)
       .offset(x: lcd.origin.x - 6 * u, y: lcd.origin.y - 6 * u)
-    Group {
-      if let image = player.image {
-        Canvas { context, size in
-          context.withCGContext { cg in
-            cg.interpolationQuality = .none
-            cg.setShouldAntialias(false)
-            cg.translateBy(x: 0, y: size.height)
-            cg.scaleBy(x: 1, y: -1)
-            cg.draw(image, in: CGRect(origin: .zero, size: size))
-          }
-        }
-      } else {
-        ZStack {
-          Color(0xb7c6a1)
-          if player.game == nil {
-            Button("Open Cartridge…") { (NSApp.delegate as? AppDelegate)?.openROM() }
-              .buttonStyle(.plain).font(.system(size: 16 * u, weight: .bold, design: .monospaced))
-              .foregroundStyle(Color(0x24392c)).accessibilityHint("Choose a local Game Boy ROM")
-          }
-        }
-      }
-    }
-    .frame(width: lcd.size.width, height: lcd.size.height)
-    .offset(x: lcd.origin.x, y: lcd.origin.y)
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel("Game screen")
+    GameScreen(picture: player.lcd, showOpen: player.game == nil, unit: u)
+      .frame(width: lcd.size.width, height: lcd.size.height)
+      .offset(x: lcd.origin.x, y: lcd.origin.y)
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel("Game screen")
     Circle().fill(player.running ? Color(0x98f39b) : Color(0x71817a))
       .frame(width: 7 * u, height: 7 * u).offset(x: 42 * u, y: 32 * u)
     Text(player.stateLabel.uppercased()).font(.system(size: 9 * u, weight: .bold)).tracking(1 * u)

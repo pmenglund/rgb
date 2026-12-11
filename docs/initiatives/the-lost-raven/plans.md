@@ -4,6 +4,8 @@ Build a full-color Rust cartridge that tells a complete story in 10–15 minutes
 
 ## Plan layout
 
+The [performance follow-up](performance/plan.md) measures and reduces CPU and memory use in RGB Pocket with the same cartridge.
+
 Each directory holds a single child plan. [Cartridge](cartridge/plan.md) owns integration and acceptance. [Art](art/plan.md), [score](score/plan.md) and [Pocket](pocket/plan.md) can proceed independently against those interfaces. The [LR01 journal](../../journal/LR01/PROGRESS.md) records commands, evidence, limitations, review and recovery. Use run.json for UTC timing, versions, hashes and target results. Keep large local evidence under target/lost-raven.
 
 ## Progress

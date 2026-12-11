@@ -142,6 +142,42 @@ fn eviction_does_not_break_pins_and_full_pins_reject_before_stepping() {
 }
 
 #[test]
+fn historical_pictures_survive_repeated_frames_pin_release_and_eviction() {
+    // Change the background palette with the joypad, leaving the tile map alone.
+    let rom = program(&[0xf0, 0x00, 0xe0, 0x47, 0x18, 0xfa]);
+    let session = Session::open(rom, None, 1).unwrap();
+    let c = session.connect(true).unwrap();
+    let i = c.status().unwrap().identity;
+    let first = c.step(Request::new(&i, "first")).unwrap();
+    let repeated = take(&c, &i, 2);
+    assert_eq!(first.snapshot.pixels, repeated.snapshot.pixels);
+    c.set_buttons(Request::new(&i, "change"), 1).unwrap();
+    take(&c, &i, 3);
+    let changed = take(&c, &i, 4);
+    assert_ne!(first.snapshot.pixels, changed.snapshot.pixels);
+    let old = c.capture(&i.run_id, Some(2)).unwrap();
+    assert_eq!(old.snapshot.pixels, first.snapshot.pixels);
+    assert_eq!(
+        old.snapshot.png().unwrap(),
+        repeated.snapshot.png().unwrap()
+    );
+    assert_eq!(old.snapshot.cpu, repeated.snapshot.cpu);
+    c.release(&first.id).unwrap();
+    for n in 5..=68 {
+        take(&c, &i, n);
+    }
+    assert!(matches!(
+        c.capture(&i.run_id, Some(2)),
+        Err(Error::FrameEvicted { .. })
+    ));
+    assert_eq!(c.pinned(&old.id).unwrap().pixels, first.snapshot.pixels);
+    assert_eq!(
+        c.capture(&i.run_id, Some(12)).unwrap().snapshot.pixels,
+        changed.snapshot.pixels
+    );
+}
+
+#[test]
 fn pause_concurrent_readers_and_eviction_during_paging() {
     let (session, c, i) = setup(1);
     for n in 0..4 {

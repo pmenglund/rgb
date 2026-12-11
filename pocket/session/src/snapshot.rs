@@ -114,7 +114,7 @@ impl Cpu {
 }
 
 const PAGE: usize = 1024;
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Snapshot {
     pub identity: Arc<Identity>,
     pub frame: u64,
@@ -144,13 +144,21 @@ impl Snapshot {
         };
         let pages = (0..65536 / PAGE)
             .map(|i| {
-                let bytes = std::array::from_fn(|j| m.peek((i * PAGE + j) as u16));
+                let start = (i * PAGE) as u16;
+                let fallback;
+                let bytes: &[u8; PAGE] = match m.peek_slice(start, PAGE) {
+                    Some(view) => view.try_into().unwrap(),
+                    None => {
+                        fallback = std::array::from_fn(|j| m.peek(start + j as u16));
+                        &fallback
+                    }
+                };
                 match previous
                     .map(|p| &p.pages[i])
-                    .filter(|prior| ***prior == bytes)
+                    .filter(|prior| &***prior == bytes)
                 {
                     Some(page) => page.clone(),
-                    None => Arc::new(bytes),
+                    None => Arc::new(*bytes),
                 }
             })
             .collect();

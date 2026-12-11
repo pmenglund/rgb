@@ -81,13 +81,21 @@ impl Cartridge {
         })
     }
 
-    pub fn read(&self, address: u16) -> u8 {
-        let index = if address < 0x4000 {
+    fn index(&self, address: u16) -> usize {
+        if address < 0x4000 {
             address as usize
         } else {
             self.bank as usize * 0x4000 + (address as usize & 0x3fff)
-        };
-        self.rom[index]
+        }
+    }
+
+    pub fn read(&self, address: u16) -> u8 {
+        self.rom[self.index(address)]
+    }
+
+    pub fn mapped_bank_tail(&self, address: u16) -> &[u8] {
+        let start = self.index(address);
+        &self.rom[start..(start | 0x3fff) + 1]
     }
 
     pub fn write(&mut self, address: u16, value: u8) {

@@ -19,7 +19,7 @@ Physical Chromatic and Cloud verification are pending. The historical `cargo xta
 ## Play in RGB Pocket
 
 On macOS with Xcode and the [Pocket host toolchain](apps/RGBPocket/README.md),
-build the app and open a local ROM with `cargo xtask pocket <rom>`. For
+build the Release app and open a local ROM with `cargo xtask pocket <rom>`. For
 example, after [preparing the fixtures](compatibility/rgb-pocket/README.md),
 run the following from the repository root.
 

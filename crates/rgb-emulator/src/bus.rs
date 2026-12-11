@@ -139,6 +139,7 @@ impl Bus {
         }
     }
 
+    #[inline]
     pub fn stall(&mut self) -> bool {
         let Some(color) = &self.lcd.color else {
             return false;
@@ -237,6 +238,34 @@ impl Bus {
         self.joypad(self.select, buttons);
     }
 
+    fn video(&self) -> &[u8; 8192] {
+        match &self.lcd.color {
+            Some(c) if c.bank != 0 => &c.vram,
+            _ => &self.vram,
+        }
+    }
+
+    pub fn peek_slice(&self, address: u16, len: usize) -> Option<&[u8]> {
+        let start = usize::from(address);
+        #[cfg(test)]
+        if let Some(ram) = &self.flat_ram {
+            return ram[start..].get(..len);
+        }
+        let tail = match address {
+            0..=0x7fff => self.cart.mapped_bank_tail(address),
+            0x8000..=0x9fff => &self.video()[start - 0x8000..],
+            // All supported cartridges are RAM-less.
+            0xa000..=0xbfff => &[0xff; 8192][start - 0xa000..],
+            0xc000..=0xfdff => {
+                let offset = self.work_index(address);
+                let remaining = (0x1000 - (start & 0xfff)).min(0xfe00 - start);
+                &self.wram[offset..offset + remaining]
+            }
+            _ => return None,
+        };
+        tail.get(..len)
+    }
+
     pub fn peek(&self, address: u16) -> u8 {
         #[cfg(test)]
         if let Some(ram) = &self.flat_ram {
@@ -244,13 +273,7 @@ impl Bus {
         }
         match address {
             0..=0x7fff => self.cart.read(address),
-            0x8000..=0x9fff => {
-                let vram = match &self.lcd.color {
-                    Some(c) if c.bank != 0 => &c.vram,
-                    _ => &self.vram,
-                };
-                vram[address as usize & 0x1fff]
-            }
+            0x8000..=0x9fff => self.video()[address as usize & 0x1fff],
             0xc000..=0xfdff => self.wram[self.work_index(address)],
             0xfe00..=0xfe9f => self.oam[address as usize - 0xfe00],
             0xff00 => self.joyp(),
@@ -269,6 +292,7 @@ impl Bus {
         }
     }
 
+    #[inline]
     pub fn read(&mut self, address: u16) -> u8 {
         let t = &mut self.transfers_in_flight;
         if !t.live() {
@@ -282,7 +306,11 @@ impl Bus {
             self.transfers.push((self.cycles, 1, address, value));
             return value;
         }
-        let value = if self.blocked(address, dma_source) {
+        // Instruction fetches usually need only the mapped ROM. With OAM
+        // DMA active even ROM access still needs the bus arbitration below.
+        let value = if address < 0x8000 && dma_source.is_none() {
+            self.cart.read(address)
+        } else if self.blocked(address, dma_source) {
             0xff
         } else {
             self.peek(address)
@@ -385,6 +413,42 @@ mod tests {
         rom[0x143] = 0xc0;
         rom[0x14d] = 0x27;
         Machine::load(rom, crate::CGB_ENTRY).unwrap().bus
+    }
+
+    #[test]
+    fn borrowed_pages_match_peek_across_bank_switches_and_echo_ram() {
+        let mut rom = vec![0; 131072];
+        rom[0x143] = 0xc0;
+        rom[0x147] = 0x19;
+        rom[0x148] = 2;
+        rom[0x14d] = 0x0c;
+        for (bank, bytes) in rom.chunks_mut(0x4000).enumerate() {
+            bytes[0x1234] = bank as u8;
+        }
+        let mut b = Machine::load(rom, crate::CGB_ENTRY).unwrap().bus;
+        for bank in 0..8 {
+            b.write(0x2000, bank);
+            b.write(0xff70, bank);
+            b.write(0xff4f, bank & 1);
+            b.write(0xd010, bank + 1);
+            b.write(0x8010, bank + 2);
+            for start in (0..0xfc00u16).step_by(1024) {
+                let bytes = b.peek_slice(start, 1024).unwrap();
+                assert!(bytes
+                    .iter()
+                    .enumerate()
+                    .all(|(i, &v)| v == b.peek(start + i as u16)));
+            }
+        }
+        for end in [
+            0x4000, 0x8000, 0xa000, 0xc000, 0xd000, 0xe000, 0xf000, 0xfe00,
+        ] {
+            assert!(b.peek_slice(end - 1, 1).is_some());
+            assert!(b.peek_slice(end - 1, 2).is_none());
+        }
+        assert!(b.peek_slice(0xfc00, 1024).is_none());
+        assert!(b.peek_slice(0xff04, 1).is_none());
+        assert!(b.peek_slice(0x8000, usize::MAX).is_none());
     }
 
     #[test]

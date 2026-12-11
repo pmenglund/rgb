@@ -1,0 +1,854 @@
+{
+  "task": "RP11",
+  "agent": "Codex",
+  "model": null,
+  "goal": "Lower RGB Pocket CPU time and resident memory while preserving the game and capture APIs",
+  "baseline_commit": "16e97fe6e9ca454988bbd3c360cf53a18161bac7",
+  "result_commit": null,
+  "start_utc": "2026-12-11T03:45:39+00:00",
+  "end_utc": "2026-12-11T04:06:59+00:00",
+  "elapsed_seconds": 1280,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "versions": {
+    "host": "macOS arm64 27.2.1",
+    "rustc": "1.100.1",
+    "cargo": "1.100.1",
+    "xcode": "27.2 (27B52)",
+    "pyboy": "2.9.0"
+  },
+  "hypotheses": [
+    "Borrow mapped pages and avoid per-byte lookups",
+    "Retain pictures as lossless runs",
+    "Schedule LCD and oscillator work at boundaries",
+    "Publish only distinct images to the screen"
+  ],
+  "checks": {
+    "workspace_reference": "passed",
+    "pocket_scripted_local": "passed",
+    "pocket_console": "passed",
+    "xcode_tests_passed": 10,
+    "cpu_vector_comparisons": 498000,
+    "public_compatibility_cases": 14,
+    "lost_raven_ticks": 82317,
+    "rgb555_comparisons": 279,
+    "rom_routes_and_clips_identical": true,
+    "release_build_and_open_arguments": "passed",
+    "hosted_ci": null,
+    "hardware": null
+  },
+  "commands": [
+    "cargo xtask verify",
+    "cargo xtask verify-pocket",
+    "cargo xtask verify-pocket-cpu",
+    "cargo xtask verify-pocket-compat",
+    "cargo xtask verify-lost-raven",
+    "sh tools/pocket/verify-console.sh",
+    "xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -destination platform=macOS CODE_SIGNING_ALLOWED=NO test",
+    "cargo xtask pocket target/lost-raven/lost-raven.gbc (open intercepted after Release build)",
+    "python3 tools/pocket/measure.py target/rp11/control target/rp11/candidate target/rp11/lost-raven.gbc target/rp11/six.route",
+    "python3 tools/pocket/measure.py target/rp11/control target/rp11/candidate target/rp11/lost-raven.gbc target/rp11/return.route --soak"
+  ],
+  "known_limits": [
+    "Native timing excludes audible playback and WindowServer",
+    "Session stepping includes request tracking and final historical readback",
+    "One pair for the long run",
+    "Xcode thread priority warning during synchronous cartridge operations"
+  ],
+  "attempts": [
+    "Replaced restricted time -l counters with wait4",
+    "Fixed example hex formatting and two lint errors",
+    "Used console script directly after unsupported xtask name",
+    "Compared equivalent launcher paths by file identity"
+  ],
+  "human_interventions": [],
+  "new_upstream_sources": [],
+  "published": false,
+  "files_sha256": {
+    "lost-raven.gbc": "e5f1a5863121febd98a69d7e029f7c14724bfa0f52a3ec48634aa28867be7f78",
+    "six.route": "392d47923d0b685f59f977444ed84acb5d60179abac948caa723138e41eb1a1d",
+    "bare.route": "0c22bfaa0af0995bb81d568de1a52436d1c3ccaddd9bb05be0483f1c06ca5e31",
+    "return.route": "fd7a568f7f65ff41c75e107a28d0b6009003f05cfc382afb104b4b7cf35decc5",
+    "retry.route": "0b9c26b835b3b813f3c7cf65a05c9d9185994e314b01e8d29e09c471e20a4f0e",
+    "six/pocket.pcm": "80a0d4fca212c1496bc4e6fd0b1de3a3e24efb14934c62b55e8bd5616ede81b1",
+    "bare/pocket.pcm": "a742e398c84babb171f8c6c390fa1ff4e92238abcaf789f803e99156622cee83",
+    "return/pocket.pcm": "3fddc080ddb6f12e6a680a9c75fb280be89171bcac4872ced799f51b0fa710ef",
+    "retry/pocket.pcm": "875286ea02b655f16cd5fe53e5212bd7f8121c618a7afad91a4ff5883fe359a2"
+  },
+  "mac": {
+    "control_commit": "16e97fe6e9ca454988bbd3c360cf53a18161bac7",
+    "rom_sha256": "e5f1a5863121febd98a69d7e029f7c14724bfa0f52a3ec48634aa28867be7f78",
+    "rust_control_sha256": "bdc0308034397554aeefdfabae6be7c82c9e6f5005c24a204f03c76fc8690808",
+    "swift_optimization": "-O",
+    "history_s": 10,
+    "method": "paced, single-step, 60 Hz, ten-second history, silent, background AppKit window, all frame pixels hashed",
+    "runs": {
+      "control": {
+        "title": {
+          "frames": 120,
+          "warmup": 90,
+          "rgb_sha256": "748c64613218ef9d4c15b023798eac9367c279cf1774d5e0913706b2ead02b35",
+          "created": 120,
+          "trials": 3,
+          "cpu_s": 0.510909,
+          "peak_bytes": 68337664,
+          "elapsed_s": 2.000718,
+          "cpu_range_s": [
+            0.225694,
+            0.532237
+          ]
+        },
+        "paused": {
+          "frames": 120,
+          "warmup": 165,
+          "rgb_sha256": "359c248d9322758ce119e3687bcfce8c7652265f3d17320dc9c21a2565932844",
+          "created": 120,
+          "trials": 3,
+          "cpu_s": 0.433291,
+          "peak_bytes": 64454656,
+          "elapsed_s": 2.000949,
+          "cpu_range_s": [
+            0.245813,
+            0.488774
+          ]
+        },
+        "scroll": {
+          "frames": 600,
+          "warmup": 180,
+          "rgb_sha256": "8de8e682bc51c0f8416418eba2ff5ed3b13ad7d032f1d42eff0ca743a9b57426",
+          "created": 600,
+          "trials": 3,
+          "cpu_s": 2.097132,
+          "peak_bytes": 115146752,
+          "elapsed_s": 10.000244,
+          "cpu_range_s": [
+            1.568052,
+            2.459908
+          ]
+        }
+      },
+      "leaf": {
+        "title": {
+          "frames": 120,
+          "warmup": 90,
+          "rgb_sha256": "748c64613218ef9d4c15b023798eac9367c279cf1774d5e0913706b2ead02b35",
+          "created": 60,
+          "trials": 3,
+          "cpu_s": 0.145415,
+          "peak_bytes": 67862528,
+          "elapsed_s": 2.000807,
+          "cpu_range_s": [
+            0.140219,
+            0.27813
+          ],
+          "cpu_change_pct": -71.5,
+          "peak_change_pct": -0.7
+        },
+        "paused": {
+          "frames": 120,
+          "warmup": 165,
+          "rgb_sha256": "359c248d9322758ce119e3687bcfce8c7652265f3d17320dc9c21a2565932844",
+          "created": 0,
+          "trials": 3,
+          "cpu_s": 0.131963,
+          "peak_bytes": 63832064,
+          "elapsed_s": 2.000239,
+          "cpu_range_s": [
+            0.100909,
+            0.35649
+          ],
+          "cpu_change_pct": -69.5,
+          "peak_change_pct": -1.0
+        },
+        "scroll": {
+          "frames": 600,
+          "warmup": 180,
+          "rgb_sha256": "8de8e682bc51c0f8416418eba2ff5ed3b13ad7d032f1d42eff0ca743a9b57426",
+          "created": 579,
+          "trials": 3,
+          "cpu_s": 0.892143,
+          "peak_bytes": 113360896,
+          "elapsed_s": 10.00184,
+          "cpu_range_s": [
+            0.877809,
+            1.698559
+          ],
+          "cpu_change_pct": -57.5,
+          "peak_change_pct": -1.6
+        }
+      },
+      "integrated": {
+        "title": {
+          "frames": 120,
+          "warmup": 90,
+          "rgb_sha256": "748c64613218ef9d4c15b023798eac9367c279cf1774d5e0913706b2ead02b35",
+          "created": 60,
+          "trials": 3,
+          "cpu_s": 0.108828,
+          "peak_bytes": 60882944,
+          "elapsed_s": 2.000928,
+          "cpu_range_s": [
+            0.101028,
+            0.11103
+          ],
+          "cpu_change_pct": -78.7,
+          "peak_change_pct": -10.9
+        },
+        "paused": {
+          "frames": 120,
+          "warmup": 165,
+          "rgb_sha256": "359c248d9322758ce119e3687bcfce8c7652265f3d17320dc9c21a2565932844",
+          "created": 0,
+          "trials": 3,
+          "cpu_s": 0.057247,
+          "peak_bytes": 60260352,
+          "elapsed_s": 2.002011,
+          "cpu_range_s": [
+            0.056099,
+            0.074538
+          ],
+          "cpu_change_pct": -86.8,
+          "peak_change_pct": -6.5
+        },
+        "scroll": {
+          "frames": 600,
+          "warmup": 180,
+          "rgb_sha256": "8de8e682bc51c0f8416418eba2ff5ed3b13ad7d032f1d42eff0ca743a9b57426",
+          "created": 579,
+          "trials": 3,
+          "cpu_s": 0.762198,
+          "peak_bytes": 70172672,
+          "elapsed_s": 10.002056,
+          "cpu_range_s": [
+            0.689818,
+            0.777114
+          ],
+          "cpu_change_pct": -63.7,
+          "peak_change_pct": -39.1
+        }
+      }
+    },
+    "rust_candidate_sha256": "cacec16ac59d68cd358f366b93360733d77bac171ac49b346b681a435a7d7c3c",
+    "utc_start": "2026-12-11T03:49:53+00:00",
+    "utc_end": "2026-12-11T04:00:15+00:00",
+    "elapsed_s": 622,
+    "active_s": null,
+    "token_count": null,
+    "interventions": [],
+    "host": {
+      "macOS": "27.2.1",
+      "architecture": "arm64",
+      "xcode": "27.2",
+      "swift": "6.4.2",
+      "rust": "1.100.1"
+    },
+    "inputs": {
+      "title.bin": "541b3e9daa09b20bf85fa273e5cbd3e80185aa4ec298e765db87742b70138a53",
+      "paused.bin": "78e5707ad3782584361bd6add9e69446c0097e7e249a1b909ab36cd766a83001",
+      "buttons.bin": "be9de4c98b16e6d2eb1998336b0fc1765ee941476cbae375e6e229b526aca2bb"
+    },
+    "native_tests": {
+      "archived_rust": 9,
+      "integrated_rust": 9,
+      "failures": 0
+    },
+    "reproduction": "docs/initiatives/the-lost-raven/performance/mac/plan.md"
+  },
+  "session": {
+    "sha256": {
+      "before": "c6a8b3fe171ed1865af064448b2c5237366a82487397ccd5ae9dfc5aaef3ec86",
+      "after": "b814ff44bf7894966a87f3ddd947d15501ebcc7158da31aaef34f642f7149bca",
+      "rom": "e5f1a5863121febd98a69d7e029f7c14724bfa0f52a3ec48634aa28867be7f78",
+      "route": "392d47923d0b685f59f977444ed84acb5d60179abac948caa723138e41eb1a1d"
+    },
+    "play": {
+      "history_s": 10,
+      "output": {
+        "cycles": 254069492,
+        "frames": 3600,
+        "images_and_state": "e4f248d3f9724a65a2048c04350c6131e0f3b3c565257ad90fcb35d677bb5393",
+        "pcm": "61dc7deb4dc8d11a870b7c8ecc70a4e26f6155d03bc34db0df0112ee10c685ca",
+        "retained": 595,
+        "route_ticks": 3517
+      },
+      "median": {
+        "before": {
+          "cpu_s": 2.411926,
+          "peak_bytes": 104251392,
+          "play_s": 2.382900375
+        },
+        "after": {
+          "cpu_s": 1.26708,
+          "peak_bytes": 25198592,
+          "play_s": 1.225046459
+        }
+      },
+      "runs": {
+        "before": [
+          {
+            "cpu_s": 2.3970920000000002,
+            "peak_bytes": 104251392,
+            "play_s": 2.367180833
+          },
+          {
+            "cpu_s": 2.428491,
+            "peak_bytes": 106217472,
+            "play_s": 2.396518125
+          },
+          {
+            "cpu_s": 2.409338,
+            "peak_bytes": 59654144,
+            "play_s": 2.376925958
+          },
+          {
+            "cpu_s": 2.448728,
+            "peak_bytes": 62554112,
+            "play_s": 2.41781125
+          },
+          {
+            "cpu_s": 2.411926,
+            "peak_bytes": 106414080,
+            "play_s": 2.382900375
+          }
+        ],
+        "after": [
+          {
+            "cpu_s": 1.208048,
+            "peak_bytes": 24870912,
+            "play_s": 1.160700166
+          },
+          {
+            "cpu_s": 1.257121,
+            "peak_bytes": 25133056,
+            "play_s": 1.212102292
+          },
+          {
+            "cpu_s": 1.26708,
+            "peak_bytes": 25198592,
+            "play_s": 1.225046459
+          },
+          {
+            "cpu_s": 1.327013,
+            "peak_bytes": 25427968,
+            "play_s": 1.390306625
+          },
+          {
+            "cpu_s": 1.2743330000000002,
+            "peak_bytes": 25264128,
+            "play_s": 1.229977333
+          }
+        ]
+      }
+    },
+    "title": {
+      "history_s": 10,
+      "output": {
+        "cycles": 252897020,
+        "frames": 3600,
+        "images_and_state": "98cc12a2af30a83bffee5aacc693d0d56b1a670426000752cd16b956ea18dadc",
+        "pcm": "a2aca4d6c625b3277399785044c88ce1d33022e444de8f8c683d4a89e15d7b3d",
+        "retained": 598,
+        "route_ticks": 0
+      },
+      "median": {
+        "before": {
+          "cpu_s": 2.149017,
+          "peak_bytes": 38453248,
+          "play_s": 2.116658584
+        },
+        "after": {
+          "cpu_s": 1.010089,
+          "peak_bytes": 12451840,
+          "play_s": 0.966169708
+        }
+      },
+      "runs": {
+        "before": [
+          {
+            "cpu_s": 2.244552,
+            "peak_bytes": 54886400,
+            "play_s": 2.212868667
+          },
+          {
+            "cpu_s": 2.164952,
+            "peak_bytes": 34799616,
+            "play_s": 2.133771
+          },
+          {
+            "cpu_s": 2.149017,
+            "peak_bytes": 38453248,
+            "play_s": 2.116658584
+          },
+          {
+            "cpu_s": 2.14446,
+            "peak_bytes": 33374208,
+            "play_s": 2.111736167
+          },
+          {
+            "cpu_s": 2.126511,
+            "peak_bytes": 58277888,
+            "play_s": 2.093614792
+          }
+        ],
+        "after": [
+          {
+            "cpu_s": 1.010089,
+            "peak_bytes": 12632064,
+            "play_s": 0.966169708
+          },
+          {
+            "cpu_s": 1.024224,
+            "peak_bytes": 12451840,
+            "play_s": 0.978591125
+          },
+          {
+            "cpu_s": 0.992538,
+            "peak_bytes": 12304384,
+            "play_s": 0.948252375
+          },
+          {
+            "cpu_s": 0.9924399999999999,
+            "peak_bytes": 12271616,
+            "play_s": 0.948259167
+          },
+          {
+            "cpu_s": 1.02774,
+            "peak_bytes": 12550144,
+            "play_s": 0.988461833
+          }
+        ]
+      }
+    },
+    "no_history": {
+      "history_s": 0,
+      "output": {
+        "cycles": 254069492,
+        "frames": 3600,
+        "images_and_state": "e4f248d3f9724a65a2048c04350c6131e0f3b3c565257ad90fcb35d677bb5393",
+        "pcm": "61dc7deb4dc8d11a870b7c8ecc70a4e26f6155d03bc34db0df0112ee10c685ca",
+        "retained": 1,
+        "route_ticks": 3517
+      },
+      "median": {
+        "before": {
+          "cpu_s": 2.358323,
+          "peak_bytes": 5439488,
+          "play_s": 2.353175708
+        },
+        "after": {
+          "cpu_s": 1.083057,
+          "peak_bytes": 5390336,
+          "play_s": 1.079225541
+        }
+      },
+      "runs": {
+        "before": [
+          {
+            "cpu_s": 2.358323,
+            "peak_bytes": 5439488,
+            "play_s": 2.353175708
+          },
+          {
+            "cpu_s": 2.308185,
+            "peak_bytes": 5455872,
+            "play_s": 2.3025235
+          },
+          {
+            "cpu_s": 2.290384,
+            "peak_bytes": 5242880,
+            "play_s": 2.285263167
+          },
+          {
+            "cpu_s": 2.4055090000000003,
+            "peak_bytes": 5783552,
+            "play_s": 2.409968791
+          },
+          {
+            "cpu_s": 2.373099,
+            "peak_bytes": 5423104,
+            "play_s": 2.371908083
+          }
+        ],
+        "after": [
+          {
+            "cpu_s": 1.070856,
+            "peak_bytes": 5095424,
+            "play_s": 1.064843375
+          },
+          {
+            "cpu_s": 1.073145,
+            "peak_bytes": 5095424,
+            "play_s": 1.067155
+          },
+          {
+            "cpu_s": 1.2130219999999998,
+            "peak_bytes": 5439488,
+            "play_s": 1.441323167
+          },
+          {
+            "cpu_s": 1.1802190000000001,
+            "peak_bytes": 5636096,
+            "play_s": 1.196884459
+          },
+          {
+            "cpu_s": 1.083057,
+            "peak_bytes": 5390336,
+            "play_s": 1.079225541
+          }
+        ]
+      }
+    },
+    "max_history": {
+      "history_s": 20,
+      "output": {
+        "cycles": 254069492,
+        "frames": 3600,
+        "images_and_state": "e4f248d3f9724a65a2048c04350c6131e0f3b3c565257ad90fcb35d677bb5393",
+        "pcm": "61dc7deb4dc8d11a870b7c8ecc70a4e26f6155d03bc34db0df0112ee10c685ca",
+        "retained": 1191,
+        "route_ticks": 3517
+      },
+      "median": {
+        "before": {
+          "cpu_s": 2.424795,
+          "peak_bytes": 121176064,
+          "play_s": 2.362814542
+        },
+        "after": {
+          "cpu_s": 1.283729,
+          "peak_bytes": 38305792,
+          "play_s": 1.1948543329999999
+        }
+      },
+      "runs": {
+        "before": [
+          {
+            "cpu_s": 2.406907,
+            "peak_bytes": 112705536,
+            "play_s": 2.349486
+          },
+          {
+            "cpu_s": 2.4511559999999997,
+            "peak_bytes": 121176064,
+            "play_s": 2.397073083
+          },
+          {
+            "cpu_s": 2.424795,
+            "peak_bytes": 164773888,
+            "play_s": 2.362814542
+          },
+          {
+            "cpu_s": 2.5419419999999997,
+            "peak_bytes": 194445312,
+            "play_s": 2.511006
+          },
+          {
+            "cpu_s": 2.414367,
+            "peak_bytes": 111378432,
+            "play_s": 2.35774175
+          }
+        ],
+        "after": [
+          {
+            "cpu_s": 1.280022,
+            "peak_bytes": 38354944,
+            "play_s": 1.190102459
+          },
+          {
+            "cpu_s": 1.2999239999999999,
+            "peak_bytes": 38305792,
+            "play_s": 1.210406125
+          },
+          {
+            "cpu_s": 1.2689439999999998,
+            "peak_bytes": 38305792,
+            "play_s": 1.180481166
+          },
+          {
+            "cpu_s": 1.301841,
+            "peak_bytes": 38223872,
+            "play_s": 1.214123125
+          },
+          {
+            "cpu_s": 1.283729,
+            "peak_bytes": 38191104,
+            "play_s": 1.1948543329999999
+          }
+        ]
+      }
+    }
+  },
+  "soak": {
+    "history_s": 10,
+    "output": {
+      "cycles": 3803333240,
+      "frames": 54000,
+      "images_and_state": "d854b4f4fd8b1dec3f1a2a25271a9e8802ec88dd4da07a7bc03e6ceebb134785",
+      "pcm": "c4c94e4c1765b1453408daa65e3bdf2c683f67419c066f47ac5305fe5fe96f0c",
+      "retained": 598,
+      "route_ticks": 40308
+    },
+    "median": {
+      "before": {
+        "cpu_s": 35.70995,
+        "peak_bytes": 136314880,
+        "play_s": 37.166334875
+      },
+      "after": {
+        "cpu_s": 16.887648000000002,
+        "peak_bytes": 46809088,
+        "play_s": 16.834499209
+      }
+    },
+    "runs": {
+      "before": [
+        {
+          "cpu_s": 35.70995,
+          "peak_bytes": 136314880,
+          "play_s": 37.166334875
+        }
+      ],
+      "after": [
+        {
+          "cpu_s": 16.887648000000002,
+          "peak_bytes": 46809088,
+          "play_s": 16.834499209
+        }
+      ]
+    }
+  },
+  "core_cpu_s": {
+    "cgb_before": [
+      1.5498589999999999,
+      1.552282,
+      1.536644,
+      1.5230099999999993,
+      1.5418210000000006
+    ],
+    "cgb_after": [
+      0.8986159999999999,
+      0.8933250000000004,
+      0.8849650000000002,
+      0.8953519999999999,
+      0.8909199999999995
+    ],
+    "dmg_before": [
+      1.281156000000001,
+      1.2722409999999993,
+      1.2636330000000022,
+      1.2608149999999974,
+      1.267857000000003
+    ],
+    "dmg_after": [
+      0.7402369999999987,
+      0.7427539999999997,
+      0.7458869999999997,
+      0.745037,
+      0.7363699999999973
+    ]
+  },
+  "randomized_tests": {
+    "scenes_per_model": 128,
+    "scene_seed": "0xbac45e12",
+    "audio_timer_ticks_per_model": 2000000,
+    "clock_seed": "0x10a407d1"
+  },
+  "local_artifacts": [
+    "target/rp11/verification",
+    "target/rp11/paired.json",
+    "target/rp11/soak.json",
+    "target/rp11/timeline.json",
+    "target/rp11/mac/evidence",
+    "target/rp11/core/run.json",
+    "target/rgb-pocket/DerivedData/Build/Products/Release/RGBPocket.app",
+    "target/rp11/final",
+    "target/rp11/mac/evidence/reviewed.jsonl"
+  ],
+  "review": {
+    "review-qa": "No actionable findings",
+    "review-architecture": [
+      "Expose frame number, cycle and frame info separately from complete snapshot data",
+      "Publish cartridge changes to the view and check notifications for opening and closing"
+    ]
+  },
+  "post_review": {
+    "session_binary_sha256": "c43809714a7cc444cd9201d61b33f374bb05cf612c0b778094b30456d697c94c",
+    "native_rust_sha256": "7bdced9a040616f1030e279f9c8d19c598544bb7abafe229b303b1b185bd724e",
+    "session_trials": 3,
+    "native_trials": 3,
+    "matches_original_output": true,
+    "session_medians": {
+      "play": {
+        "before": {
+          "cpu_s": 2.4928209999999997,
+          "peak_bytes": 104857600,
+          "play_s": 2.471582667
+        },
+        "after": {
+          "cpu_s": 1.296546,
+          "peak_bytes": 25231360,
+          "play_s": 1.252199417
+        }
+      },
+      "title": {
+        "before": {
+          "cpu_s": 2.248315,
+          "peak_bytes": 41959424,
+          "play_s": 2.22742775
+        },
+        "after": {
+          "cpu_s": 1.077605,
+          "peak_bytes": 12664832,
+          "play_s": 1.032116333
+        }
+      },
+      "no_history": {
+        "before": {
+          "cpu_s": 2.471066,
+          "peak_bytes": 5390336,
+          "play_s": 2.5313431250000002
+        },
+        "after": {
+          "cpu_s": 1.157048,
+          "peak_bytes": 5488640,
+          "play_s": 1.221813667
+        }
+      },
+      "max_history": {
+        "before": {
+          "cpu_s": 2.53216,
+          "peak_bytes": 120045568,
+          "play_s": 2.479913833
+        },
+        "after": {
+          "cpu_s": 1.370813,
+          "peak_bytes": 38469632,
+          "play_s": 1.354417209
+        }
+      }
+    },
+    "long_run": {
+      "before": {
+        "cpu_s": 35.802488999999994,
+        "peak_bytes": 134414336,
+        "play_s": 36.052338625
+      },
+      "after": {
+        "cpu_s": 17.419504999999997,
+        "peak_bytes": 46825472,
+        "play_s": 17.396883792
+      }
+    },
+    "native_medians": {
+      "scroll": {
+        "cpu_s": 0.871894,
+        "peak_bytes": 69959680,
+        "elapsed_s": 10.000650291563943
+      },
+      "title": {
+        "cpu_s": 0.11232900000000001,
+        "peak_bytes": 60555264,
+        "elapsed_s": 2.0007938749622554
+      },
+      "paused": {
+        "cpu_s": 0.06558800000000001,
+        "peak_bytes": 60063744,
+        "elapsed_s": 2.001671125064604
+      }
+    },
+    "native_samples": [
+      {
+        "cpu_s": 0.11410799999999999,
+        "created": 60,
+        "elapsed_s": 2.001497166696936,
+        "frames": 120,
+        "label": "title",
+        "peak_bytes": 60538880,
+        "rgb_sha256": "748c64613218ef9d4c15b023798eac9367c279cf1774d5e0913706b2ead02b35",
+        "warmup": 90
+      },
+      {
+        "cpu_s": 0.06558800000000001,
+        "created": 0,
+        "elapsed_s": 2.002061083330773,
+        "frames": 120,
+        "label": "paused",
+        "peak_bytes": 59998208,
+        "rgb_sha256": "359c248d9322758ce119e3687bcfce8c7652265f3d17320dc9c21a2565932844",
+        "warmup": 165
+      },
+      {
+        "cpu_s": 0.733885,
+        "created": 579,
+        "elapsed_s": 10.000078833429143,
+        "frames": 600,
+        "label": "scroll",
+        "peak_bytes": 69828608,
+        "rgb_sha256": "8de8e682bc51c0f8416418eba2ff5ed3b13ad7d032f1d42eff0ca743a9b57426",
+        "warmup": 180
+      },
+      {
+        "cpu_s": 0.107104,
+        "created": 60,
+        "elapsed_s": 2.000145958387293,
+        "frames": 120,
+        "label": "title",
+        "peak_bytes": 60555264,
+        "rgb_sha256": "748c64613218ef9d4c15b023798eac9367c279cf1774d5e0913706b2ead02b35",
+        "warmup": 90
+      },
+      {
+        "cpu_s": 0.05609499999999998,
+        "created": 0,
+        "elapsed_s": 2.000626958324574,
+        "frames": 120,
+        "label": "paused",
+        "peak_bytes": 60063744,
+        "rgb_sha256": "359c248d9322758ce119e3687bcfce8c7652265f3d17320dc9c21a2565932844",
+        "warmup": 165
+      },
+      {
+        "cpu_s": 0.871894,
+        "created": 579,
+        "elapsed_s": 10.001105000032112,
+        "frames": 600,
+        "label": "scroll",
+        "peak_bytes": 70074368,
+        "rgb_sha256": "8de8e682bc51c0f8416418eba2ff5ed3b13ad7d032f1d42eff0ca743a9b57426",
+        "warmup": 180
+      },
+      {
+        "cpu_s": 0.11232900000000001,
+        "created": 60,
+        "elapsed_s": 2.0007938749622554,
+        "frames": 120,
+        "label": "title",
+        "peak_bytes": 60751872,
+        "rgb_sha256": "748c64613218ef9d4c15b023798eac9367c279cf1774d5e0913706b2ead02b35",
+        "warmup": 90
+      },
+      {
+        "cpu_s": 0.120478,
+        "created": 0,
+        "elapsed_s": 2.001671125064604,
+        "frames": 120,
+        "label": "paused",
+        "peak_bytes": 60456960,
+        "rgb_sha256": "359c248d9322758ce119e3687bcfce8c7652265f3d17320dc9c21a2565932844",
+        "warmup": 165
+      },
+      {
+        "cpu_s": 1.903302,
+        "created": 579,
+        "elapsed_s": 10.000650291563943,
+        "frames": 600,
+        "label": "scroll",
+        "peak_bytes": 69959680,
+        "rgb_sha256": "8de8e682bc51c0f8416418eba2ff5ed3b13ad7d032f1d42eff0ca743a9b57426",
+        "warmup": 180
+      }
+    ]
+  }
+}

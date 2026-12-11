@@ -1,4 +1,6 @@
 //! Enhanced-mode video registers. See docs/journal/RP09 for source facts.
+pub(crate) type Palette = [[u8; 3]; 4];
+
 pub(crate) struct Color {
     pub vram: Box<[u8; 8192]>,
     pub bank: u8,
@@ -9,6 +11,7 @@ pub(crate) struct Color {
     pub transfer: Transfer,
     index: [u8; 2],
     palettes: [[u8; 64]; 2],
+    decoded: [[Palette; 8]; 2],
 }
 
 impl Color {
@@ -23,6 +26,7 @@ impl Color {
             transfer: Transfer::default(),
             index: [0; 2],
             palettes: [[0xff; 64]; 2],
+            decoded: [[[[255; 3]; 4]; 8]; 2],
         }
     }
 
@@ -50,7 +54,15 @@ impl Color {
             0xff69 | 0xff6b => {
                 let index = self.index[kind];
                 if mode != 3 {
-                    self.palettes[kind][usize::from(index & 63)] = value;
+                    let offset = usize::from(index & 63);
+                    let ram = &mut self.palettes[kind];
+                    ram[offset] = value;
+                    // The next scanline can see either byte change independently.
+                    let color = u16::from_le_bytes([ram[offset & !1], ram[offset | 1]]);
+                    self.decoded[kind][offset / 8][offset / 2 % 4] = [0, 5, 10].map(|shift| {
+                        let v = ((color >> shift) & 31) as u8;
+                        (v << 3) | (v >> 2)
+                    });
                 }
                 if index & 0x80 != 0 {
                     self.index[kind] = 0x80 | ((index + 1) & 63);
@@ -61,14 +73,8 @@ impl Color {
         }
     }
 
-    pub fn rgb(&self, object: bool, attr: u8, shade: u8) -> [u8; 3] {
-        let base = usize::from((attr & 7) * 8 + shade * 2);
-        let ram = &self.palettes[object as usize];
-        let color = u16::from_le_bytes([ram[base], ram[base + 1]]);
-        [0, 5, 10].map(|shift| {
-            let v = ((color >> shift) & 31) as u8;
-            (v << 3) | (v >> 2)
-        })
+    pub fn palette(&self, object: bool, attr: u8) -> &Palette {
+        &self.decoded[object as usize][usize::from(attr & 7)]
     }
 }
 
@@ -164,8 +170,8 @@ mod tests {
         c.write(0xff69, 0, 3);
         assert_eq!(c.read(0xff68, 0), 0xc1);
         c.write(0xff69, 0, 0);
-        assert_eq!(c.rgb(false, 0, 0), [255, 57, 0]);
-        assert_eq!(c.rgb(true, 0, 0), [255; 3]);
+        assert_eq!(c.palette(false, 0)[0], [255, 57, 0]);
+        assert_eq!(c.palette(true, 0)[0], [255; 3]);
         c.write(0xff68, 63, 0);
         assert_eq!(c.read(0xff69, 3), 255);
         assert_eq!(c.read(0xff69, 0), 0);

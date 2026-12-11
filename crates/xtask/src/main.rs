@@ -81,6 +81,7 @@ fn pocket(root: &Path, rom: &Path) -> io::Result<()> {
         ));
     }
 
+    const CONFIGURATION: &str = "Release";
     let derived = root.join("target/rgb-pocket/DerivedData");
     let destination = if cfg!(target_arch = "aarch64") {
         "platform=macOS,arch=arm64"
@@ -97,7 +98,7 @@ fn pocket(root: &Path, rom: &Path) -> io::Result<()> {
             "-scheme",
             "RGBPocket",
             "-configuration",
-            "Debug",
+            CONFIGURATION,
             "-destination",
             destination,
             "-derivedDataPath",
@@ -107,7 +108,12 @@ fn pocket(root: &Path, rom: &Path) -> io::Result<()> {
     println!("Opening {} in RGB Pocket…", rom.display());
     run(Command::new("open")
         .arg("-n")
-        .arg(derived.join("Build/Products/Debug/RGBPocket.app"))
+        .arg(
+            derived
+                .join("Build/Products")
+                .join(CONFIGURATION)
+                .join("RGBPocket.app"),
+        )
         .args(["--args", "--rom"])
         .arg(rom))
 }

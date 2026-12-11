@@ -1,5 +1,5 @@
 //! Scanline renderer for DMG and CGB backgrounds, window and objects. See docs/journal/RP02 for timing limits.
-use crate::color::Color;
+use crate::color::{Color, Palette};
 pub const WIDTH: usize = 160;
 pub const HEIGHT: usize = 144;
 pub const FRAME_CYCLES: u64 = 456 * 154;
@@ -9,6 +9,7 @@ pub(crate) struct Lcd {
     pub color: Option<Color>,
     regs: [u8; 12],
     dots: u32,
+    next_event: u32,
     stat_line: bool,
     window_started: bool,
     window_row: usize,
@@ -26,6 +27,7 @@ impl Lcd {
             color: cgb.then(Color::new),
             regs: [0x91, 0, 0, 0, 0, 0, 0xff, 0xfc, 0xff, 0xff, 0, 0],
             dots: 0,
+            next_event: 80,
             stat_line: false,
             window_started: true,
             window_row: 0,
@@ -43,19 +45,19 @@ impl Lcd {
     }
 
     pub fn until_hblank_dma(&self) -> u64 {
-        let dot = self.dots % 456;
         if self.enabled()
             && self.dots < VBLANK
-            && dot < 252
             && self
                 .color
                 .as_ref()
                 .is_some_and(|c| c.transfer.waiting_for_hblank())
         {
-            u64::from(252 - dot)
-        } else {
-            u64::MAX
+            let dot = self.dots % 456;
+            if dot < 252 {
+                return u64::from(252 - dot);
+            }
         }
+        u64::MAX
     }
 
     pub fn remaining(&self) -> u64 {
@@ -117,6 +119,7 @@ impl Lcd {
             0xff40 => {
                 if (self.regs[0] ^ value) & 0x80 != 0 {
                     self.dots = 0;
+                    self.next_event = 80;
                     self.window_started = self.regs[10] == 0;
                     self.window_row = 0;
                 }
@@ -132,16 +135,26 @@ impl Lcd {
         self.stat_irq()
     }
 
+    #[inline]
     pub fn tick(&mut self, vram: &[u8; 8192], oam: &[u8; 160], dots: u32) -> u8 {
         if !self.enabled() {
             return 0;
         }
-        // A switch back to normal speed can leave the LCD two dots
-        // out of phase. Cross each mode/line boundary exactly once.
-        if dots == 4 && self.dots & 3 == 2 {
-            return self.tick(vram, oam, 2) | self.tick(vram, oam, 2);
+        // A machine cycle is at most four dots, the shortest gap between
+        // events. A speed switch may leave two dots past the boundary.
+        let end = self.dots + dots;
+        if end < self.next_event {
+            self.dots = end;
+            return 0;
         }
-        self.dots += dots;
+        let extra = end - self.next_event;
+        self.dots = self.next_event;
+        let irq = self.boundary(vram, oam);
+        self.dots += extra;
+        irq
+    }
+
+    fn boundary(&mut self, vram: &[u8; 8192], oam: &[u8; 160]) -> u8 {
         if self.dots == FRAME_CYCLES as u32 {
             self.dots = 0;
             self.window_row = 0;
@@ -149,19 +162,38 @@ impl Lcd {
             self.frames += 1;
             std::mem::swap(&mut self.frozen, &mut self.pixels);
         }
-        if self.dots < VBLANK && self.dots % 456 == 0 && self.ly() == self.regs[10] {
-            self.window_started = true;
-        }
         let mut irq = 0;
-        if self.dots < VBLANK && self.dots % 456 == 252 {
-            self.draw_line(vram, oam);
-            if let Some(c) = &mut self.color {
-                c.transfer.hblank();
+        if self.dots >= VBLANK {
+            if self.dots == VBLANK {
+                // Preserve the scanout even when VBlank changes the tile map.
+                std::mem::swap(&mut self.drawing, &mut self.frozen);
+                irq = 1;
             }
-        } else if self.dots == VBLANK {
-            // Preserve the scanout even when VBlank changes the tile map.
-            std::mem::swap(&mut self.drawing, &mut self.frozen);
-            irq = 1;
+            // LY reports zero after the first four dots of line 153.
+            self.next_event = match self.dots {
+                d if d == 153 * 456 => d + 4,
+                d if d > 153 * 456 => FRAME_CYCLES as u32,
+                d => d + 456,
+            };
+        } else {
+            self.next_event = self.dots
+                + match self.dots % 456 {
+                    0 => {
+                        if self.ly() == self.regs[10] {
+                            self.window_started = true;
+                        }
+                        80
+                    }
+                    80 => 252 - 80,
+                    252 => {
+                        self.draw_line(vram, oam);
+                        if let Some(c) = &mut self.color {
+                            c.transfer.hblank();
+                        }
+                        456 - 252
+                    }
+                    _ => unreachable!(),
+                };
         }
         irq | self.stat_irq()
     }
@@ -171,63 +203,117 @@ impl Lcd {
         let control = self.regs[0];
         let start = line * WIDTH * 3;
         let row = &mut self.drawing[start..start + WIDTH * 3];
-        let mut bg = [Background::default(); WIDTH];
-        let enabled = self.color.is_some() || control & 1 != 0;
-        let wx = self.regs[11] as usize;
-        let window = enabled && control & 0x20 != 0 && self.window_started && wx < WIDTH + 7;
-        for (x, pixel) in row.chunks_exact_mut(3).enumerate() {
-            if enabled {
-                let (px, py, high) = if window && x + 7 >= wx {
-                    (x + 7 - wx, self.window_row, control & 64 != 0)
-                } else {
-                    (
-                        (x + self.regs[3] as usize) & 255,
-                        (line + self.regs[2] as usize) & 255,
-                        control & 8 != 0,
-                    )
-                };
-                let map = if high { 0x1c00 } else { 0x1800 };
-                let offset = map + py / 8 * 32 + px / 8;
-                let id = vram[offset];
-                let attr = self.color.as_ref().map_or(0, |c| c.vram[offset]);
-                let tile = if control & 16 != 0 {
-                    id as usize
-                } else {
-                    (256 + id as i8 as i16) as usize
-                };
-                let data = video(vram, self.color.as_ref(), attr);
-                let tx = (px & 7) ^ if attr & 32 != 0 { 7 } else { 0 };
-                let ty = (py & 7) ^ if attr & 64 != 0 { 7 } else { 0 };
-                let index = tile_pixel(data, tile, tx, ty);
-                let rgb = match &self.color {
-                    None => [shade(self.regs[7], index); 3],
-                    Some(c) => c.rgb(false, attr, index),
-                };
-                bg[x] = Background { index, attr, rgb };
+        let mut bg = [Background::Transparent; WIDTH];
+        if self.color.is_some() || control & 1 != 0 {
+            let wx = self.regs[11] as usize;
+            let window = control & 0x20 != 0 && self.window_started && wx < WIDTH + 7;
+            let split = if window { wx.saturating_sub(7) } else { WIDTH };
+            let layer = Layer {
+                vram,
+                color: self.color.as_ref(),
+                unsigned: control & 16 != 0,
+                mono: mono_palette(self.regs[7]),
+            };
+            layer.draw(
+                &mut row[..split * 3],
+                &mut bg[..split],
+                self.regs[3] as usize,
+                (line + self.regs[2] as usize) & 255,
+                control & 8 != 0,
+            );
+            if window {
+                layer.draw(
+                    &mut row[split * 3..],
+                    &mut bg[split..],
+                    split + 7 - wx,
+                    self.window_row,
+                    control & 64 != 0,
+                );
+                self.window_row += 1;
             }
-            pixel.copy_from_slice(&bg[x].rgb);
-        }
-        if window {
-            self.window_row += 1;
+        } else {
+            row.fill(255);
         }
         if control & 2 != 0 {
-            objects(row, &bg, line, vram, oam, &self.regs, self.color.as_ref());
+            objects(
+                row,
+                &mut bg,
+                line,
+                vram,
+                oam,
+                &self.regs,
+                self.color.as_ref(),
+            );
         }
     }
 }
 
-#[derive(Clone, Copy)]
-struct Background {
-    index: u8,
-    attr: u8,
-    rgb: [u8; 3],
+#[derive(Clone, Copy, PartialEq)]
+enum Background {
+    Transparent,
+    Normal,
+    Priority,
+    Object,
 }
-impl Default for Background {
-    fn default() -> Self {
-        Self {
-            index: 0,
-            attr: 0,
-            rgb: [255; 3],
+
+struct Layer<'a> {
+    vram: &'a [u8; 8192],
+    color: Option<&'a Color>,
+    unsigned: bool,
+    mono: Palette,
+}
+
+impl Layer<'_> {
+    fn draw(&self, row: &mut [u8], bg: &mut [Background], mut px: usize, py: usize, high: bool) {
+        let map = (if high { 0x1c00 } else { 0x1800 }) + py / 8 * 32;
+        let mut x = 0;
+        while x < bg.len() {
+            // Read the map, tile row and palette once for the visible part of this tile.
+            let offset = map + ((px / 8) & 31);
+            let id = self.vram[offset];
+            let attr = self.color.map_or(0, |c| c.vram[offset]);
+            let tile = if self.unsigned {
+                id as usize
+            } else {
+                (256 + id as i8 as i16) as usize
+            };
+            let ty = (py & 7) ^ if attr & 64 != 0 { 7 } else { 0 };
+            let addr = tile * 16 + ty * 2;
+            let data = video(self.vram, self.color, attr);
+            let (mut lo, mut hi) = (data[addr], data[addr + 1]);
+            if attr & 32 != 0 {
+                lo = lo.reverse_bits();
+                hi = hi.reverse_bits();
+            }
+            let palette = self.color.map_or(&self.mono, |c| c.palette(false, attr));
+            let priority = if attr & 128 != 0 {
+                Background::Priority
+            } else {
+                Background::Normal
+            };
+            let skip = px & 7;
+            let count = (8 - skip).min(bg.len() - x);
+            let pixels = &mut row[x * 3..(x + count) * 3];
+            let flags = &mut bg[x..x + count];
+            let priorities = [Background::Transparent, priority, priority, priority];
+            let mut draw = |i: usize, bit: usize| {
+                let index = (((lo >> bit) & 1) | (((hi >> bit) & 1) << 1)) as usize;
+                pixels[3 * i..3 * i + 3].copy_from_slice(&palette[index]);
+                flags[i] = priorities[index];
+            };
+            // Keep the common, complete tile loop a fixed width so each
+            // plane shift can compile to a constant bit extraction.
+            if count == 8 {
+                for i in 0..8 {
+                    draw(i, 7 - i);
+                }
+            } else {
+                for i in 0..count {
+                    draw(i, 7 - skip - i);
+                }
+            }
+            x += count;
+            px += count;
         }
     }
 }
@@ -239,18 +325,13 @@ fn video<'a>(vram: &'a [u8; 8192], color: Option<&'a Color>, attr: u8) -> &'a [u
     }
 }
 
-fn shade(palette: u8, index: u8) -> u8 {
-    255 - 85 * ((palette >> (2 * index)) & 3)
-}
-
-fn tile_pixel(vram: &[u8; 8192], tile: usize, x: usize, y: usize) -> u8 {
-    let addr = tile * 16 + y * 2;
-    ((vram[addr] >> (7 - x)) & 1) | (((vram[addr + 1] >> (7 - x)) & 1) << 1)
+fn mono_palette(palette: u8) -> Palette {
+    [0, 1, 2, 3].map(|index| [255 - 85 * ((palette >> (2 * index)) & 3); 3])
 }
 
 fn objects(
     row: &mut [u8],
-    bg: &[Background; WIDTH],
+    bg: &mut [Background; WIDTH],
     line: usize,
     vram: &[u8; 8192],
     oam: &[u8; 160],
@@ -258,40 +339,53 @@ fn objects(
     color: Option<&Color>,
 ) {
     let height = if regs[0] & 4 != 0 { 16 } else { 8 };
-    let mut winner = [u8::MAX; WIDTH];
     // Select by OAM order, even for objects off the left or right edge.
-    let visible = oam
-        .chunks_exact(4)
-        .filter(|obj| (line + 16).wrapping_sub(obj[0] as usize) < height);
-    for obj in visible.take(10) {
+    let mut visible = [[0; 4]; 10];
+    let mut count = 0;
+    for obj in oam.chunks_exact(4) {
+        if (line + 16).wrapping_sub(obj[0] as usize) < height {
+            visible[count].copy_from_slice(obj);
+            count += 1;
+            if count == 10 {
+                break;
+            }
+        }
+    }
+    let visible = &mut visible[..count];
+    if color.is_none() {
+        // The leftmost DMG object wins, retaining OAM order for ties.
+        visible.sort_by_key(|obj| obj[1]);
+    }
+    for obj in visible {
         let flags = obj[3];
         let mut y = line + 16 - obj[0] as usize;
         if flags & 64 != 0 {
             y = height - 1 - y;
         }
         let tile = if height == 16 { obj[2] & !1 } else { obj[2] };
+        let data = video(vram, color, flags);
+        let addr = tile as usize * 16 + y * 2;
+        let (lo, hi) = (data[addr], data[addr + 1]);
+        let mono = mono_palette(regs[8 + usize::from((flags >> 4) & 1)]);
+        let palette = color.map_or(&mono, |c| c.palette(true, flags));
         for dx in 0..8 {
             let x = (obj[1] as usize + dx).wrapping_sub(8);
-            let priority = if color.is_some() { 0 } else { obj[1] };
-            if x >= WIDTH || priority >= winner[x] {
+            if x >= WIDTH || bg[x] == Background::Object {
                 continue;
             }
-            let tx = if flags & 32 != 0 { 7 - dx } else { dx };
-            let index = tile_pixel(video(vram, color, flags), tile as usize, tx, y);
+            let bit = if flags & 32 != 0 { dx } else { 7 - dx };
+            let index = ((lo >> bit) & 1) | (((hi >> bit) & 1) << 1);
             if index == 0 {
                 continue;
             }
-            // Resolve object priority before testing the winning pixel against BG.
-            winner[x] = priority;
-            let behind = regs[0] & 1 != 0 && bg[x].index != 0 && (flags | bg[x].attr) & 128 != 0;
-            let rgb = if behind {
-                bg[x].rgb
-            } else if let Some(c) = color {
-                c.rgb(true, flags, index)
-            } else {
-                [shade(regs[8 + usize::from((flags >> 4) & 1)], index); 3]
-            };
-            row[x * 3..x * 3 + 3].copy_from_slice(&rgb);
+            let behind = regs[0] & 1 != 0
+                && bg[x] != Background::Transparent
+                && (flags & 128 != 0 || bg[x] == Background::Priority);
+            // Even when the BG hides the winner, lower objects cannot draw here.
+            bg[x] = Background::Object;
+            if !behind {
+                row[x * 3..x * 3 + 3].copy_from_slice(&palette[index as usize]);
+            }
         }
     }
 }
@@ -299,6 +393,62 @@ fn objects(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn speed_change_preserves_stat_edges_and_early_line_zero() {
+        let mut lcd = Lcd::new(true);
+        let vram = [0; 8192];
+        let oam = [0; 160];
+        assert_eq!(lcd.write(0xff41, 0x48), 2); // LYC=0 and HBlank
+        assert_eq!(lcd.tick(&vram, &oam, 2), 0);
+        for step in 1..=FRAME_CYCLES as u32 / 4 {
+            let boundary = step * 4;
+            let irq = lcd.tick(&vram, &oam, 4);
+            let expected = if boundary == VBLANK {
+                1
+            } else if (boundary > 456 && boundary < VBLANK && boundary % 456 == 252)
+                || boundary == 153 * 456 + 4
+            {
+                2
+            } else {
+                0
+            };
+            assert_eq!(irq, expected, "dot {boundary}");
+        }
+        assert_eq!(lcd.frames, 1);
+        assert_eq!(lcd.dots, 2);
+        assert_eq!(lcd.read(0xff44), 0);
+        for _ in 0..100 {
+            lcd.tick(&vram, &oam, 4);
+        }
+        lcd.write(0xff40, 0);
+        lcd.write(0xff40, 0x91);
+        lcd.write(0xff45, 1);
+        for _ in 0..62 {
+            assert_eq!(lcd.tick(&vram, &oam, 4), 0);
+        }
+        assert_eq!(lcd.tick(&vram, &oam, 4), 2);
+    }
+
+    #[test]
+    fn clipped_window_uses_the_right_columns_of_a_flipped_color_tile() {
+        let mut lcd = Lcd::new(true);
+        let mut vram = [0; 8192];
+        lcd.write(0xff40, 0xf1);
+        lcd.write(0xff4b, 4); // Three window pixels are off the left edge.
+        vram[0x1c00] = 1;
+        let c = lcd.color.as_mut().unwrap();
+        c.vram[0x1c00] = 0x6b; // Both flips, bank one, palette three.
+        c.vram[16 + 14] = 0b1000_1000;
+        c.write(0xff68, 0x80 | (3 * 8 + 2), 0);
+        c.write(0xff69, 31, 0);
+        c.write(0xff69, 0, 0);
+        lcd.draw_line(&vram, &[0; 160]);
+        assert_eq!(&lcd.drawing[..3], &[255, 0, 0]);
+        assert_eq!(&lcd.drawing[3..12], &[255; 9]);
+        assert_eq!(&lcd.drawing[12..15], &[255, 0, 0]);
+        assert_eq!(&lcd.drawing[15..18], &[255; 3]);
+    }
 
     #[test]
     fn hidden_sprites_count_and_transparent_pixels_let_the_next_object_show() {

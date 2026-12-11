@@ -146,6 +146,12 @@ impl Machine {
         self.bus.peek(address)
     }
 
+    /// Borrow bytes with the same values as repeated `peek` calls. A range
+    /// crossing a bank boundary or containing I/O may require individual reads.
+    pub fn peek_slice(&self, address: u16, len: usize) -> Option<&[u8]> {
+        self.bus.peek_slice(address, len)
+    }
+
     /// Active-high bits 0–7 are Right, Left, Up, Down, A, B, Select, Start.
     pub fn set_buttons(&mut self, mask: u8) {
         self.bus.set_buttons(mask);

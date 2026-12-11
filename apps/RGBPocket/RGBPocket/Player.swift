@@ -154,6 +154,32 @@ final class Game: @unchecked Sendable {
   func reclaim() throws { try Self.check(rp_reclaim(id)) }
 }
 
+// The LCD owns the only high-frequency publisher. A new video frame can
+// have identical pixels, while its input, sound and inspection state change.
+@MainActor
+final class LCDPicture: ObservableObject {
+  @Published private(set) var image: CGImage?
+  private var pixels: Data?
+  private let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
+
+  func display(_ data: Data) {
+    guard data != pixels else { return }
+    let provider = CGDataProvider(data: data as CFData)!
+    let picture = CGImage(
+      width: 160, height: 144, bitsPerComponent: 8, bitsPerPixel: 24,
+      bytesPerRow: 480, space: colorSpace,
+      bitmapInfo: CGBitmapInfo(rawValue: 0), provider: provider, decode: nil,
+      shouldInterpolate: false, intent: .defaultIntent)
+    pixels = data
+    image = picture
+  }
+
+  func clear() {
+    pixels = nil
+    image = nil
+  }
+}
+
 @MainActor
 final class Player: ObservableObject {
   private let preferences: UserDefaults
@@ -177,7 +203,8 @@ final class Player: ObservableObject {
     }
   }
 
-  @Published private(set) var image: CGImage?
+  let lcd = LCDPicture()
+  var image: CGImage? { lcd.image }
   @Published private(set) var effective: UInt8 = 0
   @Published private(set) var running = false
   @Published private(set) var faulted = false
@@ -192,7 +219,7 @@ final class Player: ObservableObject {
     if !manual { return "Codex control" }
     return running ? "Playing" : "Paused"
   }
-  private(set) var game: Game?
+  @Published private(set) var game: Game?
   private(set) var frame: UInt64 = 0
   private var playback: Game?
   private var keyboard: UInt8 = 0
@@ -225,7 +252,7 @@ final class Player: ObservableObject {
     generation &+= 1
     reading = false
     handoff = false
-    image = nil
+    lcd.clear()
     frame = 0
     faulted = false
     effective = 0
@@ -318,12 +345,7 @@ final class Player: ObservableObject {
         message = "Unsupported instruction at PC \(address). \(picture) Reopen the cartridge to restart."
       }
       guard let (n, data) = update.picture else { return }
-      let provider = CGDataProvider(data: data as CFData)!
-      image = CGImage(
-        width: 160, height: 144, bitsPerComponent: 8, bitsPerPixel: 24,
-        bytesPerRow: 480, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-        bitmapInfo: CGBitmapInfo(rawValue: 0), provider: provider, decode: nil,
-        shouldInterpolate: false, intent: .defaultIntent)
+      lcd.display(data)
       frame = n
     } catch {
       audio.stop()

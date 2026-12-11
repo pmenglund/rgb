@@ -1,5 +1,6 @@
 //! One serialized owner of the emulated machine. Images and evidence are encoded by readers.
 #![forbid(unsafe_code)]
+mod history;
 mod inspection;
 pub mod local;
 pub mod replay;

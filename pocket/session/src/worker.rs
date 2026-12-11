@@ -1,4 +1,4 @@
-use crate::*;
+use crate::{history::HistoryFrame, *};
 use rgb_emulator::{CGB_ENTRY, DMG_ENTRY, FRAME_CYCLES, Machine, StopReason};
 use std::{
     collections::{HashMap, HashSet, VecDeque},
@@ -114,7 +114,7 @@ struct Worker {
     queued: u8,
     inputs: Vec<Input>,
     window: u64,
-    history: VecDeque<Arc<Snapshot>>,
+    history: VecDeque<HistoryFrame>,
     pins: HashMap<String, HashMap<String, Arc<Snapshot>>>,
     seen: HashSet<[u8; 32]>,
     receipts: VecDeque<Receipt>,
@@ -366,7 +366,7 @@ impl Worker {
             pc: self.m.registers().pc,
             buttons: self.m.buttons(),
             queued: self.queued,
-            earliest: self.history.front().map(|f| f.frame),
+            earliest: self.history.front().map(HistoryFrame::frame),
             fault: self.fault.clone(),
         }
     }
@@ -396,7 +396,7 @@ impl Worker {
             self.record_input(cycle, boundary);
         }
         let now = self.m.cycles();
-        while self.history.len() > 1 && now - self.history[0].cycle > self.window {
+        while self.history.len() > 1 && now - self.history[0].cycle() > self.window {
             self.history.pop_front();
         }
         if let Err(err) = outcome {
@@ -418,12 +418,18 @@ impl Worker {
         let snapshot = Arc::new(Snapshot::new(
             &self.m,
             self.identity.clone(),
-            self.history.back().map(AsRef::as_ref),
+            self.history.back().map(HistoryFrame::latest),
             game,
             writes,
         ));
-        self.history.push_back(snapshot.clone());
-        while self.history.len() > HISTORY_CAP || now - self.history[0].cycle > self.window {
+        let previous = if self.window == 0 {
+            None
+        } else {
+            self.history.back_mut()
+        };
+        let entry = HistoryFrame::new(snapshot.clone(), previous);
+        self.history.push_back(entry);
+        while self.history.len() > HISTORY_CAP || now - self.history[0].cycle() > self.window {
             self.history.pop_front();
         }
         Ok(snapshot)
@@ -582,8 +588,8 @@ impl Client {
     }
     pub fn capture(&self, run: &str, frame: Option<u64>) -> Result<Capture> {
         self.query(run, move |w, client| {
-            let latest = w.history.back().ok_or(Error::NotReady)?.frame;
-            let earliest = w.history[0].frame;
+            let latest = w.history.back().ok_or(Error::NotReady)?.frame();
+            let earliest = w.history[0].frame();
             let n = frame.unwrap_or(latest);
             if n < earliest {
                 return Err(Error::FrameEvicted { earliest, latest });
@@ -592,7 +598,7 @@ impl Client {
                 return Err(Error::NotReady);
             }
             w.check_pin(&client)?;
-            Ok(w.pin(client, w.history[(n - earliest) as usize].clone()))
+            Ok(w.pin(client, w.history[(n - earliest) as usize].capture()))
         })
     }
     pub fn pinned(&self, id: &str) -> Result<Arc<Snapshot>> {
@@ -624,19 +630,14 @@ impl Client {
             return Err(Error::InvalidRange);
         }
         self.query(run, move |w, _| {
-            let latest = w.history.back().ok_or(Error::NotReady)?.frame;
-            let earliest = w.history[0].frame;
+            let latest = w.history.back().ok_or(Error::NotReady)?.frame();
+            let earliest = w.history[0].frame();
             let frames = w
                 .history
                 .iter()
-                .filter(|s| (first..=last).contains(&s.frame))
+                .filter(|s| (first..=last).contains(&s.frame()))
                 .take(limit)
-                .map(|s| FrameInfo {
-                    frame: s.frame,
-                    cycle: s.cycle,
-                    buttons: s.cpu.buttons,
-                    game: s.game.clone(),
-                })
+                .map(HistoryFrame::info)
                 .collect();
             Ok(History {
                 earliest,

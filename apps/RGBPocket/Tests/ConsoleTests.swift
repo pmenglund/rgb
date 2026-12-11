@@ -1,4 +1,5 @@
 import AVFoundation
+import Combine
 import XCTest
 
 @testable import RGBPocket
@@ -157,6 +158,50 @@ extension ConsoleTests {
 }
 
 extension ConsoleTests {
+  @MainActor func testCartridgePresenceUpdatesTheOpenButton() throws {
+    let player = Player()
+    var presence: [Bool] = []
+    let changes = player.$game.sink { presence.append($0 != nil) }
+    defer { changes.cancel() }
+    try player.open(lanternFixture(), running: false)
+    player.close()
+    XCTAssertEqual(presence, [false, true, false])
+  }
+
+  @MainActor func testPictureChangesStayLocalAndIdenticalFramesReuseTheImage() throws {
+    let player = Player()
+    var consoleChanges = 0
+    var pictureChanges = 0
+    let console = player.objectWillChange.sink { consoleChanges += 1 }
+    let lcd = player.lcd.objectWillChange.sink { pictureChanges += 1 }
+    defer {
+      console.cancel()
+      lcd.cancel()
+    }
+
+    var data = Data(repeating: 0, count: 160 * 144 * 3)
+    player.lcd.display(data)
+    let first = try XCTUnwrap(player.image)
+    player.lcd.display(Data(repeating: 0, count: data.count))
+    XCTAssertTrue(first === player.image)
+    XCTAssertEqual(pictureChanges, 1)
+    data[data.count - 1] = 255
+    player.lcd.display(data)
+    let last = try XCTUnwrap(player.image)
+    XCTAssertTrue(first !== last)
+    XCTAssertEqual(last.dataProvider?.data as Data?, data)
+    XCTAssertEqual((first.dataProvider?.data as Data?)?.last, 0)
+    XCTAssertEqual(pictureChanges, 2)
+    XCTAssertEqual(consoleChanges, 0)
+
+    player.lcd.clear()
+    XCTAssertNil(player.image)
+    player.lcd.display(data)
+    XCTAssertTrue(last !== player.image)
+    XCTAssertEqual(pictureChanges, 4)
+    XCTAssertEqual(consoleChanges, 0)
+  }
+
   @MainActor func testStereoConversionAndGameAudio() throws {
     XCTAssertNil(PocketAudio.buffer([]))
     XCTAssertNil(PocketAudio.buffer([1]))

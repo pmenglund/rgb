@@ -4,6 +4,7 @@ pub(crate) struct Timer {
     counter: u8,
     modulo: u8,
     control: u8,
+    input_mask: u16,
     pending: bool,
     reloaded: bool,
 }
@@ -15,14 +16,14 @@ impl Timer {
             counter: 0,
             modulo: 0,
             control: 0,
+            input_mask: 0,
             pending: false,
             reloaded: false,
         }
     }
 
     fn input(&self) -> bool {
-        let bit = [9, 3, 5, 7][(self.control & 3) as usize];
-        self.control & 4 != 0 && self.divider & (1 << bit) != 0
+        self.divider & self.input_mask != 0
     }
 
     fn falling_edge(&mut self, old: bool) {
@@ -32,6 +33,7 @@ impl Timer {
     }
 
     /// A pending overflow reloads one machine cycle later, requesting IF bit 2.
+    #[inline]
     pub fn tick(&mut self) -> bool {
         self.reloaded = self.pending;
         if self.pending {
@@ -69,7 +71,11 @@ impl Timer {
                     self.counter = value;
                 }
             }
-            0xff07 => self.control = value & 7,
+            0xff07 => {
+                self.control = value & 7;
+                self.input_mask =
+                    [0, 0, 0, 0, 1 << 9, 1 << 3, 1 << 5, 1 << 7][self.control as usize];
+            }
             _ => unreachable!(),
         }
         self.falling_edge(old);
