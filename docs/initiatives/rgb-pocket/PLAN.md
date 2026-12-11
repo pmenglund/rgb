@@ -47,7 +47,7 @@ This is the single implementation plan. The integration owner maintains the prog
 
 The [Rust host](../../../crates/rgb-host/src/lib.rs) feeds scripted inputs to a game VM. It cannot execute cartridge machine code. The new emulator must execute the SM83 processor instructions in the ROM. The [current launcher](../../../tools/rgb_screen.py) samples PyBoy at most ten times per second, which can miss a transition. Its PNG is valuable reference evidence but cannot drive the display or history.
 
-The [Lantern oracle](../../../tools/demo-oracle.py) takes the 66 expected frames from P01 and the current cartridge identities from [the selected VM revision](../../../reference/vm-revision), currently V04. The trace and production builds have different hashes. Use the production identity for the playable game. [Pressure Plate](../../journal/P02/replay.json) has 20 checkpoints, including the starting room. [P05](../../journal/P05/PROGRESS.md) caught a one-frame false alarm when an open latch was paired with the preceding closed image.
+The [Lantern oracle](../../../tools/demo-oracle.py) takes the 66 expected frames from P01 and the current cartridge identities from [the selected VM revision](../../../reference/vm-revision). The trace and production builds have different hashes. Use the production identity for the playable game. [Pressure Plate](../../journal/P02/replay.json) has 20 checkpoints, including the starting room. [P05](../../journal/P05/PROGRESS.md) caught a one-frame false alarm when an open latch was paired with the preceding closed image.
 
 ## Decision log
 

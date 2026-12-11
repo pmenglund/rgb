@@ -48,7 +48,7 @@ for name in before engine after; do
         cp crates/rgb-emulator/src/*.rs "$out/$name/crates/rgb-emulator/src/"
     fi
     if [ "$name" = after ]; then
-        cp pocket/session/src/{history,snapshot}.rs "$out/$name/pocket/session/src/"
+        cp pocket/session/src/history.rs pocket/session/src/snapshot.rs "$out/$name/pocket/session/src/"
     fi
     (cd "$out/$name" && cargo build --locked --offline --release --manifest-path pocket/Cargo.toml --example perf)
     cp "$out/$name/pocket/target/release/examples/perf" "$out/$name-perf"
@@ -60,7 +60,6 @@ python3 -B tools/pocket/measure-games.py "$before" "$out/engine-perf" --trials 3
 rom=target/lost-raven/lost-raven.gbc
 python3 -B tools/pocket/measure.py "$before" "$after" "$rom" target/lost-raven/six.route --trials 3
 python3 -B tools/pocket/measure.py "$before" "$after" "$rom" target/lost-raven/return.route --soak
-cargo xtask verify verify-pocket verify-pocket-cpu verify-pocket-compat
 ```
 
-Use the selected production fixtures for the final verification commands. See the [plan](../../initiatives/rgb-pocket/performance/plan.md) and [run record](run.json) for UTC times, machine details, input hashes and individual measurements. ROMs and raw profiles remain local. This work uses original Rust changes, with no new upstream logic or dependencies. Hosted CI, hardware and publication are pending.
+Switch to the selected production fixtures before running `cargo xtask verify verify-pocket verify-pocket-cpu verify-pocket-compat`. See the [plan](../../initiatives/rgb-pocket/performance/plan.md) and [run record](run.json) for UTC times, machine details, input hashes and individual measurements. ROMs and raw profiles remain local. This work uses original Rust changes, with no new upstream logic or dependencies. Hosted CI, hardware and publication are pending.

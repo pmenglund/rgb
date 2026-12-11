@@ -12,11 +12,13 @@ The extended Rust runtime implements all 134 instructions defined by GB Studio 4
 
 ## Pilot results
 
-The optimized Rust game matches C across 66 emulator frames. The lantern uses 15,804 active cycles against a 56,179-cycle budget. The copy and stack benchmarks still exceed that limit. Run `cargo xtask verify-demo verify-benchmark verify-viability` with the pinned tools to reproduce the current measurements. [Measured CPU and memory](docs/journal/V04/PROGRESS.md) · [Benchmark method and full-reset comparison](docs/journal/B02/METHOD.md)
+The optimized Rust game matches C across 66 emulator frames. The lantern uses 14,108 active cycles against a 56,179-cycle budget. The copy and stack benchmarks still exceed that limit. Run `cargo xtask verify-demo verify-benchmark verify-viability` with the pinned tools to reproduce the current measurements. [Measured CPU and memory](docs/journal/V05/PROGRESS.md) · [Benchmark method and full-reset comparison](docs/journal/B02/METHOD.md)
 
 Physical Chromatic and Cloud verification are pending. The historical `cargo xtask verify-pilot` and `cargo xtask verify-profile` commands reproduce the original pre-optimization results from local Git history. [Results and footage](docs/journal/I01/RESULTS.md) · [Compatibility](docs/journal/I01/DASHBOARD.md) · [Time and tokens](docs/journal/I01/EFFORT.md)
 
 ## Play in RGB Pocket
+
+[Shared engine performance](docs/journal/RP12/PROGRESS.md) compares CPU time and peak memory across five games.
 
 On macOS with Xcode and the [Pocket host toolchain](apps/RGBPocket/README.md),
 build the Release app and open a local ROM with `cargo xtask pocket <rom>`. For

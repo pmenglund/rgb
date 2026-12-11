@@ -1180,5 +1180,18 @@
       "rgb_sha256": "8de8e682bc51c0f8416418eba2ff5ed3b13ad7d032f1d42eff0ca743a9b57426",
       "warmup": 180
     }
+  ],
+  "run_id": "RP12-20261211T164601Z",
+  "result_commit": "4482f84240df5f872d7b7e363bafdfcaf3006d89",
+  "queue_seconds": null,
+  "owner_input": "Evaluate the cartridge runtime separately in V05. Wall clocks overlap.",
+  "commands": [
+    "cargo xtask verify verify-pocket verify-pocket-cpu verify-pocket-compat",
+    "cargo xtask verify-lost-raven",
+    "sh tools/pocket/verify-console.sh",
+    "xcodebuild test -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -destination platform=macOS,arch=arm64 CODE_SIGNING_ALLOWED=NO",
+    "python3 -B tools/pocket/measure-games.py BEFORE AFTER",
+    "python3 -B tools/pocket/measure.py BEFORE AFTER ROM ROUTE --trials 3",
+    "python3 -B tools/pocket/measure.py BEFORE AFTER ROM RETURN --soak"
   ]
 }

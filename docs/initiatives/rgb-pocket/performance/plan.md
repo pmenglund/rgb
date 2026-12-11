@@ -13,7 +13,7 @@ Started 2026-12-11 16:46:01 UTC from `7e87ffd874e1dae2adaeda3fa84e9be41153a14e` 
 
 Use the same release harness on the archived control and candidate. Exercise Lantern Room, Pressure Plate and GB Pong with fixed inputs, launch the Gosper simulation in GBC Conway and follow the Lost Raven six-rune route. Compare five alternating pairs of fresh processes per game over 3,600 frames at ten seconds of history. Use a title, latest-only, twenty-second and 54,000-frame return-route check on Lost Raven. Separate direct CPU samples of the worker from timings. Inspect live allocations and peak resident memory. Report process CPU including setup and history readback, peak RSS and individual runs.
 
-Hypotheses before measurement: per-cycle bus and CPU dispatch dominate emulation, and retaining changed memory pages or RGB runs dominates the history. Sample both systems before selecting changes. Prefer a small change on the measured path. Aim for at least 5% median CPU or 10% peak memory savings on multiple games. Investigate regressions above 3% and reject reproducible material slowdowns. Require equal RGB, cycle, CPU state, memory checkpoints, PCM and retained history results. Keep cancellation, interrupt timing and pinned captures intact. Do not change oracles.
+The initial hypotheses were that per-cycle bus and CPU dispatch dominate emulation, and retaining changed memory pages or RGB runs dominates the history. Sample both systems before selecting changes. Prefer a small change on the measured path. Aim for at least 5% median CPU or 10% peak memory savings on multiple games. Investigate regressions above 3% and reject reproducible material slowdowns. Require equal RGB, cycle, CPU state, memory checkpoints, PCM and retained history results. Keep cancellation, interrupt timing and pinned captures intact. Do not change oracles.
 
 ## Steps and evidence
 
@@ -28,8 +28,6 @@ Pong changed on every step, while Lantern Room and Pressure Plate changed roughl
 ## Decision Log
 
 - 16:50 UTC · Scope is RGB Pocket, following RP11. Include two third-party workloads to exercise different programs on the same engine. Use one plan and the project journal for this single investigation.
-
-
 - 16:52 UTC · Bus::clock led self samples on Lost Raven and Pong (455 and 445). Bounded stepping cost another 178 and 265. Test inlining the bounded step so the frame loop can reuse limit and state checks. Try separating slow clock events if necessary. Keep every cancellation poll and every machine cycle.
 - 16:52 UTC · The heaps show 577 allocations in the 10 KiB class and 597 in the 28 KiB class respectively. HistoryFrame::new was also visible in 159 and 179 self samples. Test sharing byte-identical eight-row bands of older pictures and keeping the existing run encoding within each band. Compare per-frame page allocations separately.
 - 16:55 UTC · Inlining alone was inconclusive. With the HALT, split-step and disabled-timer changes all five short runs improved. The first band test saved 44% peak RSS on Pong but almost nothing on Conway. Sharing WRAM echoes on 512-byte pages brought Conway down by 34%. Test the next common CPU cost, LCD tile decoding (125 and 132 samples). Try filling blank tiles directly and remove the unused buffer during VBlank.

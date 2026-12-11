@@ -1,0 +1,649 @@
+{
+  "task": "V05",
+  "run_id": "V05-20261211T170032Z",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "7e87ffd874e1dae2adaeda3fa84e9be41153a14e",
+  "result_commit": "ff2267bc0a8b5cd3b04df3731f78a3b931c77e6a",
+  "start_utc": "2026-12-11T17:00:32+00:00",
+  "end_utc": "2026-12-11T17:13:35+00:00",
+  "elapsed_seconds": 783,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "goal": "Lower cartridge CPU and memory costs of shared GBVM bytecode execution",
+  "owner_input": "Measure the Pocket engine and the cartridge runtime separately. V05 overlaps the RP12 wall-clock window.",
+  "versions": {
+    "host": "macOS 27.2.1 arm64",
+    "rustc": "1.100.1",
+    "target_rustc": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+    "llvm": "3363179afe9a06272d1da3036476767a0232f4ba",
+    "rust_gb": "1f4c0856e13ec4d71f801899e0c64f78cd94e924",
+    "pyboy": "2.9.0"
+  },
+  "hypotheses": [
+    "Eliminate redundant stream and fixed-script reader work",
+    "Reduce temporary stack traffic without allocating additional work RAM"
+  ],
+  "commands": [
+    "cargo xtask verify verify-benchmark verify-oracle verify-generated",
+    "cargo test -p rgb-vm --locked --offline --no-default-features",
+    "sh tools/verify-native.sh",
+    "cargo xtask verify-target-vm verify-demo verify-viability verify-pressure-plate",
+    "sh tools/pocket/fixtures.sh",
+    "cargo xtask verify-pocket verify-pocket-compat",
+    "sh tools/pocket/verify-console.sh",
+    "xcodebuild test -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -destination platform=macOS,arch=arm64 CODE_SIGNING_ALLOWED=NO"
+  ],
+  "reference_roms": {
+    "dmg": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
+    "cgb": "25749b1749f0d04bad2d317fb5561add2d2e20954ad2fe868f564d9e2e90cff6"
+  },
+  "experiments": {
+    "baseline": {
+      "rom_sha256": "61dfbce2cd0caa8f28ef15e0d50dd8c92d7fcadbf7f7d97ed6689d57dc7edc78",
+      "t_cycles": {
+        "stop": [
+          4452
+        ],
+        "copy_eight_words": [
+          172936
+        ],
+        "input_across_wait": [
+          12604,
+          12756
+        ],
+        "stack_32_words": [
+          206116
+        ]
+      },
+      "deepest_written": 57228
+    },
+    "step-dispatch": {
+      "rom_sha256": "61dfbce2cd0caa8f28ef15e0d50dd8c92d7fcadbf7f7d97ed6689d57dc7edc78",
+      "t_cycles": {
+        "stop": [
+          4452
+        ],
+        "copy_eight_words": [
+          172936
+        ],
+        "input_across_wait": [
+          12604,
+          12756
+        ],
+        "stack_32_words": [
+          206116
+        ]
+      },
+      "deepest_written": 57228
+    },
+    "byte-word": {
+      "rom_sha256": "61dfbce2cd0caa8f28ef15e0d50dd8c92d7fcadbf7f7d97ed6689d57dc7edc78",
+      "t_cycles": {
+        "stop": [
+          4452
+        ],
+        "copy_eight_words": [
+          172936
+        ],
+        "input_across_wait": [
+          12604,
+          12756
+        ],
+        "stack_32_words": [
+          206116
+        ]
+      },
+      "deepest_written": 57228
+    },
+    "step-dispatch-byte-word": {
+      "rom_sha256": "61dfbce2cd0caa8f28ef15e0d50dd8c92d7fcadbf7f7d97ed6689d57dc7edc78",
+      "t_cycles": {
+        "stop": [
+          4452
+        ],
+        "copy_eight_words": [
+          172936
+        ],
+        "input_across_wait": [
+          12604,
+          12756
+        ],
+        "stack_32_words": [
+          206116
+        ]
+      },
+      "deepest_written": 57228
+    },
+    "step-dispatch-byte-word-fixed-rom": {
+      "rom_sha256": "f7d69d741e5b4210de06c7d17b54bb3d09c0f472ad966f1fb003d80229c1b5c5",
+      "t_cycles": {
+        "stop": [
+          4352
+        ],
+        "copy_eight_words": [
+          169636
+        ],
+        "input_across_wait": [
+          12304,
+          12456
+        ],
+        "stack_32_words": [
+          202616
+        ]
+      },
+      "deepest_written": 57229
+    },
+    "fixed": {
+      "rom_sha256": "526a347e6eeb57aa671e1b363f64492520842fd29cde2b4f9c27304f3d0fea86",
+      "t_cycles": {
+        "stop": [
+          4352
+        ],
+        "copy_eight_words": [
+          169636
+        ],
+        "input_across_wait": [
+          12304,
+          12456
+        ],
+        "stack_32_words": [
+          202616
+        ]
+      },
+      "deepest_written": 57229
+    },
+    "fixed-wrap": {
+      "rom_sha256": "f7c2614110c79e888c74c68159d229da0cacdca84b38545aa99958ff7a78405e",
+      "t_cycles": {
+        "stop": [
+          4468
+        ],
+        "copy_eight_words": [
+          167416
+        ],
+        "input_across_wait": [
+          12400,
+          12552
+        ],
+        "stack_32_words": [
+          198612
+        ]
+      },
+      "deepest_written": 57227
+    },
+    "fixed-wrap-two": {
+      "rom_sha256": "48352b31971f00726eae9dfec191c0b4c2e767d4414a61d5abdb964e2ceca75b",
+      "t_cycles": {
+        "stop": [
+          4468
+        ],
+        "copy_eight_words": [
+          172888
+        ],
+        "input_across_wait": [
+          12628,
+          12780
+        ],
+        "stack_32_words": [
+          205908
+        ]
+      },
+      "deepest_written": 57227
+    },
+    "fixed-wrap-match": {
+      "rom_sha256": "5bcb656ff4bf1831513fd6653f144fd07eed51066f581e690a595d15ae73840a",
+      "t_cycles": {
+        "stop": [
+          4364
+        ],
+        "copy_eight_words": [
+          163984
+        ],
+        "input_across_wait": [
+          12088,
+          12240
+        ],
+        "stack_32_words": [
+          194972
+        ]
+      },
+      "deepest_written": 57231
+    },
+    "fixed-match": {
+      "rom_sha256": "1c659b8adfeb519cbcd2d9842116c341b8852b4f2f401bc177ecc6289d1ad7ce",
+      "t_cycles": {
+        "stop": [
+          4248
+        ],
+        "copy_eight_words": [
+          166204
+        ],
+        "input_across_wait": [
+          11992,
+          12144
+        ],
+        "stack_32_words": [
+          198976
+        ]
+      },
+      "deepest_written": 57231
+    },
+    "fixed-wrap-match-pair": {
+      "rom_sha256": "017cd3f55323fb7e0c8a1872364c9f58dd45ad422765010428e75036567052f5",
+      "t_cycles": {
+        "stop": [
+          4364
+        ],
+        "copy_eight_words": [
+          163600
+        ],
+        "input_across_wait": [
+          12072,
+          12224
+        ],
+        "stack_32_words": [
+          194460
+        ]
+      },
+      "deepest_written": 57231
+    },
+    "fixed-wrap-opcode": {
+      "rom_sha256": "1c25e7962cacca7c5c9e55952023e812ae5b89c233c96ca25d3769d4920fb092",
+      "t_cycles": {
+        "stop": [
+          3992
+        ],
+        "copy_eight_words": [
+          153756
+        ],
+        "input_across_wait": [
+          11212,
+          11468
+        ],
+        "stack_32_words": [
+          179852
+        ]
+      },
+      "deepest_written": 57225
+    },
+    "fixed-wrap-match-opcode-pair": "Rejected because markers disagreed on the intrinsic stack or timing.",
+    "fixed-opcode": {
+      "rom_sha256": "dae89b3aa79c916cd8d81b8616496dd2081e514e07027e1925bc5db089115576",
+      "t_cycles": {
+        "stop": [
+          3876
+        ],
+        "copy_eight_words": [
+          155976
+        ],
+        "input_across_wait": [
+          11116,
+          11372
+        ],
+        "stack_32_words": [
+          183856
+        ]
+      },
+      "deepest_written": 57227
+    },
+    "fixed-wrap-fetch": {
+      "rom_sha256": "22625318daefa5c96d5367a9df1ab26db2f1480180c2c30c7b9185ca3a4b035c",
+      "t_cycles": {
+        "stop": [
+          3916
+        ],
+        "copy_eight_words": [
+          152208
+        ],
+        "input_across_wait": [
+          11160,
+          11372
+        ],
+        "stack_32_words": [
+          177268
+        ]
+      },
+      "deepest_written": 57226
+    },
+    "fixed-wrap-chain": {
+      "rom_sha256": "3bd48106a621ecbb1626d37e035c95d084361be89e9774b090af652edb3b3c72",
+      "t_cycles": {
+        "stop": [
+          4404
+        ],
+        "copy_eight_words": [
+          165304
+        ],
+        "input_across_wait": [
+          12208,
+          12360
+        ],
+        "stack_32_words": [
+          196372
+        ]
+      },
+      "deepest_written": 57231
+    },
+    "fixed-wrap-chain-opcode": {
+      "rom_sha256": "cb8149951c8f83f4038c17dbe05711f825c6dd09532df0da57de3c88263d5b8c",
+      "t_cycles": {
+        "stop": [
+          3992
+        ],
+        "copy_eight_words": [
+          153244
+        ],
+        "input_across_wait": [
+          11148,
+          11404
+        ],
+        "stack_32_words": [
+          179788
+        ]
+      },
+      "deepest_written": 57229
+    },
+    "candidate": {
+      "rom_sha256": "cb8149951c8f83f4038c17dbe05711f825c6dd09532df0da57de3c88263d5b8c",
+      "t_cycles": {
+        "stop": [
+          3992
+        ],
+        "copy_eight_words": [
+          153244
+        ],
+        "input_across_wait": [
+          11148,
+          11404
+        ],
+        "stack_32_words": [
+          179788
+        ]
+      },
+      "deepest_written": 57229
+    }
+  },
+  "outcomes": {
+    "replay_frames": 66,
+    "generated_programs": 32,
+    "generated_instructions": 830,
+    "core_programs": 90,
+    "native_dispatches": 12,
+    "benchmarks_reproduced": true,
+    "missed_gameplay_frames": 0,
+    "performance_gate": "fail",
+    "over_budget": [
+      "copy_eight_words",
+      "stack_32_words"
+    ],
+    "hosted_ci": null,
+    "cloud": null,
+    "hardware": null,
+    "pocket": "passed",
+    "mac_tests": 10,
+    "compatibility_cases": 14
+  },
+  "review": "Architecture verified bounds, ordering and the host feature matrix. Closed the requested journal, timing and reproduction details.",
+  "evidence": {
+    "roms.json": "4ac98d1ac8bb8b8b038c091ea08d02bab819a8781309c08b5193f730c598807f",
+    "report.json": "85021194f1c1ed1c663aed4b8b567bba9c6973b41f2ed1e4f4c3079273e4784d",
+    "target-layout.json": "b6eab908ac8230eb41c50c12625c8b44d678715a174ca29978fbb1aac940afcb",
+    "demo.json": "e1780579ef31f831a8ea85995041d05c08241fb1f2f3ed281b7e15a90596c40e",
+    "intrinsic.json": "ea89caa5d18750ab63e0d4a3d503acec7b6d71ab8d90eeb4c90e060b9e2f5a41"
+  },
+  "call_probes": {
+    "method": "Using tools/profile-vm.py rust_sites and Calls, time each family separately and require identical uninstrumented results and T-cycles. Nested calls overlap. Opcode fetch moves into dispatch.",
+    "before": {
+      "stop": {
+        "dispatch": {
+          "cycles": 3364,
+          "calls": 1
+        },
+        "byte": {
+          "cycles": 1408,
+          "calls": 1
+        },
+        "word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "rom_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "variable": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "read_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "commit_word": {
+          "cycles": 0,
+          "calls": 0
+        }
+      },
+      "copy_eight_words": {
+        "dispatch": {
+          "cycles": 158916,
+          "calls": 25
+        },
+        "byte": {
+          "cycles": 46464,
+          "calls": 33
+        },
+        "word": {
+          "cycles": 37728,
+          "calls": 24
+        },
+        "rom_word": {
+          "cycles": 21984,
+          "calls": 24
+        },
+        "variable": {
+          "cycles": 5376,
+          "calls": 16
+        },
+        "read_word": {
+          "cycles": 1760,
+          "calls": 8
+        },
+        "commit_word": {
+          "cycles": 1216,
+          "calls": 16
+        }
+      },
+      "input_across_wait": {
+        "dispatch": {
+          "cycles": 22180,
+          "calls": 4
+        },
+        "byte": {
+          "cycles": 8448,
+          "calls": 6
+        },
+        "word": {
+          "cycles": 3144,
+          "calls": 2
+        },
+        "rom_word": {
+          "cycles": 1832,
+          "calls": 2
+        },
+        "variable": {
+          "cycles": 504,
+          "calls": 2
+        },
+        "read_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "commit_word": {
+          "cycles": 152,
+          "calls": 2
+        }
+      },
+      "stack_32_words": {
+        "dispatch": {
+          "cycles": 187452,
+          "calls": 34
+        },
+        "byte": {
+          "cycles": 49280,
+          "calls": 35
+        },
+        "word": {
+          "cycles": 50304,
+          "calls": 32
+        },
+        "rom_word": {
+          "cycles": 29312,
+          "calls": 32
+        },
+        "variable": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "read_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "commit_word": {
+          "cycles": 2432,
+          "calls": 32
+        }
+      }
+    },
+    "after": {
+      "stop": {
+        "dispatch": {
+          "cycles": 2904,
+          "calls": 1
+        },
+        "byte": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "rom_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "variable": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "read_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "commit_word": {
+          "cycles": 0,
+          "calls": 0
+        }
+      },
+      "copy_eight_words": {
+        "dispatch": {
+          "cycles": 139224,
+          "calls": 25
+        },
+        "byte": {
+          "cycles": 10880,
+          "calls": 8
+        },
+        "word": {
+          "cycles": 31680,
+          "calls": 24
+        },
+        "rom_word": {
+          "cycles": 15936,
+          "calls": 24
+        },
+        "variable": {
+          "cycles": 5376,
+          "calls": 16
+        },
+        "read_word": {
+          "cycles": 1760,
+          "calls": 8
+        },
+        "commit_word": {
+          "cycles": 1216,
+          "calls": 16
+        }
+      },
+      "input_across_wait": {
+        "dispatch": {
+          "cycles": 19372,
+          "calls": 4
+        },
+        "byte": {
+          "cycles": 2720,
+          "calls": 2
+        },
+        "word": {
+          "cycles": 2640,
+          "calls": 2
+        },
+        "rom_word": {
+          "cycles": 1328,
+          "calls": 2
+        },
+        "variable": {
+          "cycles": 504,
+          "calls": 2
+        },
+        "read_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "commit_word": {
+          "cycles": 152,
+          "calls": 2
+        }
+      },
+      "stack_32_words": {
+        "dispatch": {
+          "cycles": 161124,
+          "calls": 34
+        },
+        "byte": {
+          "cycles": 1360,
+          "calls": 1
+        },
+        "word": {
+          "cycles": 42240,
+          "calls": 32
+        },
+        "rom_word": {
+          "cycles": 21248,
+          "calls": 32
+        },
+        "variable": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "read_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "commit_word": {
+          "cycles": 2432,
+          "calls": 32
+        }
+      }
+    }
+  },
+  "failed_approaches": [
+    "Inline hints alone did not change the linked timing.",
+    "The initial reader profiler matched both byte and word symbols. Kept distinct dispatch, stream and word-reader symbols and checked pass timing.",
+    "The locally built macOS CGB oracle had no registered identity. Repeated parity with the pinned Linux builds without changing the allowlist."
+  ]
+}

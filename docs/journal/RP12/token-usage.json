@@ -1,0 +1,21 @@
+{
+  "task_id": "RP12",
+  "baseline_commit": "7e87ffd874e1dae2adaeda3fa84e9be41153a14e",
+  "window_start_utc": "2026-12-11T16:46:01+00:00",
+  "window_end_utc": "2026-12-11T17:09:12+00:00",
+  "elapsed_seconds": 1391,
+  "active_seconds": null,
+  "measured_total_tokens": null,
+  "status": "unavailable",
+  "source": "No per-task usage metrics available. The RP12 and V05 measurement windows overlap.",
+  "runs": [
+    {
+      "run": "main",
+      "total_tokens": null
+    },
+    {
+      "run": "qa",
+      "total_tokens": null
+    }
+  ]
+}

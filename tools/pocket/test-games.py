@@ -20,6 +20,8 @@ def digest(data):
 BINARY, FIXTURES, OUT = map(Path, sys.argv[1:])
 ROMS = {item["role"]: item for item in load("compatibility/rgb-pocket/production.json")["roms"]}
 ROOM = load("demo/room.json")
+VM_REVISION = Path("reference/vm-revision").read_text().strip()
+LANTERN_BUILD = load(f"docs/journal/{VM_REVISION}/roms.json")["game"]
 LANTERN = load("docs/journal/P01/comparison.json")["frames"]
 PLATE = load("docs/journal/P02/replay.json")
 if len(LANTERN) != 66 or len(PLATE["checks"]) != 20 or len(PLATE["directions"]) != 19:
@@ -141,7 +143,7 @@ def lantern(fault=None):
                 raise ValueError(f"unexpected VBlank service at {i}: {header}")
             records.append(compare(fault or "lantern", i, (header, cells, rgb), mapped, pixels))
             previous = mapped
-        return {"ready": boot, "pyboy_boot": load("docs/journal/V04/roms.json")["game"]["boot_frame"],
+        return {"ready": boot, "pyboy_boot": LANTERN_BUILD["boot_frame"],
                 "frames": records}
 
 
