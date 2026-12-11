@@ -104,7 +104,7 @@
   "production": {
     "manifest": "compatibility/rgb-pocket/production.json",
     "oracles": [
-      "docs/journal/V06/roms.json#game",
+      "docs/journal/V07/roms.json#game",
       "docs/journal/P02/replay.json"
     ],
     "distribution": "Local build inputs only. Exclude all cartridges and boot assets from packages and publications."

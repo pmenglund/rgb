@@ -49,6 +49,8 @@ The December 8 B02 lantern profile used **10,511,260 additional measured tokens 
 
 **V06** · [Compact copy and stack performance](docs/journal/V06/PROGRESS.md) passed all local gates. [Usage record](docs/journal/V06/token-usage.json)
 
+**V07** · [Compact variable access and instruction costs](docs/journal/V07/PROGRESS.md) brought copy and both input frames below C. [Usage record](docs/journal/V07/token-usage.json)
+
 **I02** · [Cargo integration](docs/journal/I02/PROGRESS.md) used **6,889,342 measured tokens (partial)**. [Usage record](docs/journal/I02/token-usage.json)
 
 **P02** · [Rust pressure-plate game](docs/journal/P02/PROGRESS.md) used **9,820,795 measured tokens (partial)**. [Usage record](docs/journal/P02/token-usage.json)
@@ -62,6 +64,6 @@ The December 8 B02 lantern profile used **10,511,260 additional measured tokens 
 **P06** · [Declare inspectable game values in Rust](docs/journal/P06/PROGRESS.md) used **8,566,953 measured tokens (partial)**, including 1,029,885 for the manual key pickup playtest. [Implementation usage](docs/journal/P06/token-usage.json) · [Manual usage](docs/journal/P06/manual-playtest/token-usage.json)
 
 ## Gate rules
-Proposed pilot thresholds: all in-scope opcode cases and deterministic fixtures pass; zero unexplained divergence; all defined performance budgets pass or explicitly report no-go; device automation goal above is proposed, not yet demonstrated. Distinguish infrastructure unavailable from failed and passed. No complete feature claims based solely on code presence. Use a single entry command (e.g. `cargo xtask verify`) to run build/test/report; define `cargo xtask verify-hardware` separately for trusted runner. Run `cargo xtask verify-pilot` to reproduce the original pilot package. Use `cargo xtask verify-demo verify-benchmark verify-viability` for the optimized VM.
+Proposed pilot thresholds: all in-scope opcode cases and deterministic fixtures pass; zero unexplained divergence; all defined performance budgets pass or explicitly report no-go; device automation goal above is proposed, not yet demonstrated. Distinguish infrastructure unavailable from failed and passed. No complete feature claims based solely on code presence. Use a single entry command (e.g. `cargo xtask verify`) to run build/test/report; define `cargo xtask verify-hardware` separately for trusted runner. Run `cargo xtask verify-pilot` to reproduce the original pilot package. Use `cargo xtask verify-demo verify-benchmark verify-compact-benchmark verify-viability` for the optimized VM.
 
 Parallel workstreams: toolchain, VM core, HAL, oracle/testing, benchmarks, hardware, licensing/provenance (foundation and ongoing), documentation/publication, integration. If compiler fails, keep host and oracle work moving while investigating alternatives; report feasibility decision before building a custom compiler.

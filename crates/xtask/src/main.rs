@@ -30,6 +30,10 @@ const SCRIPT_TASKS: &[(&str, &str)] = &[
     ("verify-oracle", "tools/verify-oracle.sh"),
     ("verify-generated", "tools/verify-generated.sh"),
     ("verify-benchmark", "tools/verify-benchmark.sh"),
+    (
+        "verify-compact-benchmark",
+        "tools/verify-compact-benchmark.sh",
+    ),
     ("verify-input", "tools/verify-input.sh"),
     ("verify-target-vm", "tools/verify-target-vm.sh"),
     ("verify-demo", "tools/verify-demo.sh"),
@@ -148,6 +152,7 @@ fn verify() -> io::Result<()> {
         "--offline",
     ]))?;
     run(Command::new("python3").args(["-B", "tools/test-inspection-contract.py"]))?;
+    run(Command::new("python3").args(["-B", "tools/test-compact-benchmark.py"]))?;
     run(Command::new("cargo").args(["fmt", "--all", "--check"]))?;
     run(Command::new("cargo").args(["test", "--workspace", "--locked", "--offline"]))?;
     run(Command::new("cargo").args([
@@ -164,6 +169,8 @@ fn verify() -> io::Result<()> {
         "tools/verify-reference.sh",
         "tools/verify-oracle.sh",
         "tools/test-reference-checks.sh",
+        "tools/build-benchmark.sh",
+        "tools/verify-compact-benchmark.sh",
     ] {
         run(Command::new("sh").args(["-n", script]))?;
     }

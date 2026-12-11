@@ -13,13 +13,9 @@ if [ "${RGB_PILOT_FULL_RESET:-0}" = 1 ]; then
 fi
 sh tools/check-target-toolchain.sh
 "$python" -c 'import runpy; runpy.run_path("tools/test-boot-rom.py")["check_emulator"]()'
-llvm=${RGB_LLVM_BIN:-$(rustc --print sysroot)/../llvm/bin}
 mkdir -p "$evidence"
-sh tools/prepare-target-workspace.sh bench-rom "$scratch/bench"
-(cd "$scratch/bench/examples/bench-rom" && CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="$scratch/bench/target" cargo gb build)
-cmp "$scratch/bench/Cargo.lock" examples/bench-rom/Cargo.lock
+sh tools/build-benchmark.sh "$scratch/bench"
 build="$scratch/bench/examples/bench-rom/target"
-python3 tools/benchmark-symbols.py "$llvm" "$build/rgb-bench-rom.elf" "$build/symbols.json"
 "$python" tools/benchmark-target.py "$build" "$evidence/intrinsic.json"
 
 c=${RGB_GAME_C_DIR:-$scratch/game-c}

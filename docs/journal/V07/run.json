@@ -1,0 +1,855 @@
+{
+  "task": "V07",
+  "run_id": "V07-20261211T193403Z",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "e3da012fcc75dc04bbbfa1e9b3e2d12045b1a01b",
+  "result_commit": "806618434caa8088822618a8929530818a0f896a",
+  "start_utc": "2026-12-11T19:34:03+00:00",
+  "end_utc": "2026-12-11T20:00:30+00:00",
+  "elapsed_seconds": 1587,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "goal": "Match or beat C for the unmodified copy workload and both input frames. Preserve or improve V06 stop and stack. Add a repeatable compact instruction timing gate.",
+  "owner_input": "Follow-up on the V06 instruction profile. No further intervention during this run.",
+  "versions": {
+    "host": "macOS 27.2.1 arm64",
+    "rustc": "1.100.1",
+    "target_rustc": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+    "llvm": "3363179afe9a06272d1da3036476767a0232f4ba",
+    "rust_gb": "1f4c0856e13ec4d71f801899e0c64f78cd94e924",
+    "pyboy": "2.9.0"
+  },
+  "reference_roms": {
+    "dmg": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
+    "cgb": "25749b1749f0d04bad2d317fb5561add2d2e20954ad2fe868f564d9e2e90cff6",
+    "benchmark": "a2712876d16d0cf73cc82b990ab5958340c7868fed70a898b4c1291b36b87aff"
+  },
+  "hypotheses": [
+    "Keep checked slot references on the compact path and build Word records only for observers.",
+    "Use a checked initial ROM slice and rebase only after nonsequential control flow.",
+    "Measure the effect of dispatch order and the controller-zero global path in the linked code."
+  ],
+  "experiment_columns": [
+    "stop",
+    "copy",
+    "input_before_wait",
+    "input_after_wait",
+    "stack",
+    "benchmark_used_bytes"
+  ],
+  "experiment_units": "SM83 T-cycles per logical frame, followed by occupied benchmark ROM bytes. Base reproduces V06. Candidate is a clean rebuild of jumps. Trial labels identify local disposable builds.",
+  "experiments": {
+    "advance": [
+      1888,
+      33828,
+      3540,
+      3244,
+      41996,
+      2728
+    ],
+    "base": [
+      1740,
+      45804,
+      4528,
+      4224,
+      40680,
+      3144
+    ],
+    "borrow": [
+      1856,
+      32556,
+      3528,
+      3236,
+      40528,
+      2789
+    ],
+    "both": [
+      1592,
+      34204,
+      3212,
+      2920,
+      40392,
+      2933
+    ],
+    "bothpc": [
+      1592,
+      34204,
+      3180,
+      2888,
+      40392,
+      2947
+    ],
+    "bounds": [
+      1856,
+      32556,
+      3528,
+      3236,
+      40528,
+      2789
+    ],
+    "branch": [
+      1592,
+      34332,
+      3220,
+      2924,
+      40648,
+      2938
+    ],
+    "branchpc": [
+      1604,
+      35604,
+      3388,
+      2876,
+      42340,
+      2714
+    ],
+    "bypass": [
+      1720,
+      33788,
+      3408,
+      3116,
+      40648,
+      2910
+    ],
+    "candidate": [
+      1592,
+      34748,
+      2968,
+      2780,
+      39904,
+      2772
+    ],
+    "check": [
+      1596,
+      34340,
+      3212,
+      2920,
+      40656,
+      2773
+    ],
+    "checkpc": [
+      1592,
+      34332,
+      3176,
+      2884,
+      40648,
+      2786
+    ],
+    "clean": [
+      1596,
+      34340,
+      3212,
+      2920,
+      40656,
+      2906
+    ],
+    "commonpc": [
+      1596,
+      34340,
+      3180,
+      2888,
+      40656,
+      2787
+    ],
+    "control": [
+      1580,
+      38736,
+      3104,
+      3044,
+      45432,
+      2824
+    ],
+    "cursor": [
+      2372,
+      42268,
+      4320,
+      4032,
+      53260,
+      2820
+    ],
+    "delayed": [
+      1512,
+      38716,
+      3696,
+      3124,
+      46972,
+      2789
+    ],
+    "depthfirst": [
+      1952,
+      33880,
+      4204,
+      3648,
+      42868,
+      2813
+    ],
+    "direct": [
+      1904,
+      32652,
+      3848,
+      3556,
+      40624,
+      2893
+    ],
+    "dispatch": [
+      1656,
+      38092,
+      3452,
+      3224,
+      47272,
+      2860
+    ],
+    "early": [
+      2012,
+      32868,
+      3684,
+      3392,
+      40840,
+      2814
+    ],
+    "earlycursor": [
+      2372,
+      42268,
+      4320,
+      4032,
+      53260,
+      2820
+    ],
+    "earlypad": [
+      1536,
+      36168,
+      3392,
+      2828,
+      43396,
+      2847
+    ],
+    "end": [
+      1592,
+      34332,
+      3208,
+      2916,
+      40648,
+      2772
+    ],
+    "entrypc": [
+      1604,
+      34548,
+      3408,
+      3032,
+      41948,
+      2741
+    ],
+    "errors": [
+      1856,
+      32556,
+      3528,
+      3236,
+      40528,
+      2673
+    ],
+    "exits": [
+      1592,
+      35228,
+      2944,
+      2884,
+      41308,
+      2787
+    ],
+    "explicit": [
+      1812,
+      32308,
+      3516,
+      3224,
+      40192,
+      2912
+    ],
+    "finishcheck": [
+      1512,
+      38716,
+      3696,
+      3124,
+      46972,
+      2789
+    ],
+    "finished": [
+      1632,
+      38264,
+      3664,
+      3224,
+      47772,
+      2794
+    ],
+    "first": [
+      1752,
+      36320,
+      3840,
+      3400,
+      47628,
+      2922
+    ],
+    "firstops": [
+      1592,
+      35804,
+      2856,
+      2796,
+      41696,
+      2773
+    ],
+    "force": [
+      1856,
+      32556,
+      3528,
+      3236,
+      40528,
+      2789
+    ],
+    "get": [
+      1596,
+      34340,
+      3300,
+      3004,
+      40656,
+      2913
+    ],
+    "global": [
+      1856,
+      32556,
+      3588,
+      3284,
+      40528,
+      2756
+    ],
+    "globalfirst": [
+      1784,
+      38740,
+      4000,
+      3504,
+      48900,
+      2850
+    ],
+    "guardpad": [
+      1596,
+      34340,
+      3212,
+      2920,
+      40656,
+      2906
+    ],
+    "headflags": [
+      1400,
+      36544,
+      3636,
+      3112,
+      43464,
+      2763
+    ],
+    "hibyte": [
+      1596,
+      34212,
+      3280,
+      2988,
+      40400,
+      2809
+    ],
+    "initial": [
+      1752,
+      36896,
+      3836,
+      3396,
+      47628,
+      2989
+    ],
+    "inline": [
+      2012,
+      32868,
+      3684,
+      3392,
+      40840,
+      2814
+    ],
+    "inputfirst": [
+      1596,
+      34916,
+      3192,
+      2816,
+      41044,
+      2752
+    ],
+    "inputpc": [
+      1596,
+      34340,
+      3180,
+      2888,
+      40656,
+      2787
+    ],
+    "instr": [
+      2012,
+      32868,
+      3684,
+      3392,
+      40840,
+      2814
+    ],
+    "joint": [
+      1592,
+      34332,
+      3212,
+      2920,
+      40648,
+      2804
+    ],
+    "joy": [
+      1856,
+      32556,
+      3580,
+      3288,
+      40528,
+      2792
+    ],
+    "jumps": [
+      1592,
+      34748,
+      2968,
+      2780,
+      39904,
+      2772
+    ],
+    "locals": [
+      1840,
+      35248,
+      3788,
+      3412,
+      45092,
+      2974
+    ],
+    "maybe": [
+      1596,
+      36004,
+      3448,
+      3104,
+      44000,
+      2943
+    ],
+    "mixed": [
+      1720,
+      33372,
+      3408,
+      3116,
+      40648,
+      2883
+    ],
+    "opcode": [
+      2068,
+      35232,
+      3624,
+      3472,
+      44044,
+      2646
+    ],
+    "order": [
+      1620,
+      39432,
+      3288,
+      2948,
+      46860,
+      2984
+    ],
+    "pad": [
+      1596,
+      34244,
+      3248,
+      2956,
+      40656,
+      2826
+    ],
+    "pcfirst": [
+      2008,
+      37172,
+      4104,
+      3704,
+      47552,
+      2790
+    ],
+    "pcfront": [
+      1528,
+      37216,
+      3468,
+      3112,
+      43524,
+      2770
+    ],
+    "pcglobals": [
+      1544,
+      39444,
+      3620,
+      3160,
+      48104,
+      2783
+    ],
+    "primary": [
+      1592,
+      34204,
+      3276,
+      2980,
+      40392,
+      2958
+    ],
+    "primaryglobal": [
+      1592,
+      34204,
+      3212,
+      2920,
+      40392,
+      2935
+    ],
+    "producer": [
+      1596,
+      34116,
+      3352,
+      3060,
+      40400,
+      2840
+    ],
+    "pushidle": [
+      1592,
+      34812,
+      2980,
+      2780,
+      39904,
+      2774
+    ],
+    "reader": [
+      1780,
+      35128,
+      4000,
+      3624,
+      44972,
+      3062
+    ],
+    "rebase": [
+      2040,
+      35392,
+      3864,
+      3540,
+      45692,
+      2760
+    ],
+    "reference": [
+      1728,
+      34828,
+      3528,
+      3256,
+      40960,
+      2721
+    ],
+    "refonly": [
+      1596,
+      34116,
+      3420,
+      3124,
+      40400,
+      2810
+    ],
+    "relative": [
+      1856,
+      32076,
+      3532,
+      3240,
+      40528,
+      2739
+    ],
+    "reorder": [
+      1856,
+      32556,
+      3528,
+      3236,
+      40528,
+      2789
+    ],
+    "romlayout": [
+      1596,
+      34340,
+      3212,
+      2920,
+      40656,
+      2788
+    ],
+    "single": [
+      1856,
+      32556,
+      3528,
+      3236,
+      40528,
+      2876
+    ],
+    "skip": [
+      1784,
+      36664,
+      3564,
+      3268,
+      45656,
+      2763
+    ],
+    "slices": [
+      1556,
+      37992,
+      3356,
+      3016,
+      45616,
+      2894
+    ],
+    "slotpc": [
+      1596,
+      34916,
+      3156,
+      2780,
+      41044,
+      2765
+    ],
+    "slow": [
+      1592,
+      34204,
+      3204,
+      2912,
+      40392,
+      3091
+    ],
+    "small": [
+      2012,
+      33700,
+      3680,
+      3388,
+      40840,
+      2885
+    ],
+    "split": [
+      2396,
+      35652,
+      4312,
+      3956,
+      45008,
+      3061
+    ],
+    "stackfirst": [
+      1784,
+      38740,
+      4000,
+      3504,
+      48900,
+      2850
+    ],
+    "stackinput": [
+      1592,
+      34428,
+      2960,
+      2780,
+      39116,
+      2779
+    ],
+    "stackops": [
+      1592,
+      34812,
+      2968,
+      2780,
+      39904,
+      2774
+    ],
+    "stackpos": [
+      1856,
+      35884,
+      3652,
+      3360,
+      40528,
+      2910
+    ],
+    "suffix": [
+      1900,
+      34660,
+      3816,
+      3460,
+      44016,
+      2997
+    ],
+    "tail": [
+      2012,
+      32868,
+      3684,
+      3392,
+      40840,
+      2814
+    ],
+    "targetpc": [
+      1604,
+      34612,
+      3408,
+      3032,
+      42204,
+      2744
+    ],
+    "tuple": [
+      1652,
+      38084,
+      3308,
+      3080,
+      47264,
+      2965
+    ],
+    "u8": [
+      1856,
+      35628,
+      3672,
+      3332,
+      44316,
+      2811
+    ],
+    "validate": [
+      1472,
+      33848,
+      3204,
+      2948,
+      40164,
+      2873
+    ],
+    "writes": [
+      1720,
+      33308,
+      3452,
+      3156,
+      40648,
+      2868
+    ],
+    "writesp": [
+      1604,
+      34548,
+      3408,
+      3032,
+      41948,
+      2741
+    ]
+  },
+  "failed_approaches": [
+    "Early borrowing reduced copy but missed input and stop thresholds. The cursor experiment regressed stack to 53,260 cycles.",
+    "A common PC update left input at 3,180 and 2,888. Earlier input dispatch alone regressed stack.",
+    "Four final dispatch orders passed all workload targets. Stackinput won on copying but slowed JUMP, while jumps improved 11 of 12 individual paths."
+  ],
+  "call_probes": {
+    "stop": {
+      "slot": {
+        "cycles": 0,
+        "calls": 0
+      },
+      "commit_word": {
+        "cycles": 0,
+        "calls": 0
+      },
+      "fixed_pass": {
+        "cycles": 1304,
+        "calls": 1
+      }
+    },
+    "copy_eight_words": {
+      "slot": {
+        "cycles": 3840,
+        "calls": 16
+      },
+      "commit_word": {
+        "cycles": 1216,
+        "calls": 16
+      },
+      "fixed_pass": {
+        "cycles": 34172,
+        "calls": 2
+      }
+    },
+    "input_across_wait": {
+      "slot": {
+        "cycles": 0,
+        "calls": 0
+      },
+      "commit_word": {
+        "cycles": 152,
+        "calls": 2
+      },
+      "fixed_pass": {
+        "cycles": 5172,
+        "calls": 2
+      }
+    },
+    "stack_32_words": {
+      "slot": {
+        "cycles": 0,
+        "calls": 0
+      },
+      "commit_word": {
+        "cycles": 2432,
+        "calls": 32
+      },
+      "fixed_pass": {
+        "cycles": 39328,
+        "calls": 2
+      }
+    }
+  },
+  "evidence": {
+    "compact.json": "c60e7f1ba7a0a3863055a0fd301c9b418096339af5560af9d4f637b6c8d66bf4",
+    "control.json": "20e92e4871fb376a45109200fd97e35d4dba1f94613d9e6eb5fc4495bbf9f982",
+    "demo.json": "089918d5946d007b33c5fd4d4838ca3fded22a5d3ca3e890be9a52d42350bb31",
+    "intrinsic.json": "e710da0998c10f5b1bee0e60ca48be553fc30e642b00618121e135895ba0af88",
+    "report.json": "ea1afd28b6c6c74bd6ad7a537033354ab31f921d72b4b01ec549f5dee16cf4ee",
+    "roms.json": "b1e4cff4e05613f69eb554ac46ef4ea1094f30aef432c7ced2c2bbd9921741ae",
+    "target-layout.json": "9d4eba25041104f1775838889c86c28d026e7a2c1d6d759ea20332265a690890"
+  },
+  "commands": [
+    "cargo test -p rgb-vm --no-default-features --locked --offline",
+    "cargo test --locked --offline --no-default-features -p rgb-vm -p rgb-target",
+    "cargo test --locked --offline --release --no-default-features -p rgb-vm -p rgb-target",
+    "cargo clippy -p rgb-vm --all-targets --no-default-features --locked --offline -- -D warnings",
+    "cargo xtask verify verify-benchmark verify-generated",
+    "cargo xtask verify-compact-benchmark",
+    "python3 -B tools/test-compact-benchmark.py",
+    "sh tools/verify-compact-benchmark.sh",
+    "sh tools/verify-native.sh",
+    "cargo xtask verify-target-vm verify-demo verify-viability verify-pressure-plate",
+    "sh tools/pocket/build-fixtures.sh \"$OUT/ci-v07\"",
+    "export RGB_POCKET_FIXTURES=\"$OUT/ci-v07/fixtures\" && cargo xtask verify-pocket verify-pocket-compat",
+    "sh tools/pocket/verify-console.sh",
+    "xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -destination platform=macOS,arch=arm64 CODE_SIGNING_ALLOWED=NO test"
+  ],
+  "outcomes": {
+    "performance_gate": "pass",
+    "over_budget": [],
+    "replay_frames": 66,
+    "missed_gameplay_frames": 0,
+    "compact_vm_tests": 16,
+    "release_mode_tests": 19,
+    "generated_programs": 32,
+    "generated_instructions": 830,
+    "core_programs": 90,
+    "native_dispatches": 12,
+    "native_fixed_free_bytes": 169,
+    "probe_paths": 12,
+    "improved_paths_vs_v06": 11,
+    "gate_controls": [
+      "Rejected altered linked copy bytecode",
+      "Rejected V06 timings and reproduced control.json",
+      "Rebuilt C offline and reproduced compact.json",
+      "Rejected both missing and equal-value global store faults"
+    ],
+    "pocket": "passed",
+    "compatibility_cases": 14,
+    "mac_tests": 10,
+    "hosted_ci": null,
+    "cloud": null,
+    "hardware": null
+  },
+  "review": {
+    "qa": "Added differential entry checks after the seventeenth instruction and an offline build check of the exact measured benchmark digest in the CI fixture path. Seven host tests cover the selected report, ceilings and failure controls. Completed the journal and usage record.",
+    "architecture": "No engine or benchmark correctness issue found. Filled in the missing report, review summary, plan outcome, result commit and usage records and checked links."
+  },
+  "verified_pocket_tree": "a800470911cdbfa814ec3c63f191abcd51230164",
+  "publication": "Local measurements and source only. No ROMs, emulator logs or compiler artifacts committed. Hardware, hosted CI and cloud runs remain unverified."
+}

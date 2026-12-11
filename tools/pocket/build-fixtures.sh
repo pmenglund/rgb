@@ -6,4 +6,13 @@ mkdir "$out"
 export RGB_POCKET_BUILDS="$out" RGB_POCKET_FIXTURES="$out/fixtures" CARGO_NET_OFFLINE=true
 sh tools/build-demo.sh "$out/p01/rust"
 sh tools/build-pressure-plate.sh "$out/p02"
+# The offline target container has no emulator. Bind this build to the exact
+# ROM measured by the selected compact sweep, without shipping the test ROM.
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+trap 'exit 1' HUP INT TERM
+sh tools/build-benchmark.sh "$scratch/bench"
+journal=docs/journal/$(cat reference/vm-revision)
+expected=$(jq -er .rust_rom_sha256 "$journal/compact.json")
+printf '%s  %s\n' "$expected" "$scratch/bench/examples/bench-rom/target/rgb-bench-rom.gb" | shasum -a 256 -c -
 sh tools/pocket/fixtures.sh
