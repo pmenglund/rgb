@@ -146,6 +146,10 @@ pub enum Pass {
 #[cfg_attr(feature = "extended", repr(C))]
 pub struct Vm {
     bank: u8,
+    // Keep depth near the compact VM header for stack-relative accesses.
+    // The extended VM retains its existing repr(C) field order below.
+    #[cfg(not(feature = "extended"))]
+    depth: u8,
     pc: u16,
     globals: [u16; GLOBAL_WORDS],
     #[cfg(feature = "extended")]
@@ -153,6 +157,7 @@ pub struct Vm {
     stack: [u16; STACK_WORDS],
     #[cfg(feature = "extended")]
     threads: threads::Threads,
+    #[cfg(feature = "extended")]
     depth: u8,
     finished: bool,
     #[cfg(feature = "extended")]

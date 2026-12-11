@@ -155,3 +155,26 @@ fn checked_variables_match_ordered_reads_writes_and_faults() {
         }
     }
 }
+
+#[test]
+fn assignments_commit_on_either_side_of_busy_and_idle() {
+    // The last instruction of one slice and the first of the next both
+    // access live stack slots. Include a self-copy and two equal writes.
+    let mut script = vec![1, 0x12, 0x34, 1, 0xab, 0xcd];
+    script.extend([2, 0].repeat(INSTRUCTIONS_PER_PASS - 3));
+    script.extend_from_slice(&[
+        0x13, 0xff, 0xfe, 2, 0xff, // bottom to global 767, then busy
+        0x14, 0x12, 0x34, 0xff, 0xff, // overwrite the top
+        0x13, 2, 0xff, 2, 0xff, // self-copy
+    ]);
+    script.extend([2, 0].repeat(INSTRUCTIONS_PER_PASS - 3));
+    script.extend_from_slice(&[0x14, 0x12, 0x34, 2, 0xff]); // equal write, then busy
+    for suffix in [
+        &[0x13, 2, 0xff, 0xff, 0xfe, 0x18, 0x13, 0xff, 0xff, 0, 0, 0][..],
+        &[0x13, 0xff, 0xfd, 0], // bad source precedes missing destination
+        &[0x14, 0xff, 0xfd, 0], // constants have no source lookup
+        &[0x13, 2, 0xff, 3, 0], // invalid destination after resumption
+    ] {
+        compare(0x1200, &[&script[..], suffix].concat());
+    }
+}

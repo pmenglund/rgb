@@ -61,14 +61,15 @@ impl Vm {
                     address: pc,
                 });
             };
-            // Keep short control operations ahead of variable access. On SM83
-            // this affects dispatch cost, measured by verify-compact-benchmark.
-            match code {
-                [0x00, ..] => {
+            // Dispatch on the byte already read. The slice patterns check
+            // operand lengths without testing that byte again. Keep SET and
+            // SET_CONST separate so only SET decodes a source variable.
+            match (opcode, code) {
+                (0x00, _) => {
                     self.finished = true;
                     outcome = Outcome::Done;
                 }
-                [0x01, hi, lo, rest @ ..] => {
+                (0x01, [_, hi, lo, rest @ ..]) => {
                     let index = self.depth;
                     if usize::from(index) == STACK_WORDS {
                         return Err(Error::StackOverflow);
@@ -80,7 +81,7 @@ impl Vm {
                     self.pc += 3;
                     code = rest;
                 }
-                [0x02, count, rest @ ..] => {
+                (0x02, [_, count, rest @ ..]) => {
                     self.depth = self
                         .depth
                         .checked_sub(*count)
@@ -88,15 +89,18 @@ impl Vm {
                     self.pc += 2;
                     code = rest;
                 }
-                [0x09, hi, lo, ..] => {
+                (0x09, [_, hi, lo, ..]) => {
                     self.pc = u16::from_be_bytes([*hi, *lo]);
-                    code = rom.tail(self.pc);
+                    // Reuse the pass mapping. An invalid jump still commits
+                    // and only faults on the next fetch, even across Busy.
+                    let at = usize::from(self.pc.wrapping_sub(origin));
+                    code = if at <= bytes.len() { &bytes[at..] } else { &[] };
                 }
-                [0x18, ..] => {
+                (0x18, _) => {
                     self.pc += 1;
                     outcome = Outcome::Idle;
                 }
-                [0x54, pad, hi, lo, rest @ ..] => {
+                (0x54, [_, pad, hi, lo, rest @ ..]) => {
                     let index = i16::from_be_bytes([*hi, *lo]);
                     // Resolve the destination before validating the pad. The
                     // unsigned check excludes every stack-relative variable.
@@ -115,15 +119,8 @@ impl Vm {
                     self.pc = pc + 4;
                     code = rest;
                 }
-                [0x13 | 0x14, hi, lo, dst_hi, dst_lo, rest @ ..] => {
-                    let operand = u16::from_be_bytes([*hi, *lo]);
-                    let value = if opcode == 0x13 {
-                        *self
-                            .slot(operand as i16)
-                            .ok_or(Error::InvalidVariable(operand as i16))?
-                    } else {
-                        operand
-                    };
+                (0x14, [_, hi, lo, dst_hi, dst_lo, rest @ ..]) => {
+                    let value = u16::from_be_bytes([*hi, *lo]);
                     let index = i16::from_be_bytes([*dst_hi, *dst_lo]);
                     let slot = self.slot(index).ok_or(Error::InvalidVariable(index))?;
                     commit_word(slot, value);
@@ -131,7 +128,17 @@ impl Vm {
                     self.pc += 5;
                     code = rest;
                 }
-                [0x27, len, id, ..] => {
+                (0x13, [_, hi, lo, dst_hi, dst_lo, rest @ ..]) => {
+                    let source = i16::from_be_bytes([*hi, *lo]);
+                    let value = *self.slot(source).ok_or(Error::InvalidVariable(source))?;
+                    let index = i16::from_be_bytes([*dst_hi, *dst_lo]);
+                    let slot = self.slot(index).ok_or(Error::InvalidVariable(index))?;
+                    commit_word(slot, value);
+                    write = Some((self.resolved(index), value));
+                    self.pc += 5;
+                    code = rest;
+                }
+                (0x27, [_, len, id, ..]) => {
                     let parameters = pc + 3;
                     self.pc = parameters.wrapping_add(u16::from(*len));
                     if *id != 0 {

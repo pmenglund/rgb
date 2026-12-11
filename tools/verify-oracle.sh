@@ -15,6 +15,18 @@ for fixture in compatibility/fixtures/*.json; do
     cmp "$scratch/first" "$scratch/second"
     printf 'Replayed %s twice\n' "$fixture"
 done
+# Reproduce the separate V08 physical-store trace on either reviewed C build.
+"$python" - > "$scratch/assignments.json" <<'PYASSIGN'
+import json
+from pathlib import Path
+ref = json.loads(Path("docs/journal/V08/equal-assignments.json").read_text())
+ref["id"] = ref["fixture"]
+ref["expected"] = [{k: v for k, v in event.items() if k != "emulator_frame"}
+                   for event in ref.pop("events")]
+print(json.dumps(ref))
+PYASSIGN
+"$python" tools/trace-oracle.py "$build" "$scratch/assignments.json" --check > "$scratch/assignment-trace.json"
+echo "Replayed equal-value SET_CONST and SET stores."
 # Change only the instruction operand. The expected observations stay intact.
 "$python" - "$scratch/fault.json" <<'PYFAULT'
 import json

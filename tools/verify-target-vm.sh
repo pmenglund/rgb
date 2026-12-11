@@ -28,7 +28,7 @@ for run in first second; do
     cmp "$dir/layout.json" "$journal/target-layout.json"
 done
 cmp "$scratch/first/examples/vm-rom/target/rgb-vm-rom.gb" "$scratch/second/examples/vm-rom/target/rgb-vm-rom.gb"
-for fault in all equal; do
+for fault in all equal-input equal-const equal-set; do
     cp crates/rgb-vm/src/fixed.rs "$dir/crates/rgb-vm/src/fixed.rs"
     python3 tools/mutate-global-store.py "$dir/crates/rgb-vm/src/fixed.rs" "$fault"
     build "$dir"
@@ -37,10 +37,13 @@ for fault in all equal; do
         exit 1
     fi
     case "$fault" in
-        all) expected="event 1 physical stores: Rust [], C [['globals', 14, 52], ['globals', 15, 18]]" ;;
-        equal) expected="event 0 physical stores: Rust [], C [['globals', 14, 16], ['globals', 15, 0]]" ;;
+        all) expected="event 1 physical stores: Rust [], C [['globals', 14, 52], ['globals', 15, 18]] (stack-and-wait, opcode 0x13)" ;;
+        equal-input) expected="event 0 physical stores: Rust [], C [['globals', 14, 16], ['globals', 15, 0]] (input-and-exception, opcode 0x54)" ;;
+        equal-const) expected="event 0 physical stores: Rust [], C [['globals', 14, 16], ['globals', 15, 0]] (equal-assignments, opcode 0x14)" ;;
+        equal-set) expected="event 1 physical stores: Rust [], C [['globals', 14, 16], ['globals', 15, 0]] (equal-assignments, opcode 0x13)" ;;
     esac
+    echo "Rejected $fault store fault"
     grep -F "ValueError: $expected" "$dir/rejection"
 done
 cp "$scratch/first/examples/vm-rom/target/rgb-vm-rom.gb" "$scratch/first/layout.json" "$scratch/first/report.json" "$evidence/"
-echo "Verified both target scripts and the dropped-store control."
+echo "Verified the original scripts, equal assignments and four dropped-store controls."

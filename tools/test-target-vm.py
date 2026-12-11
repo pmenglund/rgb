@@ -14,7 +14,7 @@ COMPARE = runpy.run_path(str(ROOT / "tools/test-vm-traces.py"))["compare"]
 BUTTONS = ("right", "left", "up", "down", "a", "b", "select", "start")
 
 
-def run_case(path, layout, case, name, symbol):
+def run_case(path, layout, case, name, symbol, *, equal_assignments=False):
     ref = json.loads((ROOT / "docs/journal/R01" / (name + "-trace.json")).read_text())
     fixture = json.loads((ROOT / "compatibility/fixtures" / (name + ".json")).read_text())
     program = bytes.fromhex(fixture["bytecode"])
@@ -27,6 +27,15 @@ def run_case(path, layout, case, name, symbol):
     initial = fixture.get("initial_globals", [])
     if ref["bytecode"] != fixture["bytecode"] or ref["initial_globals"] != initial or ref["joy0_by_frame"] != samples:
         raise ValueError("oracle used different starting conditions")
+    if equal_assignments:
+        # Reuse the input fixture's initial global 7 and two physical input
+        # samples. Substitute only its twelve script bytes in emulator memory.
+        ref = json.loads((ROOT / "docs/journal/V08/equal-assignments.json").read_text())
+        probe = bytes.fromhex(ref["bytecode"])
+        if (case != 1 or len(probe) != len(program) or ref["initial_globals"] != initial
+                or ref["joy0_by_frame"] != samples):
+            raise ValueError("incompatible equal-assignment fixture")
+        name, program = ref["fixture"], probe
     # Records are published after execution; the C contract reports pre-instruction state.
     previous_globals = [0] * 768
     for index, value in initial:
@@ -76,7 +85,8 @@ def run_case(path, layout, case, name, symbol):
                             raise ValueError("word store outside VM memory")
                     expected = ref["events"][len(events)]["writes"]
                     if decoded != expected:
-                        raise ValueError(f"event {len(events)} physical stores: Rust {decoded}, C {expected}")
+                        raise ValueError(f"event {len(events)} physical stores: Rust {decoded}, C {expected}"
+                                         f" ({name}, opcode {op:#04x})")
                     captured_stores.append(decoded)
                     physical_writes.clear()
                     event = dict(kind="instruction", pc=pc, opcode=op, joy0=joy, script_bank=bank,
@@ -97,6 +107,8 @@ def run_case(path, layout, case, name, symbol):
             video.append([regs.D << 8 | regs.E, regs.A, mem[0xff44], mem[0xff41] & 3])
 
         try:
+            if equal_assignments:
+                mem[0, origin:origin + len(program)] = list(program)
             gb.hook_register(0, addr["_v02_publish"], observe, None)
             gb.hook_register(0, store, video_store, None)
             def word_store(high):
@@ -209,5 +221,8 @@ if __name__ == "__main__":
     layout = json.loads(args.layout.read_text())
     results = [run_case(args.rom, layout, i, name, symbol) for i, (name, symbol) in
                enumerate([("stack-and-wait", "_STACK_SCRIPT"), ("input-and-exception", "_INPUT_SCRIPT")])]
+    # Keep the original two-case V02 report stable. This independent C trace
+    # must also match the two actual byte stores for each equal assignment.
+    run_case(args.rom, layout, 1, "input-and-exception", "_INPUT_SCRIPT", equal_assignments=True)
     args.output.write_text(json.dumps({"rom_sha256": hashlib.sha256(rom).hexdigest(),
                                      "cases": results, "port_probe": probe_ports(args.rom, layout)}, indent=2) + "\n")
