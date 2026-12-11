@@ -106,8 +106,14 @@ def process(event, request=api):
     if not result["merged"]:
         raise RuntimeError("GitHub declined the merge")
     # A push made by GITHUB_TOKEN does not itself start the normal main checks.
-    request("dispatches", "POST", event_type="rgb-owner-merged")
-    return f"Merged PR #{number} at {result['sha']} and requested Foundation on main."
+    try:
+        request("dispatches", "POST", event_type="rgb-owner-merged",
+                client_payload={"number": number, "merge_sha": result["sha"]})
+    except (OSError, subprocess.CalledProcessError) as error:
+        # A lost response can mean the dispatch already ran. Never retry a paid check blindly.
+        raise RuntimeError(f"Merged PR #{number} at {result['sha']}. Dispatch unconfirmed. "
+                           "Check Actions before recovery in .github/PULL_REQUESTS.md.") from error
+    return f"Merged PR #{number} at {result['sha']} and requested post-merge checks."
 
 
 if __name__ == "__main__":

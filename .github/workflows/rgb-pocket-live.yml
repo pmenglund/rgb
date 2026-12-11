@@ -2,18 +2,77 @@ name: RGB Pocket live diagnosis
 on:
   push:
     branches: [main]
+  repository_dispatch:
+    types: [rgb-owner-merged]
 permissions:
   contents: read
 jobs:
-  live:
+  revision:
     if: >-
       github.repository == 'pmenglund/rgb' && github.event.repository.private &&
-      github.ref == 'refs/heads/main' && vars.RGB_POCKET_LIVE_ENABLED == 'true'
+      github.ref == 'refs/heads/main' && vars.RGB_POCKET_LIVE_ENABLED == 'true' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'repository_dispatch' &&
+        (github.actor == 'github-actions[bot]' || github.actor == github.repository_owner)))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      sha: ${{ steps.select.outputs.sha }}
+    steps:
+      - name: Verify the merged revision without checking out code
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            sha=$GITHUB_SHA
+          else
+            # Dispatch uses the default branch tip, which may already include a later merge.
+            number=$(jq -er '.client_payload.number | select(type == "number" and . > 0 and . == floor)' "$GITHUB_EVENT_PATH")
+            [[ "$number" =~ ^[1-9][0-9]*$ ]]
+            sha=$(jq -er '.client_payload.merge_sha | select(type == "string" and length == 40)' "$GITHUB_EVENT_PATH")
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$number" |
+              jq -e --arg sha "$sha" --arg repo "$GITHUB_REPOSITORY" '
+                .merged == true and .merged_by.login == "github-actions[bot]" and
+                .base.ref == "main" and .base.repo.full_name == $repo and
+                .head.repo.full_name == $repo and .user.id != null and .user.id == .base.repo.owner.id and
+                .merge_commit_sha == $sha' >/dev/null
+            if [[ "$sha" != "$GITHUB_SHA" ]]; then
+              gh api "repos/$GITHUB_REPOSITORY/compare/$sha...$GITHUB_SHA" |
+                jq -e --arg sha "$sha" '.status == "ahead" and .merge_base_commit.sha == $sha' >/dev/null
+            fi
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Record an unverified revision without trusting the payload
+        if: failure()
+        id: pending
+        run: |
+          jq -n --arg tip "$GITHUB_SHA" '{revision: null, event_revision: $tip,
+            result: "pending", retention_days: 90, stages: {revision: "failure"}}' > "$RUNNER_TEMP/manifest.json"
+      - name: Retain revision failure in private storage
+        if: failure() && steps.pending.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pocket-live-pending-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/manifest.json
+          if-no-files-found: error
+          retention-days: 90
+  live:
+    needs: revision
+    if: >-
+      github.repository == 'pmenglund/rgb' && github.event.repository.private &&
+      github.ref == 'refs/heads/main' && vars.RGB_POCKET_LIVE_ENABLED == 'true' &&
+      needs.revision.result == 'success' && needs.revision.outputs.sha != ''
     environment: rgb-pocket-live
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     env:
-      RGB_POCKET_REVISION: ${{ github.sha }}
+      RGB_POCKET_REVISION: ${{ needs.revision.outputs.sha }}
     steps:
       - name: Check for a configured credential
         id: credential
@@ -34,13 +93,18 @@ jobs:
       - id: checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ env.RGB_POCKET_REVISION }}
           persist-credentials: false
+      - name: Prepare the pinned SM83 toolchain and locked dependencies
+        id: toolchain
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$RGB_POCKET_REVISION"
+          sh tools/pocket/prepare-pr.sh "$RUNNER_TEMP/pocket"
       - name: Build matching cartridges and pinned clients
         id: prepare
         run: |
-          test "$(git rev-parse HEAD)" = "$RGB_POCKET_REVISION"
-          sh tools/pocket/ci.sh prepare "$RUNNER_TEMP/pocket"
           sh tools/pocket/ci.sh fixtures "$RUNNER_TEMP/pocket"
           sh tools/pocket/live.sh prepare "$RUNNER_TEMP/pocket"
       - name: Check both diagnoses with networking disabled
@@ -60,6 +124,7 @@ jobs:
         env:
           CREDENTIAL: ${{ steps.credential.outcome }}
           CHECKOUT: ${{ steps.checkout.outcome }}
+          TOOLCHAIN: ${{ steps.toolchain.outcome }}
           PREPARE: ${{ steps.prepare.outcome }}
           OFFLINE: ${{ steps.offline.outcome }}
           INVESTIGATION: ${{ steps.investigation.outcome }}
@@ -68,18 +133,19 @@ jobs:
           if [ "$OFFLINE" != success ] || [ ! -s "$dir/manifest.json" ]; then
             dir=$(mktemp -d "$RUNNER_TEMP/pending.XXXXXXXX")
             jq -n --arg revision "$RGB_POCKET_REVISION" --arg credential "$CREDENTIAL" \
-              --arg checkout "$CHECKOUT" --arg prepare "$PREPARE" --arg offline "$OFFLINE" \
+              --arg checkout "$CHECKOUT" --arg toolchain "$TOOLCHAIN" \
+              --arg prepare "$PREPARE" --arg offline "$OFFLINE" \
               --arg investigation "$INVESTIGATION" \
               '{revision: $revision, result: "pending", retention_days: 90,
-                stages: {credential: $credential, checkout: $checkout, prepare: $prepare,
-                         offline: $offline, investigation: $investigation}}' > "$dir/manifest.json"
+                stages: {credential: $credential, checkout: $checkout, toolchain: $toolchain,
+                         prepare: $prepare, offline: $offline, investigation: $investigation}}' > "$dir/manifest.json"
           fi
           echo "directory=$dir" >> "$GITHUB_OUTPUT"
       - name: Retain selected evidence in private storage
         if: always() && steps.evidence.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: pocket-live-${{ github.sha }}-${{ github.run_attempt }}
+          name: pocket-live-${{ env.RGB_POCKET_REVISION }}-${{ github.run_attempt }}
           path: ${{ steps.evidence.outputs.directory }}/
           if-no-files-found: error
           retention-days: 90

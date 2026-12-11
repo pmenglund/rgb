@@ -1,0 +1,117 @@
+{
+  "task_id": "RP07b",
+  "run_id": "20261210T223647Z",
+  "agent": "Codex",
+  "model": null,
+  "start_utc": "2026-12-10T22:36:47Z",
+  "end_utc": "2026-12-10T22:47:47Z",
+  "elapsed_seconds": 660,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "baseline_commit": "8fc7479426f849b0fb5a0a118b3674484e69bbba",
+  "result_commit": null,
+  "prior_change": "4c298a20e5a13eeecb921b8a03f40f4113a33656",
+  "goal": "In one change, select the exact automatic merge for RP07b and reuse the private compiler without enabling paid execution.",
+  "hypothesis": "The existing dispatch can carry the merge identity. The verified main checkout can reuse the PR preparation helper with a step-scoped read token.",
+  "environment": {
+    "host": "macOS 27.2.1 arm64",
+    "git": "2.54.0",
+    "python": "3.14.3",
+    "jq": "1.7.1-apple",
+    "gh": "2.106.1",
+    "docker": "29.8.0",
+    "offline_host": "Linux amd64, Python 3.13.18, jq 1.6, pinned offline Codex client with a loopback model",
+    "actionlint_sha256": "1d8f1ee2669fd99e08fdd752c605fa962566f4015dbd51110757310cafa19d11"
+  },
+  "commands": [
+    "python3 -B .github/scripts/test_owner_merge.py",
+    "python3 -B tools/pocket/test-live-workflow.py",
+    "python3 -B tools/pocket/test-compiler-cache.py",
+    "python3 -B tools/pocket/test-pr-workflow.py",
+    "actionlint .github/workflows/*.yml",
+    "sh -n tools/pocket/prepare-pr.sh",
+    "git diff --check",
+    "python3 -B tools/pocket/compiler_cache.py restore <private-archive> <scratch>/tools/rust-z80",
+    "sh tools/pocket/ci.sh fixtures <scratch>",
+    "cargo build --offline --locked --release --manifest-path pocket/Cargo.toml --bin rgb-pocket-mcp --bin rgb-pocket-replay",
+    "sh tools/pocket/live.sh test <scratch>"
+  ],
+  "results": {
+    "merge_policy_tests": 10,
+    "workflow_mutants_rejected": 23,
+    "workflow_tests": "Push, current and earlier merge, owner recovery, rejection of untrusted metadata and 90-day failure manifests. Verified all six live failure stages and nine PR stages on macOS and Linux.",
+    "archive_sha256": "7905fb290ded8b150851b38635e0d83ae3f4276086243a102571ef7b7ccb9ce4",
+    "cache": "The private prerelease digest matched the pin. Ran the workflow shell with stubbed GitHub and build commands. Wrong checkout prevented download. Missing asset selected the cold path. Corruption failed verification. The local copy of the real archive restored successfully.",
+    "repository": "Read-only metadata confirmed the main branch restriction and absent RGB_POCKET_LIVE_ENABLED variable.",
+    "artifacts": {
+      "matching_fixture_files": 10,
+      "matching_diagnostic_files": 18,
+      "inspection_manifest_sha256": "e03859aa1ca85fd0339d6bd3c62f6a95ca71874be89ab43eae390d5cafd55269",
+      "named_rom_sha256": "784193c17b4f9cc9bded628e2e1fe7ad98e274c376ac3aa2f115ebc4f620bb23",
+      "faulty_rom_sha256": "ed6b37aca21b7345df4133c60849d8852b8984051cfadead62d72dd4c378cda3"
+    },
+    "paid_calls": 0,
+    "live_accepted": false,
+    "benchmarks": null,
+    "offline_linux": {
+      "named": {
+        "result": "offline_verified",
+        "stage": "complete",
+        "diagnosis": {
+          "bars_visible": false,
+          "frame": 16
+        },
+        "calls": 42,
+        "revision": "8fc7479426f849b0fb5a0a118b3674484e69bbba",
+        "manifest_sha256": "a12ac062ef0c77becb4ab77c84d4b0492c422ccdc99956b890ebdc1df6bc9050"
+      },
+      "faulty": {
+        "result": "offline_verified",
+        "stage": "complete",
+        "diagnosis": {
+          "bars_visible": true,
+          "frame": 16
+        },
+        "calls": 42,
+        "revision": "8fc7479426f849b0fb5a0a118b3674484e69bbba",
+        "manifest_sha256": "9ae8c3cf05e45e38c942987997dd063ab6d32299c7212a31daffdf4844c86bc7"
+      },
+      "wrong": {
+        "result": "failed",
+        "stage": "diagnosis",
+        "diagnosis": {
+          "bars_visible": false,
+          "frame": 16
+        },
+        "calls": 42,
+        "revision": "8fc7479426f849b0fb5a0a118b3674484e69bbba",
+        "manifest_sha256": "f25bfb226121d5257fee9d16bd0012e8cefce4c23e2388a074fef599c1963510"
+      }
+    },
+    "offline_note": "The precommit run used the base SHA as its revision label. No game, emulator or MCP sources changed. The deliberately wrong third answer was rejected."
+  },
+  "failed_approaches": [
+    "The QA rerun with macOS system Python 3.9 could not import hashlib.file_digest. The supported Python 3.14 run passed."
+  ],
+  "human_interventions": [
+    "Owner requested a single combined change and kept paid execution paused."
+  ],
+  "decisions": [
+    "Keep the reviewed PR helper and versioned archive pin. The read token drops before builds. Record toolchain failure separately from cartridge and client preparation."
+  ],
+  "review": [
+    "Security found no actionable issues with revision selection, read-token scope or archive verification.",
+    "QA found no actionable issues and confirmed the workflow, policy and cache tests. Use Python 3.11 or later for the compiler tests."
+  ],
+  "limitations": [
+    "The offline build reused cached dependencies and the pinned client. No source bootstrap or live billing test was requested.",
+    "The first genuine automatic merge with the updated policy will provide hosted dispatch evidence. Paid diagnosis and both Mac replays remain pending."
+  ],
+  "publication_notes": [
+    "A later main revision can arrive before a dispatch. The merge result identifies the code and compiler pin to use.",
+    "Keep the compiler, ROMs, recordings and model credentials private. Only sanitized summaries and hashes belong here."
+  ]
+}

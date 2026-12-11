@@ -1,5 +1,6 @@
 #!/bin/sh
-# Run only from the reviewed checkout. Drop the read token before any builds.
+# Run only from the reviewed PR tools or the verified main checkout.
+# Drop the read token before any builds.
 set -eu
 work=${1:?supply an absolute scratch path}
 archive=

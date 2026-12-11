@@ -1,0 +1,117 @@
+{
+  "task_id": "RP07b",
+  "run_id": "20261210T203912Z",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "ff3e309cef60efad4aaa89976734ea8daed744b5",
+  "result_commit": null,
+  "start_utc": "2026-12-10T20:39:12+00:00",
+  "end_utc": "2026-12-10T20:54:12+00:00",
+  "elapsed_seconds": 900,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Run the opt-in Pocket investigation on the exact merge when the owner PR workflow merges to main.",
+  "hypothesis": "The existing Foundation dispatch can carry the merge result. Independent GitHub metadata can check the commit before any protected job starts.",
+  "environment": {
+    "host": "macOS 27.2.1 arm64",
+    "python": [
+      "3.9.6",
+      "3.13.15",
+      "3.14.3"
+    ],
+    "jq": "1.7.1-apple",
+    "linux": "network-disabled linux/amd64 rgb-pocket-host, Rust 1.100.1, Python 3.13.18, jq 1.6, pinned Codex CLI 0.174.0 with a loopback model",
+    "actionlint_sha256": "1d8f1ee2669fd99e08fdd752c605fa962566f4015dbd51110757310cafa19d11"
+  },
+  "commands": [
+    "python3 -B .github/scripts/test_owner_merge.py",
+    "python3 -B tools/pocket/test-live-workflow.py",
+    "python3 -B tools/pocket/test-pr-workflow.py",
+    "actionlint .github/workflows/*.yml",
+    "gh api repos/pmenglund/rgb/pulls/6 (selected metadata only)",
+    "gh api repos/pmenglund/rgb/compare/22e497cc...ff3e309c (ancestry only)",
+    "cargo build --offline --locked --release --manifest-path pocket/Cargo.toml --bin rgb-pocket-mcp --bin rgb-pocket-replay",
+    "sh tools/pocket/live.sh test <scratch>",
+    "git diff --check"
+  ],
+  "results": {
+    "revision_examples": [
+      "direct push",
+      "automatic merge at main tip",
+      "automatic merge before another merge"
+    ],
+    "rejected_workflow_mutations": 16,
+    "mutation_checks": [
+      "opt-in at both jobs",
+      "private repository",
+      "dispatch actor",
+      "merged state",
+      "merge actor",
+      "owner",
+      "ancestry",
+      "merge SHA",
+      "checkout",
+      "artifact name",
+      "owner recovery",
+      "pending manifest path",
+      "upload guard",
+      "missing file handling",
+      "retention"
+    ],
+    "fallback_checks": "Pending revision without payload data, five protected stages and selected recording, nine PR failure stages.",
+    "github_metadata": "PR 6 was manually merged. The comparison to the next two merges reported ahead with its exact merge as the merge base. No automatic dispatch was sent. Foundation lists zero repository dispatch runs and the two newer merges were manual.",
+    "merge_policy_tests": 10,
+    "offline_linux": {
+      "named": {
+        "manifest_sha256": "1211c67ba487e8d4e4cabd65470ffa243ddff5513d2314c83dc5d7fcee69711b",
+        "calls": 42,
+        "result": "offline_verified",
+        "stage": "complete",
+        "diagnosis": {
+          "bars_visible": false,
+          "frame": 16
+        }
+      },
+      "faulty": {
+        "manifest_sha256": "1fe4e4817af81e54d9b2f50fdfe6b8a5882b6ee421144237e467b4736880b702",
+        "calls": 42,
+        "result": "offline_verified",
+        "stage": "complete",
+        "diagnosis": {
+          "bars_visible": true,
+          "frame": 16
+        }
+      },
+      "wrong": {
+        "manifest_sha256": "0909f7a7949c7115ad678b56310404ad70478e59d3edd85cb61b6502448e902f",
+        "calls": 42,
+        "result": "failed",
+        "stage": "diagnosis",
+        "diagnosis": {
+          "bars_visible": false,
+          "frame": 16
+        }
+      }
+    },
+    "api_key_access": false,
+    "paid_calls": 0,
+    "live_accepted": false,
+    "benchmarks": null
+  },
+  "failed_approaches": [
+    "The prior workflow guard rejected the extra dependency. Extended it to check both gates and test the embedded revision selector."
+  ],
+  "human_interventions": [],
+  "review": "QA identified dispatch recovery, pending upload and hosted identity verification gaps. Tested owner-only recovery and the pending upload conditions. No historical automatic merge was available. Security found no actionable issues. Both reviewers cleared the revised local change.",
+  "limitations": [
+    "Live investigation remains paused. Hosted automatic dispatch, retention and both Mac replays of a live recording remain unverified.",
+    "A failure to send the dispatch occurs after the merge. Use the tested owner recovery instructions only after confirming the event is missing. Bot actor metadata could not be checked on this repository."
+  ],
+  "publication_notes": [
+    "A repository dispatch can point to a newer tip than the merge. The selected commit determines checkout and evidence identity.",
+    "No credentials, private prompts, footage or ROMs are included. Offline test records are not live evidence."
+  ]
+}

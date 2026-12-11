@@ -29,7 +29,7 @@ class Policy(unittest.TestCase):
     def api(self, path, method="GET", **body):
         if method != "GET":
             self.writes.append((method, path, body))
-            return dict(merged=True, sha="merged")
+            return dict(merged=True, sha="a" * 40)
         if path == "pulls/11":
             self.reads += 1
             return self.fresh if self.reads > 1 and self.fresh else self.pr
@@ -49,7 +49,19 @@ class Policy(unittest.TestCase):
         process(self.event, self.api)
         self.assertEqual(self.writes, [
             ("PUT", "pulls/11/merge", {"sha": "abc", "merge_method": "merge"}),
-            ("POST", "dispatches", {"event_type": "rgb-owner-merged"})])
+            ("POST", "dispatches", {"event_type": "rgb-owner-merged",
+                                    "client_payload": {"number": 11, "merge_sha": "a" * 40}})])
+
+    def test_merge_succeeded_but_dispatch_unconfirmed(self):
+        def dispatch_failed(path, method="GET", **body):
+            result = self.api(path, method, **body)
+            if path == "dispatches":
+                raise OSError("lost response")
+            return result
+
+        with self.assertRaisesRegex(RuntimeError, "Merged PR #11 at " + "a" * 40 + r"\. Dispatch unconfirmed"):
+            process(self.event, dispatch_failed)
+        self.assertEqual([path for _, path, _ in self.writes], ["pulls/11/merge", "dispatches"])
 
     def test_ready_after_checks(self):
         self.event["pull_request"] = deepcopy(self.pr)
