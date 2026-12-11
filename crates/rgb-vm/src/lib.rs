@@ -516,14 +516,22 @@ impl Vm {
             return Err(Error::Finished);
         }
         let start = self.pc;
+        #[cfg(feature = "extended")]
+        let joy0 = self.effective_joy(joy0);
+        // Read the opcode at the current PC before constructing the operand
+        // stream. On SM83 this avoids a separate mutable stream call on every
+        // instruction. A valid ROM address is below 8000, so +1 fits.
+        let opcode = RomAddress::new(self.bank, start)
+            .and_then(|location| cart.read_rom(location))
+            .ok_or(Error::MissingByte {
+                bank: self.bank,
+                address: start,
+            })?;
         let mut stream = Stream {
             cart,
             bank: self.bank,
-            address: start,
+            address: start + 1,
         };
-        #[cfg(feature = "extended")]
-        let joy0 = self.effective_joy(joy0);
-        let opcode = stream.byte()?;
         let mut outcome = Outcome::Continue;
         let mut write = None;
         match opcode {
@@ -729,13 +737,14 @@ struct Stream<'a, C> {
 
 impl<C: Cartridge> Stream<'_, C> {
     fn byte(&mut self) -> Result<u8, Error> {
-        let error = Error::MissingByte {
-            bank: self.bank,
-            address: self.address,
-        };
-        let location = RomAddress::new(self.bank, self.address).ok_or(error)?;
-        let value = self.cart.read_rom(location).ok_or(error)?;
-        self.address = self.address.wrapping_add(1);
+        let address = self.address;
+        let value = RomAddress::new(self.bank, address)
+            .and_then(|location| self.cart.read_rom(location))
+            .ok_or(Error::MissingByte {
+                bank: self.bank,
+                address,
+            })?;
+        self.address = address + 1;
         Ok(value)
     }
 

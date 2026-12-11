@@ -25,17 +25,17 @@ impl<'a> FixedScript<'a> {
 
 impl Cartridge for FixedScript<'_> {
     fn read_rom(&mut self, location: RomAddress) -> Option<u8> {
-        if location.mapped_bank() != 0 || location.address() >= 0x4000 {
-            return None;
-        }
-        let index = location.address().checked_sub(self.origin)?;
+        // linked() confines both origin and the full slice to 0000–3FFF.
+        // An earlier address wraps above the slice, and a switched-window
+        // address is already past its end. The slice check covers both.
+        let index = location.address().wrapping_sub(self.origin);
         self.bytes.get(usize::from(index)).copied()
     }
 
     fn read_rom_be_u16(&mut self, start: RomAddress) -> Result<u16, u16> {
         // linked() guarantees the entire slice lies in bank zero's fixed window.
         let address = start.address();
-        let offset = address.checked_sub(self.origin).ok_or(address)?;
+        let offset = address.wrapping_sub(self.origin);
         match self.bytes.get(usize::from(offset)..) {
             Some([first, second, ..]) => Ok(u16::from_be_bytes([*first, *second])),
             Some([_]) => Err(address + 1),
@@ -449,6 +449,25 @@ _rgb_music_call:
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fixed_byte_reads_are_confined_to_the_linked_slice() {
+        for origin in [0, 0x1234, 0x3ffe] {
+            let mut script = FixedScript {
+                bytes: &[0x12, 0x34],
+                origin,
+            };
+            for address in 0u16..0x8000 {
+                let expected = address
+                    .checked_sub(origin)
+                    .and_then(|index| script.bytes.get(usize::from(index)).copied());
+                for bank in [0, 7] {
+                    let location = RomAddress::new(bank, address).unwrap();
+                    assert_eq!(script.read_rom(location), expected);
+                }
+            }
+        }
+    }
 
     #[test]
     fn fixed_operand_reads_report_the_first_unavailable_byte() {
