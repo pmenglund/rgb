@@ -1,0 +1,29 @@
+{
+  "task_id": "V06",
+  "baseline_commit": "817491429feffdf6ce52f7a6e229815e73857297",
+  "window_start_utc": "2026-12-11T17:50:39+00:00",
+  "window_end_utc": "2026-12-11T18:10:25+00:00",
+  "elapsed_seconds": 1186,
+  "active_seconds": null,
+  "measured_total_tokens": null,
+  "status": "unavailable",
+  "source": "Per-task token counts were unavailable.",
+  "runs": [
+    {
+      "run": "main",
+      "total_tokens": null
+    },
+    {
+      "run": "planning",
+      "total_tokens": null
+    },
+    {
+      "run": "qa",
+      "total_tokens": null
+    },
+    {
+      "run": "architecture",
+      "total_tokens": null
+    }
+  ]
+}

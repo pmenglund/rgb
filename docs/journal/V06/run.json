@@ -1,0 +1,565 @@
+{
+  "task": "V06",
+  "run_id": "V06-20261211T175039Z",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "817491429feffdf6ce52f7a6e229815e73857297",
+  "start_utc": "2026-12-11T17:50:39+00:00",
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "goal": "Fit both original copy and stack workloads into 56,179 T-cycles each.",
+  "owner_input": "Follow-up on V05, measuring the cartridge interpreter separately from the host.",
+  "versions": {
+    "host": "macOS 27.2.1 arm64",
+    "rustc": "1.100.1",
+    "target_rustc": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+    "llvm": "3363179afe9a06272d1da3036476767a0232f4ba",
+    "rust_gb": "1f4c0856e13ec4d71f801899e0c64f78cd94e924",
+    "pyboy": "2.9.0"
+  },
+  "reference_roms": {
+    "dmg": "270062cb953720bd47eb671f28eb36da44af01d703e6667b7999dbb39e578cfa",
+    "cgb": "25749b1749f0d04bad2d317fb5561add2d2e20954ad2fe868f564d9e2e90cff6"
+  },
+  "hypotheses": [
+    "Avoid per-instruction record transport on the compact path.",
+    "Decode sequential prefixes of immutable ROM without repeated operand reader calls."
+  ],
+  "experiments": {
+    "base": {
+      "description": "Reproduced V05 control.",
+      "rom_sha256": "cb8149951c8f83f4038c17dbe05711f825c6dd09532df0da57de3c88263d5b8c",
+      "benchmark_used_bytes": 3943,
+      "t_cycles": {
+        "stop": [
+          3992
+        ],
+        "copy_eight_words": [
+          153244
+        ],
+        "input_across_wait": [
+          11148,
+          11404
+        ],
+        "stack_32_words": [
+          179788
+        ]
+      }
+    },
+    "fold": {
+      "description": "Put execution and observation in the same loop.",
+      "rom_sha256": "3a9375457778f3e480d96d35382881867496cfb92ac2dc0066f38153db48f704",
+      "benchmark_used_bytes": 3707,
+      "t_cycles": {
+        "stop": [
+          2204
+        ],
+        "copy_eight_words": [
+          106020
+        ],
+        "input_across_wait": [
+          7796,
+          7836
+        ],
+        "stack_32_words": [
+          114224
+        ]
+      }
+    },
+    "direct": {
+      "description": "Fold the operand reads into the loop too.",
+      "rom_sha256": "f28582ec9c95b9335ddc52a05be5ac257618251d41e9763e49d853951fb8c648",
+      "benchmark_used_bytes": 3579,
+      "t_cycles": {
+        "stop": [
+          2288
+        ],
+        "copy_eight_words": [
+          94236
+        ],
+        "input_across_wait": [
+          6856,
+          6916
+        ],
+        "stack_32_words": [
+          104608
+        ]
+      }
+    },
+    "fast": {
+      "description": "Try a checked slice at each PC with fallback to the ordered decoder.",
+      "rom_sha256": "e3f4ba687aeebce953bbaaea0795fe112f2b5bad98e299dd4750e0f9abce7ba6",
+      "benchmark_used_bytes": 4624,
+      "t_cycles": {
+        "stop": [
+          5236
+        ],
+        "copy_eight_words": [
+          59584
+        ],
+        "input_across_wait": [
+          13632,
+          13868
+        ],
+        "stack_32_words": [
+          65104
+        ]
+      }
+    },
+    "slice": {
+      "description": "Borrow the script once per pass. Exploratory only, incomplete fault behavior.",
+      "rom_sha256": "8fd3de55ecf7742fe72408feb2bceecd187f3e80b65a2f0782c593f6613ddaf8",
+      "benchmark_used_bytes": 5208,
+      "t_cycles": {
+        "stop": [
+          2332
+        ],
+        "copy_eight_words": [
+          53424
+        ],
+        "input_across_wait": [
+          5368,
+          4772
+        ],
+        "stack_32_words": [
+          54108
+        ]
+      }
+    },
+    "prefix": {
+      "description": "Keep a cursor through runs of stack and assignment instructions. Wait and input regressed.",
+      "rom_sha256": "4cb0590300625bda273b2a8a5f7d15a5ffd35e9ddec97271b6c1417673908909",
+      "benchmark_used_bytes": 4906,
+      "t_cycles": {
+        "stop": [
+          2052
+        ],
+        "copy_eight_words": [
+          44340
+        ],
+        "input_across_wait": [
+          14096,
+          10888
+        ],
+        "stack_32_words": [
+          45752
+        ]
+      }
+    },
+    "set": {
+      "description": "Handle input and wait in the cursor loop and share the write routine.",
+      "rom_sha256": "f0af3cc5ff94bc30cf054ce5f1ae5181cf08928164f98dcf0271b10e72bd37fe",
+      "benchmark_used_bytes": 5149,
+      "t_cycles": {
+        "stop": [
+          1960
+        ],
+        "copy_eight_words": [
+          47188
+        ],
+        "input_across_wait": [
+          4496,
+          4204
+        ],
+        "stack_32_words": [
+          43736
+        ]
+      }
+    },
+    "complete": {
+      "description": "Complete fixed decoder with an associated constant. Rejected because that would break trait object compatibility.",
+      "rom_sha256": "fdfd53914fbe752224f4bc0bf49e24eb5090073cfda68a3fcfcd159249967501",
+      "benchmark_used_bytes": 3177,
+      "t_cycles": {
+        "stop": [
+          1556
+        ],
+        "copy_eight_words": [
+          45036
+        ],
+        "input_across_wait": [
+          4188,
+          3896
+        ],
+        "stack_32_words": [
+          38512
+        ]
+      }
+    },
+    "accessor": {
+      "description": "Per-instance accessor kept both decoders linked.",
+      "rom_sha256": "344b59f9d15c4b425d179a884e4d65733306945e7b99403f5024552125284ffa",
+      "benchmark_used_bytes": 5864,
+      "t_cycles": {
+        "stop": [
+          2344
+        ],
+        "copy_eight_words": [
+          46612
+        ],
+        "input_across_wait": [
+          4976,
+          4684
+        ],
+        "stack_32_words": [
+          40088
+        ]
+      }
+    },
+    "selector": {
+      "description": "Static reader method selected one decoder. Full compact opcode set.",
+      "rom_sha256": "fdfd53914fbe752224f4bc0bf49e24eb5090073cfda68a3fcfcd159249967501",
+      "benchmark_used_bytes": 3177,
+      "t_cycles": {
+        "stop": [
+          1556
+        ],
+        "copy_eight_words": [
+          45036
+        ],
+        "input_across_wait": [
+          4188,
+          3896
+        ],
+        "stack_32_words": [
+          38512
+        ]
+      }
+    },
+    "common": {
+      "description": "Share observation across opcode arms.",
+      "rom_sha256": "87050137f243035205868670963fcfdfb956d6a32719a7b12f565e7f8419ca45",
+      "benchmark_used_bytes": 3135,
+      "t_cycles": {
+        "stop": [
+          1568
+        ],
+        "copy_eight_words": [
+          45780
+        ],
+        "input_across_wait": [
+          4040,
+          3724
+        ],
+        "stack_32_words": [
+          40492
+        ]
+      }
+    },
+    "unify": {
+      "description": "Routing stack pushes through the general store reduced ROM but increased CPU cost.",
+      "rom_sha256": "fd82175b06b56cf0fa701b0d00277ba2555ff8d7a9559d41b1e78664acb08b8c",
+      "benchmark_used_bytes": 2938,
+      "t_cycles": {
+        "stop": [
+          1652
+        ],
+        "copy_eight_words": [
+          49188
+        ],
+        "input_across_wait": [
+          4524,
+          4252
+        ],
+        "stack_32_words": [
+          53860
+        ]
+      }
+    },
+    "candidate": {
+      "description": "Static reader, shared observer, direct pushes and shared joypad and store behavior. Superseded during review.",
+      "rom_sha256": "24a35fa254ff29af7c00c806856536bf37519fd4a361ede613122b5a08086f7b",
+      "benchmark_used_bytes": 3214,
+      "t_cycles": {
+        "stop": [
+          1436
+        ],
+        "copy_eight_words": [
+          45516
+        ],
+        "input_across_wait": [
+          4272,
+          3956
+        ],
+        "stack_32_words": [
+          40228
+        ]
+      }
+    },
+    "validated": {
+      "description": "Final candidate. The HAL now enforces the fixed mapping bounds during construction and supplies the checked suffix.",
+      "rom_sha256": "15bb7841d943fee6b4b88c896c8a5261a03ecdffdbba4c0bf63439d6c0526b4d",
+      "benchmark_used_bytes": 3144,
+      "t_cycles": {
+        "stop": [
+          1740
+        ],
+        "copy_eight_words": [
+          45804
+        ],
+        "input_across_wait": [
+          4528,
+          4224
+        ],
+        "stack_32_words": [
+          40680
+        ]
+      }
+    }
+  },
+  "failed_approaches": [
+    "Putting dispatch and operand fetch into one loop alone still exceeded both limits.",
+    "An incomplete optimized opcode subset regressed input across wait.",
+    "An instance method left both paths linked. An associated constant would break dyn Cartridge.",
+    "Extracting shared helpers consumed 139 fixed bytes on the banked target. Placing them in the existing dispatch bank restored the original free space.",
+    "One post-review replay invocation used a misprefixed path for the existing C trace. Corrected the local path and reran the replay and downstream checks."
+  ],
+  "call_probes": {
+    "method": "Use tools/profile-vm.py rust_sites and Calls on the linked benchmark ELF, one family per run with tools/benchmark-target.py measure. Check each result against every unmarked pass. Cycles include nested calls and cannot be summed.",
+    "before": {
+      "stop": {
+        "variable": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "read_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "commit_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "dispatch": {
+          "cycles": 2904,
+          "calls": 1
+        },
+        "byte": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "word": {
+          "cycles": 0,
+          "calls": 0
+        }
+      },
+      "copy_eight_words": {
+        "variable": {
+          "cycles": 5376,
+          "calls": 16
+        },
+        "read_word": {
+          "cycles": 1760,
+          "calls": 8
+        },
+        "commit_word": {
+          "cycles": 1216,
+          "calls": 16
+        },
+        "dispatch": {
+          "cycles": 139224,
+          "calls": 25
+        },
+        "byte": {
+          "cycles": 10880,
+          "calls": 8
+        },
+        "word": {
+          "cycles": 31680,
+          "calls": 24
+        }
+      },
+      "input_across_wait": {
+        "variable": {
+          "cycles": 504,
+          "calls": 2
+        },
+        "read_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "commit_word": {
+          "cycles": 152,
+          "calls": 2
+        },
+        "dispatch": {
+          "cycles": 19372,
+          "calls": 4
+        },
+        "byte": {
+          "cycles": 2720,
+          "calls": 2
+        },
+        "word": {
+          "cycles": 2640,
+          "calls": 2
+        }
+      },
+      "stack_32_words": {
+        "variable": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "read_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "commit_word": {
+          "cycles": 2432,
+          "calls": 32
+        },
+        "dispatch": {
+          "cycles": 161124,
+          "calls": 34
+        },
+        "byte": {
+          "cycles": 1360,
+          "calls": 1
+        },
+        "word": {
+          "cycles": 42240,
+          "calls": 32
+        }
+      }
+    },
+    "after": {
+      "stop": {
+        "variable": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "read_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "commit_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "store": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "fixed_pass": {
+          "cycles": 1452,
+          "calls": 1
+        }
+      },
+      "copy_eight_words": {
+        "variable": {
+          "cycles": 5376,
+          "calls": 16
+        },
+        "read_word": {
+          "cycles": 1760,
+          "calls": 8
+        },
+        "commit_word": {
+          "cycles": 1216,
+          "calls": 16
+        },
+        "store": {
+          "cycles": 2944,
+          "calls": 8
+        },
+        "fixed_pass": {
+          "cycles": 45228,
+          "calls": 2
+        }
+      },
+      "input_across_wait": {
+        "variable": {
+          "cycles": 504,
+          "calls": 2
+        },
+        "read_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "commit_word": {
+          "cycles": 152,
+          "calls": 2
+        },
+        "store": {
+          "cycles": 736,
+          "calls": 2
+        },
+        "fixed_pass": {
+          "cycles": 8176,
+          "calls": 2
+        }
+      },
+      "stack_32_words": {
+        "variable": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "read_word": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "commit_word": {
+          "cycles": 2432,
+          "calls": 32
+        },
+        "store": {
+          "cycles": 0,
+          "calls": 0
+        },
+        "fixed_pass": {
+          "cycles": 40104,
+          "calls": 2
+        }
+      }
+    }
+  },
+  "evidence": {
+    "intrinsic.json": "5a4799c73b6fed31ce2419f4a6d3537c450f1d08fe2d6209a5aa74ac825f165b",
+    "demo.json": "a5dcc2a4aa4a19b93613d17771d8bde26d72da8ddf072902efecbe9cbfca3756",
+    "report.json": "8883a541968e0ac9a8b5882640be02a332e579f3e3a0a6c3d150c40ad633fd90",
+    "roms.json": "892fb6a360419dcc215c5755ddd4c714404479d90e626efda30049a40c958498",
+    "target-layout.json": "8009ee93cd46edbbe8ac1954e26634181b844bc1502f358a5e3b9513c17fea52"
+  },
+  "commands": [
+    "cargo test -p rgb-vm --no-default-features --locked --offline",
+    "cargo test --locked --offline --release --no-default-features -p rgb-vm -p rgb-target",
+    "cargo clippy -p rgb-vm --all-targets --no-default-features --locked --offline -- -D warnings",
+    "cargo xtask verify verify-benchmark verify-generated",
+    "sh tools/verify-native.sh",
+    "cargo xtask verify-target-vm verify-demo verify-viability verify-pressure-plate",
+    "sh tools/pocket/fixtures.sh",
+    "cargo xtask verify-pocket verify-pocket-compat",
+    "sh tools/pocket/verify-console.sh",
+    "xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -destination platform=macOS,arch=arm64 CODE_SIGNING_ALLOWED=NO test"
+  ],
+  "outcomes": {
+    "performance_gate": "pass",
+    "over_budget": [],
+    "replay_frames": 66,
+    "missed_gameplay_frames": 0,
+    "compact_tests": 14,
+    "generated_programs": 32,
+    "generated_instructions": 830,
+    "core_programs": 90,
+    "native_dispatches": 12,
+    "native_fixed_free_bytes": 169,
+    "hosted_ci": null,
+    "cloud": null,
+    "hardware": null,
+    "pocket": "passed",
+    "compatibility_cases": 14,
+    "mac_tests": 10,
+    "release_mode_tests": 17
+  },
+  "result_commit": "6e6791e60fec8b1e684ed7066a4848bbf2cd2cc9",
+  "review": {
+    "qa": "No behavioral findings. The independent reviewer could not acquire the sandboxed Cargo lock. The main session verified the compact and workspace tests before and after review.",
+    "architecture": "Replaced the unchecked mapping tuple with a validated FixedRom and added boundary tests. Remeasured all target results. Added the linked run and usage records."
+  },
+  "verified_pocket_tree": "60885b605b0983da6e8ba5c06fcc5845196e35ce",
+  "publication": "Local evidence only. No ROMs, emulator logs or compiler outputs committed. No remote publication, hardware access or hosted CI.",
+  "end_utc": "2026-12-11T18:10:25+00:00",
+  "elapsed_seconds": 1186
+}

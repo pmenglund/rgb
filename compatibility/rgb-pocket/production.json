@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "build_revision": "ff2267bc0a8b5cd3b04df3731f78a3b931c77e6a",
+  "build_revision": "6e6791e60fec8b1e684ed7066a4848bbf2cd2cc9",
   "roms": [
     {
       "role": "lantern-room",
       "source": "examples/demo-rom",
       "file": "lantern-room.gb",
       "bytes": 131072,
-      "sha256": "6b7492fff1e753df434736832996babbb5f49cec172828183f01b3c2a5d52e96",
+      "sha256": "a8460970f01abb087d67d28712e409a7afcb54b4cf95140c68199789a4e55976",
       "descriptor_sha256": null
     },
     {

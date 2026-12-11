@@ -1,0 +1,87 @@
+{
+  "local_performance": "pass",
+  "gates": {
+    "matched_replay_frames": {
+      "observed": 66,
+      "comparison": "equal",
+      "threshold": 66,
+      "status": "pass",
+      "evidence": "../P01/comparison.json"
+    },
+    "stop": {
+      "observed": 1740,
+      "comparison": "max",
+      "threshold": 56179,
+      "status": "pass",
+      "evidence": "intrinsic.json"
+    },
+    "copy_eight_words": {
+      "observed": 45804,
+      "comparison": "max",
+      "threshold": 56179,
+      "status": "pass",
+      "evidence": "intrinsic.json"
+    },
+    "input_across_wait": {
+      "observed": 4528,
+      "comparison": "max",
+      "threshold": 56179,
+      "status": "pass",
+      "evidence": "intrinsic.json"
+    },
+    "stack_32_words": {
+      "observed": 40680,
+      "comparison": "max",
+      "threshold": 56179,
+      "status": "pass",
+      "evidence": "intrinsic.json"
+    },
+    "demo_active_t_cycles_upper": {
+      "observed": 7960,
+      "comparison": "max",
+      "threshold": 56179,
+      "status": "pass",
+      "evidence": "demo.json"
+    },
+    "cartridge_bytes": {
+      "observed": 131072,
+      "comparison": "equal",
+      "threshold": 131072,
+      "status": "pass",
+      "evidence": "demo.json"
+    },
+    "empty_16k_banks": {
+      "observed": 7,
+      "comparison": "min",
+      "threshold": 2,
+      "status": "pass",
+      "evidence": "demo.json"
+    },
+    "fixed_rom_bytes_free": {
+      "observed": 11517,
+      "comparison": "min",
+      "threshold": 512,
+      "status": "pass",
+      "evidence": "demo.json"
+    },
+    "initial_stack_gap_bytes": {
+      "observed": 6517,
+      "comparison": "min",
+      "threshold": 512,
+      "status": "pass",
+      "evidence": "demo.json"
+    },
+    "live_stack_clearance_bytes": {
+      "observed": 6425,
+      "comparison": "min",
+      "threshold": 256,
+      "status": "pass",
+      "evidence": "demo.json"
+    }
+  },
+  "missed_gameplay_frames": [],
+  "chromatic_runtime": "pending",
+  "unattended_hardware": "pending",
+  "cloud": "pending",
+  "hosted_ci": "pending"
+}

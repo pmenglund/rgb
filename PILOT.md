@@ -47,6 +47,8 @@ The December 8 B02 lantern profile used **10,511,260 additional measured tokens 
 
 **V05** · [Checked GBVM instruction fetch](docs/journal/V05/PROGRESS.md) and **RP12** · [Shared Pocket engine](docs/journal/RP12/PROGRESS.md) have overlapping measurement windows. Token counts were unavailable.
 
+**V06** · [Compact copy and stack performance](docs/journal/V06/PROGRESS.md) passed all local gates. [Usage record](docs/journal/V06/token-usage.json)
+
 **I02** · [Cargo integration](docs/journal/I02/PROGRESS.md) used **6,889,342 measured tokens (partial)**. [Usage record](docs/journal/I02/token-usage.json)
 
 **P02** · [Rust pressure-plate game](docs/journal/P02/PROGRESS.md) used **9,820,795 measured tokens (partial)**. [Usage record](docs/journal/P02/token-usage.json)

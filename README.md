@@ -12,7 +12,7 @@ The extended Rust runtime implements all 134 instructions defined by GB Studio 4
 
 ## Pilot results
 
-The optimized Rust game matches C across 66 emulator frames. The lantern uses 14,108 active cycles against a 56,179-cycle budget. The copy and stack benchmarks still exceed that limit. Run `cargo xtask verify-demo verify-benchmark verify-viability` with the pinned tools to reproduce the current measurements. [Measured CPU and memory](docs/journal/V05/PROGRESS.md) · [Benchmark method and full-reset comparison](docs/journal/B02/METHOD.md)
+The compact Rust VM matches all 66 C replay frames. Lantern activation uses 7,896 active cycles. Copying eight words takes 45,804 cycles and pushing and popping 32 words takes 40,680. All three fit the 56,179-cycle frame budget. Run `cargo xtask verify-demo verify-benchmark verify-viability` with the pinned tools to reproduce the current measurements. [Measured CPU and memory](docs/journal/V06/PROGRESS.md) · [Benchmark method and full-reset comparison](docs/journal/B02/METHOD.md)
 
 Physical Chromatic and Cloud verification are pending. The historical `cargo xtask verify-pilot` and `cargo xtask verify-profile` commands reproduce the original pre-optimization results from local Git history. [Results and footage](docs/journal/I01/RESULTS.md) · [Compatibility](docs/journal/I01/DASHBOARD.md) · [Time and tokens](docs/journal/I01/EFFORT.md)
 

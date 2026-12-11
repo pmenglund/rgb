@@ -1,0 +1,11 @@
+{
+  "game": {
+    "boot_frame": 86,
+    "rom_sha256": "a8460970f01abb087d67d28712e409a7afcb54b4cf95140c68199789a4e55976"
+  },
+  "trace": {
+    "boot_frame": 85,
+    "rom_sha256": "d96edfa0f512d720c61a106b9ee1b80035b553b23875eaf820832758844274ca"
+  },
+  "vm_test_rom_sha256": "51fcf9a0304f43300e9b4438fa4329d04913c1b41e2c90cf23b002d9aee8d412"
+}
