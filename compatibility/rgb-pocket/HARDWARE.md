@@ -6,16 +6,17 @@ capture adapter may be invisible to these checks. See the
 [discovery record](../../docs/journal/RP10/PROGRESS.md) and
 [comparison sheet](hardware.json).
 
-| Device | Mode | Rust cases | Direct evidence | Missing information |
-| --- | --- | --- | --- | --- |
-| Chromatic Codex Edition | [DMG](dmg-results/DASHBOARD.md) | sprites, window, interrupts, banks | pending | Device, firmware, mode and cartridge identity |
-| Chromatic Codex Edition | [CGB](cgb-results/DASHBOARD.md) | palette, graphics | pending | Device, firmware, mode and cartridge identity |
-| Nintendo Game Boy | [DMG](dmg-results/DASHBOARD.md) | sprites, window, interrupts, banks | pending | Original unit, revision and cartridge identity |
-| Nintendo Game Boy Color | [CGB](cgb-results/DASHBOARD.md) | palette, graphics | pending | Original unit, revision and cartridge identity |
+| Device | Mode | Reviewed diagnostics | Result |
+| --- | --- | --- | --- |
+| Chromatic | [DMG](dmg-results/DASHBOARD.md) | 0 of 4 | pending |
+| Nintendo | [DMG](dmg-results/DASHBOARD.md) | 0 of 4 | pending |
+| Chromatic | [CGB](cgb-results/DASHBOARD.md) | 0 of 2 | pending |
+| Nintendo | [CGB](cgb-results/DASHBOARD.md) | 0 of 2 | pending |
 
-No capture, input, boot, reset, readback or development mode has been
-verified on any unit. No cartridge is allowlisted for writing. No device
-was opened, reset or written. The other public cases also lack device evidence.
+The counts cover regular Rust diagnostics with reviewed observations.
+Follow each mode link for individual passes, mismatches and untested cases.
+The initial inventory found no verified capture, input, boot, reset or
+readback path. No cartridge was allowlisted or written during discovery.
 
 ## Prepare a comparison on the trusted Mac
 
@@ -62,10 +63,6 @@ A missing or altered fixture stops preparation. Keep local outputs private.
    Keep manual and unattended runs separate. Never infer a Nintendo result
    from a Chromatic run or a device result from emulator agreement.
 
-The generated emulator dashboards start with pending device columns. Keep
-reviewed physical observations separately and reconcile those links before
-replacing a dashboard that contains direct observations.
-
 ## Check a private observation
 
 Keep the JSON record and its sibling capture outside the checkout. Run
@@ -96,3 +93,56 @@ reports the first differing picture. Keep incomplete or unaligned captures
 pending. The checker verifies hashes and operator annotations. A reviewer
 must inspect the actual capture, readback and device identity before
 publishing any result. No command updates a dashboard from local footage.
+
+## Link a reviewed result
+
+Run the checker with `--summary` on a trusted Mac. Save its output privately
+for review. A valid mismatch prints a JSON summary, reports the first
+differing picture on stderr and exits unsuccessfully. Invalid records
+produce no summary.
+
+```sh
+umask 077
+scratch=$(mktemp -d)
+python3 -B tools/pocket/check-observation.py "$diagnostics" "$record" --summary > "$scratch/review.json"
+```
+
+Compare the summary with the capture and private record. Check the model,
+revision and firmware for serial numbers or personal details. The summary
+keeps those three labels, device, mode, case, button source, input masks,
+visible states, verdict, first difference and SHA-256 digests of the
+readback, private record and capture. Keep the original record, operator
+notes and footage outside the checkout. The digests let a reviewer locate
+and check the private originals. They cannot prove that a run took place.
+
+After review, place only the approved JSON under
+`compatibility/rgb-pocket/observations/<system>-<device>-<case>.json`.
+Use lowercase names, for example `cgb-chromatic-palette.json`. The directory
+accepts one summary per diagnostic, device and mode. Preserve earlier
+evidence and investigate any disagreement before replacing a result.
+
+Generate fresh reports from the prepared fixtures in the host shell.
+Use the same paths as in [public compatibility](README.md#public-compatibility).
+The normal verification command checks the existing reports first, so use
+the generator directly while adding a new observation.
+
+```sh
+cargo build --offline --locked --release --manifest-path pocket/Cargo.toml \
+    --bin rgb-pocket-compat --target-dir "$scratch/target"
+mkdir "$scratch/reports"
+RGB_POCKET_DIAGNOSTICS="$diagnostics" "$RGB_EMULATOR_PYTHON" -B tools/pocket/compare-public.py \
+    "$scratch/target/release/rgb-pocket-compat" "${RGB_POCKET_COMPAT:-target/rgb-pocket/compat}" "$scratch/reports"
+```
+
+Review both result directories before updating `dmg-results` and
+`cgb-results` here. Run `python3 -B tools/pocket/hardware.py "$diagnostics"`
+again and refresh `regular_diagnostics` and `devices` in `hardware.json`.
+Replace the table above with the output of
+`python3 -B tools/pocket/hardware.py --table`. Run `cargo xtask verify-pocket-compat`.
+Commit the summary, linked reports and comparison sheet together.
+
+Each device cell links its own summary. The JSON index and case record
+include its SHA-256. A mismatch appears even when both emulators pass.
+The sheet reports a failure on any mismatch. A pass requires all regular
+diagnostics for that mode with the same model, revision, firmware and
+input method. Incomplete or mixed coverage stays pending.
