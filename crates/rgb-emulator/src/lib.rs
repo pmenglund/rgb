@@ -2,6 +2,8 @@
 #![forbid(unsafe_code)]
 
 mod advance;
+mod apu;
+pub use apu::{AUDIO_HZ, AUDIO_QUEUE_FRAMES};
 mod watch;
 pub use watch::{Write, Writes};
 mod lcd;
@@ -17,7 +19,7 @@ mod vectors;
 
 use bus::Bus;
 use cartridge::Cartridge;
-pub use cartridge::LoadError;
+pub use cartridge::{LoadError, MAX_ROM_BYTES};
 
 pub const CGB_ENTRY: &str = "cgb-entry-v1";
 pub const DMG_ENTRY: &str = "dmg-entry-v1";
@@ -106,6 +108,18 @@ impl Machine {
 
     pub fn reset(&mut self) {
         *self = Self::start(self.bus.cart.clone());
+    }
+
+    /// Drain interleaved signed 16-bit stereo at AUDIO_HZ. Returns the number
+    /// of samples written, in complete L/R pairs. The newest 4096 frames are
+    /// retained if the host falls behind. Reading never advances emulation.
+    pub fn drain_audio(&mut self, samples: &mut [i16]) -> usize {
+        self.bus.apu.drain(samples)
+    }
+
+    /// Drop queued output on host transitions without changing the sound chip.
+    pub fn discard_audio(&mut self) {
+        self.bus.apu.discard();
     }
 
     pub fn is_cgb(&self) -> bool {

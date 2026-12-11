@@ -67,7 +67,9 @@ impl Cpu {
             (0xfea0, 0xfeff, "unusable"),
             (0xff01, 0xff03, "unsupported_io"),
             (0xff08, 0xff0e, "unsupported_io"),
-            (0xff10, 0xff3f, "unsupported_io"),
+            (0xff15, 0xff15, "unsupported_io"),
+            (0xff1f, 0xff1f, "unsupported_io"),
+            (0xff27, 0xff2f, "unsupported_io"),
         ]
         .map(|(start, end, reason)| Region {
             start,
@@ -82,7 +84,8 @@ impl Cpu {
                 (0xff50, 0xff54),
                 (0xff56, 0xff67),
                 (0xff6d, 0xff6f),
-                (0xff71, 0xff7f),
+                (0xff71, 0xff75),
+                (0xff78, 0xff7f),
             ]
         } else {
             &[(0xff4c, 0xff7f)]

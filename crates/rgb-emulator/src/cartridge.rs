@@ -1,4 +1,4 @@
-//! DMG and CGB ROM-only and eight-bank, RAM-less MBC5 cartridges.
+//! DMG and CGB ROM-only and 8- or 32-bank, RAM-less MBC5 cartridges.
 use std::{fmt, sync::Arc};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,6 +30,9 @@ impl fmt::Display for LoadError {
 }
 impl std::error::Error for LoadError {}
 
+/// Upper bound for bounded ROM readers, independent of mapper validation.
+pub const MAX_ROM_BYTES: usize = 512 * 1024;
+
 #[derive(Clone)]
 pub(crate) struct Cartridge {
     rom: Arc<[u8]>,
@@ -51,6 +54,7 @@ impl Cartridge {
         }
         let (mbc5, size_code, bytes) = match rom[0x147] {
             0 => (false, 0, 32768),
+            0x19 if rom[0x148] == 4 => (true, 4, MAX_ROM_BYTES),
             0x19 => (true, 2, 131072),
             id => return Err(LoadError::UnsupportedMapper(id)),
         };
@@ -87,9 +91,9 @@ impl Cartridge {
     }
 
     pub fn write(&mut self, address: u16, value: u8) {
-        // Just three bank lines are wired on the supported MBC5 board.
+        // Only the address lines present on the cartridge are wired.
         if self.mbc5 && (0x2000..=0x2fff).contains(&address) {
-            self.bank = value & 7;
+            self.bank = value & (self.rom.len() / 0x4000 - 1) as u8;
         }
     }
 }

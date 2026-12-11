@@ -7,6 +7,8 @@ use std::process::{self, Command};
 
 const SCRIPT_TASKS: &[(&str, &str)] = &[
     ("demo", "tools/build-demo.sh"),
+    ("lost-raven", "tools/build-lost-raven.sh"),
+    ("verify-lost-raven", "tools/verify-lost-raven.sh"),
     ("pressure-plate", "tools/build-pressure-plate.sh"),
     ("verify-game-state", "tools/verify-game-state.sh"),
     ("verify-live-screen", "tools/verify-live-screen.sh"),

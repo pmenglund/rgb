@@ -6,6 +6,7 @@ pub mod replay;
 mod snapshot;
 pub mod tools;
 mod worker;
+pub use rgb_emulator::{AUDIO_HZ, AUDIO_QUEUE_FRAMES, MAX_ROM_BYTES};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 pub use snapshot::*;

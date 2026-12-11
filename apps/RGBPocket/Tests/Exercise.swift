@@ -1,5 +1,6 @@
 // Native offline check. Build with the app sources and -D POCKET_EXERCISE.
 import AppKit
+import AVFoundation
 import CryptoKit
 import SwiftUI
 
@@ -85,8 +86,52 @@ struct Exercise {
       charactersIgnoringModifiers: character, isARepeat: false, keyCode: code)!
     window.sendEvent(event)
   }
+  // Render the first four seconds of an audible cartridge with the Mac mixer.
+  // This path needs neither a window nor access to a hardware output device.
+  static func renderAudio(rom: URL, destination: URL) throws {
+    let game = try Game(rom: rom, historySeconds: 0, sharing: false)
+    try require(PocketAudio.mixerAvailable, "Mac audio component registry unavailable")
+    let engine = AVAudioEngine()
+    let node = AVAudioPlayerNode()
+    let rate = Double(rp_audio_hz())
+    guard let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2),
+      let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4096)
+    else { throw CocoaError(.fileReadCorruptFile) }
+    try require(!FileManager.default.fileExists(atPath: destination.path), "output already exists")
+    try PocketAudio.connect(node, to: engine, format: format)
+    try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4096)
+    try engine.start()
+    defer { engine.stop() }
+    let file = try AVAudioFile(forWriting: destination, settings: [
+      AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: rate, AVNumberOfChannelsKey: 2,
+      AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false,
+    ])
+    var peak: Float = 0
+    for step in 0..<240 {
+      try game.step()
+      guard let source = try PocketAudio.buffer(game.audio()) else {
+        throw CocoaError(.fileReadCorruptFile)
+      }
+      node.scheduleBuffer(source)
+      if step == 0 { try PocketAudio.play(node) }
+      let status = try engine.renderOffline(source.frameLength, to: output)
+      try require(status == .success && source.frameLength == output.frameLength, "incomplete mix")
+      for channel in 0..<2 {
+        let samples = output.floatChannelData![channel]
+        for i in 0..<Int(output.frameLength) { peak = max(peak, abs(samples[i])) }
+      }
+      try file.write(from: output)
+    }
+    try require(peak > 0.001 && peak <= 1, "silent or clipped cartridge audio")
+    print("Mac mixer rendered \(file.length) stereo frames at \(Int(rate)) Hz, peak \(peak).")
+  }
+
   static func main() throws {
     let args = CommandLine.arguments
+    if args.count == 4 && args[1] == "audio" {
+      try renderAudio(rom: URL(fileURLWithPath: args[2]), destination: URL(fileURLWithPath: args[3]))
+      return
+    }
     // Isolate this process from the player's saved history preference.
     UserDefaults.standard.setVolatileDomain(
       ["historySeconds": args[1] == "latest" ? 0 : 10], forName: UserDefaults.argumentDomain)

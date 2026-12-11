@@ -448,3 +448,65 @@ fn color_entry_speed_round_trip_and_frame_clock_survive_split_execution() {
     assert_eq!(m.registers(), initial);
     assert!(m.is_cgb());
 }
+
+#[test]
+fn mbc5_512k_takes_five_bank_bits_and_rejects_mismatched_capacity() {
+    let mut rom = cartridge(&[0x3e, 0xff, 0xea, 0, 0x20, 0xea, 0, 0x30], true);
+    rom.resize(512 * 1024, 0);
+    rom[0x143] = 0xc0;
+    rom[0x148] = 4;
+    rom[31 * 0x4000] = 0x35;
+    rom[512 * 1024 - 1] = 0x75;
+    checksum(&mut rom);
+    let mut m = Machine::load(rom.clone(), rgb_emulator::CGB_ENTRY).unwrap();
+    run(&mut m, 3);
+    assert_eq!((m.bank(), m.peek(0x4000), m.peek(0x7fff)), (31, 0x35, 0x75));
+    for (code, bytes) in [(4, 128 * 1024), (2, 512 * 1024), (3, 256 * 1024)] {
+        rom[0x148] = code;
+        rom.resize(bytes, 0);
+        checksum(&mut rom);
+        assert_eq!(
+            m.replace(rom.clone(), rgb_emulator::CGB_ENTRY),
+            Err(LoadError::InvalidCapacity { code, bytes })
+        );
+        assert_eq!(m.peek(0x4000), 0x35);
+    }
+}
+
+#[test]
+fn audio_matches_across_split_io_speed_changes_and_reset() {
+    use rgb_emulator::{AUDIO_HZ, CGB_ENTRY, FRAME_CYCLES};
+    let mut rom = cartridge(
+        &[
+            0x3e, 0xf2, 0xe0, 0x12, 0xaf, 0xe0, 0x13, 0x3e, 0x87, 0xe0, 0x14, // pulse
+            0x3e, 1, 0xe0, 0x4d, 0x10, 0, // switch to double speed
+            0x3e, 0xa1, 0xe0, 0x21, 0x3e, 0x34, 0xe0, 0x22, 0x3e, 0x80, 0xe0, 0x23, // noise
+            0x18, 0xfe,
+        ],
+        false,
+    );
+    rom[0x143] = 0xc0;
+    checksum(&mut rom);
+    let mut full = Machine::load(rom.clone(), CGB_ENTRY).unwrap();
+    let mut split = Machine::load(rom, CGB_ENTRY).unwrap();
+    let mut a = [0i16; 2048];
+    let mut b = [0i16; 2048];
+    let mut total = 0;
+    for frame in 1..=5 {
+        assert_eq!(full.advance(0, FRAME_CYCLES, || false), Ok(frame));
+        while split.frames() < frame {
+            let _ = split.advance(0, split.cycle_width(), || false);
+            assert!(split.cycles() <= frame * FRAME_CYCLES);
+        }
+        let count = full.drain_audio(&mut a);
+        assert_eq!(split.drain_audio(&mut b), count);
+        assert_eq!(a[..count], b[..count]);
+        assert!(a[..count].iter().any(|&v| v != 0));
+        total += count as u64;
+        assert_eq!(total / 2, full.cycles() * u64::from(AUDIO_HZ) / 4_194_304);
+    }
+    assert_eq!(full.advance(0, FRAME_CYCLES, || false), Ok(6));
+    full.reset();
+    assert_eq!(full.drain_audio(&mut a), 0);
+    assert_eq!(full.peek(0xff26), 0xf1);
+}
