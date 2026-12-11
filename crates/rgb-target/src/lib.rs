@@ -3,43 +3,40 @@
 #![cfg_attr(target_arch = "sm83", feature(asm_experimental_arch))]
 
 use core::ptr::{read_volatile, write_volatile};
-use rgb_hal::{Cartridge, FrameIo, RomAddress, VideoAddress, VideoWrite};
+use rgb_hal::{Cartridge, FixedRom, FrameIo, RomAddress, VideoAddress, VideoWrite};
 
-pub struct FixedScript<'a> {
-    bytes: &'a [u8],
-    origin: u16,
-}
+pub struct FixedScript<'a>(FixedRom<'a>);
 
 impl<'a> FixedScript<'a> {
     /// Bind a script to its linked address in the fixed 16 KiB ROM window.
     pub fn linked(bytes: &'a [u8]) -> Option<Self> {
+        if bytes.is_empty() {
+            return None;
+        }
         let origin = u16::try_from(bytes.as_ptr() as usize).ok()?;
-        let end = usize::from(origin).checked_add(bytes.len())?;
-        (end <= 0x4000 && !bytes.is_empty()).then_some(Self { bytes, origin })
+        FixedRom::new(origin, bytes).map(Self)
     }
 
     pub fn origin(&self) -> u16 {
-        self.origin
+        self.0.origin()
     }
 }
 
 impl Cartridge for FixedScript<'_> {
+    fn fixed_rom() -> Option<rgb_hal::FixedRomReader<Self>> {
+        Some(|script| script.0)
+    }
+
     fn read_rom(&mut self, location: RomAddress) -> Option<u8> {
-        // linked() confines both origin and the full slice to 0000–3FFF.
-        // An earlier address wraps above the slice, and a switched-window
-        // address is already past its end. The slice check covers both.
-        let index = location.address().wrapping_sub(self.origin);
-        self.bytes.get(usize::from(index)).copied()
+        self.0.tail(location.address()).first().copied()
     }
 
     fn read_rom_be_u16(&mut self, start: RomAddress) -> Result<u16, u16> {
-        // linked() guarantees the entire slice lies in bank zero's fixed window.
         let address = start.address();
-        let offset = address.wrapping_sub(self.origin);
-        match self.bytes.get(usize::from(offset)..) {
-            Some([first, second, ..]) => Ok(u16::from_be_bytes([*first, *second])),
-            Some([_]) => Err(address + 1),
-            _ => Err(address),
+        match self.0.tail(address) {
+            [first, second, ..] => Ok(u16::from_be_bytes([*first, *second])),
+            [_] => Err(address + 1),
+            [] => Err(address),
         }
     }
 }
@@ -451,16 +448,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn fixed_rom_rejects_out_of_window_ranges() {
+        assert!(FixedRom::new(0x3fff, &[1]).is_some());
+        assert!(FixedRom::new(0x3fff, &[1, 2]).is_none());
+        assert!(FixedRom::new(0x4000, &[]).is_none());
+        assert!(FixedRom::new(0xffff, &[1]).is_none());
+        assert!(FixedRom::new(0, &[0; 0x4001]).is_none());
+    }
+
+    #[test]
     fn fixed_byte_reads_are_confined_to_the_linked_slice() {
         for origin in [0, 0x1234, 0x3ffe] {
-            let mut script = FixedScript {
-                bytes: &[0x12, 0x34],
-                origin,
-            };
+            let bytes = &[0x12, 0x34];
+            let mut script = FixedScript(FixedRom::new(origin, bytes).unwrap());
+            let read = FixedScript::fixed_rom().expect("immutable fixed script");
+            assert_eq!(read(&script).tail(origin), bytes);
             for address in 0u16..0x8000 {
                 let expected = address
                     .checked_sub(origin)
-                    .and_then(|index| script.bytes.get(usize::from(index)).copied());
+                    .and_then(|index| bytes.get(usize::from(index)).copied());
                 for bank in [0, 7] {
                     let location = RomAddress::new(bank, address).unwrap();
                     assert_eq!(script.read_rom(location), expected);
@@ -471,10 +477,7 @@ mod tests {
 
     #[test]
     fn fixed_operand_reads_report_the_first_unavailable_byte() {
-        let mut script = FixedScript {
-            bytes: &[0x12, 0x34],
-            origin: 0x3ffe,
-        };
+        let mut script = FixedScript(FixedRom::new(0x3ffe, &[0x12, 0x34]).unwrap());
         for bank in [0, 7] {
             for (address, expected) in [
                 (0x3ffd, Err(0x3ffd)),

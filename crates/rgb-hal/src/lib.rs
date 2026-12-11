@@ -42,7 +42,46 @@ pub enum Register {
     MasterVolume = 0xff24,
 }
 
+/// An immutable, contiguous mapping within bank zero's fixed 16 KiB window.
+#[derive(Clone, Copy)]
+pub struct FixedRom<'a> {
+    origin: u16,
+    bytes: &'a [u8],
+}
+
+impl<'a> FixedRom<'a> {
+    pub fn new(origin: u16, bytes: &'a [u8]) -> Option<Self> {
+        let end = usize::from(origin).checked_add(bytes.len())?;
+        (origin < 0x4000 && end <= 0x4000).then_some(Self { origin, bytes })
+    }
+
+    pub fn origin(&self) -> u16 {
+        self.origin
+    }
+
+    /// The readable suffix, or an empty slice for any unmapped address.
+    pub fn tail(&self, address: u16) -> &'a [u8] {
+        // Earlier addresses wrap above the maximum slice length. Switched
+        // and non-ROM addresses are already beyond the validated end.
+        let offset = address.wrapping_sub(self.origin);
+        self.bytes.get(usize::from(offset)..).unwrap_or_default()
+    }
+}
+
+pub type FixedRomReader<C> = fn(&C) -> FixedRom<'_>;
+
 pub trait Cartridge {
+    /// Opt in only when all readable ROM is one immutable slice in 0000–3FFF
+    /// and reads have no side effects. The slice must match read_rom for every
+    /// requested bank. A type-level choice lets small cartridges link only one
+    /// decoder. Mappers and cartridges that observe reads use the default.
+    fn fixed_rom() -> Option<FixedRomReader<Self>>
+    where
+        Self: Sized,
+    {
+        None
+    }
+
     /// Transmit a 128-bit Super Game Boy command packet on P14/P15.
     fn sgb_packet(&mut self, _packet: &[u8; 16]) -> bool {
         false

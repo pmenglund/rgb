@@ -10,6 +10,9 @@ pub mod native;
 
 use rgb_hal::{Cartridge, RomAddress};
 
+#[cfg(not(feature = "extended"))]
+mod fixed;
+
 #[cfg(feature = "extended")]
 pub mod actors;
 #[cfg(feature = "extended")]
@@ -417,12 +420,16 @@ impl Vm {
     /// Run one scheduler pass for this context. A busy result retains the
     /// current logical frame. The callback sees the committed state after
     /// every instruction, including STOP and instructions that yield.
-    pub fn run_pass(
+    pub fn run_pass<C: Cartridge>(
         &mut self,
-        cart: &mut impl Cartridge,
+        cart: &mut C,
         joy0: u8,
         mut observe: impl FnMut(Step, &Self),
     ) -> Result<Pass, Error> {
+        #[cfg(not(feature = "extended"))]
+        if let Some(read) = C::fixed_rom() {
+            return self.fixed_pass(read(cart), joy0, observe);
+        }
         let result = self.schedule(|vm| vm.step(cart, joy0), &mut observe);
         #[cfg(feature = "extended")]
         if result == Ok(Pass::Idle) {
@@ -688,12 +695,7 @@ impl Vm {
             0x54 => {
                 let pad = stream.byte()?;
                 let target = self.variable(stream.word()? as i16)?;
-                let value = match pad {
-                    0 => joy0,
-                    1..=3 => 0, // Single-controller DMG fixture.
-                    _ => return Err(Error::InvalidJoypad(pad)),
-                };
-                write = Some((target, u16::from(value)));
+                write = Some((target, joypad(pad, joy0)?));
             }
             #[cfg(feature = "extended")]
             _ => write = self.extended_step(opcode, &mut stream)?,
@@ -701,16 +703,7 @@ impl Vm {
             _ => return Err(Error::UnsupportedOpcode(opcode)),
         }
         if let Some((word, value)) = write {
-            match word {
-                #[cfg(feature = "extended")]
-                Word::Global(index) if usize::from(index) >= GLOBAL_WORDS => {
-                    commit_word(self.absolute_mut(index), value)
-                }
-                Word::Global(index) => commit_word(&mut self.globals[usize::from(index)], value),
-                Word::Stack(index) => {
-                    commit_word(&mut self.active_stack_mut()[usize::from(index)], value)
-                }
-            }
+            self.store(word, value);
         }
         self.pc = stream.address;
         Ok(Step {
@@ -719,6 +712,37 @@ impl Vm {
             write,
             outcome,
         })
+    }
+
+    // Both shared helpers run in the dispatch bank on the native target.
+    #[cfg_attr(
+        all(feature = "native-sm83", target_arch = "sm83"),
+        link_section = ".rgb.dispatch"
+    )]
+    #[inline(always)]
+    fn store(&mut self, word: Word, value: u16) {
+        match word {
+            #[cfg(feature = "extended")]
+            Word::Global(index) if usize::from(index) >= GLOBAL_WORDS => {
+                commit_word(self.absolute_mut(index), value)
+            }
+            Word::Global(index) => commit_word(&mut self.globals[usize::from(index)], value),
+            Word::Stack(index) => {
+                commit_word(&mut self.active_stack_mut()[usize::from(index)], value)
+            }
+        }
+    }
+}
+
+#[cfg_attr(
+    all(feature = "native-sm83", target_arch = "sm83"),
+    link_section = ".rgb.dispatch"
+)]
+fn joypad(pad: u8, joy0: u8) -> Result<u16, Error> {
+    match pad {
+        0 => Ok(u16::from(joy0)),
+        1..=3 => Ok(0), // Single-controller DMG fixture.
+        _ => Err(Error::InvalidJoypad(pad)),
     }
 }
 

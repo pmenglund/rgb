@@ -138,6 +138,15 @@ fn verify_vm() -> io::Result<()> {
 
 fn verify() -> io::Result<()> {
     verify_vm()?;
+    // Workspace feature unification otherwise skips the compact scheduler.
+    run(Command::new("cargo").args([
+        "test",
+        "-p",
+        "rgb-vm",
+        "--no-default-features",
+        "--locked",
+        "--offline",
+    ]))?;
     run(Command::new("python3").args(["-B", "tools/test-inspection-contract.py"]))?;
     run(Command::new("cargo").args(["fmt", "--all", "--check"]))?;
     run(Command::new("cargo").args(["test", "--workspace", "--locked", "--offline"]))?;
