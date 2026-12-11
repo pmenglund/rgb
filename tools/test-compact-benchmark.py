@@ -5,10 +5,16 @@ import unittest
 from pathlib import Path
 
 bench = runpy.run_path(str(Path(__file__).with_name("benchmark-compact.py")))
-baseline = bench["read"](bench["JOURNAL"] / "V07/compact.json")
+baseline = bench["read"](bench["JOURNAL"] / "V08/compact.json")
 
 
 class CompactBenchmark(unittest.TestCase):
+    def test_new_ceilings_preserve_previous_limits(self):
+        previous = bench["read"](bench["JOURNAL"] / "V07/compact.json")
+        bench["check"](baseline, previous)
+        with self.assertRaisesRegex(ValueError, "copy_eight_words"):
+            bench["check"](previous, baseline)
+
     def test_selected_measurements(self):
         revision = (bench["ROOT"] / "reference/vm-revision").read_text().strip()
         directory = bench["JOURNAL"] / revision
@@ -62,7 +68,7 @@ class CompactBenchmark(unittest.TestCase):
                 bench["check"](altered, baseline)
 
     def test_output_cannot_overwrite_the_baseline(self):
-        path = bench["JOURNAL"] / "V07/compact.json"
+        path = bench["JOURNAL"] / "V08/compact.json"
         with self.assertRaisesRegex(ValueError, "aliases"):
             bench["read_limits"](path, path)
 

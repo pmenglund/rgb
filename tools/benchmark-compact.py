@@ -143,6 +143,20 @@ class Bench:
             require([p["result"] for p in passes] == (["done"] if n < 17 else ["busy", "done"]),
                     f"wrong busy boundary at {n}")
             pushes[n] = passes
+        # The 17th instruction changes the source. The next pass must copy
+        # the new value, never repeat the earlier copy or skip the write.
+        copy = "1300060007"
+        prefix = g6 + copy * 15
+        change = "1412340006"
+        assignments = []
+        for extra in ("", change, change + copy):
+            rows = self.measure(bytes.fromhex(prefix + extra + "00"))
+            expected = [("busy", 0x123)] if extra else []
+            expected.append(("done", 0x1234 if extra.endswith(copy) else 0x123))
+            require([(p["result"], p["global_7"]) for p in rows] == expected,
+                    "wrong assignment across busy boundary")
+            assignments.append(rows)
+
         overhead = {}
         for side in LANGS:
             costs = {r["name"]: r[side] for r in ranked}
@@ -152,6 +166,14 @@ class Bench:
             busy = ticks[17] - ticks[16] - one
             wait, stop = (p[side] for p in idle)
             overhead[side] = dict(idle=wait, stop=stop, busy=busy)
+            # Check the independently measured push boundary using only SET
+            # and SET_CONST, including the split between the two passes.
+            assign, constant = costs["SET global to global"], costs["SET_CONST global"]
+            prefix_ticks = constant + 15 * assign
+            first = prefix_ticks + constant + busy
+            require([[p[side] for p in rows] for rows in assignments] ==
+                    [[prefix_ticks + stop], [first, stop], [first, assign + stop]],
+                    f"{side}: assignment boundary timing mismatch")
             expected = {
                 "stop": [stop],
                 "copy_eight_words": [8 * (one + costs["SET stack to global"] + costs["POP one"])
@@ -173,7 +195,7 @@ def marginal(name, values):
 
 
 def check(result, baseline):
-    """Keep the V07 ceilings fixed even when measuring a new Rust build."""
+    """Keep the reviewed ceilings fixed even when measuring a new Rust build."""
     require(list(result["counts"]) == list(baseline["counts"]), "probe counts changed")
     require(result["frames"].keys() == baseline["frames"].keys(), "workload coverage changed")
     for name, frames in result["frames"].items():
