@@ -55,6 +55,11 @@ impl<'a> FixedRom<'a> {
         (origin < 0x4000 && end <= 0x4000).then_some(Self { origin, bytes })
     }
 
+    /// The complete fixed mapping, starting at `origin()`.
+    pub fn bytes(&self) -> &'a [u8] {
+        self.bytes
+    }
+
     pub fn origin(&self) -> u16 {
         self.origin
     }
@@ -64,7 +69,10 @@ impl<'a> FixedRom<'a> {
         // Earlier addresses wrap above the maximum slice length. Switched
         // and non-ROM addresses are already beyond the validated end.
         let offset = address.wrapping_sub(self.origin);
-        self.bytes.get(usize::from(offset)..).unwrap_or_default()
+        if usize::from(offset) >= self.bytes.len() {
+            return &[];
+        }
+        &self.bytes[usize::from(offset)..]
     }
 }
 

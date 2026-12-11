@@ -105,6 +105,19 @@ fn relative_copies_repeated_writes_and_stack_limits_across_busy_passes() {
 }
 
 #[test]
+fn busy_pass_rechecks_the_next_pc_against_the_mapping() {
+    let origin = 0x1200u16;
+    let mut script = [2, 0].repeat(INSTRUCTIONS_PER_PASS - 1);
+    for pc in [origin - 1, 0x1300, 0x4000, u16::MAX] {
+        let [hi, lo] = pc.to_be_bytes();
+        compare(origin, &[&script[..], &[9, hi, lo]].concat());
+    }
+    // A complete final instruction leaves the cursor exactly at the end.
+    script.extend_from_slice(&[2, 0]);
+    compare(origin, &script);
+}
+
+#[test]
 fn jumps_waits_and_exceptions_rebase_the_cursor() {
     compare(0x1200, &[9, 0x12, 0, 0]);
     compare(0x1200, &[9, 0x11, 0xff]);
@@ -116,4 +129,29 @@ fn jumps_waits_and_exceptions_rebase_the_cursor() {
             5, 0xff, 0,
         ],
     );
+}
+
+#[test]
+fn checked_variables_match_ordered_reads_writes_and_faults() {
+    // Two distinct live stack words and a nonzero input on the first pass.
+    let prefix = [1, 0x12, 0x34, 1, 0xab, 0xcd];
+    for index in [i16::MIN, -3, -2, -1, 0, 767, 768, i16::MAX] {
+        let [hi, lo] = index.to_be_bytes();
+        for suffix in [
+            &[0x13, hi, lo][..], // Invalid source takes precedence over truncation.
+            &[0x13, hi, lo, 0],
+            &[0x13, hi, lo, 3, 0], // Both operands may be invalid.
+            &[0x13, 0xff, 0xff, hi, lo, 0x13, hi, lo, 0, 7, 0],
+            &[0x14, 0xba, 0xdc, hi, lo, 0x13, hi, lo, 0xff, 0xfe, 0],
+        ] {
+            compare(0x1200, &[&prefix[..], suffix].concat());
+        }
+        for pad in [0, 1, 2, 3, 4, 255] {
+            let input = [0x54, pad, hi, lo];
+            compare(
+                0x1200,
+                &[&prefix[..], &input, &input, &[0x18], &input, &[0]].concat(),
+            );
+        }
+    }
 }

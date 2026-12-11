@@ -29,8 +29,8 @@ for run in first second; do
 done
 cmp "$scratch/first/examples/vm-rom/target/rgb-vm-rom.gb" "$scratch/second/examples/vm-rom/target/rgb-vm-rom.gb"
 for fault in all equal; do
-    cp crates/rgb-vm/src/lib.rs "$dir/crates/rgb-vm/src/lib.rs"
-    python3 tools/mutate-global-store.py "$dir/crates/rgb-vm/src/lib.rs" "$fault"
+    cp crates/rgb-vm/src/fixed.rs "$dir/crates/rgb-vm/src/fixed.rs"
+    python3 tools/mutate-global-store.py "$dir/crates/rgb-vm/src/fixed.rs" "$fault"
     build "$dir"
     if "$python" tools/test-target-vm.py "$target/rgb-vm-rom.gb" "$dir/layout.json" "$dir/fault.json" > "$dir/rejection" 2>&1; then
         echo "Cartridge with a missing global store passed" >&2

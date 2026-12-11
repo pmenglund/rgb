@@ -462,7 +462,12 @@ mod tests {
             let bytes = &[0x12, 0x34];
             let mut script = FixedScript(FixedRom::new(origin, bytes).unwrap());
             let read = FixedScript::fixed_rom().expect("immutable fixed script");
+            assert_eq!(read(&script).bytes(), bytes);
             assert_eq!(read(&script).tail(origin), bytes);
+            assert_eq!(read(&script).tail(origin + 1), &[0x34]);
+            for address in [origin.wrapping_sub(1), origin + 2, 0x4000, 0xffff] {
+                assert!(read(&script).tail(address).is_empty());
+            }
             for address in 0u16..0x8000 {
                 let expected = address
                     .checked_sub(origin)
