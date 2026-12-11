@@ -14,9 +14,18 @@ Physical Chromatic and Cloud verification are pending. The historical `cargo xta
 
 ## Play in RGB Pocket
 
-On macOS, run the shared RGBPocket scheme in [Xcode](apps/RGBPocket/README.md).
-Choose **File → Open Cartridge** and select a locally built game. Use the
-arrow keys, X and Z, Space and Return. To inspect a running game, copy
+On macOS with Xcode and the [Pocket host toolchain](apps/RGBPocket/README.md),
+build the app and open a local ROM with `cargo xtask pocket <rom>`. For
+example, after [preparing the fixtures](compatibility/rgb-pocket/README.md),
+run the following from the repository root.
+
+```sh
+cargo xtask pocket target/rgb-pocket/fixtures/lantern-room.gb
+```
+
+Each launch opens a new instance. Use **File → Open Cartridge** to switch
+games in the same window. Play with the arrow keys, X and Z, Space and
+Return. To inspect a running game, copy
 the session path from the Game menu and [attach a local MCP observer](pocket/mcp/README.md).
 The player decides when to grant and reclaim control. The existing
 `./play` launcher still opens PyBoy.

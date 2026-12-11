@@ -37,7 +37,12 @@ const SCRIPT_TASKS: &[(&str, &str)] = &[
 ];
 
 fn help() {
-    println!("Usage: cargo xtask new-game <directory>\n       cargo xtask <task> [task ...]\n\nAvailable tasks:\n  new-game <directory>  Create a standalone Pressure Plate game\n  verify\n  verify-vm");
+    println!("Usage: cargo xtask new-game <directory>");
+    println!("       cargo xtask pocket <rom>");
+    println!("       cargo xtask <task> [task ...]\n\nAvailable tasks:");
+    println!("  new-game <directory>  Create a standalone Pressure Plate game");
+    println!("  pocket <rom>          Build and launch RGB Pocket on macOS");
+    println!("  verify\n  verify-vm");
     for (name, _) in SCRIPT_TASKS {
         println!("  {name}");
     }
@@ -52,6 +57,57 @@ fn run(cmd: &mut Command) -> io::Result<()> {
         process::exit(status.code().unwrap_or(1));
     }
     Ok(())
+}
+
+fn pocket(root: &Path, rom: &Path) -> io::Result<()> {
+    if !cfg!(target_os = "macos") {
+        return Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "RGB Pocket requires macOS and Xcode",
+        ));
+    }
+    let metadata = rom.symlink_metadata().map_err(|error| {
+        io::Error::new(
+            error.kind(),
+            format!("Cannot access {}: {error}", rom.display()),
+        )
+    })?;
+    if !metadata.is_file() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("Expected a regular ROM file at {}", rom.display()),
+        ));
+    }
+
+    let derived = root.join("target/rgb-pocket/DerivedData");
+    let destination = if cfg!(target_arch = "aarch64") {
+        "platform=macOS,arch=arm64"
+    } else {
+        "platform=macOS,arch=x86_64"
+    };
+    println!("Building RGB Pocket…");
+    run(Command::new("xcodebuild")
+        .current_dir(root)
+        .args([
+            "-quiet",
+            "-project",
+            "apps/RGBPocket/RGBPocket.xcodeproj",
+            "-scheme",
+            "RGBPocket",
+            "-configuration",
+            "Debug",
+            "-destination",
+            destination,
+            "-derivedDataPath",
+        ])
+        .arg(&derived)
+        .args(["CODE_SIGNING_ALLOWED=NO", "build"]))?;
+    println!("Opening {} in RGB Pocket…", rom.display());
+    run(Command::new("open")
+        .arg("-n")
+        .arg(derived.join("Build/Products/Debug/RGBPocket.app"))
+        .args(["--args", "--rom"])
+        .arg(rom))
 }
 
 fn verify_vm() -> io::Result<()> {
@@ -99,6 +155,16 @@ fn verify() -> io::Result<()> {
     run(Command::new("sh").arg("tools/verify-reference.sh"))
 }
 
+fn single_path(mut args: impl Iterator<Item = String>, usage: &str) -> io::Result<PathBuf> {
+    match (args.next(), args.next()) {
+        (Some(path), None) if !path.is_empty() => Ok(env::current_dir()?.join(path)),
+        _ => {
+            eprintln!("Usage: cargo xtask {usage}");
+            process::exit(2);
+        }
+    }
+}
+
 fn main() -> io::Result<()> {
     let mut tasks = env::args().skip(1).peekable();
     if matches!(
@@ -111,16 +177,16 @@ fn main() -> io::Result<()> {
 
     // The scripts resolve fixture paths from the workspace root.
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    if tasks.peek().map(String::as_str) == Some("pocket") {
+        let rom = single_path(tasks.skip(1), "pocket <rom>")?;
+        if let Err(error) = pocket(&root, &rom) {
+            eprintln!("Could not launch RGB Pocket: {error}");
+            process::exit(1);
+        }
+        return Ok(());
+    }
     if tasks.peek().map(String::as_str) == Some("new-game") {
-        tasks.next();
-        let directory = match (tasks.next(), tasks.next()) {
-            (Some(path), None) if !path.is_empty() => path,
-            _ => {
-                eprintln!("Usage: cargo xtask new-game <directory>");
-                process::exit(2);
-            }
-        };
-        let destination = env::current_dir()?.join(directory);
+        let destination = single_path(tasks.skip(1), "new-game <directory>")?;
         if let Err(error) = starter::create(&root, &destination) {
             eprintln!(
                 "Could not create the game at {}: {error}",
