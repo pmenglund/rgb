@@ -353,6 +353,65 @@ its revision label. No hosted run used the compiler archive.
 [Run record](20261210T200841Z.json) · Finished at 20:15:53 UTC
 after 432 seconds.
 
+> Integration note. The next two entries describe a local trial. The test
+> used the combined tools at `7370c98`. The hosted workflow kept its reviewed
+> checkout at `3f35ea5`. The December 10 deployment entry below records the
+> first hosted restore.
+
+## 2026-12-10 20:55:31 UTC · Check the combined Pocket tools
+
+Start at `4c298a2` on `task/RP07a-integrated-checks`. Main is `ff3e309`.
+Combine the reviewed compiler restore at `19108f2` with the automatic
+merge guard and device reports at `8f99093`. The existing compiler pin
+predates the hardware link checks. Verify that one reviewed tools
+checkout can run both without changing the games or paid opt-in.
+
+Require clean merges, a matching compiler pin, offline Linux scripted
+checks, 14 compatibility cases and verified private evidence. Compare
+the generated dashboards to the clean Mac baseline. Keep the candidate
+separate from reviewed preparation. Stop on stale pins, different
+reports or failed checks. No uploads, pushes or live investigations.
+
+The reviewed [tools revision](../../../.github/workflows/rgb-pocket.yml)
+is now `7370c98`. Its tree matches the two clean copies tested on Linux.
+The networked preparation scripts are unchanged from `3f35ea5`. The
+reviewed comparison step now includes RP10's device evidence checks.
+The merge kept both sets of instructions and the live opt-in gates.
+
+The compiler archive restored 88 files in 2.37 seconds from local disk.
+The offline Linux run used prepared fixtures and dependency inputs.
+It passed 693 MCP calls across 14 tools, checked all 156 publications
+and verified 86 selected evidence files. All 14 compatibility cases
+passed, with 18 report files identical to the clean Mac run. Both Mac
+players verified each Linux recording through frame 20. The recording
+identifies the tested Git tree, which we checked against the merge commit.
+
+Integration QA found no outstanding issues. Workflow lint and all 10
+merge-policy tests passed after the pin update. The Mac still recognized
+no device or capture interface. The compiler archive stays private on
+this Mac. Hosted acceleration, actual retention after a genuine failure,
+live diagnosis and direct device observations remain unverified.
+[Run record](20261210T205531Z.json).
+
+Finished at 21:04:31 UTC after 540 seconds.
+
+## 2026-12-10 21:05:05 UTC · Measure hosted preparation
+
+I watched [PR 6](https://github.com/pmenglund/rgb/actions/runs/48619910730)
+finish and compared it with [PR 5](https://github.com/pmenglund/rgb/actions/runs/48606783208)
+and [PR 2](https://github.com/pmenglund/rgb/actions/runs/48618000628).
+All three used the same reviewed tools at `0b05373` and built the compiler
+from source. Preparing the compiler and dependencies took 94–95% of
+each job, with a median of 2h 20m 44s. Everything else took 5m 24s to
+8m 32s. The [local warm run](20261210T192509Z.json) used an archive
+already on disk. Hosted restore time remains unmeasured.
+
+All three passed and GitHub assigned their recordings 14 days of retention.
+The 30-day check still needs a genuine failed run with a recording.
+[Run record](20261210T210505Z.json).
+
+Finished at 21:26:39 UTC after 1294 seconds.
+
 ## 2026-12-10 22:08:00 UTC · Deploy the private compiler cache
 
 [PR 7](https://github.com/pmenglund/rgb/pull/7) tested the

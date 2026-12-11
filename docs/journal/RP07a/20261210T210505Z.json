@@ -1,0 +1,193 @@
+{
+  "task_id": "RP07a",
+  "run_id": "20261210T210505Z",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "fc307b4cdcf26d15e9f663c7d9018d5a3340bd85",
+  "result_commit": null,
+  "reviewed_tools_commit": "0b05373ae4b2031f09d51155f734ceb2234fa9ce",
+  "start_utc": "2026-12-10T21:05:05+00:00",
+  "end_utc": "2026-12-10T21:26:39+00:00",
+  "elapsed_seconds": 1294,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Check for a genuine failed recording and measure the hosted preparation baseline.",
+  "hypothesis": "The pinned toolchain and dependency preparation step accounts for most of the hosted job.",
+  "environment": {
+    "repository": "pmenglund/rgb",
+    "workflow": ".github/workflows/rgb-pocket.yml",
+    "job": "scripted",
+    "runner": "ubuntu-24.04",
+    "source": "Read-only GitHub Actions job steps and artifact metadata. Times exclude the queue."
+  },
+  "commands": [
+    "gh api \"repos/pmenglund/rgb/actions/runs/<run_id>/jobs?filter=latest\"",
+    "GitHub workflow run artifacts for each run_id",
+    "git show <head_sha>:.github/workflows/rgb-pocket.yml",
+    "git show <reviewed_tools_commit>:tools/pocket/prepare-target.sh"
+  ],
+  "results": {
+    "jobs": [
+      {
+        "completed_at": "2026-12-10T20:08:27Z",
+        "conclusion": "success",
+        "head_sha": "96ce90d29e076aa3d1995fa04a50fdd9dbe9d802",
+        "run_id": 48606783208,
+        "started_at": "2026-12-10T17:39:19Z",
+        "steps": [
+          {
+            "completed_at": "2026-12-10T20:01:54Z",
+            "conclusion": "success",
+            "name": "Prepare the pinned SM83 toolchain and locked dependencies",
+            "started_at": "2026-12-10T17:41:10Z"
+          },
+          {
+            "completed_at": "2026-12-10T20:04:40Z",
+            "conclusion": "success",
+            "name": "Build disposable cartridges offline",
+            "started_at": "2026-12-10T20:01:55Z"
+          },
+          {
+            "completed_at": "2026-12-10T20:08:11Z",
+            "conclusion": "success",
+            "name": "Run scripted checks offline",
+            "started_at": "2026-12-10T20:04:40Z"
+          },
+          {
+            "completed_at": "2026-12-10T20:08:20Z",
+            "conclusion": "success",
+            "name": "Compare public cases against the reviewed oracle offline",
+            "started_at": "2026-12-10T20:08:11Z"
+          }
+        ],
+        "pr": 5,
+        "url": "https://github.com/pmenglund/rgb/actions/runs/48606783208",
+        "artifact": {
+          "id": 16452125464,
+          "name": "pocket-a76a5ce5cea13fa6f775257737030bf10c2dbc7c-1",
+          "digest": "sha256:7b2a361d1bc20dfa483dd9023e78240e3f225d54906a751a7d2ae7f449233a97",
+          "size": 116189,
+          "created": "2026-12-10T20:08:22Z",
+          "expires": "2026-12-24T20:08:21Z",
+          "expired": false
+        },
+        "job_seconds": 8948,
+        "prepare_seconds": 8444,
+        "other_seconds": 504,
+        "prepare_percent": 94.37
+      },
+      {
+        "completed_at": "2026-12-10T20:10:18Z",
+        "conclusion": "success",
+        "head_sha": "91522008c1e0b567537c1b7730a78657612bd7ae",
+        "run_id": 48618000628,
+        "started_at": "2026-12-10T18:35:36Z",
+        "steps": [
+          {
+            "completed_at": "2026-12-10T20:06:01Z",
+            "conclusion": "success",
+            "name": "Prepare the pinned SM83 toolchain and locked dependencies",
+            "started_at": "2026-12-10T18:36:43Z"
+          },
+          {
+            "completed_at": "2026-12-10T20:07:48Z",
+            "conclusion": "success",
+            "name": "Build disposable cartridges offline",
+            "started_at": "2026-12-10T20:06:02Z"
+          },
+          {
+            "completed_at": "2026-12-10T20:10:06Z",
+            "conclusion": "success",
+            "name": "Run scripted checks offline",
+            "started_at": "2026-12-10T20:07:48Z"
+          },
+          {
+            "completed_at": "2026-12-10T20:10:12Z",
+            "conclusion": "success",
+            "name": "Compare public cases against the reviewed oracle offline",
+            "started_at": "2026-12-10T20:10:06Z"
+          }
+        ],
+        "pr": 2,
+        "url": "https://github.com/pmenglund/rgb/actions/runs/48618000628",
+        "artifact": {
+          "id": 16451385739,
+          "name": "pocket-c7dcb9dde4d433b0a1d1bf3ff157b7071ffb4b22-1",
+          "digest": "sha256:66e25845df2f6ae8a3cbdce69001c148ca27ed6cb4d2016a919ebb2f4cf9227c",
+          "size": 116216,
+          "created": "2026-12-10T20:10:14Z",
+          "expires": "2026-12-24T20:10:13Z",
+          "expired": false
+        },
+        "job_seconds": 5682,
+        "prepare_seconds": 5358,
+        "other_seconds": 324,
+        "prepare_percent": 94.3
+      },
+      {
+        "completed_at": "2026-12-10T21:23:31Z",
+        "conclusion": "success",
+        "head_sha": "b9dbd116b684216e471d9ce8d088580bd5c4d4eb",
+        "run_id": 48619910730,
+        "started_at": "2026-12-10T18:45:14Z",
+        "steps": [
+          {
+            "completed_at": "2026-12-10T21:16:44Z",
+            "conclusion": "success",
+            "name": "Prepare the pinned SM83 toolchain and locked dependencies",
+            "started_at": "2026-12-10T18:46:59Z"
+          },
+          {
+            "completed_at": "2026-12-10T21:19:52Z",
+            "conclusion": "success",
+            "name": "Build disposable cartridges offline",
+            "started_at": "2026-12-10T21:16:46Z"
+          },
+          {
+            "completed_at": "2026-12-10T21:23:15Z",
+            "conclusion": "success",
+            "name": "Run scripted checks offline",
+            "started_at": "2026-12-10T21:19:52Z"
+          },
+          {
+            "completed_at": "2026-12-10T21:23:24Z",
+            "conclusion": "success",
+            "name": "Compare public cases against the reviewed oracle offline",
+            "started_at": "2026-12-10T21:23:15Z"
+          }
+        ],
+        "pr": 6,
+        "url": "https://github.com/pmenglund/rgb/actions/runs/48619910730",
+        "artifact": {
+          "id": 16457897672,
+          "name": "pocket-ef2060cadb300b27bdf7de457f1e606a1123d64d-1",
+          "digest": "sha256:a88faf91649659439e6c506bff2d2ba22b82fa53ca998e62438e9ce2379bd3d1",
+          "size": 116226,
+          "created": "2026-12-10T21:23:26Z",
+          "expires": "2026-12-24T21:23:25Z",
+          "expired": false
+        },
+        "job_seconds": 9497,
+        "prepare_seconds": 8985,
+        "other_seconds": 512,
+        "prepare_percent": 94.61
+      }
+    ],
+    "median_prepare_seconds": 8444,
+    "success_retention_days": 14,
+    "failure_retention_days_observed": null,
+    "hosted_cached_prepare_seconds": null
+  },
+  "limitations": [
+    "Preparation includes dependencies and the compiler build. Local warm preparation is recorded separately in 20261210T192509Z.json.",
+    "PR 6 succeeded. The earlier failed run 48428607715 had no artifact. A genuine failed recording is still needed to verify 30-day retention."
+  ],
+  "failed_approaches": [],
+  "human_interventions": [],
+  "publication_notes": [
+    "Only existing runs were observed. No new job was triggered or compiler archive uploaded."
+  ]
+}

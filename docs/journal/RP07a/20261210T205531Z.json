@@ -1,0 +1,76 @@
+{
+  "task_id": "RP07a",
+  "run_id": "20261210T205531Z",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "4c298a20e5a13eeecb921b8a03f40f4113a33656",
+  "result_commit": null,
+  "reviewed_tools_commit": "7370c98853c8acc2e10e126b00d14957eb92aa46",
+  "start_utc": "2026-12-10T20:55:31+00:00",
+  "end_utc": "2026-12-10T21:04:31+00:00",
+  "elapsed_seconds": 540,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "pricing_basis": null,
+  "goal": "Pin the combined compiler restore, merge guard and device summary checks for offline Pocket verification.",
+  "hypothesis": "A single reviewed checkout can preserve exact game and replay behavior and validate future device summaries.",
+  "environment": "macOS 27.2.1 arm64, Cargo 1.100.1, Python 3.14.3, PyBoy 2.9.0 on Python 3.13.15, network-disabled Linux amd64 containers",
+  "commands": [
+    "git merge-tree --write-tree HEAD <branch> for each branch",
+    "git merge --no-ff --no-commit 19108f2 8f99093",
+    "git archive <combined-tree> into separate candidate and reviewed directories",
+    "python3 -B tools/pocket/compiler_cache.py key and compiler_cache.restore for the private archive",
+    "python3 -B .github/scripts/test_owner_merge.py",
+    "python3 -B tools/pocket/test-compiler-cache.py",
+    "python3 -B tools/pocket/test-{pr,live}-workflow.py (each separately)",
+    "actionlint .github/workflows/*.yml",
+    "sh tools/pocket/ci.sh verify WORK",
+    "sh tools/pocket/ci.sh compatibility WORK",
+    "sh tools/pocket/ci.sh evidence WORK 0 success",
+    "cargo xtask verify-pocket-compat",
+    "python3 -B tools/pocket/hardware.py DIAGNOSTICS",
+    "replay_pr.check_recording with the exact combined tree and Mac fixtures",
+    "sh tools/pocket/replay.sh MODE ROLE/replay.json for both modes and roles",
+    "git diff --check"
+  ],
+  "results": {
+    "compiler_restore": {
+      "platform": "linux/amd64",
+      "inputs_sha256": "70dc830dd93d90ea020ab16c7c76ea3cbf38e11ced10cde9ef52d9a338ab8b99",
+      "archive_sha256": "7905fb290ded8b150851b38635e0d83ae3f4276086243a102571ef7b7ccb9ce4",
+      "seconds": 2.371,
+      "bytes": 281305230,
+      "files": 88
+    },
+    "revision": "4a92165ca37cbf3fe271f5b814144cedf8c1ff4d",
+    "revision_kind": "git_tree",
+    "evidence_sha256": "6714e593f453c78204782c12f334aa5f36881788c59514e3ced93fce02937504",
+    "files": 86,
+    "compatibility_cases": 14,
+    "identical_report_files": 18,
+    "mcp_calls": 693,
+    "mcp_tools": 14,
+    "first_open_frame": 16,
+    "mac_replays_through_frame_20": 4,
+    "mac_replay_log_sha256": "2a5e5ca02c569b9998b77fa5646ba4db4f4a0b2c21746bb1e5e47e0816612e40",
+    "device_observations": 0,
+    "paid_calls": 0,
+    "hosted_run_started": false
+  },
+  "failed_approaches": [
+    "Git merge-tree takes two input branches. Checked both merges separately, then verified the combined tree against both."
+  ],
+  "human_interventions": [],
+  "review": "QA found no merge residue or coverage regressions. The reviewed PR checkout now pins the tested combined commit. Security and QA cleared the component changes.",
+  "limitations": [
+    "Prepared fixtures and dependencies were reused. The manifest identifies the pre-commit Git tree. Its bytes match the pinned commit.",
+    "No compiler upload or remote change. The hosted fast path and the first automatic dispatch remain unverified.",
+    "Live R5, physical observations and actual retention on a failed PR remain outstanding."
+  ],
+  "publication_notes": [
+    "The same 18 compatibility files were generated on both platforms.",
+    "Timing covers local compiler restore only. It excludes download and other preparation."
+  ]
+}
