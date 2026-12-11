@@ -1,0 +1,25 @@
+{
+  "task_id": "P06",
+  "measured_total_tokens": 1029885,
+  "runs": [
+    {
+      "run": "launch",
+      "turn_id": "01a25d00-57bd-7f92-93f1-dba13145b7b7",
+      "events": 7,
+      "input_tokens": 798199,
+      "cached_input_tokens": 795392,
+      "output_tokens": 1010,
+      "total_tokens": 799209
+    },
+    {
+      "run": "inventory query",
+      "turn_id": "01a25d01-66bd-75b2-8092-e49ba0556840",
+      "events": 2,
+      "input_tokens": 230535,
+      "cached_input_tokens": 230016,
+      "output_tokens": 141,
+      "total_tokens": 230676
+    }
+  ],
+  "source": "Distinct reported responses for the launch and inventory question. Cached inputs are counted once. Excludes the later journal and commit."
+}

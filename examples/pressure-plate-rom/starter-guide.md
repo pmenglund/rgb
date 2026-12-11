@@ -34,7 +34,19 @@ In the original game, press **Right, Down** to open the door. Press **Up, Right,
 
 Close any running game and start `./play --inspect`. Ask Codex “Where is the player, and does the door look the way the game thinks it should?” From the game directory, `./tools/rgb-emulator --inspect` prints the player’s tile coordinates, the door latch, a game update counter, an emulator frame number and the path to a saved PNG. That PNG stays fixed as you keep playing. Each explicit capture is saved under `target/rgb-emulator/`.
 
-The game publishes the state for the completed display frame. Its next update can already be queued for the following scanout. A one-byte selector commits the finished snapshot in work RAM. The host reads those bytes and the completed display between emulator ticks. The inspection cartridge and its ROM-specific field layout are saved together in `target/inspection/`. A plain `cargo gb build` creates the regular cartridge without the snapshot. [Game publisher](src/inspection.rs) · [Field layout](inspect-fields.json)
+The game publishes the state for the completed display frame. Its next update can already be queued for the following scanout. A one-byte selector commits the finished snapshot in work RAM. The host reads those bytes and the completed display between emulator ticks. The inspection cartridge and its ROM-specific field layout are saved together in `target/inspection/`. A plain `cargo gb build` creates the regular cartridge without the snapshot. [Game publisher](src/inspection.rs)
+
+### Ask about your own game rules
+
+For a key that the player keeps, add `pub has_key: bool` to `Room` in [src/game.rs](src/game.rs), initialize it to `false` in `Room::new`, and set it to `true` when the player reaches the pickup tile. For example, after `self.player = next;` add `if next == (7, 8) { self.has_key = true; }`.
+
+Add one line inside the field list in [src/inspect_fields.rs](src/inspect_fields.rs):
+
+```rust
+    has_key: bool = room.has_key,
+```
+
+Close the game, run `./play --inspect`, and ask “Do I have the key?” Press Right to pick it up. Press Left to return to the start and ask again. The room looks the same as at startup, and the game now reports `has_key=true`. The list accepts `bool`, `u8`, and `u16` values. RGB derives the field names and offsets when it packages the cartridge.
 
 ## Make your first change
 

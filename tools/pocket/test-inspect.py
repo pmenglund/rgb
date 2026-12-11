@@ -23,6 +23,13 @@ for role in ("named", "faulty", "extended"):
     layout = json.loads((fixtures / f"{role}.inspect.json").read_text())
     validator.validate(layout)
     base, size = layout["address"], layout["slot_size"]
+    if role == "named":
+        original = layout
+    elif role == "extended":
+        offset = original["slot_size"]
+        clock = dict(name="clock", fields=[dict(name="tick", type="u16le", offset=offset)])
+        if size != offset + 2 or layout["objects"] != [*original["objects"], clock]:
+            raise ValueError("relocated starter must append clock.tick to the named layout")
     rows = json.loads((out / f"{role}.json").read_text())
     rows = rows[-52:]
     if len(rows) != 52:

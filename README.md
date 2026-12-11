@@ -56,7 +56,7 @@ While playing, ask a local Codex chat in the new project “What’s on screen?�
 
 Open `src/game.rs` in your new game and move `PLATE` from `(7, 9)` to `(7, 8)`. Close the emulator and run the last command again. One press of Right now opens the door. To replay the original and edited game automatically, run `cargo xtask verify-starter` from RGB. [Starter guide](examples/pressure-plate-rom/starter-guide.md)
 
-In a generated game, `./play --inspect` also exposes the player coordinates and door state. Ask Codex whether the door’s appearance matches its internal latch. The starter verification includes the normal and deliberately missed redraw. Run just that experiment with `cargo xtask verify-game-state`. [Paired captures](docs/journal/P05/PROGRESS.md)
+In a generated game, `./play --inspect` also exposes the player coordinates and door state. Ask Codex whether the door’s appearance matches its internal latch. The starter verification includes the normal and deliberately missed redraw. Declare your own inspectable values in the starter’s `src/inspect_fields.rs`. The key pickup example verifies inventory before pickup and after returning to the starting tile. Run these experiments with `cargo xtask verify-game-state`. [Paired captures](docs/journal/P05/PROGRESS.md)
 
 ## Play Pressure Plate
 

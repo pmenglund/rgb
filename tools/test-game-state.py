@@ -1,6 +1,7 @@
 """Compare published Rust state with the actual door pixels in two inspected cartridges."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import runpy
 import subprocess
@@ -138,6 +139,95 @@ def exercise(tmp, game, output, skip_redraw):
     return record
 
 
+def exercise_key(tmp, output):
+    game = tmp / "Key game"
+    subprocess.run(["cargo", "xtask", "new-game", game], cwd=ROOT, check=True)
+    game = game.rename(tmp / "Moved key game")
+    # Only the game rules and the Rust list of inspected fields change.
+    def edit(path, before, after):
+        source = path.read_text()
+        if source.count(before) != 1:
+            raise ValueError(f"starter authoring example no longer matches {path.name}")
+        path.write_text(source.replace(before, after))
+
+    rules = game / "src/game.rs"
+    edit(rules, "    pub door_open: bool,", "    pub door_open: bool,\n    pub has_key: bool,")
+    edit(rules, "            door_open: false,", "            door_open: false,\n            has_key: false,")
+    edit(rules, "        self.player = next;",
+         "        self.player = next;\n        if next == (7, 8) { self.has_key = true; }")
+    edit(game / "src/inspect_fields.rs", "    door_open: bool = room.door_open,",
+         "    door_open: bool = room.door_open,\n    has_key: bool = room.has_key,\n"
+         "    inventory_code: u16 = if room.has_key { 0xabcd } else { 0x1234 },")
+
+    output.mkdir(parents=True, exist_ok=True)
+    checks = {r["checkpoint"]: r["screen_sha256"] for r in json.loads(
+        (ROOT / "docs/journal/P02/replay.json").read_text())["checks"]}
+    report = {}
+    with LIVE["session"](tmp, game, "--inspect") as proc:
+        for name, button, x, key, checkpoint in (
+                ("before", None, 6, False, "start"),
+                ("pickup", "right", 7, True, "approach"),
+                ("return", "left", 6, True, "start")):
+            if button:
+                LIVE["send"](proc, f"press {button}")
+            record, shot = capture(game, proc, (x, 8), False)
+            if (record["state"]["has_key"] is not key
+                    or record["state"]["inventory_code"] != (0xabcd if key else 0x1234)):
+                raise ValueError(f"wrong inventory at {name}")
+            pixels = LIVE["screen_pixels"](shot)
+            if hashlib.sha256(pixels.tobytes()).hexdigest() != checks[checkpoint]:
+                raise ValueError(f"wrong player image at {name}")
+            saved = output / f"{name}.png"
+            saved.write_bytes(shot.read_bytes())
+            archived = saved.read_bytes()
+            if read_inspection(archived) != record:
+                raise ValueError("archived image does not contain the reported state")
+            report[name] = dict(record, screen=saved.name,
+                                screen_sha256=hashlib.sha256(archived).hexdigest())
+            if button:
+                LIVE["send"](proc, f"release {button}")
+        LIVE["send"](proc, "quit")
+        if proc.wait(timeout=10):
+            raise RuntimeError("key game did not exit cleanly")
+
+    rom = game / "target/inspection/pressure-plate.gb"
+    layout = load_layout(rom.with_suffix(".inspect.json"), rom.read_bytes())
+    if any(row["rom_sha256"] != layout["rom_sha256"] for row in report.values()):
+        raise ValueError("captures do not identify the edited cartridge")
+    if layout["fields"][-2:] != [dict(name="has_key", type="bool", offset=5),
+                                 dict(name="inventory_code", type="u16le", offset=6)]:
+        raise ValueError("field declaration missing from cartridge descriptor")
+    # Check raw LCD frames around pickup, including ticks between live samples.
+    with rom.open("rb") as stream:
+        gb = PyBoy(stream, window="null", sound_emulated=False, log_level="ERROR",
+                   color_palette=(0xffffff, 0xaaaaaa, 0x555555, 0))
+        try:
+            gb.set_emulation_speed(0)
+            gb.tick(120)
+            gb.button_press("right")
+            for _ in range(12):
+                state = read_state(gb, layout)["state"]
+                key = state["has_key"]
+                pixels = gb.screen.ndarray[:, :, 0]
+                if hashlib.sha256(pixels.tobytes()).hexdigest() != checks["approach" if key else "start"]:
+                    raise ValueError("inventory changed out of sync with the pickup frame")
+                if key:
+                    report["first_pickup_frame_in_tick_replay"] = gb.frame_count
+                    break
+                gb.tick()
+            else:
+                raise ValueError("pickup never appeared in the replay")
+        finally:
+            gb.stop(save=False)
+    (output / "observation.json").write_text(json.dumps(report, indent=2) + "\n")
+    edit(game / "src/inspect_fields.rs", "has_key: bool = room.has_key", "has_key: i8 = 0")
+    invalid = subprocess.run(["cargo", "gb", "build"], cwd=game, text=True, capture_output=True,
+                             env=dict(os.environ, RUSTFLAGS="--cfg rgb_inspect", CARGO_NET_OFFLINE="true"))
+    if invalid.returncode == 0 or "inspection fields support bool, u8 and u16" not in invalid.stderr:
+        raise ValueError("unsupported inspection field lacked the expected build error")
+    print("Fresh Rust starter reported has_key=false, then true at pickup and true back at start.")
+
+
 def verify(tmp, output):
     packages = []
     for label in ("control", "skipped-redraw"):
@@ -166,6 +256,7 @@ def verify(tmp, output):
             raise
     else:
         raise ValueError("accepted a descriptor from the wrong build")
+    exercise_key(tmp, output / "key")
     print("Both games published (7, 9), door_open=true. The control showed an open door; "
           "the skipped redraw still showed bars.")
 

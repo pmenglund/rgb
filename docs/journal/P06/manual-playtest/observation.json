@@ -1,0 +1,30 @@
+{
+  "start": {
+    "rom_sha256": "5b7739520f193cf671c99c577ca27ca489116ce31d912d05f7eab24ea4845438",
+    "emulator_frame": 321,
+    "state": {
+      "game_update": 229,
+      "player_x": 6,
+      "player_y": 8,
+      "door_open": false,
+      "has_key": false,
+      "inventory_code": 4660
+    },
+    "screen": "start.png",
+    "screen_sha256": "296b062136151b6809d2aae211080d3e224217f3c7aa5fc7932fd704422e9094"
+  },
+  "return": {
+    "rom_sha256": "5b7739520f193cf671c99c577ca27ca489116ce31d912d05f7eab24ea4845438",
+    "emulator_frame": 2623,
+    "state": {
+      "game_update": 2531,
+      "player_x": 6,
+      "player_y": 8,
+      "door_open": false,
+      "has_key": true,
+      "inventory_code": 43981
+    },
+    "screen": "return.png",
+    "screen_sha256": "655ea11d7fcd5e563bb93bd1adab83bd25cbcc3bd13c960aa2f231366eca41c0"
+  }
+}

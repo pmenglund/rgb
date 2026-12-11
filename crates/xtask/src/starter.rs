@@ -19,7 +19,7 @@ fn populate(root: &Path, dest: &Path) -> io::Result<()> {
         "src/game.rs",
         "src/art.rs",
         "src/inspection.rs",
-        "inspect-fields.json",
+        "src/inspect_fields.rs",
         "inspect-objects.json",
         "src/lib.rs",
         "assets/tiles.bin",

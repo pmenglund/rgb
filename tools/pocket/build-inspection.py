@@ -26,7 +26,7 @@ def build(root, game, role, out):
         path.write_text(code.replace(old, "let count = 2;"))
     env = dict(os.environ, CARGO_TARGET_DIR=str(root / "target"), CARGO_NET_OFFLINE="true")
     if named:
-        env["RUSTFLAGS"] = "--cfg rgb_inspect"
+        env["RUSTFLAGS"] = "--cfg rgb_inspect --cfg rgb_inspect_named"
     locked = (root / "Cargo.lock").read_bytes()
     subprocess.run(["cargo", "metadata", "--locked", "--offline", "--format-version", "1"],
                    cwd=game, env=env, check=True, stdout=subprocess.DEVNULL)

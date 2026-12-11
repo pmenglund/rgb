@@ -6,7 +6,7 @@ license = "MIT"
 publish = false
 
 [lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ["cfg(rgb_inspect)"] }
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(rgb_inspect)", "cfg(rgb_inspect_named)"] }
 
 [lib]
 crate-type = ["staticlib"]
