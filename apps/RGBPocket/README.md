@@ -8,6 +8,14 @@ Choose **File → Open Cartridge** to play a local game. If a sibling with the
 same base name and the suffix `.inspect.json` exists, Pocket reads it too.
 A rejected replacement leaves the previous cartridge loaded.
 
+Pocket plays cartridge sound during live play and paced replays. Choose
+**Game → Mute Sound** to silence this window while the chip keeps running.
+Pause, close and cartridge replacement discard queued audio. A disconnected
+output device leaves gameplay running. Pocket retries when audio is available.
+
+The supported cartridge sizes are 32 KiB for ROM-only games and 128 or
+512 KiB for RAM-less MBC5 games. A mismatched header is rejected.
+
 If the CPU reaches an unsupported instruction, the console shows **Stopped**
 and reports the program counter and last completed frame. The last picture
 remains available for inspection. A fault before the first picture leaves
@@ -81,3 +89,22 @@ point, checks the C API and drives a private session through the stdio
 server. It captures only the test window. For an existing replay bundle,
 run `sh tools/pocket/replay.sh headless /path/to/replay.json` and repeat
 with `console`. Both modes select the local fixture by digest.
+
+## Check cartridge audio on a Mac
+
+The native test harness can also render the first 240 video frames of
+audio from a game that starts with music. These commands use the same Rust
+session, C bridge, stereo conversion and Mac mixer as the window. Choose a
+new WAV path for each capture. The offline check requires access to the Mac
+audio component registry and does not play through a physical speaker.
+
+```sh
+sh tools/pocket/build-console-check.sh target/rgb-pocket/audio
+target/rgb-pocket/audio/Exercise audio target/lost-raven/lost-raven.gbc target/rgb-pocket/audio/title.wav
+```
+
+The core generates interleaved 48 kHz stereo PCM. It keeps the latest 4,096
+stereo frames if the reader falls behind. The Mac queues roughly two video
+frames before starting and drops the backlog if over 100 ms accumulates.
+Headless sessions need no sound device. Replay bundles keep their existing
+format and regenerate audio during playback from the same engine revision.

@@ -88,6 +88,19 @@ int main(int argc, char **argv) {
         assert(rp_status(game, &state) == RP_OK && state.frame == 1 && state.buttons == 0x81);
         assert(rp_capture(game, &image) == RP_OK);
         if (i == 0) {
+            int16_t pcm[8193] = {[2] = 123, [8192] = 456};
+            size_t written = 99;
+            assert(rp_audio_hz() == 48000);
+            assert(rp_drain_audio(game, NULL, 2, &written) == RP_ARGUMENT);
+            assert(rp_drain_audio(game, pcm, 2, NULL) == RP_ARGUMENT);
+            assert(rp_drain_audio(game, pcm, 1, &written) == RP_ARGUMENT);
+            assert(written == 99);
+            assert(rp_drain_audio(game, pcm, 3, &written) == RP_OK);
+            assert(written == 2 && pcm[2] == 123);
+            assert(rp_drain_audio(game, pcm, 8192, &written) == RP_OK);
+            assert(written > 0 && written % 2 == 0 && pcm[8192] == 456);
+            assert(rp_drain_audio(game, pcm, 8192, &written) == RP_OK && !written);
+            assert(rp_drain_audio(image, pcm, 2, &written) == RP_CLOSED);
             assert(rp_export_replay(game, NULL, selection, 1) == RP_ARGUMENT);
             assert(rp_export_replay(game, argv[3], NULL, 1) == RP_ARGUMENT);
             assert(rp_export_replay(game, argv[3], selection, 0) == RP_ARGUMENT);

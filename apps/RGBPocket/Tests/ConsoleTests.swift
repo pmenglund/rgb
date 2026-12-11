@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 
 @testable import RGBPocket
@@ -152,5 +153,92 @@ extension ConsoleTests {
     XCTAssertTrue(player.manual)
     XCTAssertFalse(player.running)
     XCTAssertEqual(player.effective, 0)
+  }
+}
+
+extension ConsoleTests {
+  @MainActor func testStereoConversionAndGameAudio() throws {
+    XCTAssertNil(PocketAudio.buffer([]))
+    XCTAssertNil(PocketAudio.buffer([1]))
+    let buffer = try XCTUnwrap(PocketAudio.buffer([32767, -32768, 0, 16384]))
+    XCTAssertEqual(buffer.format.sampleRate, 48000)
+    XCTAssertEqual(buffer.frameLength, 2)
+    let pcm = try XCTUnwrap(buffer.floatChannelData)
+    XCTAssertEqual(pcm[0][0], 32767 / Float(32768))
+    XCTAssertEqual(pcm[0][1], 0)
+    XCTAssertEqual(pcm[1][0], -1)
+    XCTAssertEqual(pcm[1][1], 0.5)
+
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).gbc")
+    var rom = Data(count: 512 * 1024)
+    rom[0x143] = 0xc0
+    rom[0x147] = 0x19
+    rom[0x148] = 4
+    rom[0x14d] = rom[0x134...0x14c].reduce(UInt8(0)) { $0 &- $1 &- 1 }
+    // Route channel 1 left, trigger a pulse and leave the machine in a loop.
+    let program: [UInt8] = [
+      0x3e, 0x10, 0xe0, 0x25, 0x3e, 0xf0, 0xe0, 0x12, 0xaf, 0xe0, 0x13,
+      0x3e, 0x87, 0xe0, 0x14, 0x18, 0xfe,
+    ]
+    rom.replaceSubrange(0x100..<(0x100 + program.count), with: program)
+    try rom.write(to: url)
+    defer { try? FileManager.default.removeItem(at: url) }
+    let game = try Game(rom: url, historySeconds: 0, sharing: false)
+    XCTAssertTrue(try game.audio().isEmpty)
+    try game.step()
+    let samples = try game.audio()
+    XCTAssertEqual(samples.count, 2 * (70224 * 48000 / 4194304))
+    XCTAssertTrue(stride(from: 0, to: samples.count, by: 2).contains { samples[$0] > 0 })
+    XCTAssertTrue(stride(from: 1, to: samples.count, by: 2).allSatisfy { samples[$0] == 0 })
+    XCTAssertTrue(try game.audio().isEmpty)
+
+    // Delay the first drain until the replay has already completed. A
+    // one-frame recording is shorter than the normal two-frame prebuffer.
+    let bundle = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try game.exportReplay(to: bundle, frames: [1])
+    defer { try? FileManager.default.removeItem(at: bundle) }
+    for paced in [true, false] {
+      let replay = try Game(replaying: game, bundle: bundle, paced: paced)
+      let deadline = Date(timeIntervalSinceNow: 2)
+      while try replay.status().running != 0 && Date() < deadline {
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.01))
+      }
+      let last = try replay.display(after: 0)
+      XCTAssertEqual(last.status.running, 0)
+      XCTAssertEqual(last.status.frame, 1)
+      XCTAssertEqual(last.samples, paced ? samples : [])
+      XCTAssertTrue(try replay.audio().isEmpty)
+    }
+    try game.run(true)
+    try game.run(false)
+    XCTAssertTrue(try game.audio().isEmpty)
+  }
+}
+
+
+extension ConsoleTests {
+  @MainActor func testShortReplayPlaysItsTailEvenAfterAnEarlierDrain() throws {
+    try XCTSkipUnless(PocketAudio.mixerAvailable, "Mac audio component registry unavailable")
+    let samples: [Int16] = (0..<800).flatMap { i -> [Int16] in
+      [i % 64 < 32 ? 8192 : -8192, 0]
+    }
+    let format = try XCTUnwrap(PocketAudio.buffer(samples)).format
+    for earlierDrain in [false, true] {
+      let audio = PocketAudio()
+      let engine = AVAudioEngine()
+      try audio.prepare(engine, format: format)
+      try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 1024)
+      try engine.start()
+      defer { audio.stop() }
+      if earlierDrain { audio.enqueue(samples) }
+      audio.enqueue(earlierDrain ? [] : samples, final: true)
+      let mixed = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 800))
+      let result = try engine.renderOffline(800, to: mixed)
+      XCTAssertEqual(result, .success)
+      XCTAssertEqual(mixed.frameLength, 800)
+      let data = try XCTUnwrap(mixed.floatChannelData)
+      XCTAssertEqual(abs(data[0][799]), 0.25, accuracy: 0.001)
+      XCTAssertEqual(data[1][799], 0)
+    }
   }
 }

@@ -562,3 +562,46 @@ fn verify_color(root: &Path) {
     assert_eq!(log.inputs.last().unwrap().cycle, FRAME_CYCLES + 2);
     log.play(rom, None, 0, false, &dir, |_| {}).unwrap();
 }
+
+#[test]
+fn sound_is_bounded_drainable_and_flushed_on_pause_reset_and_handoff() {
+    // Trigger a 512 Hz pulse and loop without any further APU writes.
+    let session = Session::open(
+        program(&[
+            0x3e, 0xf0, 0xe0, 0x12, 0xaf, 0xe0, 0x13, 0x3e, 0x87, 0xe0, 0x14, 0x18, 0xfe,
+        ]),
+        None,
+        0,
+    )
+    .unwrap();
+    let c = session.connect(true).unwrap();
+    let i = c.status().unwrap().identity;
+    let req = |name| Request::new(&i, name);
+    assert_eq!(session.drain_audio(1), Err(Error::InvalidRange));
+    assert!(session.drain_audio(2).unwrap().is_empty());
+    let first = take(&c, &i, 0);
+    assert_eq!(first.snapshot.read(0xff12, 1).unwrap(), [0xf0]);
+    let pcm = session.drain_audio(usize::MAX).unwrap();
+    assert_eq!(
+        pcm.len() as u64,
+        (FRAME_CYCLES * u64::from(AUDIO_HZ) / CLOCK) * 2
+    );
+    assert!(pcm.iter().any(|&s| s > 0) && pcm.iter().any(|&s| s < 0));
+    assert_eq!(c.status().unwrap().cycle, first.snapshot.cycle);
+    for n in 1..8 {
+        take(&c, &i, n);
+    }
+    assert_eq!(
+        session.drain_audio(usize::MAX).unwrap().len(),
+        2 * AUDIO_QUEUE_FRAMES
+    );
+    c.resume(req("play")).unwrap();
+    c.pause(req("pause")).unwrap();
+    assert!(session.drain_audio(64).unwrap().is_empty());
+    take(&c, &i, 8);
+    c.reset(req("reset")).unwrap();
+    assert!(session.drain_audio(64).unwrap().is_empty());
+    take(&c, &c.status().unwrap().identity, 9);
+    c.revoke().unwrap();
+    assert!(session.drain_audio(64).unwrap().is_empty());
+}

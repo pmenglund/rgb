@@ -1,0 +1,84 @@
+{
+  "task": "LR01",
+  "run": "pocket-audio",
+  "base_commit": "6c8f29d23adaa72e8f44d8836146eff289c56ed1",
+  "result_commit": null,
+  "start_utc": "2026-12-11T01:49:23+00:00",
+  "end_utc": "2026-12-11T02:04:30+00:00",
+  "elapsed_seconds": 907,
+  "active_seconds": null,
+  "tokens": null,
+  "queue_seconds": null,
+  "toolchain": {
+    "rust": "1.100.1",
+    "swift": "6.4.2",
+    "xcode": "27.2",
+    "pyboy": "2.9.0"
+  },
+  "checks": {
+    "emulator": 52,
+    "xcode": 7,
+    "production_replays": 6,
+    "observations": 32,
+    "ffi": "pass",
+    "clippy": "pass",
+    "format": "pass",
+    "physical_speaker": null,
+    "device_hot_swap": null,
+    "chromatic": null
+  },
+  "capture": {
+    "sha256": "aa370761314e9f7fbbb4de1effa83c38caaf12c5d111c3e07e0b047ab3a6246c",
+    "hz": 48000,
+    "mac": {
+      "frames": 193912,
+      "first_nonzero": 3745,
+      "min": -2636,
+      "max": 5787,
+      "peak_hz_200_2000": [
+        588,
+        880,
+        785,
+        294,
+        350,
+        330
+      ],
+      "identical_lr": true
+    },
+    "pyboy": {
+      "frames": 200196,
+      "first_nonzero": 1784,
+      "min": 0,
+      "max": 3584,
+      "peak_hz_200_2000": [
+        588,
+        880,
+        785,
+        294,
+        350,
+        330
+      ],
+      "identical_lr": true
+    }
+  },
+  "evidence_dir": "target/lost-raven/pocket-probe",
+  "mac_wav_sha256": "4cc20c0c6156be17761d58ddd5e197f06144fe67a6e9804e75adefeea983765f",
+  "pyboy_wav_sha256": "795f4dca521d8107c24ad049bf6939698deee7da104fc25fac24c26c17dd324a",
+  "human_interventions": [],
+  "publication": "Local development observations only. No cartridge or external asset publication.",
+  "review_followup": {
+    "issue": "paced replay tail",
+    "start_utc": "2026-12-11T02:26:27+00:00",
+    "end_utc": "2026-12-11T02:28:42+00:00",
+    "elapsed_seconds": 135,
+    "active_seconds": null,
+    "tokens": null,
+    "xcode_tests_passed": 8,
+    "mac_offline_last_sample": "pass",
+    "paced_replay_late_drain": "pass",
+    "accelerated_replay_silent": "pass",
+    "ffi": "pass",
+    "ffi_clippy": "pass",
+    "preview_replaced": false
+  }
+}

@@ -1,0 +1,159 @@
+{
+  "task": "LR01",
+  "run": "local-01",
+  "agent": "Codex",
+  "model": null,
+  "start_utc": "2026-12-11T01:43:16+00:00",
+  "end_utc": "2026-12-11T02:35:12+00:00",
+  "wall_seconds": 3116,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "base_commit": "6c8f29d23adaa72e8f44d8836146eff289c56ed1",
+  "result_commit": null,
+  "goal": "Playable Rust color platformer with original adaptive music and RGB Pocket audio",
+  "hypotheses": [
+    "Fixed Rust code fits ROM0 when graphics are banked",
+    "One APU register stream can play across the three targets"
+  ],
+  "versions": {
+    "host": "arm64 macOS 27.2",
+    "rustc": "1.100.1",
+    "cargo": "1.100.1",
+    "sm83": "1.101.0-nightly 09f857042",
+    "rust_gb": "1f4c0856e13ec4d71f801899e0c64f78cd94e924",
+    "pyboy": "2.9.0",
+    "xcode": "27.2"
+  },
+  "commands": [
+    "cargo xtask verify-lost-raven",
+    "cargo xtask verify-pocket-compat",
+    "cargo fmt --all --check",
+    "cargo test --workspace --locked --offline",
+    "cargo clippy --workspace --locked --offline --all-targets -- -D warnings",
+    "sh tools/pocket/verify-ffi.sh",
+    "xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -configuration Release -destination platform=macOS CODE_SIGNING_ALLOWED=NO build"
+  ],
+  "attempts": [
+    "Corrected title atlas overlap",
+    "Raised two low landing platforms after return-route failures",
+    "Verified controls in an isolated app instance",
+    "Added menu and reset coverage and corrected the paced replay tail after review"
+  ],
+  "decisions": [
+    "Keep the game and music in Rust and use 8 KiB scene slots for bounded loads",
+    "Keep the independent Pocket and PyBoy sample representations and compare their pitches"
+  ],
+  "tests": {
+    "root": 74,
+    "pocket_workspace": 18,
+    "game": 6,
+    "music": 5,
+    "mac": 8,
+    "public_compatibility": 14,
+    "clean_rebuild_identical": true,
+    "rom_fixed_used": 9199,
+    "rom_fixed_capacity": 16384,
+    "live_mac_controls": true,
+    "live_system_audio": true
+  },
+  "routes": {
+    "bare": {
+      "ticks": 15964,
+      "compared_frames": 55,
+      "seconds_on_pocket": 268.38,
+      "pyboy_frames": 16074,
+      "reset_register_checks": 0,
+      "buttons_and_state_sha256": "0c22bfaa0af0995bb81d568de1a52436d1c3ccaddd9bb05be0483f1c06ca5e31",
+      "pyboy_sound_sha256": "61584bfa0ccfa1411780cbf785d4807ebef14d8d1265ea72f271a49a0ea66e0f",
+      "pocket_sound_sha256": "a742e398c84babb171f8c6c390fa1ff4e92238abcaf789f803e99156622cee83"
+    },
+    "six": {
+      "ticks": 15796,
+      "compared_frames": 61,
+      "seconds_on_pocket": 265.57,
+      "pyboy_frames": 15906,
+      "reset_register_checks": 0,
+      "buttons_and_state_sha256": "392d47923d0b685f59f977444ed84acb5d60179abac948caa723138e41eb1a1d",
+      "pyboy_sound_sha256": "53efed66bc3663ebf9369e609112f53045f219443b77383f0efa77bf55d14fcd",
+      "pocket_sound_sha256": "80a0d4fca212c1496bc4e6fd0b1de3a3e24efb14934c62b55e8bd5616ede81b1"
+    },
+    "return": {
+      "ticks": 40308,
+      "compared_frames": 121,
+      "seconds_on_pocket": 677.52,
+      "pyboy_frames": 40574,
+      "reset_register_checks": 0,
+      "buttons_and_state_sha256": "fd7a568f7f65ff41c75e107a28d0b6009003f05cfc382afb104b4b7cf35decc5",
+      "pyboy_sound_sha256": "725be08150ef13c9deeed56373afae33babf779b97425b9df1699a6cc943fce1",
+      "pocket_sound_sha256": "3fddc080ddb6f12e6a680a9c75fb280be89171bcac4872ced799f51b0fa710ef"
+    },
+    "retry": {
+      "ticks": 10249,
+      "compared_frames": 42,
+      "seconds_on_pocket": 172.38,
+      "pyboy_frames": 10327,
+      "reset_register_checks": 200,
+      "buttons_and_state_sha256": "0b9c26b835b3b813f3c7cf65a05c9d9185994e314b01e8d29e09c471e20a4f0e",
+      "pyboy_sound_sha256": "7990e1b7cc9700538981214dbf010d2f2bb32cc57207555e45019f1217f7f7c6",
+      "pocket_sound_sha256": "875286ea02b655f16cd5fe53e5212bd7f8121c618a7afad91a4ff5883fe359a2"
+    }
+  },
+  "mac_mixer": {
+    "sha256": "e5f1a5863121febd98a69d7e029f7c14724bfa0f52a3ec48634aa28867be7f78",
+    "hz": 48000,
+    "mac": {
+      "frames": 193913,
+      "first_nonzero": 3747,
+      "min": -2629,
+      "max": 5785,
+      "peak_hz_200_2000": [
+        588,
+        880,
+        785,
+        294,
+        350,
+        330
+      ],
+      "identical_lr": true
+    },
+    "pyboy": {
+      "frames": 200196,
+      "first_nonzero": 1785,
+      "min": 0,
+      "max": 3584,
+      "peak_hz_200_2000": [
+        588,
+        880,
+        785,
+        294,
+        350,
+        330
+      ],
+      "identical_lr": true
+    }
+  },
+  "artifacts": {
+    "target/lost-raven/lost-raven.gbc": "e5f1a5863121febd98a69d7e029f7c14724bfa0f52a3ec48634aa28867be7f78",
+    "target/lost-raven/the-lost-raven.mp4": "fc12ddaea52addbd08af31964c721426ebc5dab50c41e922120e8dfeb408c6db",
+    "target/lost-raven/mac-final.wav": "ebc591f63065392171139bc688900f4197f9105482c79861acdcebe7ab5aa002",
+    "target/lost-raven/layout.json": "073d37fa00197be5336c46dabbf38486b75c95f36d3b35521e4149e5b1b63b3a"
+  },
+  "human_interventions": [
+    "Owner accepted the proposed defaults and requested implementation."
+  ],
+  "unverified": [
+    "Physical Chromatic audio and visual playback",
+    "First-time human play duration",
+    "Physical audio output hot swapping"
+  ],
+  "next_steps": [
+    "Time a first-time playthrough",
+    "Verify the image and audio on an owner-allowlisted physical cartridge"
+  ],
+  "observations": [
+    "The one-continue recovery restored base music for 200 checked ticks.",
+    "Both cores agreed on gameplay and story frames across four routes.",
+    "Six measured title pitches matched after the Mac mixer."
+  ]
+}

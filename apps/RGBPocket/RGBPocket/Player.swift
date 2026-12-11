@@ -70,11 +70,22 @@ final class Game: @unchecked Sendable {
   struct Display {
     let status: RPStatus
     let picture: (UInt64, Data)?
+    let samples: [Int16]
   }
   func display(after frame: UInt64) throws -> Display {
     let state = try status()
     return try Display(
-      status: state, picture: state.frame > 0 && state.frame != frame ? picture() : nil)
+      status: state, picture: state.frame > 0 && state.frame != frame ? picture() : nil,
+      samples: (state.running != 0 || state.replay != 0) ? audio() : [])
+  }
+  func audio() throws -> [Int16] {
+    var samples = [Int16](repeating: 0, count: 8192)
+    var count = 0
+    try samples.withUnsafeMutableBufferPointer {
+      try Self.check(rp_drain_audio(id, $0.baseAddress, $0.count, &count))
+    }
+    samples.removeLast(samples.count - count)
+    return samples
   }
   func status() throws -> RPStatus {
     var s = RPStatus()
@@ -146,6 +157,10 @@ final class Game: @unchecked Sendable {
 @MainActor
 final class Player: ObservableObject {
   private let preferences: UserDefaults
+  private let audio = PocketAudio()
+  var muted: Bool = false {
+    didSet { if muted { audio.stop() } }
+  }
   init(preferences: UserDefaults = .standard) {
     self.preferences = preferences
   }
@@ -206,6 +221,7 @@ final class Player: ObservableObject {
     resetDisplay()
   }
   private func resetDisplay() {
+    audio.stop()
     generation &+= 1
     reading = false
     handoff = false
@@ -266,7 +282,9 @@ final class Player: ObservableObject {
   // Keep one outstanding read. Frames that arrive while it is pending are
   // retained by Rust, and the next tick picks up the latest one.
   func refresh() {
-    guard !reading, !handoff, let active = playback ?? game else { return }
+    // A completed replay cannot publish more frames. Its last display read
+    // drained the bounded PCM queue and handed the tail to the Mac mixer.
+    guard !reading, !handoff, !replaying || running, let active = playback ?? game else { return }
     reading = true
     let ticket = generation
     let previous = frame
@@ -283,6 +301,11 @@ final class Player: ObservableObject {
     do {
       let update = try result.get()
       let status = update.status
+      if !muted && (status.running != 0 || status.replay != 0) {
+        audio.enqueue(update.samples, final: status.running == 0)
+      } else {
+        audio.stop()
+      }
       if running != (status.running != 0) { running = status.running != 0 }
       if manual != (status.manual != 0) { manual = status.manual != 0 }
       if effective != status.buttons { effective = status.buttons }
@@ -303,6 +326,7 @@ final class Player: ObservableObject {
         shouldInterpolate: false, intent: .defaultIntent)
       frame = n
     } catch {
+      audio.stop()
       if playback != nil {
         endReplay()
       } else {
@@ -322,7 +346,10 @@ final class Player: ObservableObject {
   }
   func togglePause() {
     guard manual, !faulted, let game else { return }
-    if running { clear() }
+    if running {
+      audio.stop()
+      clear()
+    }
     let resume = !running
     change { try game.run(resume) }
   }

@@ -23,7 +23,7 @@ fn main() -> Result<(), String> {
         .read_line(&mut line)
         .map_err(|e| e.to_string())?;
     let probe: Probe = serde_json::from_str(&line).map_err(|_| "invalid probe")?;
-    if probe.rom_bytes > 131072 || probe.addresses.len() > 32 {
+    if probe.rom_bytes > rgb_pocket_session::MAX_ROM_BYTES || probe.addresses.len() > 32 {
         return Err("probe outside bounds".into());
     }
     let mut rom = vec![0; probe.rom_bytes];

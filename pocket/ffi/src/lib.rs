@@ -181,6 +181,9 @@ struct PlaybackState {
     failure: Option<ReplayError>,
 }
 struct Playback {
+    // Dropping the last controller flushes the session on disconnect. Keep
+    // the paced replay's lease through the owner's final drain after EOF.
+    audio: Option<(Session, Client)>,
     state: Arc<Mutex<PlaybackState>>,
     cancel: Arc<AtomicBool>,
     worker: Option<thread::JoinHandle<()>>,
@@ -323,7 +326,8 @@ pub unsafe extern "C" fn rp_open_with_history(
         if history_seconds > rp_max_history_seconds() {
             return Err(ARG);
         }
-        let rom = read_regular(&unsafe { path(rom)? }, 131072).map_err(|_| FILE)?;
+        let rom = read_regular(&unsafe { path(rom)? }, rgb_pocket_session::MAX_ROM_BYTES)
+            .map_err(|_| FILE)?;
         let descriptor = if descriptor.is_null() {
             None
         } else {
@@ -407,6 +411,45 @@ pub unsafe extern "C" fn rp_status(id: u64, out: *mut RPStatus) -> i32 {
         if error == 0 { Ok(()) } else { Err(error) }
     })
 }
+#[unsafe(no_mangle)]
+pub extern "C" fn rp_audio_hz() -> u32 {
+    rgb_pocket_session::AUDIO_HZ
+}
+
+/// # Safety
+/// Supply disjoint storage for capacity i16 samples and one sample count.
+/// See RGBPocket.h. All work is serialized off the real-time audio thread.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rp_drain_audio(
+    id: u64,
+    samples: *mut i16,
+    capacity: usize,
+    written: *mut usize,
+) -> i32 {
+    guard(|| {
+        check(samples)?;
+        check(written)?;
+        if capacity < 2 {
+            return Err(ARG);
+        }
+        let game = get(&GAMES, id)?;
+        let game = game.lock().map_err(|_| FAULT)?;
+        let session = match &game.mode {
+            Mode::Live(c) => Some(&c.session),
+            Mode::Playback(p) => p.audio.as_ref().map(|(session, _lease)| session),
+        };
+        let pcm = match session {
+            Some(s) => s.drain_audio(capacity).map_err(code)?,
+            None => Vec::new(),
+        };
+        unsafe {
+            ptr::copy_nonoverlapping(pcm.as_ptr(), samples, pcm.len());
+            written.write(pcm.len());
+        }
+        Ok(())
+    })
+}
+
 /// # Safety
 /// Supply writable token storage as specified in RGBPocket.h.
 #[unsafe(no_mangle)]
@@ -499,7 +542,9 @@ pub unsafe extern "C" fn rp_replay(
         let directory = unsafe { path(dir)? };
         let cart = get(&GAMES, source)?.lock().map_err(|_| FAULT)?.cart.clone();
         let replay = Replay::load(&directory).map_err(|_| REPLAY)?;
-        let client = replay.controller(&cart.open()?).map_err(|_| REPLAY)?;
+        let session = cart.open()?;
+        let client = replay.controller(&session).map_err(|_| REPLAY)?;
+        let audio = (paced != 0).then(|| (session, client.clone()));
         let state = Arc::new(Mutex::new(PlaybackState::default()));
         let cancel = Arc::new(AtomicBool::new(false));
         let progress = state.clone();
@@ -520,6 +565,7 @@ pub unsafe extern "C" fn rp_replay(
             })
             .map_err(|_| FAULT)?;
         let mode = Mode::Playback(Playback {
+            audio,
             state,
             cancel,
             worker: Some(worker),

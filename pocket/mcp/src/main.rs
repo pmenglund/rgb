@@ -74,7 +74,7 @@ fn library(path: &Path) -> io::Result<(Config, Library)> {
         games.insert(
             game.id.clone(),
             Cartridge {
-                bytes: bytes(&base.join(&game.rom), 131072)?,
+                bytes: bytes(&base.join(&game.rom), rgb_pocket_session::MAX_ROM_BYTES)?,
                 descriptor: game
                     .descriptor
                     .as_ref()

@@ -188,6 +188,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
   }
   @objc func pause() { player.togglePause() }
+  @objc func mute() { player.muted.toggle() }
   @objc func grant() { player.grant() }
   @objc func reclaim() { player.reclaim() }
   @objc func copyPath() {
@@ -229,6 +230,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
     let play = menu("Game")
     item(play, "Pause or Resume", #selector(pause), "p")
+    item(play, "Mute Sound", #selector(mute))
     play.addItem(.separator())
     item(play, "Copy Session Path", #selector(copyPath))
     item(play, "Grant Codex Control Once", #selector(grant))
@@ -240,6 +242,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 extension AppDelegate: NSMenuItemValidation {
   func validateMenuItem(_ item: NSMenuItem) -> Bool {
     switch item.action {
+    case #selector(mute):
+      item.state = player.muted ? .on : .off
+      return true
     case #selector(exportReplay): return player.canExport
     case #selector(importReplay): return player.manual
     case #selector(grant), #selector(pause): return player.manual && !player.faulted

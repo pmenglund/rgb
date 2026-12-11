@@ -11,7 +11,8 @@ fn run() -> Result<(), String> {
         return Err("usage: rgb-pocket-replay DIRECTORY ROM [DESCRIPTOR]".into());
     }
     let dir = Path::new(&args[0]);
-    let rom = read_regular(Path::new(&args[1]), 131072).map_err(|e| e.to_string())?;
+    let rom = read_regular(Path::new(&args[1]), rgb_pocket_session::MAX_ROM_BYTES)
+        .map_err(|e| e.to_string())?;
     let descriptor = args
         .get(2)
         .map(|p| read_regular(Path::new(p), 65536))

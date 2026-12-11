@@ -1,4 +1,4 @@
-use crate::{cartridge::Cartridge, lcd::Lcd, timing::Timer};
+use crate::{apu::Apu, cartridge::Cartridge, lcd::Lcd, timing::Timer};
 
 const MAX_TRANSFERS: usize = 6;
 pub(crate) const MAX_INSTRUCTION_CYCLES: u64 = MAX_TRANSFERS as u64 * 4;
@@ -40,6 +40,7 @@ pub(crate) struct Bus {
     pub interrupt_enable: u8,
     select: u8,
     timer: Timer,
+    pub apu: Apu,
     vram: Box<[u8; 8192]>,
     wram: Box<[u8]>,
     oam: [u8; 160],
@@ -65,6 +66,7 @@ impl Bus {
             interrupt_flags: 1,
             interrupt_enable: 0,
             timer: Timer::new(),
+            apu: Apu::new(cgb),
             vram: Box::new([0; 8192]),
             wram: vec![0; if cgb { 32768 } else { 8192 }].into_boxed_slice(),
             oam: [0; 160],
@@ -186,12 +188,24 @@ impl Bus {
             self.dma = (offset < 159).then_some(src + 1);
         }
         self.interrupt_flags |= self.lcd.tick(&self.vram, &self.oam, dots as u32);
-        if !self.lcd.color.as_ref().is_some_and(|c| c.switching != 0) && self.timer.tick() {
-            self.interrupt_flags |= 4;
+        self.apu.tick(dots as u32);
+        if !self.lcd.color.as_ref().is_some_and(|c| c.switching != 0) {
+            let bit = if dots == 2 { 32 } else { 16 };
+            let old = self.timer.read(0xff04);
+            if self.timer.tick() {
+                self.interrupt_flags |= 4;
+            }
+            if old & !self.timer.read(0xff04) & bit != 0 {
+                self.apu.sequence();
+            }
         }
     }
 
     pub fn reset_divider(&mut self) {
+        let bit = if self.dots_per_cycle() == 2 { 32 } else { 16 };
+        if self.timer.read(0xff04) & bit != 0 {
+            self.apu.sequence();
+        }
         self.timer.write(0xff04, 0);
     }
 
@@ -242,6 +256,7 @@ impl Bus {
             0xff00 => self.joyp(),
             0xff04..=0xff07 => self.timer.read(address),
             0xff0f => self.interrupt_flags | 0xe0,
+            0xff10..=0xff3f | 0xff76..=0xff77 => self.apu.read(address),
             0xff40..=0xff4b => self.lcd.read(address),
             0xff4c..=0xff7f => self
                 .lcd
@@ -338,7 +353,9 @@ impl Bus {
             }
             0xfe00..=0xfe9f => self.oam[address as usize - 0xfe00] = value,
             0xff00 => self.joypad(value, self.buttons),
-            0xff04..=0xff07 => self.timer.write(address, value),
+            0xff04 => self.reset_divider(),
+            0xff05..=0xff07 => self.timer.write(address, value),
+            0xff10..=0xff3f => self.apu.write(address, value),
             0xff0f => self.interrupt_flags = value & 31,
             0xff46 => {
                 self.lcd.write(address, value);
@@ -368,6 +385,37 @@ mod tests {
         rom[0x143] = 0xc0;
         rom[0x14d] = 0x27;
         Machine::load(rom, crate::CGB_ENTRY).unwrap().bus
+    }
+
+    #[test]
+    fn audio_length_clocks_on_div_falling_edges_in_both_speed_modes() {
+        for double in [false, true] {
+            for early_reset in [false, true] {
+                let mut b = color_bus();
+                b.lcd.color.as_mut().unwrap().double = double;
+                b.reset_divider();
+                b.write(0xff26, 0);
+                b.write(0xff26, 0x80);
+                b.write(0xff11, 63);
+                b.write(0xff12, 0xf0);
+                b.write(0xff14, 0xc0);
+                let elapsed = if early_reset {
+                    4096
+                } else {
+                    8192 - b.dots_per_cycle()
+                };
+                while b.cycles < elapsed {
+                    b.tick();
+                }
+                assert_eq!(b.peek(0xff26), 0xf1);
+                if early_reset {
+                    b.write(0xff04, 0);
+                } else {
+                    b.tick();
+                }
+                assert_eq!(b.peek(0xff26), 0xf0);
+            }
+        }
     }
 
     #[test]

@@ -34,6 +34,14 @@ int32_t rp_close(RPGame game);
 // the failing PC and the last completed frame (zero before any picture).
 // Initialize status to zero before calling. Replay has no live PC.
 int32_t rp_status(RPGame game, RPStatus *status);
+// Drain on the owner queue, never on a real-time audio callback. Signed
+// interleaved L/R PCM at rp_audio_hz(). Capacity and written count int16_t
+// samples, not bytes. Supply room for at least two samples. Underflow writes
+// only available pairs (possibly zero), overflow drops the oldest pairs.
+// Drain a paced replay through zero samples after rp_status reports completion.
+// An accelerated replay emits no audio. This operation never advances time.
+uint32_t rp_audio_hz(void);
+int32_t rp_drain_audio(RPGame game, int16_t *samples, size_t capacity, size_t *written);
 int32_t rp_input(RPGame game, uint8_t buttons);
 int32_t rp_run(RPGame game, uint8_t running);
 int32_t rp_step(RPGame game);

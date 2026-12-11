@@ -207,6 +207,21 @@ impl Session {
         rx.recv().map_err(|_| Error::Closed)?
     }
 
+    /// Destructive, bounded read for the local playback owner. Stepping is
+    /// also supported for offline tests and paced replays. No audio device
+    /// or reader is required to advance the machine.
+    pub fn drain_audio(&self, capacity: usize) -> Result<Vec<i16>> {
+        if capacity < 2 {
+            return Err(Error::InvalidRange);
+        }
+        self.call(move |worker| {
+            let mut samples = vec![0; capacity.min(AUDIO_QUEUE_FRAMES * 2)];
+            let count = worker.m.drain_audio(&mut samples);
+            samples.truncate(count);
+            Ok(samples)
+        })
+    }
+
     pub fn connect(&self, control: bool) -> Result<Client> {
         let id = id("client");
         let revoked = Arc::new(AtomicBool::new(false));
@@ -303,8 +318,12 @@ impl Worker {
             }
             _ if self.fault.is_some() => return Err(Error::InvalidTransition),
             Operation::Buttons(buttons) => self.queued = buttons,
-            Operation::Pause if self.running => self.running = false,
+            Operation::Pause if self.running => {
+                self.m.discard_audio();
+                self.running = false;
+            }
             Operation::Resume if !self.running => {
+                self.m.discard_audio();
                 self.running = true;
                 self.deadline = Instant::now();
             }
@@ -326,6 +345,7 @@ impl Worker {
             .is_some_and(|(owner, _)| owner == client)
         {
             self.controller = None;
+            self.m.discard_audio();
             self.running = false;
             self.queued = 0;
             self.steps.clear();
