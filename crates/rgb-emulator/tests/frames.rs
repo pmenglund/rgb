@@ -101,6 +101,34 @@ fn one_machine_cycle_steps_match_full_speed_including_split_writes_and_interrupt
 }
 
 #[test]
+fn halted_cpu_resumes_a_split_interrupt_after_the_request_is_cleared() {
+    // Clear IF, enable VBlank, then EI, NOP, HALT.
+    let mut m = program(&[0xaf, 0xe0, 0x0f, 0x3e, 1, 0xea, 0xff, 0xff, 0xfb, 0, 0x76]);
+    let mut polls = 0;
+    let cancelled = m
+        .advance(0, FRAME_CYCLES, || {
+            polls += 1;
+            polls == 11
+        })
+        .unwrap_err();
+    assert_eq!(cancelled.reason, StopReason::Cancelled);
+    assert_eq!(cancelled.elapsed, 64);
+    assert_eq!(m.registers().pc, 0x10b);
+    let until_irq = 144 * 456 - m.cycles();
+    assert_eq!(
+        m.advance(0, until_irq, || false).unwrap_err().elapsed,
+        until_irq
+    );
+    assert_eq!(m.peek(0xff0f) & 1, 1);
+    for cycle in 1..=5 {
+        assert_eq!(m.advance(0, 4, || false).unwrap_err().elapsed, 4);
+        assert_eq!(m.peek(0xff0f) & 1, 0);
+        assert_eq!(m.vblank_interrupts(), 1);
+        assert_eq!(m.registers().pc, if cycle == 5 { 0x40 } else { 0x10b });
+    }
+}
+
+#[test]
 fn vblank_writes_change_the_map_before_the_completed_picture() {
     // Tile 1 has one black pixel. Switch the first tile during VBlank.
     let mut m = program(&[

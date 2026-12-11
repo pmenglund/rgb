@@ -113,7 +113,11 @@ impl Cpu {
     }
 }
 
-const PAGE: usize = 1024;
+// Align pages to the end of the WRAM mirror at FE00. Only the final
+// page needs individual reads for OAM, I/O and HRAM.
+const PAGE: usize = 512;
+type Page = Arc<[u8; PAGE]>;
+
 #[derive(Debug, Clone)]
 pub struct Snapshot {
     pub identity: Arc<Identity>,
@@ -123,7 +127,7 @@ pub struct Snapshot {
     pub game: Game,
     pub pixels: Arc<[u8]>,
     pub rgb_sha256: String,
-    pages: Vec<Arc<[u8; PAGE]>>,
+    pages: Vec<Page>,
     pub interrupts: u64,
     pub irq_line: Option<u8>,
     pub writes: rgb_emulator::Writes,
@@ -142,26 +146,33 @@ impl Snapshot {
             Some(p) => (p.pixels.clone(), p.rgb_sha256.clone()),
             None => (Arc::from(rgb), digest(rgb)),
         };
-        let pages = (0..65536 / PAGE)
-            .map(|i| {
-                let start = (i * PAGE) as u16;
-                let fallback;
-                let bytes: &[u8; PAGE] = match m.peek_slice(start, PAGE) {
-                    Some(view) => view.try_into().unwrap(),
-                    None => {
-                        fallback = std::array::from_fn(|j| m.peek(start + j as u16));
-                        &fallback
-                    }
-                };
+        let mut pages: Vec<Page> = Vec::with_capacity(65536 / PAGE);
+        for i in 0..65536 / PAGE {
+            let start = (i * PAGE) as u16;
+            // E000–FDFF is the same mapped WRAM as C000–DDFF, including
+            // changes to the selected CGB bank in this very snapshot.
+            if (0xe000..0xfe00).contains(&start) {
+                pages.push(pages[i - 0x2000 / PAGE].clone());
+                continue;
+            }
+            let fallback;
+            let bytes: &[u8; PAGE] = match m.peek_slice(start, PAGE) {
+                Some(view) => view.try_into().unwrap(),
+                None => {
+                    fallback = std::array::from_fn(|j| m.peek(start + j as u16));
+                    &fallback
+                }
+            };
+            pages.push(
                 match previous
                     .map(|p| &p.pages[i])
                     .filter(|prior| &***prior == bytes)
                 {
                     Some(page) => page.clone(),
                     None => Arc::new(*bytes),
-                }
-            })
-            .collect();
+                },
+            );
+        }
         Self {
             identity,
             frame: m.frames(),
@@ -215,4 +226,51 @@ impl Snapshot {
 pub struct Capture {
     pub id: String,
     pub snapshot: Arc<Snapshot>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Request, STEP_BUDGET, Session};
+    use rgb_emulator::{CGB_ENTRY, DMG_ENTRY};
+
+    #[test]
+    fn snapshots_match_every_mapped_byte_across_wram_bank_changes() {
+        for (entry, flag) in [(DMG_ENTRY, 0), (CGB_ENTRY, 0xc0)] {
+            // Select WRAM bank from the pad, write through the echo, then
+            // write the last mirrored byte and the first unmirrored byte.
+            let code = [
+                0xf0, 0x00, 0xe6, 7, 0xe0, 0x70, 0xea, 0, 0xf0, 0x3c, 0xea, 0xff, 0xdd, 0x3c, 0xea,
+                0, 0xde, 0x18, 0xed,
+            ];
+            let mut rom = vec![0; 32768];
+            rom[0x100..0x100 + code.len()].copy_from_slice(&code);
+            rom[0x143] = flag;
+            rom[0x14d] = 0xe7 - flag;
+            let mut m = Machine::load(rom.clone(), entry).unwrap();
+            let session = Session::open(rom, None, 1).unwrap();
+            let client = session.connect(true).unwrap();
+            let id = client.status().unwrap().identity;
+            let mut reference = Vec::new();
+            for mask in 0..8 {
+                client
+                    .set_buttons(Request::new(&id, format!("pad{mask}")), mask)
+                    .unwrap();
+                let pin = client
+                    .step(Request::new(&id, format!("step{mask}")))
+                    .unwrap();
+                m.advance(mask, STEP_BUDGET, || false).unwrap();
+                let pages = &pin.snapshot.pages;
+                assert!(Arc::ptr_eq(&pages[0xd000 / PAGE], &pages[0xf000 / PAGE]));
+                assert_eq!(m.peek(0xff70) & 7, if flag == 0 { 7 } else { 7 - mask });
+                reference.push((0..=u16::MAX).map(|a| m.peek(a)).collect::<Vec<_>>());
+                client.release(&pin.id).unwrap();
+            }
+            for (i, expected) in reference.into_iter().enumerate() {
+                let pin = client.capture(&id.run_id, Some(i as u64 + 1)).unwrap();
+                assert!(pin.snapshot.memory() == expected, "{entry} frame {}", i + 1);
+                client.release(&pin.id).unwrap();
+            }
+        }
+    }
 }

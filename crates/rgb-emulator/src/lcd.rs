@@ -15,7 +15,6 @@ pub(crate) struct Lcd {
     window_row: usize,
     drawing: Box<[u8]>,
     pub pixels: Box<[u8]>,
-    frozen: Box<[u8]>,
     pub frames: u64,
     pub interrupts: u64,
     pub last_irq_line: Option<u8>,
@@ -35,7 +34,6 @@ impl Lcd {
             interrupts: 0,
             last_irq_line: None,
             drawing: vec![255; WIDTH * HEIGHT * 3].into_boxed_slice(),
-            frozen: vec![255; WIDTH * HEIGHT * 3].into_boxed_slice(),
             pixels: vec![255; WIDTH * HEIGHT * 3].into_boxed_slice(),
         }
     }
@@ -160,13 +158,13 @@ impl Lcd {
             self.window_row = 0;
             self.window_started = false;
             self.frames += 1;
-            std::mem::swap(&mut self.frozen, &mut self.pixels);
+            // No lines are drawn during VBlank. Publish the completed scanout
+            // here and recycle the old front buffer for the next frame.
+            std::mem::swap(&mut self.drawing, &mut self.pixels);
         }
         let mut irq = 0;
         if self.dots >= VBLANK {
             if self.dots == VBLANK {
-                // Preserve the scanout even when VBlank changes the tile map.
-                std::mem::swap(&mut self.drawing, &mut self.frozen);
                 irq = 1;
             }
             // LY reports zero after the first four dots of line 153.
@@ -303,7 +301,12 @@ impl Layer<'_> {
             };
             // Keep the common, complete tile loop a fixed width so each
             // plane shift can compile to a constant bit extraction.
-            if count == 8 {
+            if count == 8 && (lo | hi) == 0 {
+                for i in 0..8 {
+                    pixels[i * 3..i * 3 + 3].copy_from_slice(&palette[0]);
+                }
+                flags.fill(Background::Transparent);
+            } else if count == 8 {
                 for i in 0..8 {
                     draw(i, 7 - i);
                 }

@@ -314,14 +314,21 @@ impl Apu {
         self.phase += dots * AUDIO_HZ;
         if self.phase >= CLOCK {
             self.phase -= CLOCK;
-            if self.samples.len() == AUDIO_QUEUE_FRAMES {
-                self.samples.pop_front();
-            }
-            let sample = self.mix();
-            self.samples.push_back(sample);
+            self.emit_sample();
         }
     }
 
+    // Keep mixing and queue management out of the per-cycle clock path.
+    #[inline(never)]
+    fn emit_sample(&mut self) {
+        if self.samples.len() == AUDIO_QUEUE_FRAMES {
+            self.samples.pop_front();
+        }
+        let sample = self.mix();
+        self.samples.push_back(sample);
+    }
+
+    #[inline(never)]
     fn advance_oscillators(&mut self) {
         let dots = std::mem::take(&mut self.oscillator_dots);
         // Bound elapsed time even when every channel is silent.

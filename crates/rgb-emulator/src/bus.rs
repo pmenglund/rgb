@@ -180,6 +180,7 @@ impl Bus {
         (offset & 4095) + 4096 * usize::from(bank)
     }
 
+    #[inline]
     fn clock(&mut self) {
         let dots = self.dots_per_cycle();
         self.cycles += dots;
@@ -310,16 +311,25 @@ impl Bus {
         // DMA active even ROM access still needs the bus arbitration below.
         let value = if address < 0x8000 && dma_source.is_none() {
             self.cart.read(address)
-        } else if self.blocked(address, dma_source) {
-            0xff
         } else {
-            self.peek(address)
+            self.read_mapped(address, dma_source)
         };
         let t = &mut self.transfers_in_flight;
         if t.limit != 0 {
             t.reads[t.cursor - 1] = value;
         }
         value
+    }
+
+    // Keep memory arbitration out of the common ROM fetch path. DMA
+    // eligibility is determined at the start of the transfer, before clock().
+    #[inline(never)]
+    fn read_mapped(&self, address: u16, dma_source: Option<u16>) -> u8 {
+        if self.blocked(address, dma_source) {
+            0xff
+        } else {
+            self.peek(address)
+        }
     }
 
     fn blocked(&self, address: u16, dma_source: Option<u16>) -> bool {

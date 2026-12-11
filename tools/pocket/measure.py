@@ -10,13 +10,14 @@ import sys
 import tempfile
 
 
-def measure(binary, rom, route, history, frames):
+def measure(binary, rom, route, history, frames, buttons=None):
     # wait4 reports a fresh process's peak, unlike the maximum across all
     # children. Include setup and historical readback in process CPU time.
+    command = [binary, rom, route, str(history), str(frames)]
+    if buttons is not None:
+        command.append(buttons)
     with tempfile.TemporaryFile() as output:
-        with subprocess.Popen(
-            [binary, rom, route, str(history), str(frames)], stdout=output
-        ) as child:
+        with subprocess.Popen(command, stdout=output) as child:
             _, status, usage = os.wait4(child.pid, 0)
             child.returncode = os.waitstatus_to_exitcode(status)
             if child.returncode:
@@ -31,14 +32,14 @@ def measure(binary, rom, route, history, frames):
     return result, metrics
 
 
-def compare(args, route, history, frames, repetitions):
+def compare(args, route, history, frames, repetitions, buttons=None):
     runs = {"before": [], "after": []}
     reference = None
     for trial in range(repetitions):
         order = list(runs) if trial % 2 == 0 else list(reversed(runs))
         for label in order:
             result, metrics = measure(
-                getattr(args, label).resolve(), args.rom, route, history, frames
+                getattr(args, label).resolve(), args.rom, route, history, frames, buttons
             )
             if reference is None:
                 reference = result

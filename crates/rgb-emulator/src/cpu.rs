@@ -14,7 +14,7 @@ fn zero(value: u8) -> u8 {
 }
 
 impl Machine {
-    /// Execute one instruction, interrupt entry or idle machine cycle.
+    /// Execute one instruction or interrupt entry. The caller clocks idle HALT cycles.
     /// Illegal instructions leave a latched fault until reset or replacement.
     pub(crate) fn execute_step(&mut self, pending: u8) -> Result<Step, Fault> {
         if let Some(fault) = self.fault {
@@ -41,10 +41,7 @@ impl Machine {
                 return Ok(Step::Interrupt { vector });
             }
         }
-        if self.halted {
-            self.bus.halt_tick();
-            return Ok(Step::Halted);
-        }
+        debug_assert!(!self.halted);
 
         let pc = self.regs.pc;
         let op = self.bus.read(pc);

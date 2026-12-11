@@ -35,6 +35,11 @@ impl Timer {
     /// A pending overflow reloads one machine cycle later, requesting IF bit 2.
     #[inline]
     pub fn tick(&mut self) -> bool {
+        if self.input_mask == 0 && !self.pending {
+            self.reloaded = false;
+            self.divider = self.divider.wrapping_add(4);
+            return false;
+        }
         self.reloaded = self.pending;
         if self.pending {
             self.pending = false;
@@ -129,6 +134,22 @@ mod tests {
         }
         assert_eq!(t.read(0xff05), 0);
         t
+    }
+
+    #[test]
+    fn disabling_timer_preserves_reload_and_advances_divider() {
+        let mut t = overflow();
+        t.write(0xff07, 0);
+        assert!(t.tick());
+        t.write(0xff05, 0x55);
+        assert_eq!(t.read(0xff05), 0x42);
+        assert!(!t.tick());
+        t.write(0xff05, 0x55);
+        for _ in 0..64 {
+            assert!(!t.tick());
+        }
+        assert_eq!(t.read(0xff05), 0x55);
+        assert_eq!(t.read(0xff04), 0xac);
     }
 
     #[test]

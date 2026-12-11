@@ -178,6 +178,37 @@ fn historical_pictures_survive_repeated_frames_pin_release_and_eviction() {
 }
 
 #[test]
+fn raw_history_bands_preserve_both_live_and_archived_pins_after_eviction() {
+    // Fill tile zero with alternating gray and white pixels. Every band
+    // would expand under run encoding, so the archive must keep it raw.
+    let rom = program(&[
+        0xaf, 0xe0, 0x40, 0x21, 0, 0x80, 0x06, 8, 0x3e, 0xaa, 0x22, 0xaf, 0x22, 0x05, 0x20, 0xf8,
+        0x3e, 0xe4, 0xe0, 0x47, 0x3e, 0x91, 0xe0, 0x40, 0x18, 0xfe,
+    ]);
+    let session = Session::open(rom, None, 1).unwrap();
+    let c = session.connect(true).unwrap();
+    let i = c.status().unwrap().identity;
+    let first = c.step(Request::new(&i, "first")).unwrap();
+    let expected = [170, 170, 170, 255, 255, 255].repeat(160 * 144 / 2);
+    assert_eq!(&*first.snapshot.pixels, expected);
+    take(&c, &i, 2);
+    let archived = c.capture(&i.run_id, Some(1)).unwrap();
+    for n in 3..=65 {
+        take(&c, &i, n);
+    }
+    assert!(matches!(
+        c.capture(&i.run_id, Some(1)),
+        Err(Error::FrameEvicted { .. })
+    ));
+    for pin in [first, archived] {
+        let held = c.pinned(&pin.id).unwrap();
+        assert_eq!(&*held.pixels, expected);
+        assert_eq!(held.rgb_sha256, digest(&expected));
+        c.release(&pin.id).unwrap();
+    }
+}
+
+#[test]
 fn pause_concurrent_readers_and_eviction_during_paging() {
     let (session, c, i) = setup(1);
     for n in 0..4 {

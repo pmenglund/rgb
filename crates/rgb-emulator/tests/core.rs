@@ -400,6 +400,44 @@ fn pending_interrupt_after_ei_halt_returns_to_halt() {
 }
 
 #[test]
+fn double_speed_halt_waits_through_hblank_and_resumes_at_vblank() {
+    use rgb_emulator::CGB_ENTRY;
+    let mut rom = cartridge(
+        &[
+            0x3e, 1, 0xe0, 0x4d, 0x10, 0, // Switch to double speed.
+            0xaf, 0xe0, 0x0f, 0x3e, 1, 0xea, 0xff, 0xff, // Enable only VBlank.
+            0x3e, 0x80, 0xe0, 0x55, 0xfb, 0, 0x76, // Arm HBlank DMA, EI, NOP, HALT.
+        ],
+        false,
+    );
+    rom[0x143] = 0xc0;
+    checksum(&mut rom);
+    let mut fast = Machine::load(rom.clone(), CGB_ENTRY).unwrap();
+    let mut split = Machine::load(rom, CGB_ENTRY).unwrap();
+    for m in [&mut fast, &mut split] {
+        assert_eq!(m.advance(0, 9000, || false).unwrap_err().elapsed, 9000);
+        assert_eq!(m.cycle_width(), 2);
+        assert_eq!(m.step(), Ok(Step::Halted));
+    }
+    let remaining = 144 * 456 + 10 - fast.cycles();
+    assert_eq!(
+        fast.advance(0, remaining, || false).unwrap_err().elapsed,
+        remaining
+    );
+    for _ in 0..remaining / 2 {
+        assert_eq!(split.advance(0, 2, || false).unwrap_err().elapsed, 2);
+    }
+    assert_eq!(split.cycles(), 144 * 456 + 10);
+    assert_eq!(split.vblank_interrupts(), 1);
+    assert_eq!(split.registers().pc, 0x40);
+    assert_eq!(split.registers(), fast.registers());
+    assert_eq!(split.peek(0xff55), 0); // HALT skipped each HBlank.
+    for address in 0..=u16::MAX {
+        assert_eq!(split.peek(address), fast.peek(address), "{address:04x}");
+    }
+}
+
+#[test]
 fn color_entry_speed_round_trip_and_frame_clock_survive_split_execution() {
     use rgb_emulator::{CGB_ENTRY, FRAME_CYCLES};
     let mut rom = cartridge(

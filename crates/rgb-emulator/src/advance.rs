@@ -58,9 +58,16 @@ impl Machine {
         }
     }
 
+    #[inline]
     fn step_bounded(&mut self, budget: u64) -> Result<Step, Fault> {
         if self.bus.stall() {
             return Ok(Step::Stalled);
+        }
+        // HALT consumes exactly one cycle until an enabled interrupt arrives.
+        // Stalls still take priority, and a split interrupt must replay first.
+        if self.halted && self.in_flight.is_none() && self.bus.pending() == 0 {
+            self.bus.halt_tick();
+            return Ok(Step::Halted);
         }
         // A block can begin between two transfers of the same instruction.
         // Suspend at that edge and resume only after the DMA stall.
@@ -73,6 +80,13 @@ impl Machine {
         if self.in_flight.is_none() && budget >= MAX_INSTRUCTION_CYCLES {
             return self.execute_step(self.bus.pending());
         }
+        self.split_step(budget)
+    }
+
+    // Most instructions fit. Keep transfer recording and register restoration
+    // off the path taken between timing boundaries.
+    #[inline(never)]
+    fn split_step(&mut self, budget: u64) -> Result<Step, Fault> {
         let initial = self.in_flight.take().unwrap_or(InFlight {
             regs: self.regs,
             enable_pending: self.enable_pending,
