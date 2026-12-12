@@ -36,9 +36,6 @@ impl Vm {
         joy0: u8,
         mut observe: impl FnMut(Step, &Self),
     ) -> Result<Pass, Error> {
-        if self.finished {
-            return Ok(Pass::Done);
-        }
         // A PC below origin wraps beyond the fixed bank. Allow an empty
         // suffix at the end, where the normal opcode check reports the fault.
         let origin = rom.origin();

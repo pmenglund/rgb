@@ -178,3 +178,42 @@ fn assignments_commit_on_either_side_of_busy_and_idle() {
         compare(0x1200, &[&script[..], suffix].concat());
     }
 }
+
+#[test]
+fn stop_is_observed_once_before_restart_on_each_compact_path() {
+    fn run<const FIXED: bool>() {
+        for n in [INSTRUCTIONS_PER_PASS - 1, INSTRUCTIONS_PER_PASS] {
+            let mut bytes = [2, 0].repeat(n);
+            bytes.extend([0, 0x18, 0]);
+            let mut cart = Script::<FIXED> {
+                origin: 0,
+                bytes: &bytes,
+            };
+            let mut vm = Vm::new(0, 0);
+            let mut pcs = Vec::new();
+            let mut observe = |step: rgb_vm::Step, _: &Vm| pcs.push(step.pc);
+            if n == INSTRUCTIONS_PER_PASS {
+                assert_eq!(vm.run_pass(&mut cart, 0, &mut observe), Ok(Pass::Busy));
+            }
+            assert_eq!(vm.run_pass(&mut cart, 0, &mut observe), Ok(Pass::Done));
+            let stop = (2 * n) as u16;
+            assert_eq!(pcs, (0..=stop).step_by(2).collect::<Vec<_>>());
+            assert_eq!(vm.pc(), stop);
+
+            // A completed script must not even request the fixed mapping.
+            // This origin would fail the test cartridge's checked constructor.
+            cart.origin = 0x4000;
+            assert_eq!(
+                vm.run_pass(&mut cart, 0, |_, _| panic!("second STOP")),
+                Ok(Pass::Done)
+            );
+            cart.origin = 0;
+            vm.start_script(0, stop + 1);
+            assert_eq!(vm.run_pass(&mut cart, 0, |_, _| {}), Ok(Pass::Idle));
+            assert_eq!(vm.run_pass(&mut cart, 0, |_, _| {}), Ok(Pass::Done));
+            assert_eq!(vm.pc(), stop + 2);
+        }
+    }
+    run::<true>();
+    run::<false>();
+}

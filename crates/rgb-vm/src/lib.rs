@@ -432,8 +432,15 @@ impl Vm {
         mut observe: impl FnMut(Step, &Self),
     ) -> Result<Pass, Error> {
         #[cfg(not(feature = "extended"))]
-        if let Some(read) = C::fixed_rom() {
-            return self.fixed_pass(read(cart), joy0, observe);
+        {
+            // A completed compact context does not need a cartridge mapping.
+            // The extended scheduler may still have other runnable contexts.
+            if self.finished {
+                return Ok(Pass::Done);
+            }
+            if let Some(read) = C::fixed_rom() {
+                return self.fixed_pass(read(cart), joy0, observe);
+            }
         }
         let result = self.schedule(|vm| vm.step(cart, joy0), &mut observe);
         #[cfg(feature = "extended")]
@@ -474,9 +481,6 @@ impl Vm {
         mut execute: impl FnMut(&mut Self) -> Result<Step, Error>,
         observe: &mut impl FnMut(Step, &Self),
     ) -> Result<Pass, Error> {
-        if self.finished {
-            return Ok(Pass::Done);
-        }
         for _ in 0..INSTRUCTIONS_PER_PASS {
             let step = execute(self)?;
             observe(step, self);
