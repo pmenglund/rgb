@@ -61,7 +61,20 @@ def first_open_frame(package, closed_ref, open_ref, skip_redraw):
                    color_palette=(0xffffff, 0xaaaaaa, 0x555555, 0))
         try:
             gb.set_emulation_speed(0)
-            gb.tick(120)
+            start = json.loads((ROOT / "docs/journal/P02/replay.json").read_text())["checks"][0]
+            seen = False
+            for _ in range(120):
+                gb.tick()
+                ready = hashlib.sha256(gb.screen.ndarray[:, :, 0].tobytes()).hexdigest() == start["screen_sha256"]
+                record = read_state(gb, layout)
+                if ready != (record is not None):
+                    raise ValueError("first inspection state must coincide with the first room scanout")
+                if not seen and ready:
+                    if record["state"] != dict(game_update=1, player_x=6, player_y=8, door_open=False):
+                        raise ValueError("unexpected first inspection state")
+                    seen = True
+            if not seen:
+                raise ValueError("no initial inspection state")
             gb.button_press("right")
             gb.tick(5)
             gb.button_release("right")

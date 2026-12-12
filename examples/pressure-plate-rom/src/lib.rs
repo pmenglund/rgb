@@ -73,6 +73,8 @@ fn main() -> ! {
     draw_room(&mut port, &room);
     #[cfg(rgb_inspect)]
     let mut update = 0u16;
+    #[cfg(all(rgb_inspect, not(rgb_inspect_named)))]
+    let mut first_scanout = true;
     let mut previous = 0;
     loop {
         let pad = port.joypad();
@@ -100,7 +102,14 @@ fn main() -> ! {
             #[cfg(rgb_inspect_named)]
             inspection::publish(update, old, was_open);
             #[cfg(not(rgb_inspect_named))]
-            inspection::publish(snapshot);
+            {
+                // PyBoy still presents a blank picture on the first frame
+                // after LCD enable. Wait for a full scanout before publishing.
+                if !first_scanout {
+                    inspection::publish(snapshot);
+                }
+                first_scanout = false;
+            }
             update = update.wrapping_add(1);
         }
     }

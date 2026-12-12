@@ -85,7 +85,9 @@ extern "C" fn store_video(address: u16, value: u8) {
 
 impl FrameIo for Dmg {
     fn supports_video(&self, address: VideoAddress) -> bool {
-        matches!(address.address(), 0x8000..=0x9fff | 0xfe00..=0xfe9f | 0xff40 | 0xff42..=0xff43 | 0xff47..=0xff4b)
+        // VideoAddress already excludes unmapped registers. Only CGB
+        // registers lie above the last DMG register (WX).
+        address.address() <= 0xff4b
     }
 
     fn joypad(&self) -> u8 {
@@ -99,7 +101,8 @@ impl FrameIo for Dmg {
             while unsafe { read_volatile(LY) } < 144 {}
         }
         let mut applied = 0;
-        for write in writes {
+        let mut pending = writes;
+        while let Some((write, rest)) = pending.split_first() {
             let address = write.address.address();
             if !self.supports_video(write.address) {
                 break;
@@ -111,6 +114,7 @@ impl FrameIo for Dmg {
                 break;
             }
             store_video(address, write.value);
+            pending = rest;
             applied += 1;
         }
         self.joy = read_joypad();
@@ -446,6 +450,19 @@ _rgb_music_call:
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dmg_accepts_only_monochrome_video_addresses() {
+        let dmg = Dmg { joy: 0 };
+        for raw in 0..=u16::MAX {
+            let supported = VideoAddress::new(raw).is_some_and(|a| dmg.supports_video(a));
+            assert_eq!(
+                supported,
+                matches!(raw, 0x8000..=0x9fff | 0xfe00..=0xfe9f | 0xff40 | 0xff42..=0xff43 | 0xff47..=0xff4b),
+                "address {raw:#06x}"
+            );
+        }
+    }
 
     #[test]
     fn fixed_rom_rejects_out_of_window_ranges() {
