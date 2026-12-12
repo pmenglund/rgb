@@ -1,0 +1,45 @@
+{
+  "task_id": "V09",
+  "baseline_commit": "d4e29b2861b7e88c331845d260c15e58451bdaac",
+  "window_start_utc": "2026-12-12T01:25:47+00:00",
+  "window_end_utc": "2026-12-12T01:42:48+00:00",
+  "elapsed_seconds": 1021,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "measured_total_tokens": null,
+  "status": "unavailable",
+  "source_commit": "f59fbf15104709493e37aefb3f5ce2f431b6f7f3",
+  "result_commit": "git log -1 -- docs/journal/V09/run.json",
+  "environment": {
+    "host": "macOS arm64",
+    "pyboy": "2.9.0",
+    "compiler": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)"
+  },
+  "commands": [
+    "cargo xtask verify verify-generated verify-benchmark",
+    "cargo test --release --locked --offline --no-default-features -p rgb-vm -p rgb-target",
+    "sh tools/verify-native.sh",
+    "cargo xtask verify-frame-benchmark verify-demo verify-pressure-plate verify-starter verify-viability verify-target-vm verify-compact-benchmark",
+    "sh tools/pocket/build-fixtures.sh \"$out\"",
+    "cargo xtask verify-pocket verify-pocket-compat"
+  ],
+  "outcome": "All 11 local gates, production replays, target stores, compact timing, starter, native, host and generated tests passed. Pocket and Mac checks passed.",
+  "attempts": "Tested address guard, index, suffix, by-value, length, early-empty, helper and inline variants. The suffix and guard saved 22,140 and 25,020 active T-cycles in Lantern Room and Pressure Plate respectively. An early inspector snapshot failed on frame 89. Verified the first complete picture and state on frame 90. An injected wrong video value was rejected.",
+  "decision": "Retain the checked slice and the monochrome cutoff. QA requested explicit production LCD checks, an exact initial picture and update check, and complete records. Added all three plus a negative control.",
+  "scope": "Local host and emulated SM83. Hosted CI, cloud and physical device pending.",
+  "human_interventions": [],
+  "artifacts": {
+    "compact.json": "10d85458f5758da0057553d8a1c0c7ecec3fe1d25322083748f6dd6a5ba48801",
+    "control.json": "34c3c407011d391f9590e89659b85d994872c0fe1051402b564adedaef429d61",
+    "demo.json": "03251db418cbb67f680699fb749e1aac1faf5e4e8ecd76f973833d04f25fe582",
+    "frames.json": "9eb15924874dd8c7d2393f97ba4f2453a18514406f542867f8711b8abf81e7cf",
+    "intrinsic.json": "93478e4afd3f7ec95477a3f13165b6f9cd97367b03eca447c9f91b964819d93d",
+    "plate.json": "4ee3df24dab32760d8ad0a5dd214f21bf8d6035225b4f544a9eeb4c22e7fe458",
+    "report.json": "4c2f53f9fae1b8111ccb78123251ba359cd897c2d756357cecba226a156f220f",
+    "roms.json": "07f3502b0dba03cdc7ec789f4b153a28dd3f3158963f9736206a7f450fd441ff",
+    "target-layout.json": "11d2d6c6e00772c2c48332ce538d85ac2b05a4f155220ccefb9a2644dc9d2c6d",
+    "token-usage.json": "3aff879580413fd23becd242e57e95d04d49512008a956e57ea4bc3a0c4943c6",
+    "video.json": "881695541ff89a98fd2d77aff153e5987cd29d903d47c4471867c51f5486075b"
+  }
+}

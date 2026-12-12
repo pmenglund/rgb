@@ -62,8 +62,10 @@ def verify(tmp, output):
     rom = game / "target/pressure-plate.gb"
     baseline = tmp / "baseline"
     replay(rom, baseline)
-    expected = ROOT / "docs/journal/P02/replay.json"
-    if (baseline / "replay.json").read_bytes() != expected.read_bytes():
+    default = json.loads((ROOT / "docs/journal/P02/replay.json").read_text())
+    build = json.loads((ROOT / "docs/journal/V09/plate.json").read_text())["production"]
+    default.update(rom_sha256=build["rom_sha256"], boot_frame=build["boot_frame"])
+    if json.loads((baseline / "replay.json").read_text()) != default:
         raise ValueError("the unedited starter differs from the recorded P02 game")
 
     old = "pub const PLATE: Cell = (7, 9);"
@@ -79,7 +81,6 @@ def verify(tmp, output):
     env["EMULATOR"] = str(launcher)
     cargo("gb", "run")
     changed = json.loads((edited / "replay.json").read_text())
-    default = json.loads(expected.read_text())
     if changed["rom_sha256"] == default["rom_sha256"]:
         raise ValueError("moving the switch must change the cartridge")
     if (game / "Cargo.lock").read_bytes() != locked:

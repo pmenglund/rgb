@@ -53,6 +53,8 @@ The December 8 B02 lantern profile used **10,511,260 additional measured tokens 
 
 **V08** · [Assignments and busy passes](docs/journal/V08/PROGRESS.md) brought all 12 measured instruction paths below C. Busy resumption remains more expensive. [Usage record](docs/journal/V08/token-usage.json)
 
+**V09** · [Shared frame processing](docs/journal/V09/PROGRESS.md) reduced Lantern Room and Pressure Plate replay work by 7.3% and 6.8%. [Usage record](docs/journal/V09/token-usage.json)
+
 **I02** · [Cargo integration](docs/journal/I02/PROGRESS.md) used **6,889,342 measured tokens (partial)**. [Usage record](docs/journal/I02/token-usage.json)
 
 **P02** · [Rust pressure-plate game](docs/journal/P02/PROGRESS.md) used **9,820,795 measured tokens (partial)**. [Usage record](docs/journal/P02/token-usage.json)

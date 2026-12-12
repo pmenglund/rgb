@@ -24,6 +24,7 @@ VM_REVISION = Path("reference/vm-revision").read_text().strip()
 LANTERN_BUILD = load(f"docs/journal/{VM_REVISION}/roms.json")["game"]
 LANTERN = load("docs/journal/P01/comparison.json")["frames"]
 PLATE = load("docs/journal/P02/replay.json")
+PLATE_BUILD = load("docs/journal/V09/plate.json")["production"]
 if len(LANTERN) != 66 or len(PLATE["checks"]) != 20 or len(PLATE["directions"]) != 19:
     sys.exit("incomplete gameplay oracle")
 
@@ -185,7 +186,7 @@ def plate():
             if i:
                 for _ in range(3):
                     frames.append(compare("plate", len(frames), advance(0), cells, pixels))
-        return {"ready": boot, "pyboy_boot": PLATE["boot_frame"], "checks": checks, "frames": frames}
+        return {"ready": boot, "pyboy_boot": PLATE_BUILD["boot_frame"], "checks": checks, "frames": frames}
 
 
 report = {"lantern": lantern(), "held": held_start(), "plate": plate(), "rejected": {}}

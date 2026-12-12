@@ -18,7 +18,15 @@ build() {
     python3 tools/vm-rom-layout.py "$llvm" "$target/rgb-vm-rom.elf" "$dir/layout.json"
 }
 journal=docs/journal/$(cat reference/vm-revision)
-jq --slurpfile builds "$journal/roms.json" '.rom_sha256 = $builds[0].vm_test_rom_sha256' docs/journal/V02/target-traces.json > "$scratch/expected.json"
+# Retain V02's VM traces, physical word stores, joypad and video payloads.
+# The faster V09 loop changes only the scanlines and batch boundaries.
+jq --slurpfile builds "$journal/roms.json" --slurpfile timing docs/journal/V09/video.json '
+    .rom_sha256 = $builds[0].vm_test_rom_sha256 |
+    .port_probe.writes_per_frame = $timing[0].counts |
+    .port_probe.observed_video_stores |=
+        [to_entries[] | $timing[0].stores[.key] as $t | [$t[0], .value[1], .value[2], $t[1], .value[4], .value[5]]] |
+    .cases[].video_writes |= [to_entries[] | .value[2] = $timing[0].lines[.key] | .value]
+    ' docs/journal/V02/target-traces.json > "$scratch/expected.json"
 for run in first second; do
     dir="$scratch/$run"
     sh tools/prepare-target-workspace.sh vm-rom "$dir"

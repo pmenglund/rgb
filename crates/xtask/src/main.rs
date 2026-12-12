@@ -34,6 +34,7 @@ const SCRIPT_TASKS: &[(&str, &str)] = &[
         "verify-compact-benchmark",
         "tools/verify-compact-benchmark.sh",
     ),
+    ("verify-frame-benchmark", "tools/verify-frame-benchmark.sh"),
     ("verify-input", "tools/verify-input.sh"),
     ("verify-target-vm", "tools/verify-target-vm.sh"),
     ("verify-demo", "tools/verify-demo.sh"),
@@ -170,6 +171,7 @@ fn verify() -> io::Result<()> {
         "tools/verify-oracle.sh",
         "tools/test-reference-checks.sh",
         "tools/build-benchmark.sh",
+        "tools/verify-frame-benchmark.sh",
         "tools/verify-compact-benchmark.sh",
     ] {
         run(Command::new("sh").args(["-n", script]))?;

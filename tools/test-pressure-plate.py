@@ -60,7 +60,7 @@ def observe(gb, player, opened, label, plate):
                 screen_sha256=hashlib.sha256(picture.tobytes()).hexdigest())
 
 
-def replay(rom, output, *, plate=PLATE, route=ROUTE):
+def replay(rom, output, *, plate=PLATE, route=ROUTE, observer=None):
     INPUT["boot"]["check_emulator"]()
     data = rom.read_bytes()
     INPUT["boot"]["check_header"](data, b"PRESSURE PLATE", 0)
@@ -78,15 +78,28 @@ def replay(rom, output, *, plate=PLATE, route=ROUTE):
                 raise ValueError("cartridge did not display the closed door")
             gb.tick(3, True, False)
             checks = [observe(gb, (6, 8), False, "start", plate)]
+            if observer:
+                observer.arm(gb)
+
+            def advance(count):
+                for _ in range(count):
+                    if observer:
+                        observer.begin(gb)
+                    gb.tick(1, True, False)
+                    if observer:
+                        observer.end(gb)
+
             for button, player, opened, label in route:
                 gb.button_press(button)
-                gb.tick(5, True, False)  # A held direction gives one move.
+                advance(5)  # A held direction gives one move.
                 checks.append(observe(gb, player, opened, label, plate))
                 gb.button_release(button)
-                gb.tick(3, True, False)
+                advance(3)
                 observe(gb, player, opened, label, plate)
                 if label == "through-door":
                     INPUT["write_capture"](output / "through-door.png", gb.screen.ndarray[:, :, 0])
+            if observer:
+                observer.finish(gb)
         finally:
             gb.stop(save=False)
     report = dict(rom_sha256=hashlib.sha256(data).hexdigest(), boot_frame=boot,

@@ -11,4 +11,5 @@ example="$scratch/examples/pressure-plate-rom"
 cmp "$scratch/Cargo.lock" examples/pressure-plate-rom/Cargo.lock
 mkdir -p "$output"
 cp "$example/target/pressure-plate.gb" "$output/pressure-plate.gb"
+cp "$example/target/pressure-plate.elf" "$output/pressure-plate.elf"
 echo "$output/pressure-plate.gb"

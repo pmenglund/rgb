@@ -14,7 +14,9 @@ sh tools/build-pressure-plate.sh "$output"
 sh tools/build-pressure-plate.sh "$scratch/repeat"
 cmp "$output/pressure-plate.gb" "$scratch/repeat/pressure-plate.gb"
 "$python" tools/test-pressure-plate.py "$output/pressure-plate.gb" "$output"
-cmp "$output/replay.json" docs/journal/P02/replay.json
+jq --slurpfile builds docs/journal/V09/plate.json '. + ($builds[0].production | {rom_sha256, boot_frame})' \
+    docs/journal/P02/replay.json > "$scratch/expected.json"
+cmp "$output/replay.json" "$scratch/expected.json"
 cmp "$output/through-door.png" docs/journal/P02/through-door.png
 
 # Exercise both native collision rules in disposable builds.

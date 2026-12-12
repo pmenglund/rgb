@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "build_revision": "35e75c4d519ac3e8d9ddcf461250b2d494aecd25",
+  "build_revision": "f59fbf15104709493e37aefb3f5ce2f431b6f7f3",
   "roms": [
     {
       "role": "lantern-room",
       "source": "examples/demo-rom",
       "file": "lantern-room.gb",
       "bytes": 131072,
-      "sha256": "06621af490b915b28622557d777160794db036bc8172bd9c74967a7a5cf520b9",
+      "sha256": "3165df09eb3ff2198b7779c8fc1dc8b9195766dd246a9320c32224e4d6a4c478",
       "descriptor_sha256": null
     },
     {
@@ -15,7 +15,7 @@
       "source": "examples/pressure-plate-rom",
       "file": "pressure-plate.gb",
       "bytes": 32768,
-      "sha256": "c944ab717a86ab5479155267736d33a2c7d2424194c3addb6e679ad57eb34cb3",
+      "sha256": "50692b0c5b47b470c18da51aed9fcaa0435b1d01eea5dd139cedcf6b91b2136d",
       "descriptor_sha256": null
     }
   ]

@@ -1,0 +1,39 @@
+{
+  "lantern": {
+    "boot_frame": 83,
+    "rom_sha256": "3165df09eb3ff2198b7779c8fc1dc8b9195766dd246a9320c32224e4d6a4c478",
+    "frames": 66,
+    "active": 281872,
+    "peak": 6484,
+    "costs": {
+      "video_loop": 29088,
+      "joypad": 13200,
+      "tile_lookups": 8480,
+      "script": 4880
+    },
+    "polling": 4352912,
+    "fixed": 4585,
+    "wram": 1675,
+    "stack": 90,
+    "stores": 52,
+    "store_sequence_sha256": "8bacaf4fa5dd63ae0dcf3470610ef2a16193e8c91e7e7dd2d3dae9760008de6b"
+  },
+  "plate": {
+    "rom_sha256": "50692b0c5b47b470c18da51aed9fcaa0435b1d01eea5dd139cedcf6b91b2136d",
+    "boot_frame": 88,
+    "frames": 152,
+    "active": 341128,
+    "peak": 4532,
+    "costs": {
+      "video_loop": 29444,
+      "joypad": 30400,
+      "movement_and_collision": 83108
+    },
+    "polling": 10332928,
+    "fixed": 2612,
+    "wram": 6,
+    "stack": 44,
+    "stores": 33,
+    "store_sequence_sha256": "973732969a193f6384cabe7e3ea2fe695982aec791b34f64472b3eb840c460d9"
+  }
+}

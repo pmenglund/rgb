@@ -1,0 +1,82 @@
+{
+  "sections": {
+    ".bss": {
+      "size": 1758,
+      "start": 49152
+    },
+    ".data": {
+      "size": 0,
+      "start": 49152
+    },
+    ".text": {
+      "size": 4630,
+      "start": 417
+    },
+    ".text.rrt0": {
+      "size": 81,
+      "start": 336
+    },
+    "_ENTRY": {
+      "size": 4,
+      "start": 256
+    },
+    "_HEADER": {
+      "size": 13,
+      "start": 323
+    },
+    "_INT_JOYPAD": {
+      "size": 3,
+      "start": 96
+    },
+    "_INT_SERIAL": {
+      "size": 3,
+      "start": 88
+    },
+    "_INT_STAT": {
+      "size": 3,
+      "start": 72
+    },
+    "_INT_TIMER": {
+      "size": 3,
+      "start": 80
+    },
+    "_INT_VBL": {
+      "size": 3,
+      "start": 64
+    },
+    "_LOGO": {
+      "size": 48,
+      "start": 260
+    },
+    "_RST20": {
+      "size": 1,
+      "start": 32
+    },
+    "_RST28": {
+      "size": 5,
+      "start": 40
+    },
+    "_RST30": {
+      "size": 7,
+      "start": 48
+    },
+    "_TITLE": {
+      "size": 11,
+      "start": 308
+    }
+  },
+  "stack_top": 57344,
+  "static_end": 50910,
+  "symbols": {
+    "_INPUT_SCRIPT": 5021,
+    "_STACK_SCRIPT": 5033,
+    "_V02_CASE": 49206,
+    "_V02_EVENTS": 49207,
+    "_V02_PROBE": 49158,
+    "_V02_RECORD": 49208,
+    "_V02_STATE": 49240,
+    "_rgb_dmg_store_video": 4821,
+    "_rgb_vm_commit_word": 4948,
+    "_v02_publish": 4415
+  }
+}

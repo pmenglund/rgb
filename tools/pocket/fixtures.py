@@ -23,7 +23,7 @@ def prepare(destination, builds=Path("target")):
     manifest = Path("compatibility/rgb-pocket/production.json").read_bytes()
     revision = Path("reference/vm-revision").read_text().strip()
     lantern = json.loads(Path(f"docs/journal/{revision}/roms.json").read_text())
-    plate = json.loads(Path("docs/journal/P02/replay.json").read_text())
+    plate = json.loads(Path("docs/journal/V09/plate.json").read_text())["production"]
     inputs = {
         "lantern-room": (builds / "p01/rust/lantern-room.gb", lantern["game"]),
         "pressure-plate": (builds / "p02/pressure-plate.gb", plate),

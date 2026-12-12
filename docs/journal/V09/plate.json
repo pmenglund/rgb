@@ -1,0 +1,10 @@
+{
+  "production": {
+    "rom_sha256": "50692b0c5b47b470c18da51aed9fcaa0435b1d01eea5dd139cedcf6b91b2136d",
+    "boot_frame": 88
+  },
+  "edited": {
+    "rom_sha256": "139bcd9d9778162215c6628bc45cb43bc8dd127690b5dcb94c4f0d5fa0577eab",
+    "boot_frame": 88
+  }
+}
