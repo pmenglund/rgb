@@ -432,3 +432,85 @@ fn poll_consumes_the_loaded_flag_once() {
     assert_eq!(vm.run_pass(&mut rom, 0, |_, _| {}), Ok(Pass::Done));
     assert_eq!(&vm.globals()[..2], &[1, 0]);
 }
+
+#[cfg(feature = "extended")]
+#[test]
+fn fixed_operand_blocks_match_ordered_reads_at_every_truncation() {
+    use std::cell::Cell;
+
+    struct Mapped<'a> {
+        bytes: &'a [u8],
+        blocks: Cell<usize>,
+    }
+
+    impl Cartridge for Mapped<'_> {
+        fn read_rom(&mut self, location: RomAddress) -> Option<u8> {
+            self.bytes.get(usize::from(location.address())).copied()
+        }
+
+        fn fixed_operands<const N: usize>(&self, address: u16) -> Option<[u8; N]> {
+            let bytes = self.bytes.get(usize::from(address)..)?.get(..N)?;
+            self.blocks.set(self.blocks.get() + 1);
+            bytes.try_into().ok()
+        }
+    }
+
+    fn run(rom: &mut impl Cartridge) -> (Result<rgb_vm::Step, Error>, u16, [u16; 4]) {
+        let mut vm = Vm::new(3, 0);
+        vm.globals_mut()[..4].copy_from_slice(&[1, 2, 42, 0]);
+        let result = vm.step(rom, 0);
+        (result, vm.pc(), vm.globals()[..4].try_into().unwrap())
+    }
+
+    for program in [
+        &[0x14, 0x12, 0x34, 0, 1][..],
+        &[0x13, 0, 1, 0, 3],
+        &[0x28, 0, 2, 0, 0],
+        &[0x29, 0, 1, 0, 3],
+        &[0x29, 0xff, 0xff, 0, 3], // Invalid source before a truncated destination.
+        &[0x13, 0, 2, 0x03, 0],    // Absolute stack index.
+        &[0x06, 0, 1, 7, 1, 0, 3],
+        &[0x06, 0x7f, 0xff, 7, 1, 0, 3],
+        &[0x0f, 0, 0, 33, 0, 1, 0, 2, 4],
+        &[0x1a, 0, 0, 33, 0, 42, 0, 2, 1],
+        &[0x1a, 1, 0, 33, 0, 42, 0, 2, 1], // Underflow precedes comparison.
+    ] {
+        for end in 0..=program.len() {
+            let bytes = &program[..end];
+            let mut mapped = Mapped {
+                bytes,
+                blocks: Cell::new(0),
+            };
+            assert_eq!(run(&mut mapped), run(&mut Bytes(bytes)), "{bytes:02x?}");
+            if end == program.len() {
+                assert_eq!(mapped.blocks.get(), 1);
+            }
+        }
+    }
+}
+
+#[cfg(feature = "extended")]
+#[test]
+fn word_transfer_reads_the_last_byte_before_reporting_the_missing_high_byte() {
+    struct LastByte(Vec<(u8, u16)>);
+    impl Cartridge for LastByte {
+        fn read_rom(&mut self, at: RomAddress) -> Option<u8> {
+            self.0.push((at.mapped_bank(), at.address()));
+            match at.address() {
+                0x7fff => Some(0x34),
+                n => [0x06, 0x7f, 0xff, 7, 1, 0, 3].get(usize::from(n)).copied(),
+            }
+        }
+    }
+    let mut vm = Vm::new(3, 0);
+    let mut rom = LastByte(vec![]);
+    assert_eq!(
+        vm.step(&mut rom, 0),
+        Err(Error::MissingByte {
+            bank: 7,
+            address: 0x8000
+        })
+    );
+    assert_eq!(rom.0.last(), Some(&(7, 0x7fff)));
+    assert_eq!((vm.pc(), vm.bank(), vm.globals()[3]), (0, 3, 0));
+}

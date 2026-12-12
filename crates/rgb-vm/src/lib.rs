@@ -382,6 +382,9 @@ impl Vm {
     }
 
     fn variable(&self, index: i16) -> Result<Word, Error> {
+        if (index as u16) < GLOBAL_WORDS as u16 {
+            return Ok(Word::Global(index as u16));
+        }
         if index < 0 {
             let position = i16::from(self.depth) + index;
             return u8::try_from(position)
@@ -389,9 +392,7 @@ impl Vm {
                 .map_err(|_| Error::InvalidVariable(index));
         }
         #[cfg(feature = "extended")]
-        if (GLOBAL_WORDS..GLOBAL_WORDS + threads::CONTEXTS * STACK_WORDS)
-            .contains(&(index as usize))
-        {
+        if (index as usize) < GLOBAL_WORDS + threads::CONTEXTS * STACK_WORDS {
             if let Some(offset) = (index as usize).checked_sub(self.stack_base()) {
                 if offset < STACK_WORDS {
                     return Ok(Word::Stack(offset as u8));
@@ -399,11 +400,7 @@ impl Vm {
             }
             return Ok(Word::Global(index as u16));
         }
-        if (index as usize) < GLOBAL_WORDS {
-            Ok(Word::Global(index as u16))
-        } else {
-            Err(Error::InvalidVariable(index))
-        }
+        Err(Error::InvalidVariable(index))
     }
 
     fn read_word(&self, word: Word) -> u16 {
@@ -442,7 +439,14 @@ impl Vm {
                 return self.fixed_pass(read(cart), joy0, observe);
             }
         }
+        #[cfg(not(feature = "extended"))]
         let result = self.schedule(|vm| vm.step(cart, joy0), &mut observe);
+        #[cfg(feature = "extended")]
+        let result = self.schedule(|vm| {
+            let step = vm.step(cart, joy0)?;
+            observe(step, vm);
+            Ok(step.outcome)
+        });
         #[cfg(feature = "extended")]
         if result == Ok(Pass::Idle) {
             self.end_input_frame(joy0);
@@ -460,15 +464,12 @@ impl Vm {
         mut before: impl FnMut(&Self) -> T,
         mut after: impl FnMut(T, Step, &Self),
     ) -> Result<Pass, Error> {
-        let pass = self.schedule(
-            |vm| {
-                let entry = before(vm);
-                let step = vm.step(cart, joy)?;
-                after(entry, step, vm);
-                Ok(step)
-            },
-            &mut |_, _| {},
-        )?;
+        let pass = self.schedule(|vm| {
+            let entry = before(vm);
+            let step = vm.step(cart, joy)?;
+            after(entry, step, vm);
+            Ok(step.outcome)
+        })?;
         if pass == Pass::Idle {
             self.end_input_frame(joy);
         }
@@ -516,10 +517,10 @@ impl Vm {
         #[cfg(all(feature = "native-sm83", target_arch = "sm83"))]
         {
             let banks = cart.code_banks().ok_or(Error::UnavailableMapper)?;
-            unsafe { banks.run(1, || self.dispatch(cart, joy0)) }
+            unsafe { banks.run(1, || self.dispatch(cart, joy0, |step, _| step)) }
         }
         #[cfg(not(all(feature = "native-sm83", target_arch = "sm83")))]
-        self.dispatch(cart, joy0)
+        self.dispatch(cart, joy0, |step, _| step)
     }
 
     #[cfg_attr(all(feature = "native-sm83", target_arch = "sm83"), inline(never))]
@@ -527,13 +528,18 @@ impl Vm {
         all(feature = "native-sm83", target_arch = "sm83"),
         link_section = ".rgb.dispatch"
     )]
-    fn dispatch(&mut self, cart: &mut impl Cartridge, joy0: u8) -> Result<Step, Error> {
+    // Let a pass consume the committed step here. Untraced SM83 builds
+    // then return only the outcome, while step() still returns all fields.
+    fn dispatch<T>(
+        &mut self,
+        cart: &mut impl Cartridge,
+        joy0: u8,
+        observe: impl FnOnce(Step, &Self) -> T,
+    ) -> Result<T, Error> {
         if self.finished {
             return Err(Error::Finished);
         }
         let start = self.pc;
-        #[cfg(feature = "extended")]
-        let joy0 = self.effective_joy(joy0);
         // Read the opcode at the current PC before constructing the operand
         // stream. On SM83 this avoids a separate mutable stream call on every
         // instruction. A valid ROM address is below 8000, so +1 fits.
@@ -543,6 +549,20 @@ impl Vm {
                 bank: self.bank,
                 address: start,
             })?;
+        if opcode == 0 {
+            self.finished = true;
+            return Ok(observe(
+                Step {
+                    pc: start,
+                    opcode,
+                    write: None,
+                    outcome: Outcome::Done,
+                },
+                self,
+            ));
+        }
+        #[cfg(feature = "extended")]
+        let joy0 = self.effective_joy(joy0);
         let mut stream = Stream {
             cart,
             bank: self.bank,
@@ -551,11 +571,6 @@ impl Vm {
         let mut outcome = Outcome::Continue;
         let mut write = None;
         match opcode {
-            0x00 => {
-                self.finished = true;
-                stream.address = start;
-                outcome = Outcome::Done;
-            }
             0x01 => {
                 let value = stream.word()?;
                 if usize::from(self.depth) == STACK_WORDS {
@@ -570,16 +585,115 @@ impl Vm {
                     .checked_sub(stream.byte()?)
                     .ok_or(Error::StackUnderflow)?;
             }
+            // Keep calls, returns and transfers in the first dispatch.
+            // A second interpreter frame is costly on the SM83.
+            #[cfg(feature = "extended")]
+            0x04 | 0x0a => {
+                let destination = stream.word()?;
+                let far = opcode == 0x0a;
+                let bank = if far { stream.byte()? } else { self.bank };
+                let depth = self.room_for(if far { 2 } else { 1 })?;
+                let slot = self.depth;
+                if far {
+                    commit_word(
+                        &mut self.active_stack_mut()[usize::from(slot)],
+                        stream.address,
+                    );
+                    write = Some((Word::Stack(slot + 1), u16::from(self.bank)));
+                } else {
+                    write = Some((Word::Stack(slot), stream.address));
+                }
+                self.depth = depth;
+                self.bank = bank;
+                stream.address = destination;
+            }
+            #[cfg(feature = "extended")]
+            0x05 | 0x0b => {
+                let args = stream.byte()?;
+                let far = opcode == 0x0b;
+                let ret = self.pop_count(if far { 2 } else { 1 })?;
+                self.depth = ret.checked_sub(args).ok_or(Error::StackUnderflow)?;
+                stream.address = self.active_stack()[usize::from(ret)];
+                if far {
+                    self.bank = self.active_stack()[usize::from(ret) + 1] as u8;
+                }
+            }
+            #[cfg(feature = "extended")]
+            0x06 => {
+                let (address, bank, size, dst) = if let Some([ah, al, bank, size, dh, dl]) =
+                    stream.cart.fixed_operands(stream.address)
+                {
+                    stream.address += 6;
+                    (
+                        u16::from_be_bytes([ah, al]),
+                        bank,
+                        size,
+                        i16::from_be_bytes([dh, dl]),
+                    )
+                } else {
+                    (
+                        stream.word()?,
+                        stream.byte()?,
+                        stream.byte()?,
+                        stream.word()? as i16,
+                    )
+                };
+                let dest = self.variable(dst)?;
+                let missing = |address| Error::MissingByte { bank, address };
+                let at = RomAddress::new(bank, address).ok_or_else(|| missing(address))?;
+                let value = if size == 0 {
+                    u16::from(stream.cart.read_rom(at).ok_or_else(|| missing(address))?)
+                } else {
+                    stream
+                        .cart
+                        .read_rom_be_u16(at)
+                        .map_err(missing)?
+                        .swap_bytes()
+                };
+                write = Some((dest, value));
+            }
             0x09 => stream.address = stream.word()?,
+            #[cfg(not(feature = "extended"))]
             0x13 => {
                 let source = self.variable(stream.word()? as i16)?;
                 let target = self.variable(stream.word()? as i16)?;
                 write = Some((target, self.read_word(source)));
             }
             0x14 => {
-                let value = stream.word()?;
-                let target = self.variable(stream.word()? as i16)?;
-                write = Some((target, value));
+                let (value, index) =
+                    if let Some([hi, lo, dh, dl]) = stream.cart.fixed_operands(stream.address) {
+                        stream.address += 4;
+                        (u16::from_be_bytes([hi, lo]), i16::from_be_bytes([dh, dl]))
+                    } else {
+                        (stream.word()?, stream.word()? as i16)
+                    };
+                write = Some((self.variable(index)?, value));
+            }
+            #[cfg(feature = "extended")]
+            0x13 | 0x28 | 0x29 => {
+                let (mut src, mut dest) =
+                    if let Some([sh, sl, dh, dl]) = stream.cart.fixed_operands(stream.address) {
+                        stream.address += 4;
+                        let src = u16::from_be_bytes([sh, sl]);
+                        let dst = u16::from_be_bytes([dh, dl]);
+                        if src < GLOBAL_WORDS as u16 && dst < GLOBAL_WORDS as u16 {
+                            (Word::Global(src), Word::Global(dst))
+                        } else {
+                            (self.variable(src as i16)?, self.variable(dst as i16)?)
+                        }
+                    } else {
+                        // An invalid source must win over a missing destination.
+                        (
+                            self.variable(stream.word()? as i16)?,
+                            self.variable(stream.word()? as i16)?,
+                        )
+                    };
+                if opcode == 0x28 {
+                    dest = self.indirect(dest)?;
+                } else if opcode == 0x29 {
+                    src = self.indirect(src)?;
+                }
+                write = Some((dest, self.read_word(src)));
             }
             0x18 => outcome = Outcome::Idle,
             0x27 => {
@@ -715,12 +829,15 @@ impl Vm {
             self.store(word, value);
         }
         self.pc = stream.address;
-        Ok(Step {
-            pc: start,
-            opcode,
-            write,
-            outcome,
-        })
+        Ok(observe(
+            Step {
+                pc: start,
+                opcode,
+                write,
+                outcome,
+            },
+            self,
+        ))
     }
 
     // Both shared helpers run in the dispatch bank on the native target.
@@ -781,14 +898,6 @@ impl<C: Cartridge> Stream<'_, C> {
         Ok(value)
     }
 
-    // The banked native runtime shares byte() with the rest of the decoder.
-    // A separate word reader overflows its fixed 16 KiB ROM bank.
-    #[cfg(all(feature = "native-sm83", target_arch = "sm83"))]
-    fn word(&mut self) -> Result<u16, Error> {
-        Ok(u16::from_be_bytes([self.byte()?, self.byte()?]))
-    }
-
-    #[cfg(not(all(feature = "native-sm83", target_arch = "sm83")))]
     fn word(&mut self) -> Result<u16, Error> {
         let bank = self.bank;
         let address = self.address;

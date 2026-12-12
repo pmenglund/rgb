@@ -1,7 +1,7 @@
 //! Control flow and variable instructions from GBVM's MIT-licensed vm.c.
 //! Fixed operands are big-endian on the wire. Inline switch entries and
 //! words in cartridge data use the target's little-endian representation.
-use super::{commit_word, Cartridge, Error, Stream, Vm, Word, GLOBAL_WORDS, STACK_WORDS};
+use super::{Cartridge, Error, Stream, Vm, Word, GLOBAL_WORDS, STACK_WORDS};
 
 // The pinned sine table is symmetric about quarter turns.
 const QUARTER_SINE: [i8; 65] = [
@@ -33,7 +33,7 @@ impl Vm {
         Ok(depth)
     }
 
-    fn indirect(&self, word: Word) -> Result<Word, Error> {
+    pub(super) fn indirect(&self, word: Word) -> Result<Word, Error> {
         self.variable(self.read_word(word) as i16)
     }
 
@@ -66,49 +66,6 @@ impl Vm {
     ) -> Result<Option<(Word, u16)>, Error> {
         let mut write = None;
         match opcode {
-            0x04 | 0x0a => {
-                let destination = stream.word()?;
-                let far = opcode == 0x0a;
-                let bank = if far { stream.byte()? } else { self.bank };
-                let depth = self.room_for(if far { 2 } else { 1 })?;
-                let slot = self.depth;
-                if far {
-                    commit_word(
-                        &mut self.active_stack_mut()[usize::from(slot)],
-                        stream.address,
-                    );
-                    write = Some((Word::Stack(slot + 1), u16::from(self.bank)));
-                } else {
-                    write = Some((Word::Stack(slot), stream.address));
-                }
-                self.depth = depth;
-                self.bank = bank;
-                stream.address = destination;
-            }
-            0x05 | 0x0b => {
-                let args = stream.byte()?;
-                let far = opcode == 0x0b;
-                let ret = self.pop_count(if far { 2 } else { 1 })?;
-                self.depth = ret.checked_sub(args).ok_or(Error::StackUnderflow)?;
-                stream.address = self.active_stack()[usize::from(ret)];
-                if far {
-                    self.bank = self.active_stack()[usize::from(ret) + 1] as u8;
-                }
-            }
-            0x06 => {
-                let address = stream.word()?;
-                let bank = stream.byte()?;
-                let size = stream.byte()?;
-                let dest = self.variable(stream.word()? as i16)?;
-                let mut data = Stream {
-                    cart: stream.cart,
-                    address,
-                    bank,
-                };
-                let low = data.byte()?;
-                let high = if size == 0 { 0 } else { data.byte()? };
-                write = Some((dest, u16::from_le_bytes([low, high])));
-            }
             0x07 => {
                 let pop = stream.byte()?;
                 let destination = stream.word()?;
@@ -136,10 +93,25 @@ impl Vm {
                 self.depth = depth;
             }
             0x0f | 0x1a => {
-                let depth = self.pop_count(stream.byte()?)?;
-                let target = stream.word()?;
-                let rhs = stream.word()? as i16;
-                let lhs = self.read_word(self.variable(stream.word()? as i16)?) as i16;
+                let (depth, target, rhs, lhs) = if let Some([pop, th, tl, rh, rl, lh, ll]) =
+                    stream.cart.fixed_operands(stream.address)
+                {
+                    stream.address += 7;
+                    (
+                        self.pop_count(pop)?,
+                        u16::from_be_bytes([th, tl]),
+                        i16::from_be_bytes([rh, rl]),
+                        i16::from_be_bytes([lh, ll]),
+                    )
+                } else {
+                    (
+                        self.pop_count(stream.byte()?)?,
+                        stream.word()?,
+                        stream.word()? as i16,
+                        stream.word()? as i16,
+                    )
+                };
+                let lhs = self.read_word(self.variable(lhs)?) as i16;
                 let rhs = if opcode == 0x0f {
                     self.read_word(self.variable(rhs)?) as i16
                 } else {
@@ -269,16 +241,6 @@ impl Vm {
                     };
                     self.store_word(dest.offset(offset), value);
                 }
-            }
-            0x28 | 0x29 => {
-                let mut src = self.variable(stream.word()? as i16)?;
-                let mut dest = self.variable(stream.word()? as i16)?;
-                if opcode == 0x28 {
-                    dest = self.indirect(dest)?;
-                } else {
-                    src = self.indirect(src)?;
-                }
-                write = Some((dest, self.read_word(src)));
             }
             0x89 | 0x8a => {
                 let accuracy = stream.byte()?;

@@ -1,6 +1,6 @@
 //! The GBVM cooperative scheduler uses a FIFO active list and a LIFO free list.
 use super::{
-    Cartridge, Error, Outcome, Pass, Step, Stream, Vm, Word, GLOBAL_WORDS, INSTRUCTIONS_PER_PASS,
+    Cartridge, Error, Outcome, Pass, Stream, Vm, Word, GLOBAL_WORDS, INSTRUCTIONS_PER_PASS,
     STACK_WORDS,
 };
 
@@ -262,9 +262,6 @@ impl Vm {
     }
 
     fn switch_context(&mut self, id: u8) {
-        if self.threads.current == id {
-            return;
-        }
         let old = &mut self.threads.contexts[usize::from(self.threads.current - 1)];
         old.pc = self.pc;
         old.bank = self.bank;
@@ -303,8 +300,7 @@ impl Vm {
 
     pub(super) fn schedule(
         &mut self,
-        mut execute: impl FnMut(&mut Self) -> Result<Step, Error>,
-        observe: &mut impl FnMut(Step, &Self),
+        mut execute: impl FnMut(&mut Self) -> Result<Outcome, Error>,
     ) -> Result<Pass, Error> {
         let mut id = self.threads.first;
         let mut previous = 0;
@@ -315,16 +311,22 @@ impl Vm {
             }
         }
         let mut all_idle = true;
-        let mut left = INSTRUCTIONS_PER_PASS;
         while id != 0 {
-            self.switch_context(id);
-            let outcome = if self.finished || self.threads.contexts[usize::from(id - 1)].terminated
-            {
-                Outcome::Done
-            } else {
-                let step = execute(self)?;
-                observe(step, self);
-                step.outcome
+            if self.threads.current != id {
+                self.switch_context(id);
+            }
+            let mut left = INSTRUCTIONS_PER_PASS;
+            // Stay in this context until it yields or exhausts its slice.
+            // The instruction can terminate itself or append another context.
+            let outcome = loop {
+                if self.finished || self.threads.contexts[usize::from(id - 1)].terminated {
+                    break Outcome::Done;
+                }
+                let outcome = execute(self)?;
+                left -= 1;
+                if !matches!(outcome, Outcome::Continue) || left == 0 {
+                    break outcome;
+                }
             };
             let next = self.threads.contexts[usize::from(id - 1)].next;
             match outcome {
@@ -341,18 +343,11 @@ impl Vm {
                     })
                 }
                 _ => {
-                    if outcome == Outcome::Continue {
-                        left -= 1;
-                        if left != 0 {
-                            continue;
-                        }
-                    }
                     if self.threads.locks != 0 {
                         break;
                     }
                     all_idle &= outcome == Outcome::Idle;
                     previous = id;
-                    left = INSTRUCTIONS_PER_PASS;
                 }
             }
             id = next;

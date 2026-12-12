@@ -1,0 +1,70 @@
+{
+  "task_id": "V13",
+  "baseline_commit": "bfe3d81a5980157bf0e4b65543d75d58243d0146",
+  "window_start_utc": "2026-12-12T05:56:15+00:00",
+  "window_end_utc": "2026-12-12T06:16:15+00:00",
+  "elapsed_seconds": 1200,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "measured_total_tokens": null,
+  "status": "unavailable",
+  "source_commit": null,
+  "result_commit": "git log -1 -- docs/journal/V13/run.json",
+  "environment": {
+    "host": "macOS arm64",
+    "pyboy": "2.9.0",
+    "compiler": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)"
+  },
+  "commands": [
+    "cargo fmt --all --check",
+    "cargo test --locked --offline -p rgb-vm --all-features",
+    "cargo test --release --offline --locked -p rgb-vm",
+    "cargo test --release --offline --locked -p rgb-vm --no-default-features",
+    "cargo clippy -p rgb-vm -p rgb-target -p rgb-hal --all-targets --all-features --locked --offline -- -D warnings",
+    "cargo clippy --locked --offline -p rgb-vm --all-targets --no-default-features -- -D warnings",
+    "python3 -B tools/test-extended-benchmark.py",
+    "cargo xtask verify verify-generated verify-benchmark",
+    "sh tools/pocket/build-fixtures.sh <fresh-directory>",
+    "cargo xtask verify-pocket verify-pocket-compat",
+    "cargo xtask verify-extended-benchmark",
+    "sh tools/verify-native.sh",
+    "cargo xtask verify-frame-benchmark verify-target-vm verify-demo verify-pressure-plate verify-viability verify-compact-benchmark",
+    "git diff --check"
+  ],
+  "outcome": "All 15 pass and 11 marginal costs improved over V12 and measured below four times C. The largest ratios were 3.84 and 3.77 respectively. Two complete builds reproduced the reports. Host verification, native parity, the compact controls, both game replays, Pocket and all 134 defined opcodes passed locally.",
+  "attempts": "The V12 control reproduced exactly. Using the cartridge word reader alone left a switched word at 16,984 T-cycles. The scheduler, dispatch, fixed operands and address resolution together reduced it to 6,296. Borrowed ROM references and a separate stack-variable helper were discarded. See record.md for the individual experiments.",
+  "decision": "Preserve the V10 compact selection and all earlier measurements. Select the V13 extended reports and enforce an inclusive integer ceiling of five times C for every measured pass and increment. Keep operand batching opt-in for cartridges with immutable fixed ROM. Use the existing mapper helpers in fixed ROM to restore the selected bank on every return.",
+  "scope": "Local host and emulated SM83. Hosted CI, cloud and physical device pending.",
+  "human_interventions": [],
+  "artifacts": {
+    "extended.json": "835766386b95b5904b7a9a0375405d090e1b33ce7c88019665e6634709698ef1",
+    "launches-memory.json": "a4fa09942ebab6ed7f55133afd0279ddaaadfd44b3daa05f04a25c930a5144d3",
+    "native-memory.json": "17fdbe35aba955d219611a1078b628cd6613b29f386e0e433261a36fed948c43",
+    "token-usage.json": "79f4f69b3cddbe827ba17ac3cdceabf5bde5fdba4bd7a6742fc64f06a65099ee"
+  },
+  "full_pass_count": 15,
+  "marginal_count": 11,
+  "max_cycles_multiple": 5,
+  "over_budget_before": 20,
+  "over_budget_after": 0,
+  "emulator_coverage": {
+    "defined": 134,
+    "covered": 134
+  },
+  "verified_guide_rows": 49,
+  "unchanged_compact": "V10",
+  "untraced_fixed_free_bytes": 2844,
+  "traced_fixed_free_bytes": 1177,
+  "review": "Architecture review found no actionable issues. QA found two gaps in repeatable coverage for mapper restoration and instruction operands crossing the ROM window. Seven target probes now check bank 3 on return, including error cases with a seeded destination and a far call into a split SET_CONST. Temporary builds without restoration, without restoration on errors, or without the fixed block length check each failed the corresponding probe. The original build reproduced the same timing and memory reports after those tests were added.",
+  "mapper_probes": {
+    "passed": 7,
+    "entry_bank": 3,
+    "marker": 163,
+    "rejected_mutations": [
+      "no_restore",
+      "no_restore_on_error",
+      "unchecked_fixed_block_length"
+    ]
+  }
+}

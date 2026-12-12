@@ -7,12 +7,13 @@ import unittest
 
 BENCH = runpy.run_path(str(Path(__file__).with_name("benchmark-extended.py")))
 BASE = json.loads((BENCH["JOURNAL"] / "V11/extended.json").read_text())
+REVISION = Path("reference/extended-revision").read_text().strip()
+SELECTED = json.loads((BENCH["JOURNAL"] / REVISION / "extended.json").read_text())
 
 
 class ExtendedBenchmark(unittest.TestCase):
     def test_selected_measurements(self):
-        revision = Path("reference/extended-revision").read_text().strip()
-        selected = json.loads((BENCH["JOURNAL"] / revision / "extended.json").read_text())
+        selected = SELECTED
         BENCH["check"](selected, BASE)
         self.assertEqual(set(BENCH["CASES"]), {r["name"] for r in selected["ranked"]})
         self.assertEqual(set(BENCH["REPEATED"]), {r["name"] for r in selected["marginal"]})
@@ -31,17 +32,39 @@ class ExtendedBenchmark(unittest.TestCase):
             (lambda r: r["marginal"][0]["totals"]["rust"].pop(), "non-linear"),
         ]:
             with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
-                changed = copy.deepcopy(BASE)
+                changed = copy.deepcopy(SELECTED)
                 mutate(changed)
                 BENCH["check"](changed, BASE)
-        changed = copy.deepcopy(BASE)
+        changed = copy.deepcopy(SELECTED)
         changed["ranked"][0]["rust"]["t_cycles"] += 4
         changed["ranked"][0]["delta"] += 4
         with self.assertRaisesRegex(ValueError, "exceeds"):
-            BENCH["check"](changed, BASE)
+            BENCH["check"](changed, SELECTED)
+
+    def test_five_times_c_is_inclusive_for_passes_and_increments(self):
+        # Both workloads have enough headroom in V11 to isolate the ratio check.
+        for group, name in (("ranked", "stop"), ("marginal", "branch_taken")):
+            with self.subTest(group=group):
+                report = copy.deepcopy(SELECTED)
+                row = next(r for r in report[group] if r["name"] == name)
+                for extra in (0, 1):
+                    if group == "ranked":
+                        c = row["c"]["t_cycles"]
+                        row["rust"]["t_cycles"] = 5 * c + extra
+                    else:
+                        c = row["c"]
+                        row["rust"] = 5 * c + extra
+                        start = row["totals"]["rust"][0]
+                        row["totals"]["rust"] = [start + n * row["rust"] for n in report["counts"]]
+                    row["delta"] = 4 * c + extra
+                    if extra:
+                        with self.assertRaisesRegex(ValueError, "exceeds 5x C"):
+                            BENCH["check"](report, BASE)
+                    else:
+                        BENCH["check"](report, BASE)
 
     def test_native_memory(self):
-        revision = Path("reference/extended-revision").read_text().strip()
+        revision = REVISION
         journal = BENCH["JOURNAL"]
         counts = runpy.run_path(str(Path(__file__).with_name("native-memory.py")))["COUNTS"]
         for name in ("native", "launches"):

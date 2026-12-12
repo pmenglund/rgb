@@ -145,6 +145,12 @@ impl Cartridge for Rom {
     fn read_rom(&mut self, address: RomAddress) -> Option<u8> {
         self.memory.read_rom(address)
     }
+    fn fixed_operands<const N: usize>(&self, address: u16) -> Option<[u8; N]> {
+        self.memory.fixed_operands(address)
+    }
+    fn read_rom_be_u16(&mut self, start: RomAddress) -> Result<u16, u16> {
+        self.memory.read_rom_be_u16(start)
+    }
 }
 
 #[no_mangle]

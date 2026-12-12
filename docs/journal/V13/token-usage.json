@@ -1,0 +1,11 @@
+{
+  "task_id": "V13",
+  "baseline_commit": "bfe3d81a5980157bf0e4b65543d75d58243d0146",
+  "window_start_utc": "2026-12-12T05:56:15+00:00",
+  "window_end_utc": "2026-12-12T06:16:15+00:00",
+  "elapsed_seconds": 1200,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "measured_total_tokens": null,
+  "status": "unavailable"
+}

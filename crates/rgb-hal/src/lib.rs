@@ -172,6 +172,18 @@ pub trait Cartridge {
         false
     }
 
+    /// Optionally fetch N bytes starting at the CPU address in bank zero.
+    /// Every byte must match read_rom for any requested bank and the whole
+    /// block must lie in the immutable 0000–3FFF window.
+    /// Return None without reading if the range is unavailable or reads
+    /// have side effects. Callers then use the ordered single-operand path.
+    fn fixed_operands<const N: usize>(&self, _address: u16) -> Option<[u8; N]>
+    where
+        Self: Sized,
+    {
+        None
+    }
+
     /// Returns None when the selected ROM bank or byte is unavailable.
     fn read_rom(&mut self, location: RomAddress) -> Option<u8>;
 

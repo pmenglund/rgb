@@ -205,6 +205,61 @@ def check(result, baseline):
                 measured, limit, c = row["rust"], old["rust"], row["c"]
             require(row["delta"] == measured-c, f"{name}: inconsistent difference")
             require(0 < measured <= limit, f"{name}: cost {measured} exceeds {limit}")
+            require(measured <= 5 * c, f"{group}/{name}: {measured} cycles exceeds 5x C ({5 * c})")
+
+
+def check_rom_edges(rom, symbols):
+    """Check the target mapper separately, without changing timed calls."""
+    from pyboy import PyBoy
+
+    image = bytearray(rom)
+    # SET_CONST $3412, global 7 spans $3ffe in bank 0 and $4000 in bank 2.
+    # Its immediate also forms the little-endian data word $1234 at $3fff.
+    for offset, payload in ((0x3ffe, "14 34"), (0x8000, "12 0007 0b 00"),
+                            (0xbffe, "56 78"), (0xc000, "a3")):
+        block = bytes.fromhex(payload)
+        end = offset + len(block)
+        require(image[offset:end] == b"\xff" * len(block), "occupied ROM boundary fixture")
+        image[offset:end] = block
+
+    for source, status, expected in (
+        ("0a 3ffe 02 00", 0, 0x3412),
+        ("06 3fff 02 01 0007 00", 0, 0x1234),
+        ("06 7ffe 02 01 0007 00", 0, 0x7856),
+        ("06 7fff 02 00 0007 00", 0, 0x78),
+        ("06 7fff 02 01 0007 00", 4, 0xbeef),
+        ("06 4000 ff 01 0007 00", 4, 0xbeef),
+        ("06 3fff ff 01 0007 00", 4, 0xbeef),
+    ):
+        # Seed the destination so an erroneous zero store is visible too.
+        program = bytes.fromhex("14 beef 0007 " + source)
+        data = fixture(image, program)
+        origin = symbols["_PROGRAM"]
+        data[origin:origin+len(program)] = program
+        machine = PyBoy(io.BytesIO(data), window="null", sound_emulated=False, cgb=False, log_level="ERROR")
+        machine.set_emulation_speed(0)
+        mem = machine.memory
+
+        def select_bank_three(_):
+            mem[0x2000] = 3
+            mem[0xff90] = 3
+            require(mem[0x4000] == 0xa3, "bad entry bank marker")
+
+        try:
+            machine.hook_register(0, symbols["_extended_pass"], select_bank_three, None)
+            for _ in range(180):
+                machine.tick(1, False, False)
+                if mem[symbols["_FINISHED"]] == 1:
+                    break
+            else:
+                raise ValueError(f"ROM boundary timeout: {source}")
+            ptr = symbols["_GLOBAL_7"]
+            value = mem[ptr] | (mem[ptr+1] << 8)
+            require((mem[symbols["_RESULT"]], value) == (status, expected),
+                    f"bad ROM boundary result: {source}")
+            require(mem[0xff90] == 3 and mem[0x4000] == 0xa3, f"mapper not restored: {source}")
+        finally:
+            machine.stop(save=False)
 
 
 def report(c_dir, target, llvm):
@@ -239,6 +294,7 @@ def report(c_dir, target, llvm):
         return dict(name=name, delta=rust["t_cycles"]-c["t_cycles"], c=c, rust=rust,
                          c_code=c_code.hex(), rust_code=r_code.hex())
 
+    check_rom_edges(rom, rs)
     rows = [measure(name, *case) for name, case in CASES.items()]
     # Corrupt only a Rust immediate, keeping the number of instructions intact.
     bad = rust_pass(rom, rs, memory["static_end"], bytes.fromhex("140123000700"), None)

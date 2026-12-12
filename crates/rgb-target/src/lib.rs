@@ -386,22 +386,83 @@ impl Cartridge for Mbc5Rom {
         unsafe { write_volatile(register as u16 as *mut u8, value) };
         true
     }
-    // The pinned linker places startup sections in the fixed window.
+    #[inline(always)]
+    fn fixed_operands<const N: usize>(&self, address: u16) -> Option<[u8; N]> {
+        if address == 0 || address >= 0x4000 || N > usize::from(0x4000 - address) {
+            return None;
+        }
+        // The MBC5 lower window always maps bank zero. Byte arrays have
+        // alignment one, and the entire block is within that window.
+        Some(unsafe { read_volatile(address as *const [u8; N]) })
+    }
+
+    #[inline(always)]
+    fn read_rom_be_u16(&mut self, start: RomAddress) -> Result<u16, u16> {
+        let address = start.address();
+        if address < 0x3fff {
+            unsafe {
+                Ok(u16::from_be_bytes([
+                    read_volatile(address as *const u8),
+                    read_volatile((address + 1) as *const u8),
+                ]))
+            }
+        } else {
+            self.read_banked_word(start)
+        }
+    }
+
+    #[inline(always)]
+    fn read_rom(&mut self, location: RomAddress) -> Option<u8> {
+        if location.address() < 0x4000 {
+            Some(unsafe { read_volatile(location.address() as *const u8) })
+        } else {
+            self.read_banked_byte(location)
+        }
+    }
+}
+
+#[cfg(target_arch = "sm83")]
+impl Mbc5Rom {
+    // Execute mapper changes from the fixed ROM window.
     #[inline(never)]
     #[link_section = ".text.rrt0"]
-    fn read_rom(&mut self, location: RomAddress) -> Option<u8> {
+    fn read_banked_word(&mut self, start: RomAddress) -> Result<u16, u16> {
+        let address = start.address();
+        let next = address + 1;
+        // At a window edge the next byte can select another bank or
+        // fault. Preserve the first read and its error before checking it.
+        if address == 0x3fff || address == 0x7fff {
+            let first = self.read_rom(start).ok_or(address)?;
+            let second = RomAddress::new(start.requested_bank(), next)
+                .and_then(|loc| self.read_rom(loc))
+                .ok_or(next)?;
+            return Ok(u16::from_be_bytes([first, second]));
+        }
+        let bank = start.mapped_bank();
+        if u16::from(bank) >= self.banks {
+            return Err(address);
+        }
+        unsafe {
+            let saved = read_volatile(self.bank_shadow);
+            write_volatile(0x2000 as *mut u8, bank);
+            let hi = read_volatile(address as *const u8);
+            let lo = read_volatile(next as *const u8);
+            write_volatile(0x2000 as *mut u8, saved);
+            Ok(u16::from_be_bytes([hi, lo]))
+        }
+    }
+
+    #[inline(never)]
+    #[link_section = ".text.rrt0"]
+    fn read_banked_byte(&mut self, location: RomAddress) -> Option<u8> {
         let bank = location.mapped_bank();
         if u16::from(bank) >= self.banks {
             return None;
         }
-        let address = location.address() as *const u8;
         unsafe {
-            if location.address() < 0x4000 {
-                return Some(read_volatile(address));
-            }
             let saved = read_volatile(self.bank_shadow);
             write_volatile(0x2000 as *mut u8, bank);
-            let value = read_volatile(address);
+            let value = read_volatile(location.address() as *const u8);
             write_volatile(0x2000 as *mut u8, saved);
             Some(value)
         }

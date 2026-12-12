@@ -12,7 +12,7 @@ The extended Rust runtime implements all 134 instructions defined by GB Studio 4
 
 ## Pilot results
 
-[**GBVM benchmarks · Rust vs C**](docs/GBVM-BENCHMARKS.md) compares game frames, memory and individual operations. The compact Rust VM used 27.3% fewer cycles than C for the copy script and 29.4% fewer for the stack script. The extended Rust VM used more cycles than C in all 15 tested workloads.
+[**GBVM benchmarks · Rust vs C**](docs/GBVM-BENCHMARKS.md) compares game frames, memory and individual operations. The compact Rust VM used 27.3% fewer cycles than C for the copy script and 29.4% fewer for the stack script. The extended Rust VM used 2.34× to 3.84× the C cycles across 15 workloads, with every pass and individual operation below 4× C.
 
 The compact Rust VM matches all 66 C replay frames. Lantern activation uses 6,292 active cycles. Copying eight words takes 28,784 cycles and pushing and popping 32 words takes 33,888. All three fit the 56,179-cycle frame budget. Run `cargo xtask verify-frame-benchmark` for both games and `cargo xtask verify-compact-benchmark` to rank instruction costs against C, and `cargo xtask verify-demo verify-benchmark verify-viability` for the game and workload measurements. [Shared frame processing](docs/journal/V09/PROGRESS.md) · [Scheduler and instruction timings](docs/journal/V10/PROGRESS.md) · [Instruction benchmark](reference/benchmark/README.md#compact-instruction-costs) · [Full-reset comparison](docs/journal/B02/METHOD.md)
 
@@ -88,6 +88,6 @@ With the pinned SM83 compiler, cargo-gb and PyBoy installed, run `cargo xtask ve
 
 ## Compare VM behavior
 
-Run `cargo xtask verify-extended-benchmark` to compare arithmetic, branches, calls, indirect access and ROM banking with C. [Extended VM timings](docs/journal/V11/PROGRESS.md) · [Native ROM and stack measurements](docs/journal/V12/PROGRESS.md)
+Run `cargo xtask verify-extended-benchmark` to compare arithmetic, branches, calls, indirect access and ROM banking with C. [Extended VM timings, ROM and stack measurements](docs/journal/V13/PROGRESS.md)
 
 Run `cargo xtask verify-oracle` with the pinned emulator to replay the C interpreter and test fault detection. [Build and trace instructions](reference/oracle/README.md)

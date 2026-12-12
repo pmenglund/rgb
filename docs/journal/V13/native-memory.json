@@ -1,0 +1,20 @@
+{
+  "rust_rom_sha256": "c568b4dfd1a5d1daa4b66fbf3cc39deefbb808feb615b77685f0c4d0622aca13",
+  "memory": {
+    "fixed_used": 15207,
+    "fixed_free": 1177,
+    "static_end": 56036,
+    "wram_extent": 6884,
+    "overlays": {
+      ".rgb_dispatch": 15147,
+      ".rgb_audio": 11162,
+      ".rgb_dialog": 8208,
+      ".rgb_world": 4118,
+      ".rgb_peripherals": 7765,
+      ".rgb_video": 11567,
+      ".rgb_motion": 7873,
+      ".rgb_engine": 15540
+    }
+  },
+  "initializer_bytes": 0
+}
