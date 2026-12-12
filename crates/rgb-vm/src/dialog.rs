@@ -156,6 +156,10 @@ impl Vm {
         self.dialog.cursor += 1;
         self.text_byte(self.dialog.cursor)
     }
+    #[cfg_attr(
+        all(feature = "native-sm83", target_arch = "sm83"),
+        link_section = ".rgb.dialog"
+    )]
     fn text_cell(
         &self,
         cart: &mut impl Cartridge,
@@ -447,6 +451,10 @@ impl Vm {
         self.dialog.game_time = self.dialog.game_time.wrapping_add(1);
         Ok(())
     }
+    #[cfg_attr(
+        all(feature = "native-sm83", target_arch = "sm83"),
+        link_section = ".rgb.dialog"
+    )]
     fn wait_needed(&self, flags: u8, pressed: u8) -> bool {
         (flags & 1 != 0 && (self.ui.x != self.ui.dest_x || self.ui.y != self.ui.dest_y))
             || (flags & 2 != 0 && self.dialog.drawn == 0)
@@ -467,6 +475,10 @@ impl Vm {
             Err(Error::MissingFrameClock)
         }
     }
+    #[cfg_attr(
+        all(feature = "native-sm83", target_arch = "sm83"),
+        link_section = ".rgb.dialog"
+    )]
     fn modal_keys(&mut self, cart: &mut impl Cartridge, held: &mut u8) -> Result<u8, Error> {
         let next = cart.modal_input().ok_or(Error::UnmappedAddress(0xff00))?;
         let pressed = next & !*held;

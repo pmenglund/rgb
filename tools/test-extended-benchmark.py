@@ -40,6 +40,37 @@ class ExtendedBenchmark(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exceeds"):
             BENCH["check"](changed, BASE)
 
+    def test_native_memory(self):
+        revision = Path("reference/extended-revision").read_text().strip()
+        journal = BENCH["JOURNAL"]
+        counts = runpy.run_path(str(Path(__file__).with_name("native-memory.py")))["COUNTS"]
+        for name in ("native", "launches"):
+            base = json.loads((journal / f"V12/before-{name}.json").read_text())
+            current = json.loads((journal / revision / f"{name}-memory.json").read_text())
+            old, new = base["memory"], current["memory"]
+            self.assertEqual(new["fixed_used"] + new["fixed_free"], 16384)
+            self.assertLess(new["fixed_used"], old["fixed_used"])
+            self.assertLessEqual(new["wram_extent"], old["wram_extent"])
+            self.assertEqual(new["overlays"].keys(), old["overlays"].keys())
+            self.assertLessEqual(max(new["overlays"].values()), 16384)
+            self.assertEqual(current["initializer_bytes"], 0)
+            if name == "native":
+                self.assertGreaterEqual(new["fixed_free"], 512)
+                continue
+            for record, stage in ((base, "V11"), (current, revision)):
+                report = json.loads((journal / stage / "extended.json").read_text())
+                self.assertEqual(record["rust_rom_sha256"], report["rust_rom_sha256"])
+                self.assertEqual(record["memory"], report["memory"])
+                self.assertEqual(tuple(row["arguments"] for row in record["launches"]), counts)
+                single = next(r for r in report["ranked"] if r["name"] == "child_argument")
+                self.assertEqual(record["launches"][1], dict(arguments=1, **single["rust"]))
+            for a, b in zip(base["launches"], current["launches"]):
+                self.assertEqual((b["global_7"], b["result"]), (0x1234, "done"))
+                self.assertEqual(b["entry_sp"], a["entry_sp"])
+                self.assertLessEqual(b["t_cycles"], a["t_cycles"])
+                saving = 64 if a["arguments"] <= 4 else 0
+                self.assertLessEqual(b["stack_bytes"], a["stack_bytes"] - saving)
+
     def test_fixture_limits(self):
         with self.assertRaisesRegex(ValueError, "slot"):
             BENCH["fixture"](b"", bytes(257))

@@ -118,11 +118,12 @@ impl Vm {
         all(feature = "native-sm83", target_arch = "sm83"),
         link_section = ".rgb.dispatch"
     )]
-    pub(super) fn begin_thread(
+    #[cfg_attr(all(feature = "native-sm83", target_arch = "sm83"), inline(never))]
+    pub(super) fn begin_thread<const N: usize>(
         &mut self,
         stream: &mut Stream<'_, impl Cartridge>,
+        count: u8,
     ) -> Result<(), Error> {
-        let count = stream.byte()?;
         let handle = self.variable(stream.word()? as i16)?;
         let handle = self.absolute_index(handle);
         let pc = stream.word()?;
@@ -131,10 +132,12 @@ impl Vm {
         if id == 0 {
             return Ok(());
         }
-        if usize::from(count) > STACK_WORDS {
+        if usize::from(count) > N {
             return Err(Error::StackOverflow);
         }
-        let mut args = [0; STACK_WORDS];
+        // Script variables can alias any stack. Read all arguments before
+        // changing the handle or writing the child stack.
+        let mut args = [0; N];
         for arg in &mut args[..usize::from(count)] {
             let source = self.variable(stream.word()?.swap_bytes() as i16)?;
             *arg = if self.absolute_index(source) == handle {

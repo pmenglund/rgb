@@ -1,0 +1,71 @@
+{
+  "task_id": "V12",
+  "baseline_commit": "5d19a63a682344743acf768b60577efe77a55ef8",
+  "window_start_utc": "2026-12-12T02:00:11+00:00",
+  "window_end_utc": "2026-12-12T02:11:01+00:00",
+  "elapsed_seconds": 650,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "measured_total_tokens": null,
+  "status": "unavailable",
+  "source_commit": null,
+  "result_commit": "git log -1 -- docs/journal/V12/run.json",
+  "environment": {
+    "host": "macOS arm64",
+    "pyboy": "2.9.0",
+    "compiler": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)"
+  },
+  "commands": [
+    "cargo fmt --all --check",
+    "rustfmt --edition 2021 --check examples/native-rom/src/lib.rs examples/native-rom/benchmark.rs",
+    "cargo test --release --offline --locked -p rgb-vm",
+    "cargo test --release --offline --locked -p rgb-vm --no-default-features",
+    "cargo clippy --locked --offline -p rgb-vm --all-targets --no-default-features -- -D warnings",
+    "cargo xtask verify verify-generated verify-benchmark",
+    "cargo xtask verify-extended-benchmark",
+    "sh tools/verify-native.sh",
+    "cargo xtask verify-frame-benchmark verify-target-vm verify-demo verify-pressure-plate verify-viability verify-compact-benchmark",
+    "sh tools/pocket/build-fixtures.sh \"$out\"",
+    "RGB_POCKET_FIXTURES=\"$out/fixtures\" cargo xtask verify-pocket verify-pocket-compat"
+  ],
+  "outcome": "The trace build freed 987 fixed bytes. The one-argument pass fell from 76,056 to 72,720 T-cycles and from 474 to 354 observed stack bytes. The 64-argument case held at 474 bytes. The other V11 costs and V10 compact results held steady. Host, target, native, Pocket and compatibility checks passed. Architecture review identified a future field initialization risk. The initializer now zeros the entire allocation and uses an exhaustive field pattern. A disposable build with an added field failed at that pattern with E0027. Both normal ROMs remained byte-identical and passed the native and timing checks again. QA found no further issues.",
+  "attempts": "Splitting the argument reader into another function raised the 64-word case from 474 to 496 stack bytes. Moving the selector into a wrapper still used 488. Direct top-level dispatch slowed STOP and other workloads. Selecting the capacity inside extended_step eliminated both regressions. Writing a constructed runtime created a 308-byte stack temporary and failed the startup guard. Passing the runtime as an extra argument changed the measured call boundary. In-place initialization and the original call signature preserved both checks. The first host test build omitted the joypad argument in two test calls. Correcting those calls restored the suite.",
+  "decision": "Keep the dispatch choice within extended_step. Only private, single-bank helpers move. Initialize the native runtime in place. Measure both drivers independently and retain six launch sizes to detect regressions in long argument lists.",
+  "scope": "Local host and emulated SM83. Hosted CI, cloud and physical device pending.",
+  "human_interventions": [],
+  "artifacts": {
+    "before-launches.json": "b89260ca1a94c9be77fb20ea6ca764e893fb0f82eff8771ca55c5d5dd5ed48c9",
+    "before-native.json": "fc4c24a1d3a39ed337eb4e8efbaa8e09085344a0c1b1fd93b5178947abd54ff4",
+    "extended.json": "d9498197562150dbb51d42587761163b74b17da17e9e369669125a652716b294",
+    "launches-memory.json": "804e50619b5aebd33c042a09d53b74e8fca5a0a56cb8d07957324bd816239003",
+    "native-memory.json": "df1a8fde61995889e536f18c2683b0f9a651e81c887733f411018b56e5b2c39a",
+    "token-usage.json": "34f52d1591cb191a55859d6c280966ebbc786141a7a997589b14c2026550806b"
+  },
+  "startup_probe": {
+    "driver": "extended",
+    "emulator": "PyBoy 2.9.0",
+    "symbol": "rgb_native_rom::NATIVE",
+    "bytes": 308,
+    "fill_at_main": [
+      165,
+      90,
+      0
+    ],
+    "inspect_at": "_clock_check",
+    "zero_bytes": 306,
+    "bank_shadow": "0xff90",
+    "identical": true
+  },
+  "rejected_prior_slot_read": [
+    4,
+    5,
+    64
+  ],
+  "emulator_coverage": {
+    "defined": 134,
+    "covered": 134
+  },
+  "added_field_control": "E0027",
+  "verified_review_rom_identity": true
+}

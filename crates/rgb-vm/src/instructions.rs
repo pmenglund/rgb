@@ -228,7 +228,16 @@ impl Vm {
                 let value = self.random_word() % limit;
                 write = Some((dest, min.wrapping_add(value)));
             }
-            0x0e => self.begin_thread(stream)?,
+            0x0e => {
+                // Keep the full argument buffer off the short launch path.
+                const SHORT: usize = 4;
+                let count = stream.byte()?;
+                if usize::from(count) <= SHORT {
+                    self.begin_thread::<SHORT>(stream, count)?;
+                } else {
+                    self.begin_thread::<STACK_WORDS>(stream, count)?;
+                }
+            }
             0x25 => {
                 self.lock_count = self.lock_count.wrapping_add(1);
                 self.threads.locks = self.threads.locks.wrapping_add(1);

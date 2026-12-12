@@ -116,6 +116,10 @@ fn ptr(bank: u8, address: u16) -> Far {
 fn port(ch: usize, reg: u16) -> u16 {
     0xff10 + 5 * ch as u16 + reg
 }
+#[cfg_attr(
+    all(feature = "native-sm83", target_arch = "sm83"),
+    link_section = ".rgb.audio"
+)]
 fn row_bytes(cart: &mut impl Cartridge, bank: u8, address: u16, row: u8) -> Result<[u8; 3], Error> {
     let src = ptr(bank, address).at(u16::from(row.wrapping_mul(3)));
     Ok([

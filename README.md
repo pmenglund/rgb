@@ -86,6 +86,6 @@ With the pinned SM83 compiler, cargo-gb and PyBoy installed, run `cargo xtask ve
 
 ## Compare VM behavior
 
-Run `cargo xtask verify-extended-benchmark` to compare arithmetic, branches, calls, indirect access and ROM banking with C. [Extended VM timings](docs/journal/V11/PROGRESS.md)
+Run `cargo xtask verify-extended-benchmark` to compare arithmetic, branches, calls, indirect access and ROM banking with C. [Extended VM timings](docs/journal/V11/PROGRESS.md) · [Native ROM and stack measurements](docs/journal/V12/PROGRESS.md)
 
 Run `cargo xtask verify-oracle` with the pinned emulator to replay the C interpreter and test fault detection. [Build and trace instructions](reference/oracle/README.md)

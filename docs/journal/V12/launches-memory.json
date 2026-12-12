@@ -1,0 +1,70 @@
+{
+  "rust_rom_sha256": "9dead3f73533c3583f11c0bf1b906dae2a7c6718954132b9ee45cdaf5e53be58",
+  "memory": {
+    "fixed_used": 13128,
+    "fixed_free": 3256,
+    "static_end": 55925,
+    "wram_extent": 6773,
+    "overlays": {
+      ".rgb_dispatch": 15347,
+      ".rgb_audio": 1582,
+      ".rgb_dialog": 8187,
+      ".rgb_world": 4118,
+      ".rgb_peripherals": 7765,
+      ".rgb_video": 11567,
+      ".rgb_motion": 7868,
+      ".rgb_engine": 15461
+    }
+  },
+  "initializer_bytes": 0,
+  "launches": [
+    {
+      "arguments": 0,
+      "t_cycles": 67372,
+      "global_7": 4660,
+      "result": "done",
+      "entry_sp": 57320,
+      "stack_bytes": 354
+    },
+    {
+      "arguments": 1,
+      "t_cycles": 72720,
+      "global_7": 4660,
+      "result": "done",
+      "entry_sp": 57320,
+      "stack_bytes": 354
+    },
+    {
+      "arguments": 4,
+      "t_cycles": 87732,
+      "global_7": 4660,
+      "result": "done",
+      "entry_sp": 57320,
+      "stack_bytes": 354
+    },
+    {
+      "arguments": 5,
+      "t_cycles": 96504,
+      "global_7": 4660,
+      "result": "done",
+      "entry_sp": 57320,
+      "stack_bytes": 474
+    },
+    {
+      "arguments": 16,
+      "t_cycles": 152868,
+      "global_7": 4660,
+      "result": "done",
+      "entry_sp": 57320,
+      "stack_bytes": 474
+    },
+    {
+      "arguments": 64,
+      "t_cycles": 398820,
+      "global_7": 4660,
+      "result": "done",
+      "entry_sp": 57320,
+      "stack_bytes": 474
+    }
+  ]
+}

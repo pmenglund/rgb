@@ -18,3 +18,6 @@ python=${RGB_EMULATOR_PYTHON:-python3}
 "$python" tools/test-native-parity.py "$oracle" "$scratch/examples/native-rom/target" "$llvm" "$evidence/native.json"
 "$python" tools/gbvm-coverage.py --require-complete --native "$evidence/native.json" > "$evidence/coverage.json"
 cmp "$evidence/coverage.json" docs/journal/V03/coverage.json
+"$python" tools/native-memory.py native "$scratch/examples/native-rom/target" "$llvm" > "$scratch/native-memory.json"
+cmp "$scratch/native-memory.json" "docs/journal/$(cat reference/extended-revision)/native-memory.json"
+cp "$scratch/native-memory.json" "$evidence/"

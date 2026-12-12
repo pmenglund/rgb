@@ -211,6 +211,76 @@ fn replacing_an_active_child_completes_its_join_handle() {
     assert_eq!(vm.globals()[6], 0);
 }
 
+#[cfg(feature = "extended")]
+#[test]
+fn child_arguments_snapshot_handles_and_stack_aliases_before_launch() {
+    // The first child gets context 2. Its first stack word is addressable
+    // before launch, and may be a source later in the same argument list.
+    let child_base = (rgb_vm::GLOBAL_WORDS + 14 * STACK_WORDS) as u16;
+    for count in [0u8, 1, 2, 4, 5, 64] {
+        let mut vm = Vm::new(0, 0);
+        vm.globals_mut()[6] = 99;
+        let mut code = vec![0x14, 0xab, 0xcd];
+        code.extend(child_base.to_be_bytes());
+        let child = 5 + 7 + count * 2 + 1;
+        code.extend([0x0e, count, 0, 6, 0, child, 0]);
+        let mut expected = Vec::new();
+        for i in 0..count {
+            let (source, value) = if i == 0 {
+                (6, 2) // read the new handle
+            } else if i == 1 {
+                (child_base, 0xabcd) // still see the old first argument slot
+            } else {
+                let source = 10 + u16::from(i);
+                vm.globals_mut()[usize::from(source)] = source;
+                (source, source)
+            };
+            code.extend(source.to_le_bytes());
+            expected.push(value);
+        }
+        code.extend([0, 0]); // parent and child STOP
+        let mut seen = false;
+        let pass = vm.run_pass(&mut Bytes(&code), 0, |step, vm| {
+            if vm.context_id() == 2 {
+                assert_eq!(step.pc, u16::from(child));
+                assert_eq!(vm.stack(), expected);
+                seen = true;
+            }
+        });
+        assert_eq!(pass, Ok(Pass::Done));
+        assert!(seen);
+        assert_eq!(vm.globals()[6], 0x8002);
+    }
+}
+
+#[cfg(feature = "extended")]
+#[test]
+fn malformed_child_arguments_do_not_publish_a_handle_or_consume_a_context() {
+    for count in [1u8, 4, 5, 64, 65] {
+        let mut vm = Vm::new(0, 0);
+        vm.globals_mut()[6] = 99;
+        let mut code = vec![0x0e, count, 0, 6, 0, 7, 0];
+        code.resize(7 + 2 * usize::from(count) - 1, 0);
+        let missing = Error::MissingByte {
+            bank: 0,
+            address: code.len() as u16,
+        };
+        for error in [missing, Error::InvalidVariable(1792)] {
+            let expected = if count > 64 {
+                Error::StackOverflow
+            } else {
+                error
+            };
+            assert_eq!(vm.step(&mut Bytes(&code), 0), Err(expected));
+            assert_eq!((vm.pc(), vm.globals()[6]), (0, 99));
+            code.push(7); // last source in little-endian order is now 0x0700
+        }
+        vm.step(&mut Bytes(&[0x0e, 0, 0, 6, 0, 7, 0, 0]), 0)
+            .unwrap();
+        assert_eq!(vm.globals()[6], 2);
+    }
+}
+
 struct ObservedRom<'a> {
     origin: u16,
     bytes: &'a [u8],

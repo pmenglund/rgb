@@ -37,6 +37,25 @@ impl NativeRuntime {
         }
     }
 
+    /// Initialize a stable WRAM allocation without a full context image
+    /// in fixed ROM or a temporary copy on the CPU stack.
+    pub fn init_in(storage: &mut core::mem::MaybeUninit<Self>, bank_shadow: u16) -> &mut Self {
+        // SAFETY: All fields are integers, byte arrays or a nullable raw
+        // pointer. Keep the pattern exhaustive so new fields require review
+        // of this all-zero representation before borrowing the runtime.
+        let runtime = unsafe {
+            storage.as_mut_ptr().write_bytes(0, 1);
+            storage.assume_init_mut()
+        };
+        let Self {
+            contexts: _,
+            current: _,
+            bank_shadow: shadow,
+        } = runtime;
+        *shadow = bank_shadow as *mut u8;
+        runtime
+    }
+
     /// Start a new script and discard native state from any previous invocation.
     pub fn reset(&mut self, vm: &mut Vm, bank: u8, pc: u16) {
         self.contexts.fill([0; 19]);

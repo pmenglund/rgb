@@ -58,7 +58,7 @@ static mut NATIVE_RECORD: [u16; 10] = [0; 10];
 #[no_mangle]
 static mut NATIVE_PASS: u8 = 0;
 static mut VM: core::mem::MaybeUninit<Vm> = core::mem::MaybeUninit::uninit();
-static mut NATIVE: NativeRuntime = NativeRuntime::new(0xff90);
+static mut NATIVE: core::mem::MaybeUninit<NativeRuntime> = core::mem::MaybeUninit::uninit();
 
 struct Rom {
     memory: Mbc5Rom,
@@ -186,7 +186,7 @@ fn main() -> ! {
         // GBDK-compatible mapper shadow before running cartridge bytecode.
         write_volatile(0xff90 as *mut u8, 1);
         let vm = Vm::init_in(&mut *addr_of_mut!(VM), 0, NATIVE_PROGRAM.as_ptr() as u16);
-        let native = &mut *addr_of_mut!(NATIVE);
+        let native = NativeRuntime::init_in(&mut *addr_of_mut!(NATIVE), 0xff90);
         write_volatile(addr_of_mut!(NATIVE_ACTORS), vm.actors().as_ptr() as u16);
         write_volatile(
             addr_of_mut!(NATIVE_EVENT_SLOTS),

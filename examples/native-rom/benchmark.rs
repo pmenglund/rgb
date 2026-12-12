@@ -13,7 +13,7 @@ use rgb_vm::{native::NativeRuntime, Pass, Vm};
 #[link_section = ".text.rrt0"]
 static PROGRAM: [u8; 256] = [0; 256];
 static mut VM: MaybeUninit<Vm> = MaybeUninit::uninit();
-static mut NATIVE: NativeRuntime = NativeRuntime::new(0xff90);
+static mut NATIVE: MaybeUninit<NativeRuntime> = MaybeUninit::uninit();
 #[no_mangle]
 static mut RESULT: u8 = 0;
 #[no_mangle]
@@ -44,7 +44,8 @@ extern "C" fn clock_check() {
 #[no_mangle]
 #[inline(never)]
 unsafe fn extended_pass(vm: &mut Vm, rom: &mut Mbc5Rom) -> u8 {
-    let runtime = &mut *addr_of_mut!(NATIVE);
+    // main initializes NATIVE once before the first call and never retains a borrow.
+    let runtime = (*addr_of_mut!(NATIVE)).assume_init_mut();
     match runtime.run_cartridge_pass(vm, rom, 0, |_, _| {}) {
         Ok(Pass::Done) => 0,
         Ok(Pass::Idle) => 1,
@@ -64,6 +65,7 @@ fn main() -> ! {
         let count = 2u16 << read_volatile(0x148 as *const u8);
         let mut rom = Mbc5Rom::claim(0xff90, count).unwrap();
         let vm = Vm::init_in(&mut *addr_of_mut!(VM), 0, PROGRAM.as_ptr() as u16);
+        NativeRuntime::init_in(&mut *addr_of_mut!(NATIVE), 0xff90);
         clock_check();
         loop {
             let status = extended_pass(vm, &mut rom);
