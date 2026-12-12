@@ -12,6 +12,8 @@ The extended Rust runtime implements all 134 instructions defined by GB Studio 4
 
 ## Pilot results
 
+[**GBVM benchmarks · Rust vs C**](docs/GBVM-BENCHMARKS.md) compares game frames, memory and individual operations. The compact Rust VM used 27.3% fewer cycles than C for the copy script and 29.4% fewer for the stack script. The extended Rust VM used more cycles than C in all 15 tested workloads.
+
 The compact Rust VM matches all 66 C replay frames. Lantern activation uses 6,292 active cycles. Copying eight words takes 28,784 cycles and pushing and popping 32 words takes 33,888. All three fit the 56,179-cycle frame budget. Run `cargo xtask verify-frame-benchmark` for both games and `cargo xtask verify-compact-benchmark` to rank instruction costs against C, and `cargo xtask verify-demo verify-benchmark verify-viability` for the game and workload measurements. [Shared frame processing](docs/journal/V09/PROGRESS.md) · [Scheduler and instruction timings](docs/journal/V10/PROGRESS.md) · [Instruction benchmark](reference/benchmark/README.md#compact-instruction-costs) · [Full-reset comparison](docs/journal/B02/METHOD.md)
 
 Physical Chromatic and Cloud verification are pending. The historical `cargo xtask verify-pilot` and `cargo xtask verify-profile` commands reproduce the original pre-optimization results from local Git history. [Results and footage](docs/journal/I01/RESULTS.md) · [Compatibility](docs/journal/I01/DASHBOARD.md) · [Time and tokens](docs/journal/I01/EFFORT.md)

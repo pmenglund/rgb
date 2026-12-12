@@ -61,6 +61,8 @@ The December 8 B02 lantern profile used **10,511,260 additional measured tokens 
 
 **V12** · [Native memory](docs/journal/V12/PROGRESS.md) freed 987 fixed ROM bytes in the traced build and saved 120 stack bytes on short child launches. [Usage record](docs/journal/V12/token-usage.json)
 
+**B03** · [GBVM benchmarks · Rust vs C](docs/GBVM-BENCHMARKS.md) compares the compact and extended VMs with the pinned reference. [Verification record](docs/journal/B03/PROGRESS.md)
+
 **I02** · [Cargo integration](docs/journal/I02/PROGRESS.md) used **6,889,342 measured tokens (partial)**. [Usage record](docs/journal/I02/token-usage.json)
 
 **P02** · [Rust pressure-plate game](docs/journal/P02/PROGRESS.md) used **9,820,795 measured tokens (partial)**. [Usage record](docs/journal/P02/token-usage.json)

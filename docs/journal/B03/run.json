@@ -1,0 +1,38 @@
+{
+  "task_id": "B03",
+  "run_id": "20261212T054417Z",
+  "agent": "Codex",
+  "baseline_commit": "35c819c53b56c2fc70f113a3ed585afe25a9afb4",
+  "result_commit": "git log -1 -- docs/journal/B03/run.json",
+  "window_start_utc": "2026-12-12T05:44:17+00:00",
+  "window_end_utc": "2026-12-12T05:47:12+00:00",
+  "elapsed_seconds": 175,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "measured_total_tokens": null,
+  "goal": "Compare Rust and C costs in one user guide, with separate compact, extended and game results.",
+  "environment": {
+    "host": "Darwin arm64",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+    "pyboy": "2.9.0",
+    "sm83_compiler": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d"
+  },
+  "commands": [
+    "cargo xtask verify",
+    "cargo xtask verify-viability",
+    "cargo xtask verify-demo"
+  ],
+  "inputs": {
+    "V10/compact.json": "01fada13502dc392fbb35dc20fe02947840a1654197d77a855af3226ede8cc84",
+    "V10/demo.json": "d60ac0eb438fe866dc48dd1504e3197896e5c2f55bbad6a547b24a82060b9066",
+    "V10/intrinsic.json": "9c49000acb5e30ffb61155a7785d11034165699cfedb08a5c703d3299d5e3457",
+    "V10/report.json": "f00c7ba48b4d4c2441d5dd29e343d9cc3acfbc174b7e8526810fb96112ef15be",
+    "V12/extended.json": "d9498197562150dbb51d42587761163b74b17da17e9e369669125a652716b294",
+    "V12/launches-memory.json": "804e50619b5aebd33c042a09d53b74e8fca5a0a56cb8d07957324bd816239003"
+  },
+  "guide_sha256": "cb33faaf48930c63c50db5af339f25cf0be35c34bccd734c3ee1b8a34f292187",
+  "result": "The six selected reports matched the local integration reruns. All 49 numeric rows checked against the reports. Game and VM timing use distinct boundaries.",
+  "notes": "The compact and extended benchmarks ran during integration before this documentation interval. The initial link check found the pending B03 journal link. Rechecked after adding the record.",
+  "human_interventions": [],
+  "limitations": "Physical Chromatic and hosted checks pending."
+}
