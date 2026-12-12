@@ -1,0 +1,558 @@
+{
+  "pyboy": "2.9.0",
+  "c_rom_sha256": "a2712876d16d0cf73cc82b990ab5958340c7868fed70a898b4c1291b36b87aff",
+  "rust_rom_sha256": "2b5e1d333bd1c6bf3132fd3f421a21ca5f3344d73c6ade7d460c18fef8b917fe",
+  "memory": {
+    "fixed_used": 13777,
+    "fixed_free": 2607,
+    "static_end": 55925,
+    "wram_extent": 6773,
+    "overlays": {
+      ".rgb_dispatch": 14570,
+      ".rgb_audio": 1582,
+      ".rgb_dialog": 7825,
+      ".rgb_world": 4118,
+      ".rgb_peripherals": 7765,
+      ".rgb_video": 11567,
+      ".rgb_motion": 7868,
+      ".rgb_engine": 15461
+    }
+  },
+  "origins": {
+    "c": 1145,
+    "rust": 2743
+  },
+  "bank_offset": 131056,
+  "data": "341214123400070b00",
+  "rejected_wrong_immediate": true,
+  "counts": [
+    0,
+    1,
+    3,
+    7
+  ],
+  "marginal": [
+    {
+      "name": "multiply",
+      "c": 6648,
+      "rust": 27976,
+      "delta": 21328,
+      "totals": {
+        "c": [
+          1416,
+          8064,
+          21360,
+          47952
+        ],
+        "rust": [
+          9852,
+          37828,
+          93780,
+          205684
+        ]
+      }
+    },
+    {
+      "name": "add",
+      "c": 6344,
+      "rust": 26948,
+      "delta": 20604,
+      "totals": {
+        "c": [
+          1416,
+          7760,
+          20448,
+          45824
+        ],
+        "rust": [
+          9852,
+          36800,
+          90696,
+          198488
+        ]
+      }
+    },
+    {
+      "name": "divide",
+      "c": 8868,
+      "rust": 29384,
+      "delta": 20516,
+      "totals": {
+        "c": [
+          1416,
+          10284,
+          28020,
+          63492
+        ],
+        "rust": [
+          9852,
+          39236,
+          98004,
+          215540
+        ]
+      }
+    },
+    {
+      "name": "banked_word",
+      "c": 1672,
+      "rust": 20992,
+      "delta": 19320,
+      "totals": {
+        "c": [
+          1416,
+          3088,
+          6432,
+          13120
+        ],
+        "rust": [
+          9852,
+          30844,
+          72828,
+          156796
+        ]
+      }
+    },
+    {
+      "name": "fixed_word",
+      "c": 1672,
+      "rust": 20568,
+      "delta": 18896,
+      "totals": {
+        "c": [
+          1416,
+          3088,
+          6432,
+          13120
+        ],
+        "rust": [
+          9852,
+          30420,
+          71556,
+          153828
+        ]
+      }
+    },
+    {
+      "name": "branch_taken",
+      "c": 2292,
+      "rust": 21068,
+      "delta": 18776,
+      "totals": {
+        "c": [
+          2824,
+          5116,
+          9700,
+          18868
+        ],
+        "rust": [
+          22908,
+          43976,
+          86112,
+          170384
+        ]
+      }
+    },
+    {
+      "name": "call_return",
+      "c": 3272,
+      "rust": 19580,
+      "delta": 16308,
+      "totals": {
+        "c": [
+          2824,
+          6096,
+          12640,
+          25728
+        ],
+        "rust": [
+          22908,
+          42488,
+          81648,
+          159968
+        ]
+      }
+    },
+    {
+      "name": "indirect_read",
+      "c": 1756,
+      "rust": 17460,
+      "delta": 15704,
+      "totals": {
+        "c": [
+          4232,
+          5988,
+          9500,
+          16524
+        ],
+        "rust": [
+          35964,
+          53424,
+          88344,
+          158184
+        ]
+      }
+    },
+    {
+      "name": "indirect_write",
+      "c": 1756,
+      "rust": 17460,
+      "delta": 15704,
+      "totals": {
+        "c": [
+          4232,
+          5988,
+          9500,
+          16524
+        ],
+        "rust": [
+          35964,
+          53424,
+          88344,
+          158184
+        ]
+      }
+    },
+    {
+      "name": "direct_read",
+      "c": 1676,
+      "rust": 14316,
+      "delta": 12640,
+      "totals": {
+        "c": [
+          4232,
+          5908,
+          9260,
+          15964
+        ],
+        "rust": [
+          35964,
+          50280,
+          78912,
+          136176
+        ]
+      }
+    },
+    {
+      "name": "assign",
+      "c": 1408,
+      "rust": 13056,
+      "delta": 11648,
+      "totals": {
+        "c": [
+          1416,
+          2824,
+          5640,
+          11272
+        ],
+        "rust": [
+          9852,
+          22908,
+          49020,
+          101244
+        ]
+      }
+    }
+  ],
+  "ranked": [
+    {
+      "name": "nested_calls",
+      "delta": 78644,
+      "c": {
+        "result": "done",
+        "global_7": 4660,
+        "t_cycles": 15068,
+        "entry_sp": 57082,
+        "stack_bytes": 23
+      },
+      "rust": {
+        "t_cycles": 93712,
+        "global_7": 4660,
+        "result": "done",
+        "entry_sp": 57320,
+        "stack_bytes": 305
+      },
+      "c_code": "011234040480000a048603050111fffc13ffff000702010b00",
+      "rust_code": "011234040abe000a0ac403050111fffc13ffff000702010b00"
+    },
+    {
+      "name": "signed_branch",
+      "delta": 74236,
+      "c": {
+        "result": "done",
+        "global_7": 51966,
+        "t_cycles": 10792,
+        "entry_sp": 57082,
+        "stack_bytes": 28
+      },
+      "rust": {
+        "t_cycles": 85028,
+        "global_7": 51966,
+        "result": "done",
+        "entry_sp": 57320,
+        "stack_bytes": 305
+      },
+      "c_code": "01ffff0100010f010489fffffffe02001a010493ffffffff010014cafe000700",
+      "rust_code": "01ffff0100010f010ac7fffffffe02001a010ad1ffffffff010014cafe000700"
+    },
+    {
+      "name": "child_argument",
+      "delta": 65904,
+      "c": {
+        "result": "done",
+        "global_7": 4660,
+        "t_cycles": 10152,
+        "entry_sp": 57082,
+        "stack_bytes": 59
+      },
+      "rust": {
+        "t_cycles": 76056,
+        "global_7": 4660,
+        "result": "done",
+        "entry_sp": 57320,
+        "stack_bytes": 474
+      },
+      "c_code": "14123400000e01000604880000000013ffff000700",
+      "rust_code": "14123400000e0100060ac60000000013ffff000700"
+    },
+    {
+      "name": "switch",
+      "delta": 52592,
+      "c": {
+        "result": "done",
+        "global_7": 2,
+        "t_cycles": 7332,
+        "entry_sp": 57082,
+        "stack_bytes": 28
+      },
+      "rust": {
+        "t_cycles": 59924,
+        "global_7": 2,
+        "result": "done",
+        "entry_sp": 57320,
+        "stack_bytes": 305
+      },
+      "c_code": "01ff80080102ffff8000890480ff8f04140001000700140002000700",
+      "rust_code": "01ff80080102ffff8000c70a80ffcd0a140001000700140002000700"
+    },
+    {
+      "name": "indirect_read",
+      "delta": 47436,
+      "c": {
+        "result": "done",
+        "global_7": 43981,
+        "t_cycles": 5988,
+        "entry_sp": 57082,
+        "stack_bytes": 23
+      },
+      "rust": {
+        "t_cycles": 53424,
+        "global_7": 43981,
+        "result": "done",
+        "entry_sp": 57320,
+        "stack_bytes": 305
+      },
+      "c_code": "140010000114abcd0010290001000700",
+      "rust_code": "140010000114abcd0010290001000700"
+    },
+    {
+      "name": "indirect_write",
+      "delta": 47436,
+      "c": {
+        "result": "done",
+        "global_7": 43981,
+        "t_cycles": 5988,
+        "entry_sp": 57082,
+        "stack_bytes": 23
+      },
+      "rust": {
+        "t_cycles": 53424,
+        "global_7": 43981,
+        "result": "done",
+        "entry_sp": 57320,
+        "stack_bytes": 305
+      },
+      "c_code": "140007000114abcd0010280010000100",
+      "rust_code": "140007000114abcd0010280010000100"
+    },
+    {
+      "name": "direct_read",
+      "delta": 44372,
+      "c": {
+        "result": "done",
+        "global_7": 43981,
+        "t_cycles": 5908,
+        "entry_sp": 57082,
+        "stack_bytes": 23
+      },
+      "rust": {
+        "t_cycles": 50280,
+        "global_7": 43981,
+        "result": "done",
+        "entry_sp": 57320,
+        "stack_bytes": 243
+      },
+      "c_code": "140010000114abcd0010130010000700",
+      "rust_code": "140010000114abcd0010130010000700"
+    },
+    {
+      "name": "banked_call",
+      "delta": 39500,
+      "c": {
+        "result": "done",
+        "global_7": 4660,
+        "t_cycles": 6656,
+        "entry_sp": 57082,
+        "stack_bytes": 22
+      },
+      "rust": {
+        "t_cycles": 46156,
+        "global_7": 4660,
+        "result": "done",
+        "entry_sp": 57320,
+        "stack_bytes": 305
+      },
+      "c_code": "0a7ff20700",
+      "rust_code": "0a7ff20700"
+    },
+    {
+      "name": "multiply",
+      "delta": 29764,
+      "c": {
+        "result": "done",
+        "global_7": 259,
+        "t_cycles": 8064,
+        "entry_sp": 57082,
+        "stack_bytes": 27
+      },
+      "rust": {
+        "t_cycles": 37828,
+        "global_7": 259,
+        "result": "done",
+        "entry_sp": 57320,
+        "stack_bytes": 339
+      },
+      "c_code": "15ff25ff070cfb07000000",
+      "rust_code": "15ff25ff070cfb07000000"
+    },
+    {
+      "name": "add",
+      "delta": 29040,
+      "c": {
+        "result": "done",
+        "global_7": 44,
+        "t_cycles": 7760,
+        "entry_sp": 57082,
+        "stack_bytes": 27
+      },
+      "rust": {
+        "t_cycles": 36800,
+        "global_7": 44,
+        "result": "done",
+        "entry_sp": 57320,
+        "stack_bytes": 339
+      },
+      "c_code": "15ff25ff070afb07000000",
+      "rust_code": "15ff25ff070afb07000000"
+    },
+    {
+      "name": "divide",
+      "delta": 28952,
+      "c": {
+        "result": "done",
+        "global_7": 5,
+        "t_cycles": 10284,
+        "entry_sp": 57082,
+        "stack_bytes": 37
+      },
+      "rust": {
+        "t_cycles": 39236,
+        "global_7": 5,
+        "result": "done",
+        "entry_sp": 57320,
+        "stack_bytes": 339
+      },
+      "c_code": "15ff25ff070dfb07000000",
+      "rust_code": "15ff25ff070dfb07000000"
+    },
+    {
+      "name": "banked_word",
+      "delta": 27756,
+      "c": {
+        "result": "done",
+        "global_7": 4660,
+        "t_cycles": 3088,
+        "entry_sp": 57082,
+        "stack_bytes": 21
+      },
+      "rust": {
+        "t_cycles": 30844,
+        "global_7": 4660,
+        "result": "done",
+        "entry_sp": 57320,
+        "stack_bytes": 305
+      },
+      "c_code": "067ff00701000700",
+      "rust_code": "067ff00701000700"
+    },
+    {
+      "name": "fixed_word",
+      "delta": 27332,
+      "c": {
+        "result": "done",
+        "global_7": 4660,
+        "t_cycles": 3088,
+        "entry_sp": 57082,
+        "stack_bytes": 21
+      },
+      "rust": {
+        "t_cycles": 30420,
+        "global_7": 4660,
+        "result": "done",
+        "entry_sp": 57320,
+        "stack_bytes": 305
+      },
+      "c_code": "06048107010007003412",
+      "rust_code": "060abf07010007003412"
+    },
+    {
+      "name": "assign",
+      "delta": 20084,
+      "c": {
+        "result": "done",
+        "global_7": 4660,
+        "t_cycles": 2824,
+        "entry_sp": 57082,
+        "stack_bytes": 17
+      },
+      "rust": {
+        "t_cycles": 22908,
+        "global_7": 4660,
+        "result": "done",
+        "entry_sp": 57320,
+        "stack_bytes": 243
+      },
+      "c_code": "141234000700",
+      "rust_code": "141234000700"
+    },
+    {
+      "name": "stop",
+      "delta": 8436,
+      "c": {
+        "result": "done",
+        "global_7": 0,
+        "t_cycles": 1416,
+        "entry_sp": 57082,
+        "stack_bytes": 3
+      },
+      "rust": {
+        "t_cycles": 9852,
+        "global_7": 0,
+        "result": "done",
+        "entry_sp": 57320,
+        "stack_bytes": 215
+      },
+      "c_code": "00",
+      "rust_code": "00"
+    }
+  ]
+}

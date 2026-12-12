@@ -34,6 +34,10 @@ const SCRIPT_TASKS: &[(&str, &str)] = &[
         "verify-compact-benchmark",
         "tools/verify-compact-benchmark.sh",
     ),
+    (
+        "verify-extended-benchmark",
+        "tools/verify-extended-benchmark.sh",
+    ),
     ("verify-frame-benchmark", "tools/verify-frame-benchmark.sh"),
     ("verify-input", "tools/verify-input.sh"),
     ("verify-target-vm", "tools/verify-target-vm.sh"),
@@ -154,6 +158,7 @@ fn verify() -> io::Result<()> {
     ]))?;
     run(Command::new("python3").args(["-B", "tools/test-inspection-contract.py"]))?;
     run(Command::new("python3").args(["-B", "tools/test-compact-benchmark.py"]))?;
+    run(Command::new("python3").args(["-B", "tools/test-extended-benchmark.py"]))?;
     run(Command::new("cargo").args(["fmt", "--all", "--check"]))?;
     run(Command::new("cargo").args(["test", "--workspace", "--locked", "--offline"]))?;
     run(Command::new("cargo").args([
@@ -172,6 +177,8 @@ fn verify() -> io::Result<()> {
         "tools/test-reference-checks.sh",
         "tools/build-benchmark.sh",
         "tools/verify-frame-benchmark.sh",
+        "tools/build-extended-benchmark.sh",
+        "tools/verify-extended-benchmark.sh",
         "tools/verify-compact-benchmark.sh",
     ] {
         run(Command::new("sh").args(["-n", script]))?;
