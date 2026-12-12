@@ -55,6 +55,8 @@ The December 8 B02 lantern profile used **10,511,260 additional measured tokens 
 
 **V09** · [Shared frame processing](docs/journal/V09/PROGRESS.md) reduced Lantern Room and Pressure Plate replay work by 7.3% and 6.8%. [Usage record](docs/journal/V09/token-usage.json)
 
+**V10** · [Compact scheduler](docs/journal/V10/PROGRESS.md) saved 12 T-cycles per pass and kept every measured instruction cost. [Usage record](docs/journal/V10/token-usage.json)
+
 **I02** · [Cargo integration](docs/journal/I02/PROGRESS.md) used **6,889,342 measured tokens (partial)**. [Usage record](docs/journal/I02/token-usage.json)
 
 **P02** · [Rust pressure-plate game](docs/journal/P02/PROGRESS.md) used **9,820,795 measured tokens (partial)**. [Usage record](docs/journal/P02/token-usage.json)

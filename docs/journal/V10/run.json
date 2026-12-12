@@ -1,0 +1,42 @@
+{
+  "task_id": "V10",
+  "baseline_commit": "2ac8c636157c4da037e2f6f724eefa3ad1b1ea3e",
+  "window_start_utc": "2026-12-12T01:42:56+00:00",
+  "window_end_utc": "2026-12-12T01:50:26+00:00",
+  "elapsed_seconds": 450,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "measured_total_tokens": null,
+  "status": "unavailable",
+  "source_commit": "be74c384841856727ae1c04be244becfab0f6288",
+  "result_commit": "git log -1 -- docs/journal/V10/run.json",
+  "environment": {
+    "host": "macOS arm64",
+    "pyboy": "2.9.0",
+    "compiler": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)"
+  },
+  "commands": [
+    "cargo xtask verify verify-generated verify-benchmark",
+    "cargo test --release --locked --offline --no-default-features -p rgb-vm -p rgb-target",
+    "sh tools/verify-native.sh",
+    "cargo xtask verify-frame-benchmark verify-demo verify-pressure-plate verify-viability verify-target-vm verify-compact-benchmark",
+    "sh tools/pocket/build-fixtures.sh \"$out\"",
+    "cargo xtask verify-pocket verify-pocket-compat"
+  ],
+  "outcome": "All 12 marginal paths held steady. Busy, STOP and IDLE improved to 1,348, 1,580 and 1,640 T-cycles. All 11 local gates passed. QA found no actionable issues in the completion guard, boundary test or tighter limits. Both rebuilt Pocket fixtures, the scripted and compatibility suites, Mac console and ten Xcode tests passed.",
+  "attempts": "Reproduced V09 from the pinned sources. Splitting the mapping arguments cost 88 extra busy cycles. A preparatory slice failed lifetime checking before a corrected variant proved slower. Reordering pass variants saved 20 busy cycles but left only 163 native fixed bytes. The shared completion guard reduced all three measured pass costs by 12.",
+  "decision": "Keep the shared compact completion guard. It benefits both scheduler paths without changing the extended build or public layout.",
+  "scope": "Local host and emulated SM83. Hosted CI, cloud and physical device pending.",
+  "human_interventions": [],
+  "artifacts": {
+    "compact.json": "01fada13502dc392fbb35dc20fe02947840a1654197d77a855af3226ede8cc84",
+    "demo.json": "d60ac0eb438fe866dc48dd1504e3197896e5c2f55bbad6a547b24a82060b9066",
+    "frames.json": "b78e212bf52ab63cbf56cbee322164053720c00be4ec7fde5838b8f8ef8bfe9e",
+    "intrinsic.json": "9c49000acb5e30ffb61155a7785d11034165699cfedb08a5c703d3299d5e3457",
+    "report.json": "f00c7ba48b4d4c2441d5dd29e343d9cc3acfbc174b7e8526810fb96112ef15be",
+    "roms.json": "bd644026dcd8cdf4915c507eebf62f2eb38a88a3f0a6c1992cdda9206fccacbc",
+    "target-layout.json": "af9fc1ce4b1c46f3758711c168b15ef0758a3d86f89dad520ba0118765b906d5",
+    "token-usage.json": "a8b91f26aae878e8528816056646d8298db926d9a9a0045fe5521f19a74340fc"
+  }
+}

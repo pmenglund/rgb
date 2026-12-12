@@ -1,0 +1,122 @@
+{
+  "rom_sha256": "21590573d76cc39994e115415c61148538af0c1a55bf48230c173bf84e2daf73",
+  "calibration_t_cycles": 32,
+  "workloads": {
+    "stop": {
+      "bytecode": "00",
+      "joy0_by_logical_frame": [
+        0
+      ],
+      "rust_passes": [
+        {
+          "result": "done",
+          "logical_frame": 0,
+          "t_cycles": 1580,
+          "global_7": 0,
+          "deepest_written": 57282
+        }
+      ],
+      "frame_cycles": {
+        "c": [
+          1416
+        ],
+        "rust": [
+          1580
+        ]
+      }
+    },
+    "copy_eight_words": {
+      "bytecode": "01123413ffff0007020101123413ffff0007020101123413ffff0007020101123413ffff0007020101123413ffff0007020101123413ffff0007020101123413ffff0007020101123413ffff0007020100",
+      "joy0_by_logical_frame": [
+        0
+      ],
+      "rust_passes": [
+        {
+          "result": "busy",
+          "logical_frame": 0,
+          "t_cycles": 20116,
+          "global_7": 4660,
+          "deepest_written": 57280
+        },
+        {
+          "result": "done",
+          "logical_frame": 0,
+          "t_cycles": 8668,
+          "global_7": 4660,
+          "deepest_written": 57280
+        }
+      ],
+      "frame_cycles": {
+        "c": [
+          39568
+        ],
+        "rust": [
+          28784
+        ]
+      }
+    },
+    "input_across_wait": {
+      "bytecode": "54000007185400000700",
+      "joy0_by_logical_frame": [
+        16,
+        1
+      ],
+      "rust_passes": [
+        {
+          "result": "idle",
+          "logical_frame": 0,
+          "t_cycles": 2676,
+          "global_7": 16,
+          "deepest_written": 57282
+        },
+        {
+          "result": "done",
+          "logical_frame": 1,
+          "t_cycles": 2616,
+          "global_7": 1,
+          "deepest_written": 57282
+        }
+      ],
+      "frame_cycles": {
+        "c": [
+          3144,
+          2840
+        ],
+        "rust": [
+          2676,
+          2616
+        ]
+      }
+    },
+    "stack_32_words": {
+      "bytecode": "011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234011234022000",
+      "joy0_by_logical_frame": [
+        0
+      ],
+      "rust_passes": [
+        {
+          "result": "busy",
+          "logical_frame": 0,
+          "t_cycles": 17464,
+          "global_7": 0,
+          "deepest_written": 57280
+        },
+        {
+          "result": "done",
+          "logical_frame": 0,
+          "t_cycles": 16424,
+          "global_7": 0,
+          "deepest_written": 57280
+        }
+      ],
+      "frame_cycles": {
+        "c": [
+          48020
+        ],
+        "rust": [
+          33888
+        ]
+      }
+    }
+  }
+}

@@ -14,4 +14,4 @@ mkdir -p "$evidence"
 sh tools/build-benchmark.sh "$scratch/bench"
 build="$scratch/bench/examples/bench-rom/target"
 "$python" tools/benchmark-compact.py "$c" "$build" "$evidence/compact.json" \
-    --check docs/journal/V08/compact.json
+    --check docs/journal/V10/compact.json

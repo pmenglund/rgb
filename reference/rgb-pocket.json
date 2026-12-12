@@ -104,7 +104,7 @@
   "production": {
     "manifest": "compatibility/rgb-pocket/production.json",
     "oracles": [
-      "docs/journal/V09/roms.json#game",
+      "docs/journal/V10/roms.json#game",
       "docs/journal/P02/replay.json",
       "docs/journal/V09/plate.json#production"
     ],
