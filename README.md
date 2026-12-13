@@ -2,6 +2,16 @@
 
 RGB aims to make the ModRetro Chromatic a Rust and Cargo game-development target. The pilot compares a Rust port with the GBVM shipped by GB Studio 4.3.3. Follow each active step from the [pilot backlog](PILOT.md). [Intent](INTENT.md) · [Architecture](ARCHITECTURE.md) · [F01 progress](docs/journal/F01/PROGRESS.md)
 
+## Play RGB Arcade
+
+Choose **The Lost Raven**, **Pressure Plate** or **Lantern Room** from one Game Boy Color cartridge. With the [SM83 tools](docs/journal/T01/BUILD.md) on your path, run the following command.
+
+```sh
+cargo xtask multicart lost-raven pressure-plate lantern-room
+```
+
+Open `target/multicart/rgb-multicart.gbc` in RGB Pocket. Press Up or Down to choose a game and release A or Start to launch it. Reset or reopen the image to choose again. Supply any two or three distinct game IDs in menu order. [Build, verify and play RGB Arcade](examples/multicart-rom/README.md)
+
 ## Play The Lost Raven
 
 Odin has lost a raven. Cross three realms with Huginn, light the beacon and listen for Muninn’s reply. Each of the six optional runes adds to the score. With the [SM83 tools](docs/journal/T01/BUILD.md) on your path, run `cargo xtask lost-raven` and open `target/lost-raven/lost-raven.gbc` in RGB Pocket or PyBoy. [Controls, build and verification](examples/lost-raven-rom/README.md)

@@ -9,6 +9,8 @@ use rgb_vm::{Pass, Vm};
 include!(concat!(env!("OUT_DIR"), "/positions.rs"));
 static TILES: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/tiles.bin"));
 static CELLS: &[u8; 360] = include_bytes!(concat!(env!("OUT_DIR"), "/cells.bin"));
+// FixedScript borrows from the first 16 KiB, even when the collection spans bank 1.
+#[cfg_attr(feature = "multicart", link_section = ".text.rrt0")]
 #[no_mangle]
 static ROOM_SCRIPT: [u8; 12] = *include_bytes!(concat!(env!("OUT_DIR"), "/script.bin"));
 #[cfg(room_replay)]
@@ -56,8 +58,11 @@ fn draw_room(port: &mut Dmg) {
     ]);
 }
 
-#[gb_rt::entry]
-fn main() -> ! {
+#[cfg(feature = "multicart")]
+pub use main as run;
+
+#[cfg_attr(not(feature = "multicart"), gb_rt::entry)]
+pub fn main() -> ! {
     // This cartridge owns the LCD and JOYP. The sole VBlank handler is gb-rt's RETI.
     let mut port = unsafe { Dmg::claim() };
     draw_room(&mut port);
@@ -139,6 +144,7 @@ fn main() -> ! {
     }
 }
 
+#[cfg(not(feature = "multicart"))]
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {
     loop {

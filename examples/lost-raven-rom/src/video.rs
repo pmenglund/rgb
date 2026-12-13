@@ -1,8 +1,9 @@
-use super::{put, read};
+use super::{put, read, SHADOW, STATE};
 use crate::game::{Game, Mode, LEFT, RIGHT};
 use crate::world::{LAST, STONE};
 
-const SHADOW: u16 = 0xc100;
+const CREST: u16 = STATE + 0x20;
+const PROMPT: u16 = STATE + 0x100;
 
 fn vblank() {
     while read(0xff44) >= 144 {}
@@ -12,7 +13,18 @@ fn vblank() {
 pub fn setup() {
     // DMA runs in high RAM so it cannot fetch from a busy bus. The delay
     // loop covers 160 M-cycles before the return touches the WRAM stack.
-    let code = [0x3e, 0xc1, 0xe0, 0x46, 0x3e, 0x2a, 0x3d, 0x20, 0xfd, 0xc9];
+    let code = [
+        0x3e,
+        (SHADOW >> 8) as u8,
+        0xe0,
+        0x46,
+        0x3e,
+        0x2a,
+        0x3d,
+        0x20,
+        0xfd,
+        0xc9,
+    ];
     for (i, b) in code.iter().enumerate() {
         put(0xff80 + i as u16, *b);
     }
@@ -81,11 +93,11 @@ pub fn load(g: &Game) {
     transfer(id);
     // Preserve the local highlight color for the fjord, ice and clouds.
     put(0xff68, 30);
-    put(0xc220, read(0xff69));
+    put(CREST, read(0xff69));
     if g.mode == Victory {
         // Uncover the prompt when the last note has finished.
         for i in 0..20 {
-            put(0xc300 + i, read(0x99e0 + i));
+            put(PROMPT + i, read(0x99e0 + i));
             put(0x99e0 + i, 244);
         }
     }
@@ -102,7 +114,7 @@ pub fn present(g: &Game) {
     vblank();
     put(0xff43, scroll);
     if g.mode == Mode::Play && g.time & 7 == 0 {
-        let crest = read(0xc220);
+        let crest = read(CREST);
         let phase = (g.time >> 3) & 7;
         let fade = if phase < 4 { phase } else { 7 - phase };
         put(0xff68, 30);
@@ -113,7 +125,7 @@ pub fn present(g: &Game) {
     }
     if g.mode == Mode::Victory && g.time == 192 {
         for i in 0..20 {
-            put(0x99e0 + i, read(0xc300 + i));
+            put(0x99e0 + i, read(PROMPT + i));
         }
     }
     // SAFETY: setup installed the fixed delay routine. No interrupts run.

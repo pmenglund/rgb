@@ -45,7 +45,45 @@ jobs:
           persist-credentials: false
       - name: Build disposable cartridges offline
         id: fixtures
-        run: sh tools/pocket/ci.sh fixtures "$RUNNER_TEMP/pocket"
+        run: |
+          sh tools/pocket/ci.sh fixtures "$RUNNER_TEMP/pocket"
+          # The pinned target image has no PyBoy. Use the reviewed host and
+          # wheel cache offline. Never run PR code in the runner shell.
+          docker run --rm --platform linux/amd64 --pull=never --network none \
+            --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" --tmpfs /tmp:exec,mode=1777 \
+            -v "$RGB_POCKET_SOURCE:/rgb:ro" -v "$RUNNER_TEMP/pocket/builds:/builds:ro" \
+            -v "$RUNNER_TEMP/pocket/wheels:/wheels:ro" \
+            -e RGB_MULTICART_BUILT=/builds/pocket/multicart -e RGB_MULTICART_OUT=/tmp/results \
+            -e RGB_EMULATOR_PYTHON=/tmp/emu/bin/python rgb-pocket-host sh -ec '
+              python3 -m venv /tmp/emu
+              /tmp/emu/bin/pip install --no-index --find-links=/wheels --require-hashes \
+                --only-binary=:all: -r tools/emulator-requirements.txt
+              sh tools/verify-multicart.sh --ci
+            '
+          # Derive a fixed summary after success, without the candidate
+          # checkout or any candidate-provided text in the upload.
+          docker run --rm --platform linux/amd64 --pull=never --network none \
+            --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" -v "$RUNNER_TEMP/pocket/builds:/builds:ro" \
+            -e RGB_POCKET_REVISION rgb-pocket-host python3 -I -c '
+          import hashlib, json, os, pathlib, stat
+          rom = pathlib.Path("/builds/pocket/multicart/rgb-multicart.gbc")
+          if not stat.S_ISREG(rom.lstat().st_mode) or rom.stat().st_size != 524288:
+              raise ValueError("expected a 512 KiB cartridge")
+          print(json.dumps(dict(revision=os.environ["RGB_POCKET_REVISION"], mode="smoke",
+              rom_sha256=hashlib.sha256(rom.read_bytes()).hexdigest(),
+              emulators=["PyBoy", "Pocket"], result="passed",
+              games=["lost-raven", "pressure-plate", "lantern-room"])))
+          ' > "$RUNNER_TEMP/pocket/multicart.json"
+      - name: Keep the multicart smoke result in private Actions storage
+        if: github.event.repository.private && steps.fixtures.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: multicart-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pocket/multicart.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Run scripted checks offline
         id: checks
         run: sh tools/pocket/ci.sh verify "$RUNNER_TEMP/pocket"

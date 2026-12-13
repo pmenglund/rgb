@@ -16,3 +16,5 @@ journal=docs/journal/$(cat reference/vm-revision)
 expected=$(jq -er .rust_rom_sha256 "$journal/compact.json")
 printf '%s  %s\n' "$expected" "$scratch/bench/examples/bench-rom/target/rgb-bench-rom.gb" | shasum -a 256 -c -
 sh tools/pocket/fixtures.sh
+# The collection has no inspection sidecar and stays outside reviewed fixtures.
+RGB_MULTICART_OUT="$out/multicart" sh tools/build-multicart.sh lost-raven pressure-plate lantern-room

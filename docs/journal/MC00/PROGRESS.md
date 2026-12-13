@@ -1,0 +1,5 @@
+# MC00 · Plan a three-game RGB cartridge
+
+**2026-12-13 22:08:47 UTC.** Plan one bootable image for The Lost Raven, Pressure Plate and Lantern Room from their Rust sources at `a119803`. The proposed design depends on the pinned SM83 linker, a shared startup routine, a safe memory layout and both emulators. The question is whether keeping bank 1 selected between graphics transfers leaves enough room for all three games. A useful plan must make that measurable before committing to the menu, protect standalone games and define how to play and verify the result. This task covers planning only.
+
+**22:19:12 UTC.** The [plan](../../initiatives/multicart/plan.md) starts with one linked program and tests memory ownership before completing the menu. The pinned linker can place ordinary code in the second 16 KiB while bank 1 is selected. Raven's graphics transfers and Lantern's fixed script need special placement. The [run record](run.json) identifies the sources and assumptions. Implementation, emulator verification and hardware verification remain pending.

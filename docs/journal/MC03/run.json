@@ -1,0 +1,56 @@
+{
+  "task_id": "MC03",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "a1198034a9d92078ca6a39bf77032ca19d4ba66a",
+  "result_commit": null,
+  "started_utc": "2026-12-13T22:34:52Z",
+  "end_utc": "2026-12-13T22:40:36Z",
+  "wall_seconds": 344,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "environment": {
+    "host": "macOS arm64",
+    "cargo": "1.100.1",
+    "rust_z80": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+    "cargo_gb": "1f4c0856e13ec4d71f801899e0c64f78cd94e924",
+    "pyboy": "2.9.0"
+  },
+  "human_interventions": [],
+  "hardware": "pending",
+  "publication": "No cartridge or raw logs distributed",
+  "commands": [
+    "cargo xtask verify-lost-raven verify-pressure-plate verify-demo verify-starter",
+    "cargo xtask verify-multicart"
+  ],
+  "rom_sha256": "f156279f4044e51ff9c26c9a4f25dc2bb91f73bb6adf7f3b693e446d92a4779e",
+  "verification": "target/multicart/verification/run.VUNH0yMW/summary.json in MC03",
+  "games": [
+    "lost-raven",
+    "pressure-plate",
+    "lantern-room"
+  ],
+  "emulators": [
+    "PyBoy",
+    "Pocket"
+  ],
+  "raven_ticks_per_core": 82317,
+  "raven_pictures_per_core": 279,
+  "continue_checks_per_core": 200,
+  "pressure_plate_checks": 20,
+  "lantern_frames": 66,
+  "ordered_selections": 12,
+  "bad_invocations": 7,
+  "negative_controls": [
+    "checksum",
+    "last card",
+    "bank restore",
+    "static RAM",
+    "dispatch",
+    "door redraw"
+  ],
+  "lowest_sp": 57223,
+  "free_stack_bytes": 5491,
+  "next_action": "Check the linked dispatch table, repeat the suite and review the integrated guide and CI in MC04."
+}

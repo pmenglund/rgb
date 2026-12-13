@@ -1,0 +1,74 @@
+{
+  "task_id": "MC00",
+  "run_id": "20261213T220847Z",
+  "scope": "Implementation plan only",
+  "baseline_commit": "a1198034a9d92078ca6a39bf77032ca19d4ba66a",
+  "result_commit": null,
+  "branch": "task/MC00-multicart-plan",
+  "agent": "Codex",
+  "model": null,
+  "start_utc": "2026-12-13T22:08:47Z",
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "environment": {
+    "os": "Darwin arm64",
+    "host_rustc": "1.100.1",
+    "host_cargo": "1.100.1",
+    "system_python": "3.9.6"
+  },
+  "goal": "Define a reproducible way to select three source-built RGB games on one cartridge.",
+  "hypothesis": "One CGB-only program can use bank 1 for regular code and data if every art transfer stays in bank 0 and restores bank 1. A combined link and gameplay remain to be tested.",
+  "commands": [
+    "git status --short --branch",
+    "git rev-parse HEAD",
+    "git worktree list",
+    "cargo xtask --help",
+    "rustc -V",
+    "cargo -V",
+    "python3 -V",
+    "uname -sm"
+  ],
+  "evidence": {
+    "plan": "docs/initiatives/multicart/plan.md",
+    "pocket_loader": "crates/rgb-emulator/src/cartridge.rs#Cartridge::new",
+    "raven": "docs/journal/LR01/run.json",
+    "lantern": {
+      "local_prior_build": "evidence/V13-20261212T055611Z/ci-v13/p01/rust/layout.json",
+      "rom_sha256": "69b2fee70729be3af7cf4d55bb99a90eade4ccc0a55ad2dfb9680268e12d7fd3",
+      "bss_start": 49152,
+      "bss_bytes": 1675
+    },
+    "standalone_controls": "compatibility/rgb-pocket/production.json",
+    "upstream": {
+      "repository": "https://github.com/zlfn/rust-gb",
+      "commit": "1f4c0856e13ec4d71f801899e0c64f78cd94e924",
+      "spdx": "Zlib OR Apache-2.0 OR MIT",
+      "notice": "LICENSES/Rust-GB-MIT.txt",
+      "use": "Read-only interface check. No code imported.",
+      "sources": [
+        "crates/gb-rt/gb.ld MEMORY and SECTIONS",
+        "crates/gb-rt/src/rrt0.s _reset",
+        "crates/gb-rt-macros/src/lib.rs entry",
+        "tools/cargo-gb/src/main.rs build and link"
+      ]
+    }
+  },
+  "observations": [
+    "The stock linker provides 32 KiB of ROM address space. Only the first 16 KiB stays mapped during art transfers.",
+    "Raven's sprite buffer lies inside the static memory range of an earlier standalone Lantern build. MC01 must verify the actual shared layout.",
+    "The two monochrome games need explicit color-mode palettes when packaged with Raven."
+  ],
+  "review": "A planner examined feasibility. The plan uses the verified linker regions rather than adding section sizes from different standalone builds. Independent code review belongs to implementation.",
+  "attempts": [
+    "Checked the baseline command list, source, linker and recorded layouts. No target build attempted."
+  ],
+  "human_interventions": [],
+  "timings_or_benchmarks": null,
+  "hardware": "pending",
+  "publication": "Local documents only. No ROM produced or published.",
+  "next_action": "MC01 standalone baselines and shared-link proof.",
+  "end_utc": "2026-12-13T22:19:12Z",
+  "wall_seconds": 625,
+  "outcome": "Plan drafted with four milestones. The new commands, memory fit and compatibility remain untested."
+}

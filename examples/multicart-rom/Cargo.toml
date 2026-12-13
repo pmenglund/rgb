@@ -1,0 +1,24 @@
+[package]
+name = "rgb-multicart"
+version = "0.0.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[features]
+default = []
+
+[dependencies]
+gb-rt = { git = "https://github.com/zlfn/rust-gb", rev = "1f4c0856e13ec4d71f801899e0c64f78cd94e924" }
+lost-raven = { path = "../lost-raven-rom", features = ["multicart"], optional = true }
+pressure-plate = { path = "../pressure-plate-rom", features = ["multicart"], optional = true }
+lantern-room = { path = "../demo-rom", features = ["multicart"], optional = true }
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = "fat"

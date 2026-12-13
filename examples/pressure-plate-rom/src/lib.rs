@@ -65,8 +65,11 @@ fn draw_room(port: &mut Dmg, room: &Room) {
     );
 }
 
-#[gb_rt::entry]
-fn main() -> ! {
+#[cfg(feature = "multicart")]
+pub use main as run;
+
+#[cfg_attr(not(feature = "multicart"), gb_rt::entry)]
+pub fn main() -> ! {
     // This cartridge owns the LCD and joypad for its lifetime.
     let mut port = unsafe { Dmg::claim() };
     let mut room = Room::new();
@@ -115,6 +118,7 @@ fn main() -> ! {
     }
 }
 
+#[cfg(not(feature = "multicart"))]
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {
     loop {

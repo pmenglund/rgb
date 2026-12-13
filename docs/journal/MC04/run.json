@@ -1,0 +1,91 @@
+{
+  "task_id": "MC04",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "a1198034a9d92078ca6a39bf77032ca19d4ba66a",
+  "result_commit": null,
+  "started_utc": "2026-12-13T22:38:45Z",
+  "end_utc": "2026-12-13T22:59:09Z",
+  "wall_seconds": 1224,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "environment": {
+    "host": "macOS arm64",
+    "cargo": "1.100.1",
+    "rust_z80": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+    "cargo_gb": "1f4c0856e13ec4d71f801899e0c64f78cd94e924",
+    "pyboy": "2.9.0"
+  },
+  "human_interventions": [],
+  "hardware": "pending",
+  "publication": "No cartridge or raw logs distributed",
+  "commands": [
+    "sh tools/verify-multicart.sh --smoke",
+    "cargo xtask verify-multicart",
+    "cargo xtask verify-lost-raven verify-pressure-plate verify-demo verify-starter",
+    "sh tools/pocket/fixtures.sh",
+    "cargo fmt --all --check",
+    "cargo test --workspace --locked --offline",
+    "cargo clippy --workspace --all-targets --locked --offline -- -D warnings",
+    "cargo xtask verify",
+    "cargo xtask verify-pocket",
+    "sh tools/pocket/build-fixtures.sh <temporary-output>",
+    "sh tools/verify-multicart.sh --ci",
+    "cargo xtask pocket target/multicart/rgb-multicart.gbc",
+    "RUSTFLAGS='-D warnings' cargo xtask multicart lost-raven pressure-plate lantern-room",
+    "rustfmt --edition 2021 --check (new files and changed examples with skip_children)",
+    "ruff check --no-cache tools/*multicart*.py",
+    "git diff --check",
+    "cargo xtask verify verify-pocket after review",
+    "sh tools/pocket/build-fixtures.sh <fresh output> and sh tools/verify-multicart.sh --ci after review",
+    "python3 -B tools/pocket/test-pr-workflow.py",
+    "Compare both repeat products and the deterministic manifest with cmp",
+    "Second clean Linux target build and cmp of both complete product sets",
+    "Run the exact rgb-pocket.yml fixtures step with the cached linux/amd64 inputs and CI driver pinned to 3f35ea5"
+  ],
+  "private_evidence": [
+    "target/multicart/verification/run.QiVQF2E7/summary.json",
+    "target/rgb-pocket/evidence/scripted.pmRj3aw3/share"
+  ],
+  "rom_sha256": "502d8277d79266fde4a94119582611a09d41713c3385c7cf07965a8df2c5e63c",
+  "bytes": 524288,
+  "linked_bytes": 19523,
+  "lowest_sp": 57223,
+  "free_stack_bytes": 5491,
+  "static_ram_bytes": 1685,
+  "order_hashes": 12,
+  "negative_cases": 6,
+  "negative_assertions": 7,
+  "bad_invocations": 7,
+  "replay_per_emulator": {
+    "raven_ticks": 82317,
+    "matched_images": 279,
+    "post_continue_checks": 200,
+    "plate_checkpoints": 20,
+    "lantern_frames": 66
+  },
+  "standalone_byte_comparisons": "identical to MC01 baseline for all three games",
+  "mac_app": "Release build. Opened the canonical image, played all three games, heard Midgard music, observed the open gate and lit lantern, reopened to row one.",
+  "ci": "The workflow fixture step passed locally in the offline Linux amd64 containers, including the smoke test and restricted JSON summary. The local simulation used the uncommitted candidate over the recorded baseline. Hosted CI, workflow owner review and physical cartridge testing remain pending.",
+  "next_action": "Review the workflow with the owner and run hosted CI before integration. Keep physical testing separate.",
+  "cold_launches": 66,
+  "after_reset_launches": 33,
+  "directed_transitions": 6,
+  "sha256": {
+    "manifest": "23f869e574d2011f668b48271b2c2080e40c93f7862b2c18e35e147f3aebd936",
+    "elf": "7a588abaf6e9d91ee9d1000d8eabc9f6311b0e881ec65af69f9bb04bfd319af2"
+  },
+  "reviews": {
+    "review-architecture": "Recorded the final candidate and locked multi-file reads. The manifest now identifies the ELF and ROM and is published last.",
+    "review-qa": "Replayed all six directions after reset. Added a private, workflow-generated smoke summary with a digest and tests covering its contents."
+  },
+  "toolchain_note": "Mac checks used the recovered pinned T01 compiler described in MC01. Rustfmt and Clippy ran on the host. The target build also passed with warnings denied.",
+  "linux": {
+    "target_host": "linux/amd64",
+    "rom_sha256": "502d8277d79266fde4a94119582611a09d41713c3385c7cf07965a8df2c5e63c",
+    "elf_sha256": "a089cadb6fcfae1119fb5dec32cf245c2be70fba96430259be1ffc228b6d4867",
+    "reproducible_across_two_directories": true,
+    "host_differences": "Only the ELF string table and its digest in the manifest differed between Mac and Linux."
+  }
+}

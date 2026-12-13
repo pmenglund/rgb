@@ -34,31 +34,43 @@ fn buttons() -> u8 {
     !(d & 15 | b << 4)
 }
 
+// The compact VM occupies low WRAM in the collection. Keep all fixed
+// scratch addresses together and the sprite DMA source page aligned.
+const SHADOW: u16 = if cfg!(feature = "multicart") {
+    0xc800
+} else {
+    0xc100
+};
+const STATE: u16 = SHADOW + 0x100;
+
 // A read-only view for replay tools. Publish a sequence byte last, before
 // waiting for VBlank. The program never consumes a value from this region.
 fn publish(g: &Game, seq: u8) {
-    put(0xc200, g.mode as u8);
-    put(0xc201, g.realm);
-    put(0xc202, g.room);
-    put(0xc203, g.x);
-    put(0xc204, g.y);
-    put(0xc205, g.hearts);
-    put(0xc206, g.lives);
-    put(0xc207, g.runes);
-    put(0xc208, g.checkpoint as u8);
-    put(0xc209, g.continued as u8);
-    put(0xc20a, g.time);
-    put(0xc20b, g.shield);
-    put(0xc20c, g.magic);
-    put(0xc20d, g.glide as u8);
-    put(0xc20e, g.grounded as u8);
-    put(0xc20f, g.lifted as u8);
-    put(0xc210, g.defeated as u8);
-    put(0xc211, seq);
+    put(STATE, g.mode as u8);
+    put(STATE + 1, g.realm);
+    put(STATE + 2, g.room);
+    put(STATE + 3, g.x);
+    put(STATE + 4, g.y);
+    put(STATE + 5, g.hearts);
+    put(STATE + 6, g.lives);
+    put(STATE + 7, g.runes);
+    put(STATE + 8, g.checkpoint as u8);
+    put(STATE + 9, g.continued as u8);
+    put(STATE + 10, g.time);
+    put(STATE + 11, g.shield);
+    put(STATE + 12, g.magic);
+    put(STATE + 13, g.glide as u8);
+    put(STATE + 14, g.grounded as u8);
+    put(STATE + 15, g.lifted as u8);
+    put(STATE + 16, g.defeated as u8);
+    put(STATE + 17, seq);
 }
 
-#[gb_rt::entry]
-fn main() -> ! {
+#[cfg(feature = "multicart")]
+pub use main as run;
+
+#[cfg_attr(not(feature = "multicart"), gb_rt::entry)]
+pub fn main() -> ! {
     use Mode::*;
     let mut g = Game::new();
     let mut song = Music::new();
@@ -105,9 +117,10 @@ fn main() -> ! {
     }
 }
 
+#[cfg(not(feature = "multicart"))]
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {
-    put(0xc2ff, 0xee);
+    put(STATE + 0xff, 0xee);
     loop {
         core::hint::spin_loop();
     }

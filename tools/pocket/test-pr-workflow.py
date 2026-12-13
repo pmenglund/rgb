@@ -1,4 +1,5 @@
 """Exercise the actual PR failure script with no checkout and untrusted partial output."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -38,6 +39,34 @@ if ("working-directory: ${{ runner.temp }}" not in config
         or "path: ${{ steps.failure_record.outputs.manifest }}\n" not in upload
         or "retention-days: 30\n" not in upload):
     raise ValueError("failure upload must be private, manifest-only and retained for 30 days")
+
+# Only the workflow-owned summary from the isolated, read-only build mount
+# may leave the runner. Exercise the exact script against a synthetic ROM.
+fixtures = steps.split("        id: fixtures\n", 1)[1].split("        id: checks\n", 1)[0]
+smoke, summary = fixtures.split("rgb-pocket-host python3 -I -c '")
+code, upload = summary.split("' > \"$RUNNER_TEMP/pocket/multicart.json\"")
+if (smoke.count("--network none") != 2 or "sh tools/verify-multicart.sh --ci" not in smoke
+        or "if: github.event.repository.private && steps.fixtures.outcome == 'success'" not in upload
+        or "path: ${{ runner.temp }}/pocket/multicart.json\n" not in upload
+        or "retention-days: 14\n" not in upload):
+    raise ValueError("multicart verification must remain offline and the upload private")
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    rom = root / "pocket/multicart/rgb-multicart.gbc"
+    rom.parent.mkdir(parents=True)
+    rom.write_bytes(bytes(524288))
+    code = textwrap.dedent(code).replace("/builds/", f"{root}/")
+    cmd = ["python3", "-I", "-c", code]
+    env = dict(os.environ, RGB_POCKET_REVISION="b"*40)
+    actual = json.loads(subprocess.check_output(cmd, env=env))
+    if actual != dict(revision="b"*40, mode="smoke", result="passed",
+                      rom_sha256=hashlib.sha256(rom.read_bytes()).hexdigest(),
+                      games=["lost-raven", "pressure-plate", "lantern-room"],
+                      emulators=["PyBoy", "Pocket"]):
+        raise ValueError("unexpected multicart summary")
+    rom.write_bytes(b"incomplete")
+    if not subprocess.run(cmd, env=env, capture_output=True).returncode:
+        raise ValueError("short multicart accepted")
 
 for failed in stages:
     with tempfile.TemporaryDirectory() as tmp:

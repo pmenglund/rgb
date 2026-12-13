@@ -1,4 +1,9 @@
+mod multicart;
 mod starter;
+
+#[cfg(test)]
+#[path = "../../../examples/multicart-rom/src/input.rs"]
+mod menu_input;
 
 use std::env;
 use std::io;
@@ -7,6 +12,7 @@ use std::process::{self, Command};
 
 const SCRIPT_TASKS: &[(&str, &str)] = &[
     ("demo", "tools/build-demo.sh"),
+    ("verify-multicart", "tools/verify-multicart.sh"),
     ("lost-raven", "tools/build-lost-raven.sh"),
     ("verify-lost-raven", "tools/verify-lost-raven.sh"),
     ("pressure-plate", "tools/build-pressure-plate.sh"),
@@ -49,6 +55,7 @@ const SCRIPT_TASKS: &[(&str, &str)] = &[
 
 fn help() {
     println!("Usage: cargo xtask new-game <directory>");
+    println!("       {}", multicart::USAGE);
     println!("       cargo xtask pocket <rom>");
     println!("       cargo xtask <task> [task ...]\n\nAvailable tasks:");
     println!("  new-game <directory>  Create a standalone Pressure Plate game");
@@ -156,6 +163,7 @@ fn verify() -> io::Result<()> {
         "--locked",
         "--offline",
     ]))?;
+    run(Command::new("python3").args(["-B", "tools/test-multicart-layout.py"]))?;
     run(Command::new("python3").args(["-B", "tools/test-inspection-contract.py"]))?;
     run(Command::new("python3").args(["-B", "tools/test-compact-benchmark.py"]))?;
     run(Command::new("python3").args(["-B", "tools/test-extended-benchmark.py"]))?;
@@ -210,6 +218,16 @@ fn main() -> io::Result<()> {
 
     // The scripts resolve fixture paths from the workspace root.
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    if tasks.peek().map(String::as_str) == Some("multicart") {
+        let Some(games) = multicart::parse(tasks.skip(1)) else {
+            eprintln!("Usage: {}", multicart::USAGE);
+            process::exit(2);
+        };
+        return run(Command::new("sh")
+            .current_dir(root)
+            .arg("tools/build-multicart.sh")
+            .args(games));
+    }
     if tasks.peek().map(String::as_str) == Some("pocket") {
         let rom = single_path(tasks.skip(1), "pocket <rom>")?;
         if let Err(error) = pocket(&root, &rom) {

@@ -99,19 +99,8 @@ def views(export):
         yield r, 0, [], name, text
 
 
-def pack(output, llvm):
-    raw = Path("target/lost-raven.gbc").read_bytes()
-    if len(raw) != 32768 or raw[0x143] != 192 or raw[0x147:0x14a] != bytes([25,0,0]):
-        raise ValueError("expected a flat CGB-only MBC5 program")
-    sizes = subprocess.check_output([llvm/"llvm-size", "-A", "target/lost-raven.elf"], text=True)
-    sections = {s[0]: [int(s[2]), int(s[1])] for line in sizes.splitlines()
-                if len(s := line.split()) == 3 and s[1].isdigit() and s[2].isdigit()}
-    if any(sum(sections[s]) > 0x4000 for s in (".text", ".text.rrt0")):
-        raise ValueError("program overflows the fixed ROM window")
-    if any(sum(sections[s]) > 0xc100 for s in (".data", ".bss")):
-        raise ValueError("WRAM overlaps the OAM shadow")
-    rom = bytearray(raw + b"\xff" * (524288-len(raw)))
-    entries = list(views(output/"export"))
+def pack_views(rom, export):
+    entries = list(views(export))
     if len(entries) != 60:
         raise ValueError("expected 48 playable views and 12 cards")
     for view, (r, n, ledges, name, lines) in enumerate(entries):
@@ -132,11 +121,26 @@ def pack(output, llvm):
                 raise ValueError("object tile allocation exceeded")
             rom[base+0x1840:base+0x1880] = colors
             rom[base+0x1900:base+0x1d60] = obj[:1120]
+
+
+def pack(output, llvm):
+    raw = Path("target/lost-raven.gbc").read_bytes()
+    if len(raw) != 32768 or raw[0x143] != 192 or raw[0x147:0x14a] != bytes([25,0,0]):
+        raise ValueError("expected a flat CGB-only MBC5 program")
+    sizes = subprocess.check_output([llvm/"llvm-size", "-A", "target/lost-raven.elf"], text=True)
+    sections = {s[0]: [int(s[2]), int(s[1])] for line in sizes.splitlines()
+                if len(s := line.split()) == 3 and s[1].isdigit() and s[2].isdigit()}
+    if any(sum(sections[s]) > 0x4000 for s in (".text", ".text.rrt0")):
+        raise ValueError("program overflows the fixed ROM window")
+    if any(sum(sections[s]) > 0xc100 for s in (".data", ".bss")):
+        raise ValueError("WRAM overlaps the OAM shadow")
+    rom = bytearray(raw + b"\xff" * (524288-len(raw)))
+    pack_views(rom, output/"export")
     rom[0x148] = 4
     rom[0x14d] = -(sum(rom[0x134:0x14d])+25) & 255
     rom[0x14e:0x150] = ((sum(rom[:0x14e])+sum(rom[0x150:])) & 65535).to_bytes(2, "big")
     sha = hashlib.sha256(rom).hexdigest()
-    manifest = dict(rom_sha256=sha, bytes=len(rom), scenes=len(entries), sections=sections,
+    manifest = dict(rom_sha256=sha, bytes=len(rom), scenes=60, sections=sections,
                     bank_size=16384, views_per_bank=2, first_view_bank=2)
     (output/"layout.json").write_text(json.dumps(manifest, indent=2, sort_keys=True)+"\n")
     (output/"lost-raven.gbc").write_bytes(rom)

@@ -1,0 +1,13 @@
+# MC04 · Integrate documented commands and the offline CI check
+
+2026-12-13T22:38:45Z · Integrate documented commands and the offline CI check. Run the host, standalone and multicart suites, compare the final bytes, and review all changes before handoff. Start with the preceding milestone's verified changes on a119803. Keep evidence private and leave physical tests pending. [Acceptance and stop rules](../../initiatives/multicart/plan.md)
+
+The linked program occupies 19,523 bytes. The collection now checks the address and length of each displayed label and the corresponding game entry point. The panic marker is cleared explicitly. This changes the canonical image from MC03. The three standalone images reproduced the MC01 digests.
+
+Architecture review asked for durable evidence of the final hash and consistent reads during replacement. The manifest now identifies the ELF as well as the ROM. It is published last, and the verifier reads the set under a shared lock. Host tests reject mixed files and check rollback on an interrupted replacement.
+
+QA review requested a game launch after reset on the same Pocket machine and a retained, allowlisted CI result. After each replay, Pocket now resets, returns to row one and plays the next menu item. The matrix checks every directed game change. The private workflow derives only the revision, outcome, tested names and ROM digest in a fresh container without the candidate checkout. Its tests exercise the summary code against a synthetic cartridge and reject a short file.
+
+The macOS arm64 and Linux amd64 targets generated identical ROMs. Comparing ELF section contents isolated the difference to `.strtab`, which includes Rust symbol names. Only `elf_sha256` differed in the manifests. Two independent builds on each host produced byte-identical manifests, ELF files and ROMs within that host.
+
+**22:59:09 UTC.** Completed local implementation, Mac play and both reviews. The final ROM SHA-256 is `502d8277d79266fde4a94119582611a09d41713c3385c7cf07965a8df2c5e63c`. The full verifier passed 66 cold launches and 33 launches after reset across all 12 orders. Each core matched 82,317 Raven updates and 279 pictures, 20 Pressure Plate checkpoints and 66 Lantern frames. Repeated builds produced identical ROM, ELF and manifest bytes. The workflow fixture step passed locally in the offline Linux amd64 containers, including the smoke test and restricted JSON summary. The local simulation used the uncommitted candidate over the recorded baseline. Hosted CI, workflow owner review and physical cartridge testing remain pending. [Run record](run.json)

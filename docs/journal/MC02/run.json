@@ -1,0 +1,40 @@
+{
+  "task_id": "MC02",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "a1198034a9d92078ca6a39bf77032ca19d4ba66a",
+  "result_commit": null,
+  "started_utc": "2026-12-13T22:30:32Z",
+  "end_utc": "2026-12-13T22:34:47Z",
+  "wall_seconds": 255,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "environment": {
+    "host": "macOS arm64",
+    "cargo": "1.100.1",
+    "rust_z80": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+    "cargo_gb": "1f4c0856e13ec4d71f801899e0c64f78cd94e924",
+    "pyboy": "2.9.0"
+  },
+  "human_interventions": [],
+  "hardware": "pending",
+  "publication": "No cartridge or raw logs distributed",
+  "commands": [
+    "cargo test --locked --offline -p xtask",
+    "cargo xtask multicart <order>",
+    "sh tools/verify-multicart.sh --smoke",
+    "tools/test-multicart.py on each order"
+  ],
+  "roms": {
+    "lantern-room pressure-plate": "c1b3bb15be7ea3a416dd6e6318448f1247918e965b10b699fbed7e706e14b61d",
+    "pressure-plate lost-raven lantern-room": "c2c40c0e1855e58573a7008ed5bd3866fefbb3177638f3dae58a0a0178d4dd61",
+    "lost-raven pressure-plate lantern-room": "f156279f4044e51ff9c26c9a4f25dc2bb91f73bb6adf7f3b693e446d92a4779e"
+  },
+  "tests": {
+    "valid_orders": 3,
+    "bad_args": 7,
+    "host_tests": 2
+  },
+  "next_action": "Replay all twelve orders and both complete game suites in MC03."
+}

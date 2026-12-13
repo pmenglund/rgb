@@ -1,0 +1,63 @@
+{
+  "task_id": "MC01",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "a1198034a9d92078ca6a39bf77032ca19d4ba66a",
+  "result_commit": null,
+  "started_utc": "2026-12-13T22:19:41Z",
+  "end_utc": "2026-12-13T22:28:07Z",
+  "wall_seconds": 506,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "environment": {
+    "host": "macOS arm64",
+    "cargo": "1.100.1",
+    "rust_z80": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+    "cargo_gb": "1f4c0856e13ec4d71f801899e0c64f78cd94e924",
+    "pyboy": "2.9.0"
+  },
+  "human_interventions": [],
+  "hardware": "pending",
+  "publication": "No cartridge or raw logs distributed",
+  "commands": [
+    "sh tools/check-target-toolchain.sh",
+    "cargo xtask verify-target verify-lost-raven verify-pressure-plate verify-demo",
+    "cargo xtask lost-raven pressure-plate demo",
+    "sh tools/verify-multicart.sh --smoke",
+    "llvm-size -A and llvm-objdump -d --disassemble-symbols=_transfer on the linked ELF"
+  ],
+  "hypothesis": "The fixed transfer routine can protect banked code and the sprite buffer can move above VM storage.",
+  "attempts": [
+    "Reinstalled pinned cargo-gb offline. Recovered a private copy of the temporary Mac toolchain, verified rustc and its gitlink against retained Git objects and regenerated checksums.",
+    "A zsh variable named path shadowed PATH in the first post-build comparison. Reran it using file."
+  ],
+  "standalone_hashes_match": true,
+  "standalone_controls": [
+    "docs/journal/LR01/run.json",
+    "compatibility/rgb-pocket/production.json"
+  ],
+  "prototype": {
+    "sha256": "e9ba1348052c34640b8f0a72a44fcaa51c7c8ad4a124cff4b8b8f5a8bcd0cecf",
+    "text_end": 15538,
+    "transfer": [
+      417,
+      175
+    ],
+    "script": [
+      592,
+      12
+    ],
+    "bss": [
+      49152,
+      1685
+    ],
+    "stack_low": 57223,
+    "emulators": [
+      "PyBoy",
+      "Pocket"
+    ],
+    "outcome": "passed smoke with controller input"
+  },
+  "next_action": "Finish the selector, packaging checks and CLI in MC02."
+}
