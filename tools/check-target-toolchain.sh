@@ -4,7 +4,7 @@ set -eu
 compiler=$(rustc -vV)
 expected=$(jq -er .rust.commit reference/rust-target.json)
 if ! printf '%s\n' "$compiler" | grep -Fx "commit-hash: $expected" >/dev/null; then
-    echo "verify-target requires the pinned rust-z80 compiler $expected on PATH" >&2
+    echo "Expected rust-z80 $expected on PATH. See docs/journal/T01/BUILD.md for setup." >&2
     exit 1
 fi
 host=$(printf '%s\n' "$compiler" | sed -n 's/^host: //p')

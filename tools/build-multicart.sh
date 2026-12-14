@@ -8,6 +8,7 @@ for game in "$@"; do
         *) echo 'Unknown multicart game' >&2; exit 2 ;;
     esac
 done
+. tools/multicart-env.sh
 sh tools/check-target-toolchain.sh
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

@@ -4,7 +4,7 @@ RGB aims to make the ModRetro Chromatic a Rust and Cargo game-development target
 
 ## Play RGB Arcade
 
-Choose **The Lost Raven**, **Pressure Plate** or **Lantern Room** from one Game Boy Color cartridge. With the [SM83 tools](docs/journal/T01/BUILD.md) on your path, run the following command.
+Choose **The Lost Raven**, **Pressure Plate** or **Lantern Room** from one Game Boy Color cartridge. Install the [SM83 tools](docs/journal/T01/BUILD.md) under `~/.local/share/rgb/sm83` or put them on your PATH, then run the following command.
 
 ```sh
 cargo xtask multicart lost-raven pressure-plate lantern-room

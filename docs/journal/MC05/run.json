@@ -1,0 +1,46 @@
+{
+  "task_id": "MC05",
+  "baseline_commit": "12596e98acf5d4526a9710bb2cf214d5d5926ee9",
+  "started_utc": "2026-12-14T00:56:03Z",
+  "active_seconds": null,
+  "tokens": null,
+  "host": "macOS arm64",
+  "rustc": "1.100.1 Homebrew",
+  "rust_z80": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+  "llvm": "3363179afe9a06272d1da3036476767a0232f4ba",
+  "rust_gb": "1f4c0856e13ec4d71f801899e0c64f78cd94e924",
+  "python": "3.13.15",
+  "pyboy": "2.9.0",
+  "inputs": "Per-user T01 installation copied from the recovered MC01 build. Checksums verified before and after the copy. Installed hashed emulator dependencies in a dedicated environment.",
+  "failures": [
+    "The default host compiler failed the SM83 pin check.",
+    "With only rustc and cargo-gb activated, macOS Python 3.9 rejected zip(strict=True) while building art."
+  ],
+  "commands": [
+    "cargo xtask multicart lost-raven pressure-plate lantern-room",
+    "sh tools/verify-multicart.sh --smoke",
+    "python3 -B tools/test-multicart-layout.py",
+    "cargo xtask verify verify-pocket",
+    "sh tools/verify-multicart.sh --ci",
+    "git diff --check"
+  ],
+  "evidence": [
+    "target/multicart/manifest.json",
+    "target/multicart/verification/run.ai7dxEvD/summary.json"
+  ],
+  "rom_sha256": "502d8277d79266fde4a94119582611a09d41713c3385c7cf07965a8df2c5e63c",
+  "checks": [
+    "Clean host PATH and staged pair build",
+    "SM83 shell precedence and invalid pin rejection",
+    "Offline linux/amd64 target build and PyBoy and Pocket smoke checks",
+    "Identical Mac and Linux cartridge digests",
+    "Workspace checks, Pocket regression suite and MCP"
+  ],
+  "human_interventions": [],
+  "hosting": "No push or hosted CI",
+  "hardware": "No cartridge write",
+  "publication": "Private local binaries only",
+  "end_utc": "2026-12-14T01:03:41Z",
+  "wall_seconds": 458,
+  "review": "Security review found no issue with tool selection, pin checks or CI isolation. It flagged the new multicart-env.sh helper for explicit inclusion in the commit."
+}

@@ -4,7 +4,7 @@ RGB Arcade combines two or three RGB games in one 512 KiB Game Boy Color image. 
 
 ## Build and play
 
-Use the [pinned SM83 compiler, cargo-gb and LLVM tools](../../docs/journal/T01/BUILD.md) and Python 3.13. Run commands at the repository root. Prepare Cargo's cache once if the example dependencies are missing.
+Follow the [T01 setup](../../docs/journal/T01/BUILD.md) with `BUILD="$HOME/.local/share/rgb/sm83"` to use these commands from a normal host shell. An active pinned compiler on PATH takes precedence. The multicart scripts select the tools only for their own subprocesses. Run commands at the repository root. Prepare Cargo's cache once if the example dependencies are missing.
 
 ```sh
 cargo fetch --locked --manifest-path examples/multicart-rom/Cargo.toml
@@ -32,7 +32,7 @@ For a rooms-only collection run `cargo xtask multicart lantern-room pressure-pla
 
 ## Verify a build
 
-Set `RGB_EMULATOR_PYTHON` to the pinned PyBoy 2.9.0 interpreter in the target shell. Both commands below create a fresh three-game candidate. A passing verification installs that candidate in the output directory. Use a separate output directory to keep another order.
+The verifier finds the PyBoy environment in the same installation. Set `RGB_EMULATOR_PYTHON` to select a different pinned PyBoy 2.9.0 interpreter. Both commands below create a fresh three-game candidate. A passing verification installs that candidate in the output directory. Use a separate output directory to keep another order.
 
 ```sh
 sh tools/verify-multicart.sh --smoke

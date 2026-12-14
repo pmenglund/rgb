@@ -65,6 +65,7 @@ def disposable(root):
     for file in (
         "tools/build-lost-raven.sh",
         "tools/build-multicart.sh",
+        "tools/multicart-env.sh",
         "tools/package-multicart.py",
         "tools/multicart_menu.py",
         "tools/check-target-toolchain.sh",

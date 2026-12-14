@@ -5,12 +5,55 @@ import json
 import os
 import runpy
 import struct
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 
 cart = runpy.run_path(str(Path(__file__).with_name("package-multicart.py")))
 games = ["pressure-plate", "lantern-room"]
+
+
+class Toolchain(unittest.TestCase):
+    def test_default_install_and_explicit_shell(self):
+        with tempfile.TemporaryDirectory(prefix="rgb tools ") as tmp:
+            home = Path(tmp)
+            install = home / ".local/share/rgb/sm83"
+            stage = install / "rust-z80/build/test-host/stage1/bin"
+            emulator = install / "emulator/bin"
+            pin = json.loads(Path("reference/rust-target.json").read_text())["rust"]["commit"]
+            env = dict(HOME=tmp, PATH=f"{home}:{os.environ['PATH']}")
+            script = """
+                . tools/multicart-env.sh
+                command -v rustc
+                printf '%s\\n' "${RGB_EMULATOR_PYTHON:-unset}"
+            """
+
+            def selected():
+                return subprocess.check_output(
+                    ["sh", "-eu", "-c", script], env=env, text=True
+                ).splitlines()
+
+            host = home / "rustc"
+            host.write_text('#!/bin/sh\necho "host: test-host"\necho "commit-hash: $PIN"\n')
+            host.chmod(0o700)
+            env["PIN"] = "host"
+            self.assertEqual(selected(), [str(host), "unset"])
+            stage.mkdir(parents=True)
+            emulator.mkdir(parents=True)
+            (stage / "rustc").symlink_to(host)
+            (emulator / "python").symlink_to(host)
+            self.assertEqual(selected(), [str(stage / "rustc"), str(emulator / "python")])
+            rejected = subprocess.run(
+                ["sh", "-eu", "-c", ". tools/multicart-env.sh; sh tools/check-target-toolchain.sh"],
+                env=env,
+                text=True,
+                capture_output=True,
+            )
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn(pin, rejected.stderr)
+            env.update(PIN=pin, RGB_EMULATOR_PYTHON="/explicit/python")
+            self.assertEqual(selected(), [str(host), "/explicit/python"])
 
 
 class Cartridge(unittest.TestCase):
