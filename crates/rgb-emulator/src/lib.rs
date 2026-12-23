@@ -19,7 +19,8 @@ mod vectors;
 
 use bus::Bus;
 use cartridge::Cartridge;
-pub use cartridge::{LoadError, MAX_ROM_BYTES};
+pub use cartridge::{LoadError, SaveRamError, MAX_ROM_BYTES, SAVE_RAM_BYTES};
+use std::sync::Arc;
 
 pub const CGB_ENTRY: &str = "cgb-entry-v1";
 pub const DMG_ENTRY: &str = "dmg-entry-v1";
@@ -76,7 +77,7 @@ impl Machine {
     }
 
     fn start(mut cart: Cartridge) -> Self {
-        cart.bank = 1;
+        cart.reset_mapper();
         let f = if cart.read(0x14d) == 0 { 0x80 } else { 0xb0 };
         let cgb = cart.cgb;
         Self {
@@ -108,6 +109,29 @@ impl Machine {
 
     pub fn reset(&mut self) {
         *self = Self::start(self.bus.cart.clone());
+    }
+
+    /// The physical cartridge RAM, including any writes in progress.
+    pub fn save_ram(&self) -> Option<&[u8]> {
+        self.bus.cart.save_ram()
+    }
+
+    /// Import a complete physical image before beginning an emulation run.
+    pub fn import_save_ram(&mut self, bytes: &[u8]) -> Result<(), SaveRamError> {
+        if self.cycles() != 0 {
+            return Err(SaveRamError::AlreadyStarted);
+        }
+        self.bus.cart.import_save_ram(bytes)
+    }
+
+    pub fn save_ram_enabled(&self) -> Option<bool> {
+        self.bus.cart.save_ram_enabled()
+    }
+
+    /// The last transaction completed by disabling RAM and its dirty generation.
+    /// Generation zero represents the initial image.
+    pub fn committed_save(&self) -> Option<(u64, Arc<[u8; SAVE_RAM_BYTES]>)> {
+        self.bus.cart.committed_save()
     }
 
     /// Drain interleaved signed 16-bit stereo at AUDIO_HZ. Returns the number

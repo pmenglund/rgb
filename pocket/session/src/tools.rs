@@ -49,7 +49,36 @@ pub struct Cartridge {
 }
 pub type Library = BTreeMap<String, Cartridge>;
 
+// A private replay needs the exact initial identity. An invited observer or
+// controller must not receive a fingerprint of the player's battery bytes.
+// Only inspect protocol envelopes, never game-defined object names.
+fn redact_battery(value: &mut Value) {
+    let Some(map) = value.as_object_mut() else {
+        return;
+    };
+    if map.remove("initial_save_sha256").is_some()
+        && let Some(machine) = map.get_mut("machine").and_then(Value::as_object_mut)
+        && machine.get("ram_bank").is_some_and(Value::is_number)
+    {
+        machine.remove("memory_sha256");
+    }
+    if let Some(profile) = map.get_mut("profile").and_then(Value::as_object_mut)
+        && profile.remove("initial_save_sha256").is_some()
+    {
+        map.remove("initial_state_sha256");
+    }
+    if let Some(status) = map.get_mut("status") {
+        redact_battery(status);
+    }
+    if let Some(sessions) = map.get_mut("sessions").and_then(Value::as_array_mut) {
+        for session in sessions {
+            redact_battery(session);
+        }
+    }
+}
+
 pub struct Endpoint {
+    attached: bool,
     session: String,
     active: Option<Client>,
     control: bool,
@@ -234,6 +263,7 @@ impl Endpoint {
     pub fn idle(session: String, library: Library, seconds: u32, control: bool) -> Self {
         Self {
             session,
+            attached: false,
             active: None,
             control,
             library,
@@ -244,6 +274,7 @@ impl Endpoint {
     pub fn attached(session: String, client: Client, control: bool) -> Self {
         Self {
             session,
+            attached: true,
             active: Some(client),
             control,
             library: Library::new(),
@@ -256,6 +287,14 @@ impl Endpoint {
     }
 
     pub fn call(&mut self, call: Call) -> Outcome {
+        let mut response = self.handle(call);
+        if self.attached {
+            redact_battery(&mut response.data);
+        }
+        response
+    }
+
+    fn handle(&mut self, call: Call) -> Outcome {
         let Some(spec) = SPECS.iter().find(|s| s.name == call.name) else {
             return Outcome::failure("unknown", "unknown_tool");
         };
@@ -413,7 +452,14 @@ impl Endpoint {
             "read_memory" => {
                 let s = pin()?;
                 let address = number("address", 0) as u16;
-                let bytes = s.read(address, number("length", 0) as usize)?;
+                let length = number("length", 0) as usize;
+                if s.identity.profile.initial_save_sha256.is_some()
+                    && address <= 0xbfff
+                    && usize::from(address).saturating_add(length) > 0xa000
+                {
+                    return Err(Error::Forbidden);
+                }
+                let bytes = s.read(address, length)?;
                 json!({"address":address,"rom_bank":s.cpu.rom_bank,"frame":s.frame,"bytes":bytes})
             }
             "list_objects" | "get_object" => {
@@ -460,7 +506,7 @@ impl Error {
             Error::InvalidTransition => "invalid_transition",
             Error::Forbidden => "forbidden",
             Error::Closed => "closed",
-            Error::InvalidRom(_) => "invalid_rom",
+            Error::InvalidRom(_) | Error::InvalidSave(_) => "invalid_rom",
             Error::UnknownRom => "unknown_rom",
             Error::Unavailable(_) => "memory_unavailable",
             Error::UnknownObject => "unknown_object",

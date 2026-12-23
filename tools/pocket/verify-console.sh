@@ -7,6 +7,7 @@ out=$(mktemp -d "$root/console.XXXXXXXX")
 echo "Console evidence: $out"
 sh tools/pocket/verify-ffi.sh
 sh tools/pocket/build-console-check.sh "$out"
+"$out/Exercise" battery "$out/battery"
 "$out/Exercise" play "$fixtures/lantern-room.gb" "$out" docs/journal/P01/comparison.json
 if test -n "${RGB_POCKET_COMPAT:-}"; then
     jq -e '[.pocket.frames[].rgb]' compatibility/rgb-pocket/cgb-results/palette.json > "$out/color.json"

@@ -7,6 +7,9 @@ use std::{env, fs};
 fn main() -> io::Result<()> {
     let rom = fs::read(env::args_os().nth(1).expect("cartridge"))?;
     let mut machine = Machine::load(rom, CGB_ENTRY).unwrap();
+    if let Some(path) = env::args_os().nth(2) {
+        machine.import_save_ram(&fs::read(path)?).unwrap();
+    }
     let mut output = io::stdout().lock();
     let mut low = 0xe000;
     let mut buf = [0i16; 8192];
@@ -16,6 +19,24 @@ fn main() -> io::Result<()> {
             "reset" => {
                 machine.reset();
                 low = 0xe000;
+            }
+            "save" | "generation" => {
+                let (generation, committed) = machine.committed_save().unwrap();
+                assert_eq!(
+                    machine.save_ram_enabled(),
+                    Some(false),
+                    "unfinished RAM transaction"
+                );
+                assert_eq!(
+                    machine.save_ram().unwrap(),
+                    &committed[..],
+                    "unpublished RAM"
+                );
+                if cmd == "save" {
+                    output.write_all(&committed[..])?;
+                } else {
+                    writeln!(output, "{generation}")?;
+                }
             }
             "screen" => output.write_all(machine.pixels().unwrap())?,
             "map" => {

@@ -68,11 +68,26 @@ fn draw_room(port: &mut Dmg, room: &Room) {
 #[cfg(feature = "multicart")]
 pub use main as run;
 
-#[cfg_attr(not(feature = "multicart"), gb_rt::entry)]
-pub fn main() -> ! {
+// A wrapper changes the standalone program's pinned machine code.
+// Expand the same loop directly in the appropriate entry function.
+macro_rules! entry {
+    ($arcade:ident, $body:block) => {
+        #[cfg(not(feature = "multicart"))]
+        #[gb_rt::entry]
+        pub fn main() -> ! $body
+        #[cfg(feature = "multicart")]
+        pub fn main($arcade: &mut rgb_arcade::Arcade) -> rgb_arcade::Exit $body
+    };
+}
+
+entry!(arcade, {
     // This cartridge owns the LCD and joypad for its lifetime.
     let mut port = unsafe { Dmg::claim() };
     let mut room = Room::new();
+    #[cfg(feature = "multicart")]
+    {
+        room.door_open = arcade.progress() == rgb_arcade::saves::Progress::Open;
+    }
     draw_room(&mut port, &room);
     #[cfg(rgb_inspect)]
     let mut update = 0u16;
@@ -81,7 +96,23 @@ pub fn main() -> ! {
     let mut previous = 0;
     loop {
         let pad = port.joypad();
+        #[cfg(feature = "multicart")]
+        let Some(pad) = arcade.shortcut.input(pad) else {
+            return rgb_arcade::Exit::Menu;
+        };
+        #[cfg(feature = "multicart")]
+        if room.door_open {
+            arcade.store(rgb_arcade::saves::Progress::Open);
+        }
         let old = room.player;
+        #[cfg(feature = "multicart")]
+        let capture = arcade.plate(rgb_arcade::Plate {
+            active: true,
+            x: old.0,
+            y: old.1,
+            on_switch: old == game::PLATE,
+            door_open: room.door_open,
+        });
         let was_open = room.door_open;
         #[cfg(all(rgb_inspect, not(rgb_inspect_named)))]
         let snapshot = inspection::capture(&room, update);
@@ -98,6 +129,8 @@ pub fn main() -> ! {
             let count = if was_open == room.door_open { 2 } else { 3 };
             display(&mut port, &writes[..count]);
         }
+        #[cfg(feature = "multicart")]
+        capture.commit();
         #[cfg(rgb_inspect)]
         {
             // These VBlank writes affect the next scanout. The LCD frame just
@@ -116,7 +149,7 @@ pub fn main() -> ! {
             update = update.wrapping_add(1);
         }
     }
-}
+});
 
 #[cfg(not(feature = "multicart"))]
 #[panic_handler]

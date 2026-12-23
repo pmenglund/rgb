@@ -254,6 +254,12 @@ fn save_bundle(
         checkpoints: captures.iter().map(Capture::checkpoint).collect(),
     };
     replay.validate(&page)?;
+    // Battery RAM remains private even when mapped in a selected observation.
+    let memory = if replay.profile.initial_save_sha256.is_some() {
+        MemoryEvidence::Digest
+    } else {
+        memory
+    };
     let manifest = serde_json::to_vec_pretty(&replay).unwrap();
     if manifest.len() > MAX_REPLAY_BYTES {
         return Err(ReplayError::Invalid("replay exceeds the import limit"));
@@ -289,7 +295,7 @@ impl Replay {
     fn validate(&self, page: &InputPage) -> Checked<()> {
         if self.profile != page.profile || self.initial_state_sha256 != page.initial_state_sha256 {
             return Err(ReplayError::Invalid(
-                "ROM, descriptor, revision or startup mismatch",
+                "ROM, descriptor, revision, startup or initial save mismatch",
             ));
         }
         let quantum = if self.profile.system == "CGB" { 2 } else { 4 };
@@ -333,6 +339,21 @@ impl Replay {
         let session = Session::open(rom, descriptor, seconds)?;
         let client = self.controller(&session)?;
         self.drive(client, paced, dir, Arc::default(), present)
+    }
+
+    /// Replay from a separately supplied, validated private image.
+    pub fn play_with_save(
+        &self,
+        rom: Vec<u8>,
+        descriptor: Option<Vec<u8>>,
+        seconds: u32,
+        dir: &Path,
+        save: &[u8],
+        present: impl FnMut(&Capture),
+    ) -> Checked<Status> {
+        let session = Session::open_with_save(rom, descriptor, seconds, Some(save))?;
+        let client = self.controller(&session)?;
+        self.drive(client, false, dir, Arc::default(), present)
     }
 
     /// Validate a fresh isolated worker before replacing a console view.
@@ -431,6 +452,11 @@ impl Replay {
                         expected["machine"]["mapped_memory"] = json!(format!("frame-{frame}.bin"));
                         expected = canonical(expected, hash.as_str().unwrap().into())?;
                     } else {
+                        if self.profile.initial_save_sha256.is_some() {
+                            return Err(ReplayError::Invalid(
+                                "battery recording contains raw memory",
+                            ));
+                        }
                         let mem = read(&dir.join(format!("frame-{frame}.bin")), 65536)?;
                         expected = canonical(expected, digest(&mem))?;
                     }

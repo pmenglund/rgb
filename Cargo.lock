@@ -3,6 +3,13 @@
 version = 3
 
 [[package]]
+name = "rgb-arcade"
+version = "0.0.0"
+dependencies = [
+ "rgb-inspect",
+]
+
+[[package]]
 name = "rgb-emulator"
 version = "0.0.0"
 

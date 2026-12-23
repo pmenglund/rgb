@@ -73,6 +73,7 @@ def draw(output, font):
     text(11, 13, "CHOOSE", 0)
     text(2, 14, "A/START", 2)
     text(11, 14, "PLAY", 0)
-    text(2, 16, "REBOOT FOR MENU", 5)
+    text(1, 15, "HOLD SELECT/START", 5)
+    text(1, 16, "RELEASE FOR MENU", 5)
     for name, data in [("colors", colors), ("map", grid), ("attrs", attrs), ("tiles", tiles)]:
         (output / f"{name}.bin").write_bytes(data)

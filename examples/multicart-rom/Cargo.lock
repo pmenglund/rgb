@@ -55,6 +55,7 @@ name = "lantern-room"
 version = "0.0.0"
 dependencies = [
  "gb-rt",
+ "rgb-arcade",
  "rgb-hal",
  "rgb-target",
  "rgb-vm",
@@ -65,6 +66,7 @@ name = "lost-raven"
 version = "0.0.0"
 dependencies = [
  "gb-rt",
+ "rgb-arcade",
 ]
 
 [[package]]
@@ -78,6 +80,7 @@ name = "pressure-plate"
 version = "0.0.0"
 dependencies = [
  "gb-rt",
+ "rgb-arcade",
  "rgb-hal",
  "rgb-target",
 ]
@@ -110,7 +113,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "rgb-arcade"
+version = "0.0.0"
+dependencies = [
+ "rgb-inspect",
+]
+
+[[package]]
 name = "rgb-hal"
+version = "0.0.0"
+
+[[package]]
+name = "rgb-inspect"
 version = "0.0.0"
 
 [[package]]
@@ -121,6 +135,7 @@ dependencies = [
  "lantern-room",
  "lost-raven",
  "pressure-plate",
+ "rgb-arcade",
 ]
 
 [[package]]

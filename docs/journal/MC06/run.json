@@ -1,0 +1,68 @@
+{
+  "task_id": "MC06",
+  "run_id": "20261223T202916Z",
+  "branch": "task/MC06-arcade-plan",
+  "baseline_commit": "f50919357d2d4be1329b9236424cf8a309eabf61",
+  "result_commit": null,
+  "agent": "Codex",
+  "model": null,
+  "scope": "Plan only",
+  "start_utc": "2026-12-23T20:29:16Z",
+  "end_utc": "2026-12-23T20:41:03Z",
+  "wall_seconds": 707,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "environment": {
+    "host": "Darwin arm64",
+    "cargo": "1.100.1 Homebrew",
+    "rustc": "1.100.1 Homebrew",
+    "python": "3.14.3",
+    "git": "2.54.0 (Apple Git-157)"
+  },
+  "goal": "Define an implementation path through frame-matched inspection, agent play, one-command launch, menu return, persistent saves and physical verification.",
+  "hypothesis": "The existing version 2 descriptor can carry one frame of arcade and game fields in a single publication. Its VBlank timing remains to be measured.",
+  "commands": [
+    "git status -sb",
+    "git rev-parse HEAD",
+    "git worktree list",
+    "cargo xtask --help",
+    "cargo test --locked --offline -p xtask --quiet",
+    "python3 -B tools/test-multicart-layout.py",
+    "git diff --check"
+  ],
+  "checks": {
+    "existing_rom": "Ran tools/package-multicart.py read_build, validate and layout on target/multicart in the primary checkout.",
+    "xtask_tests_passed": 2,
+    "layout_tests_passed": 5,
+    "plan_structure": "Checked milestone and progress agreement, local Markdown links, four scope areas and whitespace."
+  },
+  "evidence": {
+    "plan": "docs/initiatives/multicart/phase-2.md",
+    "rom_sha256": "502d8277d79266fde4a94119582611a09d41713c3385c7cf07965a8df2c5e63c",
+    "baseline_artifact": "target/multicart/manifest.json",
+    "static_wram_gap_bytes": 363,
+    "program_gap_bytes": 13245,
+    "standalone_inspection": "docs/journal/RP04/PROGRESS.md",
+    "controls": "tools/pocket/test-mcp.py",
+    "mapper": "crates/rgb-emulator/src/cartridge.rs",
+    "hardware": "compatibility/rgb-pocket/HARDWARE.md",
+    "references": "Pan Docs cartridge header and MBC5 information, linked in MC12. No external code or assets imported."
+  },
+  "observations": [
+    "The three game loops have distinct display and update boundaries.",
+    "The current Pocket loader, bus and snapshots all assume no external cartridge RAM.",
+    "Earlier route replays and offline fixtures cannot establish autonomous model completion."
+  ],
+  "attempts": [
+    "The catalogued Plans.md plugin was unavailable. Followed the local PLANS.md execution plan guide and existing RGB plans.",
+    "Read the two technical reference chapters from their source repository when their rendered pages were unavailable."
+  ],
+  "review": "One independent planner. Checked its source references and selected a bounded test controller over existing MCP calls, an opt-in inspection image and earlier one-command launch. No implementation review or integration in this task.",
+  "human_interventions": [],
+  "outcome": "Nine implementation milestones proposed. No new product code or firmware.",
+  "hardware": "Pending availability, writable cartridge identification, allowlisting and write authorization.",
+  "publication": "Private documents only. No push, hosted CI, paid trial, hardware operation or public release.",
+  "next_action": "MC07 menu-to-Pressure Plate inspection proof."
+}

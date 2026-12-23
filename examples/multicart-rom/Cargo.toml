@@ -12,10 +12,14 @@ crate-type = ["staticlib"]
 default = []
 
 [dependencies]
+rgb-arcade = { path = "../../crates/rgb-arcade" }
 gb-rt = { git = "https://github.com/zlfn/rust-gb", rev = "1f4c0856e13ec4d71f801899e0c64f78cd94e924" }
 lost-raven = { path = "../lost-raven-rom", features = ["multicart"], optional = true }
 pressure-plate = { path = "../pressure-plate-rom", features = ["multicart"], optional = true }
 lantern-room = { path = "../demo-rom", features = ["multicart"], optional = true }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(arcade_save)"] }
 
 [workspace]
 

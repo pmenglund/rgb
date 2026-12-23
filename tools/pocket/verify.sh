@@ -32,6 +32,7 @@ stage=host
 python3 -B tools/pocket/test-export.py
 python3 -B tools/pocket/test-compiler-cache.py
 python3 -B tools/pocket/test-pr-workflow.py
+python3 -B tools/pocket/test-arcade-hardware.py
 cargo fmt --all --check
 cargo test --workspace --locked --offline
 cargo clippy --workspace --all-targets --locked --offline -- -D warnings

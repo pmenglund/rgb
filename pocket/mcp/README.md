@@ -21,6 +21,22 @@ A minimal read-only project opens the game paused.
 }
 ```
 
+For an inspected collection, build with `cargo xtask multicart --inspect lost-raven pressure-plate lantern-room`. Save this example as `project.json` beside the generated image in `target/multicart/inspect` to start a disposable, paused runner.
+
+```json
+{
+  "project": "arcade",
+  "roms": [{
+    "id": "arcade",
+    "rom": "rgb-multicart.gbc",
+    "descriptor": "rgb-multicart.inspect.json"
+  }],
+  "control": true
+}
+```
+
+Call `start` with ROM ID `arcade`, then use `step_frame` until a complete publication is available. For a running Mac game use `--observe` and the private session path instead. Read `arcade.active_game` and the matching object on the same capture. A Plate observation at (7, 9) with `door_open=true` should show an unobstructed doorway at pixel (72, 64). Compare `screen` on that pin before releasing it. See the [object reference](../../examples/multicart-rom/README.md). The headless runner has no access to a player's battery file. MCP does not expose save import, export or raw battery reads. Attached observers and controllers receive no initial save fingerprint or derived starting state digest. When the cartridge maps its battery RAM, the attached capture also omits the full memory digest. Use [private replay export](../../apps/RGBPocket/README.md#arcade-saves-and-private-replays) in the Mac app if you need to bind a recording to the exact starting save.
+
 The `history_seconds` setting defaults to 10 and accepts 0 through 20. Zero
 keeps the latest frame. The session caps the ring at 1,200 snapshots.
 Add a `descriptor` path to the ROM entry for named objects. Set `control` to

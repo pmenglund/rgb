@@ -62,8 +62,8 @@ pub struct Cpu {
 impl Cpu {
     fn sample(m: &Machine) -> Self {
         let r = m.registers();
+        let ram_enabled = m.save_ram_enabled();
         let mut unavailable: Vec<_> = [
-            (0xa000, 0xbfff, "no_cartridge_ram"),
             (0xfea0, 0xfeff, "unusable"),
             (0xff01, 0xff03, "unsupported_io"),
             (0xff08, 0xff0e, "unsupported_io"),
@@ -77,6 +77,21 @@ impl Cpu {
             reason: reason.into(),
         })
         .into();
+        if ram_enabled != Some(true) {
+            unavailable.insert(
+                0,
+                Region {
+                    start: 0xa000,
+                    end: 0xbfff,
+                    reason: if ram_enabled.is_some() {
+                        "cartridge_ram_disabled"
+                    } else {
+                        "no_cartridge_ram"
+                    }
+                    .into(),
+                },
+            );
+        }
         let missing: &[(u16, u16)] = if m.is_cgb() {
             &[
                 (0xff4c, 0xff4c),
@@ -106,7 +121,7 @@ impl Cpu {
             ie: m.peek(0xffff),
             flags: m.peek(0xff0f),
             rom_bank: m.bank(),
-            ram_bank: None,
+            ram_bank: (ram_enabled == Some(true)).then_some(0),
             buttons: m.buttons(),
             unavailable,
         }

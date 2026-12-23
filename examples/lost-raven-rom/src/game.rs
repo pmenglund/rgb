@@ -183,6 +183,53 @@ impl Game {
         }
     }
 
+    #[cfg(feature = "multicart")]
+    pub fn restore(&mut self, progress: rgb_arcade::saves::Progress) {
+        use rgb_arcade::saves::*;
+        if let Progress::Raven {
+            realm,
+            runes,
+            lives,
+            flags,
+        } = progress
+        {
+            self.realm = realm;
+            self.runes = runes;
+            self.lives = lives;
+            self.continued = flags & CONTINUED != 0;
+            self.checkpoint = flags & CHECKPOINT != 0;
+            self.enter(if self.checkpoint { STONE } else { 0 }, false);
+            self.mode = if flags & COMPLETE != 0 {
+                Mode::Credits
+            } else if flags & EXHAUSTED != 0 {
+                Mode::End
+            } else if lives == 0 {
+                self.hearts = 0;
+                Mode::Over
+            } else {
+                Mode::Play
+            };
+        }
+    }
+
+    #[cfg(feature = "multicart")]
+    pub fn progress(&self) -> rgb_arcade::saves::Progress {
+        use rgb_arcade::saves::*;
+        let mut flags = self.checkpoint as u8 | ((self.continued as u8) << 1);
+        if self.mode == Mode::Credits {
+            flags |= COMPLETE;
+        }
+        if self.mode == Mode::End {
+            flags |= EXHAUSTED;
+        }
+        Progress::Raven {
+            realm: self.realm,
+            runes: self.runes,
+            lives: self.lives,
+            flags,
+        }
+    }
+
     pub fn tick(&mut self, held: u8) {
         let down = held & !self.previous;
         self.previous = held;

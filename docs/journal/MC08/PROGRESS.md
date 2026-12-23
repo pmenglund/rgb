@@ -1,0 +1,11 @@
+# MC08 · Launch a verified RGB Arcade build
+
+2026-12-23 20:45:17 UTC · Started from `f509193` in an isolated worktree. The launcher must validate options before building, preserve game order and build profiles, and give each successful `--play` invocation its own verified cartridge and inspection descriptor. This depends on the pinned SM83 toolchain, the MC07 named-state region and the existing Pocket macOS launcher. A private copy made directly from the staging workspace should let simultaneous invocations launch the images they built while keeping the ordinary output directory available.
+
+2026-12-23 20:53 UTC · Host tests passed for the four profiles, mapper and checksum validation, descriptor identity, rollback and same-destination publication. With the pinned compiler and a disposable MC07 snapshot, two concurrent launches used different game orders and opened separate verified images through stubbed Xcode and open commands. An Xcode failure reported the exact private ROM path and a build failure never ran the launcher. The missed-redraw test is applied only to a staged Pressure Plate source. The inspected save image passed validation as a 512 KiB MBC5 cartridge with 8 KiB RAM. This verifies packaging, while save gameplay needs the later game and emulator changes.
+
+The disposable MC07 snapshot passed the existing three-game smoke checks in PyBoy and Pocket. Its RAM-less image differs from the historical digest. A separate clean `f509193` build reproduced the historical digest. The linked flat program in the MC07 snapshot grew by 185 bytes. The cartridge header fields, 1,685-byte static RAM allocation and Raven art were unchanged. See the [run record](2026-12-23-launch.json) for commands and hashes.
+
+2026-12-23 20:55:22 UTC · Independent Xcode 27.3 Release builds ran concurrently and produced separate Pocket apps. An `open` stub confirmed that each received the ROM and descriptor from its own launch directory. Interactive play, Linux, hosted checks and the final integrated image remain pending for the integration owner. Keep launch artifacts and test cartridges private.
+
+**Integration follow-up.** The integrated candidate opened through the real macOS command. Console keyboard events verified launch, return and reopen. Both headless and local attached observers read the same named frames. See [MC14](../MC14/PROGRESS.md).

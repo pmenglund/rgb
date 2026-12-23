@@ -1,0 +1,12 @@
+[package]
+name = "rgb-arcade"
+version = "0.0.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[dependencies]
+rgb-inspect = { path = "../rgb-inspect" }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(arcade_inspect)", "cfg(arcade_save)"] }

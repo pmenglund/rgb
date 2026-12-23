@@ -28,8 +28,9 @@ def require(ok, reason):
 
 
 class Pocket:
-    def __init__(self, rom, probe):
-        self.proc = subprocess.Popen([probe, rom], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    def __init__(self, rom, probe, save=None):
+        args = [probe, rom] if save is None else [probe, rom, save]
+        self.proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         self.frame = self.cycles = self.irq = 0
         self.bank = self.low = None
 
@@ -70,9 +71,11 @@ class Pocket:
 
 
 class Py:
-    def __init__(self, rom, _):
+    def __init__(self, rom, _, save=None):
+        import io
         self.gb = PyBoy(
             str(rom),
+            ram_file=io.BytesIO(save.read_bytes()) if save else None,
             window="null",
             cgb=True,
             sound_emulated=True,
@@ -115,8 +118,8 @@ class Py:
 
 
 @contextmanager
-def session(cls, rom, probe, out):
-    core = cls(rom, probe)
+def session(cls, rom, probe, out, save=None):
+    core = cls(rom, probe, save)
     try:
         yield core
     except Exception:

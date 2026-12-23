@@ -1,0 +1,59 @@
+{
+  "task": "MC12",
+  "run": "2026-12-23-local",
+  "baseline_commit": "f50919357d2d4be1329b9236424cf8a309eabf61",
+  "result_commit": null,
+  "started_utc": "2026-12-23T20:44:50Z",
+  "ended_utc": "2026-12-23T21:00:10Z",
+  "wall_seconds": 920,
+  "active_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "queue_seconds": null,
+  "tools": {
+    "macOS": "27.3.1",
+    "Xcode": "27.3",
+    "swift": "6.4.4",
+    "rustc": "1.100.1",
+    "cargo": "1.100.1"
+  },
+  "commands": [
+    "cargo test --locked --offline -p rgb-emulator",
+    "cargo test --locked --offline --manifest-path pocket/Cargo.toml --workspace",
+    "cargo test --locked --offline --manifest-path pocket/Cargo.toml -p rgb-pocket-session --test saves",
+    "cargo clippy --locked --offline -p rgb-emulator --all-targets -- -D warnings",
+    "cargo clippy --locked --offline --manifest-path pocket/Cargo.toml --workspace --all-targets -- -D warnings",
+    "cargo xtask verify-pocket-contracts",
+    "sh tools/pocket/build-console-check.sh <scratch>",
+    "<scratch>/Exercise battery <scratch>/save-test",
+    "cargo xtask verify-pocket-session",
+    "git diff --check"
+  ],
+  "checks": {
+    "emulator_default": {
+      "status": "pass",
+      "tests": 61,
+      "fixture_tests_excluded": 1
+    },
+    "pocket_workspace_default": {
+      "status": "pass",
+      "tests": 28,
+      "fixture_tests_excluded": 3
+    },
+    "synthetic_mapper_session_headless_and_native": "pass",
+    "pocket_contracts": "pass",
+    "clippy": "pass",
+    "production_session": "pending_fresh_fixture_run",
+    "external_cpu_vectors": "pending_missing_pinned_inputs",
+    "public_compatibility": "pending_missing_prepared_inputs",
+    "independent_review": "pending_integration",
+    "hosted_ci": "pending_integration",
+    "physical_hardware": "pending"
+  },
+  "attempts": [
+    "Existing production fixtures had a different build revision, so fresh pinned fixtures were requested.",
+    "Native tests exposed a writer lock released after close and a stale autosave callback. Both were corrected."
+  ],
+  "human_interventions": [],
+  "publication": "No publication. Tests used synthetic cartridges and temporary data."
+}

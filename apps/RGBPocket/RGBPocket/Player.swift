@@ -31,9 +31,17 @@ struct PocketError: LocalizedError {
     case RP_FILE:
       return "Couldn’t read the cartridge or create a private session. Check file access."
     case RP_ROM: return "Unsupported cartridge. Open a valid Game Boy or Game Boy Color ROM with a supported mapper."
-    case RP_BUSY: return "Reclaim control before playing."
+    case RP_BUSY: return "Reclaim control before playing or replacing the cartridge."
     case RP_REPLAY:
-      return "The replay is invalid or belongs to another cartridge, descriptor or engine build."
+      return "The replay is invalid or belongs to another cartridge, descriptor, engine build or initial save."
+    case RP_SAVE_BUSY:
+      return "This cartridge’s battery save is open in another window. Close that cartridge and try again."
+    case RP_SAVE_INVALID:
+      return "Pocket couldn’t read a valid private battery save. Check its identity, permissions and file type, then try again."
+    case RP_SAVE_WRITE:
+      return "Pocket couldn’t update the battery save. Check file access and disk space, then choose Game → Retry Battery Save."
+    case RP_INITIAL_SAVE:
+      return "This recording needs a separate private copy of its initial battery save."
     case RP_FAULT: return "The emulator stopped. Check the cartridge and reopen it."
     default: return "Pocket couldn’t complete this action (\(code))."
     }
@@ -42,31 +50,48 @@ struct PocketError: LocalizedError {
 
 final class Game: @unchecked Sendable {
   static let owner = DispatchQueue(label: "org.rgb.pocket.owner", qos: .userInteractive)
+  static let saveQueue = DispatchQueue(label: "org.rgb.pocket.saves", qos: .utility)
   let id: RPGame
+  let hasSave: Bool
   let directory: URL?
   private static func check(_ code: Int32) throws {
     if code != 0 { throw PocketError(code: code) }
   }
 
-  init(rom: URL, historySeconds: UInt32, sharing: Bool = true) throws {
+  init(
+    rom: URL, historySeconds: UInt32, sharing: Bool = true, saveRoot: URL? = nil,
+    replacing previous: Game? = nil, running: Bool = false
+  ) throws {
     let sibling = rom.deletingPathExtension().appendingPathExtension("inspect.json")
     let descriptor = FileManager.default.fileExists(atPath: sibling.path) ? sibling.path : nil
     let directory = sharing ? URL(fileURLWithPath: "/tmp/rgb-\(UUID().uuidString)") : nil
     var token: RPGame = 0
-    try Self.check(rp_open_with_history(rom.path, descriptor, directory?.path, historySeconds, &token))
+    try Self.check(
+      rp_open_persistent(
+        rom.path, descriptor, directory?.path, historySeconds, saveRoot?.path, previous?.id ?? 0,
+        running ? 1 : 0, &token))
     self.id = token
+    hasSave = rp_has_save(token) != 0
     self.directory = directory
   }
-  init(replaying source: Game, bundle: URL, paced: Bool) throws {
+  init(replaying source: Game, bundle: URL, initialSave: URL? = nil, paced: Bool) throws {
     var token: RPGame = 0
-    try Self.check(rp_replay(source.id, bundle.path, paced ? 1 : 0, &token))
+    try Self.check(
+      rp_replay_with_save(source.id, bundle.path, initialSave?.path, paced ? 1 : 0, &token))
     id = token
+    hasSave = false
     directory = nil
   }
   deinit {
     let token = id
     Self.owner.async { rp_close(token) }
   }
+  func close() throws { try Self.check(rp_close(id)) }
+  func prepareSaveClose(replacing: Bool) throws {
+    try Self.check(rp_prepare_save_close(id, replacing ? 1 : 0))
+  }
+  func flushSave() throws { try Self.check(rp_flush_save(id)) }
+
   struct Display {
     let status: RPStatus
     let picture: (UInt64, Data)?
@@ -183,12 +208,17 @@ final class LCDPicture: ObservableObject {
 @MainActor
 final class Player: ObservableObject {
   private let preferences: UserDefaults
+  private let saveRoot: URL?
   private let audio = PocketAudio()
   var muted: Bool = false {
     didSet { if muted { audio.stop() } }
   }
-  init(preferences: UserDefaults = .standard) {
+  init(
+    preferences: UserDefaults = .standard,
+    saveRoot: URL? = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+  ) {
     self.preferences = preferences
+    self.saveRoot = saveRoot
   }
   var historySeconds: UInt32 {
     get {
@@ -211,6 +241,10 @@ final class Player: ObservableObject {
   @Published private(set) var manual = false
   @Published private(set) var replaying = false
   @Published var message: String?
+  @Published private(set) var saveFailed = false
+  private var saving = false
+  private var savePoll: UInt64 = 0
+  private var lastSavePoll: UInt64 = 0
   var stateLabel: String {
     if game == nil { return "Ready" }
     if faulted { return "Stopped" }
@@ -239,13 +273,36 @@ final class Player: ObservableObject {
     RunLoop.main.add(timer, forMode: .common)
     self.timer = timer
   }
-  func close() {
+  @discardableResult
+  func close() -> Bool {
+    do {
+      if let game {
+        cancelSavePoll()
+        if game.hasSave { try game.prepareSaveClose(replacing: false) }
+        Game.owner.sync {}
+        try Game.saveQueue.sync { try game.close() }
+      }
+    } catch {
+      saveFailed = true
+      message = error.localizedDescription
+      return false
+    }
     timer?.invalidate()
     timer = nil
     clear()
     playback = nil
     game = nil
     resetDisplay()
+    saveFailed = false
+    saving = false
+    return true
+  }
+  private func prepareSaveClose() throws {
+    guard let game, game.hasSave else { return }
+    cancelSavePoll()
+    Game.owner.sync {}
+    try game.prepareSaveClose(replacing: true)
+    try Game.saveQueue.sync { try game.flushSave() }
   }
   private func resetDisplay() {
     audio.stop()
@@ -261,9 +318,40 @@ final class Player: ObservableObject {
     replaying = playback != nil
   }
   func open(_ url: URL, running: Bool = true) throws {
-    let candidate = try Game(rom: url, historySeconds: historySeconds)
-    if running { try candidate.run(true) }
+    let previous = game
+    var wasRunning = false
+    if let previous, previous.hasSave {
+      guard !handoff && (manual || replaying) else { throw PocketError(code: Int32(RP_BUSY)) }
+      let state = try previous.status()
+      wasRunning = state.running != 0 && state.manual != 0
+    }
+    let candidate: Game
+    do {
+      try prepareSaveClose()
+      candidate = try Game(
+        rom: url, historySeconds: historySeconds, saveRoot: saveRoot, replacing: previous,
+        running: running)
+    } catch {
+      if let failure = error as? PocketError, failure.code == RP_SAVE_WRITE { saveFailed = true }
+      if wasRunning, let previous, (try? previous.status().running) == 0 {
+        try? previous.run(true)
+      }
+      throw error
+    }
     clear()
+    // Only a save writer needs synchronous retirement. A retained
+    // RAM-less game remains readable for frame comparisons.
+    if let previous, previous.hasSave {
+      do {
+        Game.owner.sync {}
+        try Game.saveQueue.sync { try previous.close() }
+      } catch {
+        message = error.localizedDescription
+      }
+    }
+    saveFailed = false
+    saving = false
+    lastSavePoll = 0
     playback = nil
     game = candidate
     resetDisplay()
@@ -272,9 +360,9 @@ final class Player: ObservableObject {
     self.running = running
     refresh()
   }
-  func replay(_ bundle: URL, paced: Bool = true) throws {
+  func replay(_ bundle: URL, initialSave: URL? = nil, paced: Bool = true) throws {
     guard let game, manual else { throw PocketError(code: Int32(RP_BUSY)) }
-    let candidate = try Game(replaying: game, bundle: bundle, paced: paced)
+    let candidate = try Game(replaying: game, bundle: bundle, initialSave: initialSave, paced: paced)
     clear()
     if try game.status().running != 0 { try game.run(false) }
     playback = candidate
@@ -309,6 +397,8 @@ final class Player: ObservableObject {
   // Keep one outstanding read. Frames that arrive while it is pending are
   // retained by Rust, and the next tick picks up the latest one.
   func refresh() {
+    let now = DispatchTime.now().uptimeNanoseconds
+    if !saveFailed && now - lastSavePoll >= 250_000_000 { pollSave(now) }
     // A completed replay cannot publish more frames. Its last display read
     // drained the bounded PCM queue and handed the tail to the Mac mixer.
     guard !reading, !handoff, !replaying || running, let active = playback ?? game else { return }
@@ -324,6 +414,34 @@ final class Player: ObservableObject {
       }
     }
   }
+  func retrySave() { pollSave(DispatchTime.now().uptimeNanoseconds) }
+
+  private func cancelSavePoll() {
+    savePoll &+= 1
+    saving = false
+  }
+
+  private func pollSave(_ now: UInt64) {
+    guard !saving, let game, game.hasSave else { return }
+    let ticket = savePoll
+    saving = true
+    lastSavePoll = now
+    Game.saveQueue.async { [weak self] in
+      let result = Result { try game.flushSave() }
+      DispatchQueue.main.async { [weak self] in
+        guard let self, self.game === game, self.savePoll == ticket else { return }
+        self.saving = false
+        switch result {
+        case .success:
+          self.saveFailed = false
+        case .failure(let error):
+          self.saveFailed = true
+          self.message = error.localizedDescription
+        }
+      }
+    }
+  }
+
   private func present(_ result: Result<Game.Display, Error>) {
     do {
       let update = try result.get()

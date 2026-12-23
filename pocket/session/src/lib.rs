@@ -4,10 +4,11 @@ mod history;
 mod inspection;
 pub mod local;
 pub mod replay;
+pub mod save;
 mod snapshot;
 pub mod tools;
 mod worker;
-pub use rgb_emulator::{AUDIO_HZ, AUDIO_QUEUE_FRAMES, MAX_ROM_BYTES};
+pub use rgb_emulator::{AUDIO_HZ, AUDIO_QUEUE_FRAMES, MAX_ROM_BYTES, SAVE_RAM_BYTES};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 pub use snapshot::*;
@@ -35,6 +36,8 @@ pub struct Profile {
     pub engine_revision: String,
     pub system: String,
     pub startup_profile: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub initial_save_sha256: Option<String>,
 }
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct Identity {
@@ -67,6 +70,7 @@ pub struct Status {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Error {
     InvalidRom(rgb_emulator::LoadError),
+    InvalidSave(rgb_emulator::SaveRamError),
     InvalidRange,
     Unavailable(Region),
     NotReady,

@@ -73,7 +73,7 @@ fn transfer(scene: u8) {
     put(0x2000, 1);
 }
 
-pub fn load(g: &Game) {
+pub fn load(g: &Game, #[cfg(feature = "multicart")] arcade: &mut rgb_arcade::Arcade) {
     use Mode::*;
     let id = match g.mode {
         Play => g.scene(),
@@ -86,10 +86,22 @@ pub fn load(g: &Game) {
         Credits => 56,
         Pause => 57 + g.realm,
     };
+    #[cfg(feature = "multicart")]
+    if read(0xff40) & 128 == 0 && g.mode != Title {
+        // A resume skips the title. Load its atlas and object palettes
+        // before enabling the LCD for the first playable picture.
+        transfer(48);
+    }
     if read(0xff40) & 128 != 0 {
         vblank();
     }
     put(0xff40, 0);
+    // Scene changes already require a blank LCD. Finish any checkpoint
+    // here so the last visible frame never waits on a RAM transaction.
+    #[cfg(feature = "multicart")]
+    if !matches!(g.mode, Title | Quest | Pause) {
+        arcade.store(g.progress());
+    }
     transfer(id);
     // Preserve the local highlight color for the fjord, ice and clouds.
     put(0xff68, 30);
@@ -109,9 +121,11 @@ pub fn load(g: &Game) {
     put(0xff40, 0x97);
 }
 
-pub fn present(g: &Game) {
+pub fn present(g: &Game, #[cfg(feature = "multicart")] capture: rgb_arcade::Pending) {
     let scroll = if g.mode == Mode::Play { g.scroll() } else { 0 };
     vblank();
+    #[cfg(feature = "multicart")]
+    capture.commit();
     put(0xff43, scroll);
     if g.mode == Mode::Play && g.time & 7 == 0 {
         let crest = read(CREST);

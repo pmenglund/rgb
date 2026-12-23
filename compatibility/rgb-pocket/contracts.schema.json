@@ -94,6 +94,8 @@
     "replay": {
       "type": "object",
       "$ref": "#/$defs/systemProfile",
+      "if": {"required": ["initial_save_sha256"]},
+      "then": {"properties": {"system": {"const": "CGB"}}},
       "required": [
         "version",
         "rom_sha256",
@@ -113,6 +115,7 @@
         "system": {"enum": ["DMG", "CGB"]},
         "startup_profile": {"enum": ["dmg-entry-v1", "cgb-entry-v1"]},
         "initial_state_sha256": {"$ref": "#/$defs/sha256"},
+        "initial_save_sha256": {"$ref": "#/$defs/sha256"},
         "inputs": {
           "type": "array",
           "minItems": 0,
@@ -147,6 +150,8 @@
     "observation": {
       "type": "object",
       "$ref": "#/$defs/systemProfile",
+      "if": {"required": ["initial_save_sha256"]},
+      "then": {"properties": {"system": {"const": "CGB"}, "machine": {"required": ["memory_sha256"]}}},
       "required": [
         "version",
         "rom_sha256",
@@ -170,6 +175,7 @@
         "engine_revision": {"$ref": "#/$defs/id"},
         "system": {"enum": ["DMG", "CGB"]},
         "startup_profile": {"enum": ["dmg-entry-v1", "cgb-entry-v1"]},
+        "initial_save_sha256": {"$ref": "#/$defs/sha256"},
         "session_id": {"$ref": "#/$defs/id"},
         "run_id": {"$ref": "#/$defs/id"},
         "capture_id": {"$ref": "#/$defs/id"},
@@ -216,7 +222,7 @@
             "ie": {"$ref": "#/$defs/byte"},
             "if": {"$ref": "#/$defs/byte"},
             "rom_bank": {"$ref": "#/$defs/word"},
-            "ram_bank": {"anyOf": [{"$ref": "#/$defs/byte"},{"type": "null"}]},
+            "ram_bank": {"enum": [null, 0]},
             "buttons": {"$ref": "#/$defs/byte"},
             "mapped_memory": {"$ref": "#/$defs/id"},
             "memory_sha256": {"$ref": "#/$defs/sha256"},

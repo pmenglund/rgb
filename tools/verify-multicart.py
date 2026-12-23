@@ -56,6 +56,8 @@ def disposable(root):
         "examples/multicart-rom",
         "examples/pressure-plate-rom",
         "crates/rgb-hal",
+        "crates/rgb-inspect",
+        "crates/rgb-arcade",
         "crates/rgb-target",
         "crates/rgb-vm",
     ):
@@ -67,6 +69,7 @@ def disposable(root):
         "tools/build-multicart.sh",
         "tools/multicart-env.sh",
         "tools/package-multicart.py",
+        "tools/game_inspection.py",
         "tools/multicart_menu.py",
         "tools/check-target-toolchain.sh",
         "tools/room-assets.py",

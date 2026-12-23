@@ -146,3 +146,18 @@ include its SHA-256. A mismatch appears even when both emulators pass.
 The sheet reports a failure on any mismatch. A pass requires all regular
 diagnostics for that mode with the same model, revision, firmware and
 input method. Incomplete or mixed coverage stays pending.
+
+## RGB Arcade manual observations
+
+No hosted job writes to a cartridge. Use the [hardware policy](../../docs/workstreams/HARDWARE.md) and an owner-approved device, candidate digest and operation. Record the exact model, firmware, programmable cartridge, supported MBC5 profile, battery, preservation and restoration procedure, safe reset, capture capability and readback. Leave hardware results pending when identity, recovery, authorization or readback is unavailable. The checker supports full readback only. The diagnostic ROMs and synthetic tests never establish a pass for the collection.
+
+For a private observation, keep the manifest and its exact `rgb-multicart.gbc` together. Save the manual record beside its captures and run
+
+```sh
+python3 -B tools/pocket/test-arcade-hardware.py
+python3 -B tools/pocket/check-arcade-hardware.py "$manifest" "$record"
+```
+
+The record has integer `version` 1, `device` set to `Chromatic`, text fields `model`, `firmware`, `cartridge`, `capture_method` and `operator_steps`, menu-ordered `games`, and matching `rom_sha256` and `readback_sha256`. Report `missing_frames` as an integer and `first_difference` as null or a description of the first difference. Each entry of `observations` includes `event`, an increasing integer `time_ms`, a local capture filename in `file`, its `sha256` and the manual boolean `matches`. Keep captures and device identifiers private.
+
+Record `menu.row_one`. In menu order record `lost-raven.music` and `lost-raven.next_room`, `pressure-plate.open` and `pressure-plate.cross`, or `lantern-room.lit`, each followed by the title’s `.return` and `.silent_menu` observations. Verify row one, palette and silence on return. Record `reset.row_one`. On the battery profile power off completely, restart and record `power_cycle.row_one`. For each game record `.cancel_new`, `.resume`, `.progress` and `.return` in menu order. The checker verifies ordered records and file identities. Independent human review establishes what the captures show. Unattended and Nintendo device results stay separate.

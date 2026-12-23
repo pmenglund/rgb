@@ -1,0 +1,9 @@
+# MC06 · Plan inspection, playtesting, saves and hardware checks
+
+**2026-12-23 20:29:16 UTC.** Started from a clean local main at `f509193`. The task is a [follow-up plan](../../initiatives/multicart/phase-2.md) for all four workstreams. It needs observable acceptance tests, a path from today's launcher to an inspectable cartridge and separate decisions for paid trials and device writes. The working hypothesis is that the current version 2 publication format can cover all games within the existing memory layout. Confirm timing during MC07. This task covers planning only.
+
+**20:32 UTC.** Rechecked the private three-game artifact against the packer, executable and manifest. There are 363 bytes between the end of static RAM and Raven's sprite storage. The existing live door investigation uses a standalone cartridge. Its first-open frame cannot be reused for a launch through the menu. Verified the host command list, two xtask tests and five layout tests.
+
+**20:35 UTC.** Reviewed the independent planner's recommendations against the reader, launcher, mapper and replay implementation. Kept the two-slot publisher and returning game adapters. Made inspection and saves independent build options, moved launch support earlier and scoped longer button sequences to the test controller. A real model must choose its own route to the credits. A successful prerecorded run proves replay compatibility.
+
+**20:41:03 UTC.** Completed the plan in 707 wall seconds. The nine milestones have linked source locations, dependencies, acceptance checks and failure handling. The [run record](run.json) separates existing tests from proposed work. The first implementation gate is a menu-to-Plate capture with the correct image and values on the same frame. No product change, paid run, hosted check, push or cartridge operation was performed.

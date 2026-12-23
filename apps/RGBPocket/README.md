@@ -42,6 +42,14 @@ Choose 1–20 seconds or **Latest frame only**. This also sets the history
 available to attached MCP clients. Changing the preference leaves the
 current session and saved recordings intact.
 
+### Arcade saves and private replays
+
+For RGB Arcade, hold Space and Return together for about half a second and release both to get back to the menu. Use X to resume, or Z to request a new game. Confirm with X or cancel with Z. See the [Arcade guide](../../examples/multicart-rom/README.md) for the three checkpoint rules.
+
+When you open a battery-backed Arcade image, Pocket keeps its own 8 KiB RAM image with a ROM identity and checksum under `~/Library/Application Support/RGB Pocket Saves/<ROM SHA-256>/battery.sav`. Only one window may write to that save. Close the other copy before reopening the cartridge. If Codex controls a battery-backed game, choose **Reclaim Control** before replacing it. A failed replacement keeps the current game and its save writer. The player flushes completed transactions in the background and on close or replacement. If a flush fails, preserve the original file, check available space and permissions, and choose **Game → Retry Battery Save**. A changed, damaged or newer save remains protected.
+
+To replay a session that begins with existing progress, keep a private owner-only copy of the initial `battery.sav` **before opening the game**. Keep it separate from your live save and recording. When opening the recording, select that copy if prompted. The headless replay binary accepts `--initial-save /absolute/path/to/copy.sav` after the ROM and optional descriptor. Replay checks the digest before starting and uses disposable RAM. Attached MCP clients receive neither battery bytes nor the initial save digest. A portable recording retains a digest to verify the initial copy. Someone who knows the possible save states could infer progress from that digest. Keep the files private and share recordings only with trusted recipients.
+
 To save a recording, reclaim control if needed and pause with Command-P.
 Choose **File → Export Replay** (Command-E). Select a parent folder and
 enter the frames to keep in increasing order, separated by commas.

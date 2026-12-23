@@ -12,7 +12,8 @@ extern "C" {
 typedef uint64_t RPGame;
 typedef uint64_t RPImage;
 enum { RP_OK, RP_ARGUMENT, RP_CLOSED, RP_FILE, RP_ROM, RP_BUSY, RP_NOT_READY,
-       RP_REPLAY, RP_FAULT, RP_LIMIT, RP_RGB_BYTES = 160 * 144 * 3 };
+       RP_REPLAY, RP_FAULT, RP_LIMIT, RP_SAVE_BUSY, RP_SAVE_INVALID, RP_SAVE_WRITE,
+       RP_INITIAL_SAVE, RP_RGB_BYTES = 160 * 144 * 3 };
 typedef struct {
     uint64_t frame, cycle;
     uint8_t buttons, running, manual, replay;
@@ -29,6 +30,21 @@ int32_t rp_open(const char *rom, const char *descriptor, const char *directory, 
 uint32_t rp_max_history_seconds(void);
 int32_t rp_open_with_history(const char *rom, const char *descriptor, const char *directory,
                              uint32_t history_seconds, RPGame *game);
+// Only the local console supplies an absolute Application Support directory.
+// When replacing the same image, pass the previous token after preparing it
+// for close and flushing to keep the writer lease. Pass 0 for an independent
+// game. start_running=1 starts play before committing the replacement.
+int32_t rp_open_persistent(const char *rom, const char *descriptor, const char *directory,
+                           uint32_t history_seconds, const char *application_support,
+                           RPGame previous, uint8_t start_running, RPGame *game);
+// Run the periodic flush on the save queue. These are no-ops without private
+// storage. Preparing stops battery-cartridge input before its final flush.
+// A failed flush/close leaves the token open for retry.
+uint8_t rp_has_save(RPGame game);
+int32_t rp_flush_save(RPGame game);
+// When replacing=1 an external controller prevents replacement. On window
+// close pass 0 to interrupt the controller before draining queued reads.
+int32_t rp_prepare_save_close(RPGame game, uint8_t replacing);
 int32_t rp_close(RPGame game);
 // On a live CPU fault rp_status returns RP_FAULT and writes faulted=1,
 // the failing PC and the last completed frame (zero before any picture).
@@ -61,6 +77,10 @@ int32_t rp_export_replay(RPGame game, const char *directory, const uint64_t *fra
 // Replay is an isolated read-only game using the same cartridge as source.
 // Poll rp_status, close to cancel. RP_REPLAY reports the first mismatch in frame.
 int32_t rp_replay(RPGame source, const char *directory, uint8_t paced, RPGame *game);
+// Supply a separate private battery file for a replay with a nonblank start.
+// The replay validates its identity before running and never writes to it.
+int32_t rp_replay_with_save(RPGame source, const char *directory, const char *initial_save,
+                            uint8_t paced, RPGame *game);
 // After RP_REPLAY, save both observations to a new private file. Returns
 // RP_NOT_READY if no checkpoint differed. Never overwrites an existing file.
 int32_t rp_save_difference(RPGame game, const char *destination);

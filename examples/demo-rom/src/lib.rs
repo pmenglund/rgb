@@ -33,7 +33,7 @@ fn put(address: u16, value: u8) -> VideoWrite {
     }
 }
 
-fn draw_room(port: &mut Dmg) {
+fn draw_room(port: &mut Dmg, #[cfg(feature = "multicart")] level: u8) {
     port.end_frame(&[put(0xff40, 0)]);
     for (i, value) in TILES.iter().enumerate() {
         port.end_frame(&[put(0x8000 + i as u16, *value)]);
@@ -43,7 +43,14 @@ fn draw_room(port: &mut Dmg) {
             let value = if (x, y) == (PLAYER_X, PLAYER_Y) {
                 2
             } else if (x, y) == (LANTERN_X, LANTERN_Y) {
-                3
+                #[cfg(feature = "multicart")]
+                {
+                    3 + level
+                }
+                #[cfg(not(feature = "multicart"))]
+                {
+                    3
+                }
             } else {
                 tile(x, y)
             };
@@ -61,11 +68,36 @@ fn draw_room(port: &mut Dmg) {
 #[cfg(feature = "multicart")]
 pub use main as run;
 
-#[cfg_attr(not(feature = "multicart"), gb_rt::entry)]
-pub fn main() -> ! {
+// A wrapper changes the standalone program's pinned machine code.
+// Expand the same loop directly in the appropriate entry function.
+macro_rules! entry {
+    ($arcade:ident, $body:block) => {
+        #[cfg(not(feature = "multicart"))]
+        #[gb_rt::entry]
+        pub fn main() -> ! $body
+        #[cfg(feature = "multicart")]
+        pub fn main($arcade: &mut rgb_arcade::Arcade) -> rgb_arcade::Exit $body
+    };
+}
+
+entry!(arcade, {
     // This cartridge owns the LCD and JOYP. The sole VBlank handler is gb-rt's RETI.
     let mut port = unsafe { Dmg::claim() };
-    draw_room(&mut port);
+    #[cfg(feature = "multicart")]
+    unsafe {
+        (*addr_of_mut!(VM)).reset(0, 0);
+    }
+    #[cfg(feature = "multicart")]
+    let level = if arcade.progress() == rgb_arcade::saves::Progress::Lit {
+        2
+    } else {
+        0
+    };
+    draw_room(
+        &mut port,
+        #[cfg(feature = "multicart")]
+        level,
+    );
     unsafe {
         write_volatile(0xff0f as *mut u8, 0);
         write_volatile(0xffff as *mut u8, 1);
@@ -75,12 +107,44 @@ pub fn main() -> ! {
     let vm = unsafe { &mut *addr_of_mut!(VM) };
     let (mut x, mut y) = (PLAYER_X, PLAYER_Y);
     let mut previous = 0;
+    #[cfg(not(feature = "multicart"))]
     let mut light = 0;
+    #[cfg(feature = "multicart")]
+    let mut light = {
+        vm.globals_mut()[0] = level as u16;
+        level
+    };
     let mut active = false;
     let mut pad = 0;
     #[cfg(room_replay)]
     let mut frame = 0u8;
     loop {
+        #[cfg(feature = "multicart")]
+        {
+            let Some(filtered) = arcade.shortcut.input(pad) else {
+                // Only this game enables interrupts. Relinquish the VBlank
+                // handler before releasing the LCD to the menu.
+                unsafe {
+                    core::arch::asm!("di", options(nostack));
+                    write_volatile(0xffff as *mut u8, 0);
+                    write_volatile(0xff0f as *mut u8, 0);
+                }
+                return rgb_arcade::Exit::Menu;
+            };
+            pad = filtered;
+        }
+        #[cfg(feature = "multicart")]
+        if light == 2 && !active {
+            arcade.store(rgb_arcade::saves::Progress::Lit);
+        }
+        #[cfg(feature = "multicart")]
+        let capture = arcade.lantern(rgb_arcade::Lantern {
+            active: true,
+            x,
+            y,
+            light,
+            script_active: active,
+        });
         let fresh = pad & !previous;
         previous = pad;
         let (old_x, old_y, old_light) = (x, y, light);
@@ -132,6 +196,8 @@ pub fn main() -> ! {
         if port.end_frame(&writes[..count]) != count {
             panic!();
         }
+        #[cfg(feature = "multicart")]
+        capture.commit();
         #[cfg(room_replay)]
         unsafe {
             frame = frame.wrapping_add(1);
@@ -142,7 +208,7 @@ pub fn main() -> ! {
         };
         pad = port.joypad();
     }
-}
+});
 
 #[cfg(not(feature = "multicart"))]
 #[panic_handler]

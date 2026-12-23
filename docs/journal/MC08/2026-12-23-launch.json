@@ -1,0 +1,110 @@
+{
+  "task": "MC08",
+  "run_id": "2026-12-23-launch",
+  "branch": "task/MC08-arcade-launch",
+  "baseline_commit": "f50919357d2d4be1329b9236424cf8a309eabf61",
+  "result_commit": null,
+  "utc_start": "2026-12-23T20:45:17Z",
+  "utc_end": "2026-12-23T20:55:22Z",
+  "wall_seconds": 605,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "cost": null,
+  "goal": "Verify ordered and isolated multicart packaging, and launch the exact build through Pocket.",
+  "hypothesis": "A complete private artifact set made from each invoking process's staged files can survive concurrent publication at a shared destination.",
+  "environment": {
+    "os": "macOS 27.3.1 arm64",
+    "git": "2.54.0 (Apple Git-157)",
+    "host_rust": "1.100.1 (20ddd0171 2026-11-25)",
+    "host_cargo": "1.100.1 (3acc79c0c 2026-11-05)",
+    "host_python": "3.9.6",
+    "pinned_python": "3.13.15",
+    "xcode": "27.3 (27C47)",
+    "target_rust": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+    "target_llvm": "3363179afe9a06272d1da3036476767a0232f4ba",
+    "cargo_gb": "1f4c0856e13ec4d71f801899e0c64f78cd94e924"
+  },
+  "provenance": [
+    {
+      "path": "tools/game_inspection.py",
+      "commit": "f50919357d2d4be1329b9236424cf8a309eabf61",
+      "symbol": "named_layout",
+      "line": 71,
+      "spdx": "MIT",
+      "use": "Call the repository validator with the linked executable symbol listing."
+    },
+    {
+      "path": "examples/pressure-plate-rom/src/lib.rs",
+      "commit": "f50919357d2d4be1329b9236424cf8a309eabf61",
+      "symbol": "count",
+      "line": 98,
+      "spdx": "MIT",
+      "use": "Suppress the doorway redraw for the test by rewriting the condition's result in the staged source."
+    }
+  ],
+  "commands": [
+    "cargo test --locked --offline -p xtask",
+    "cargo clippy --locked --offline -p xtask --all-targets -- -D warnings",
+    "rustfmt --check crates/xtask/src/main.rs",
+    "python3 -B tools/test-multicart-layout.py",
+    "sh -n tools/build-multicart.sh",
+    "git diff --check",
+    "RGB_MULTICART_OUT=<plain> cargo xtask multicart lost-raven pressure-plate lantern-room",
+    "RGB_MULTICART_OUT=<inspect> cargo xtask multicart --inspect lost-raven pressure-plate lantern-room",
+    "RGB_MULTICART_OUT=<combined> RGB_ARCADE_TEST_MISSED_DOOR=1 cargo xtask multicart --inspect --save lost-raven pressure-plate lantern-room",
+    "RGB_MULTICART_OUT=<verification> sh tools/verify-multicart.sh --smoke",
+    "RGB_MULTICART_OUT=<shared> cargo xtask multicart --play lantern-room pressure-plate",
+    "RGB_MULTICART_OUT=<shared> cargo xtask multicart --play --inspect pressure-plate lantern-room"
+  ],
+  "results": {
+    "xtask_tests": 3,
+    "layout_tests": 9,
+    "clippy_format_shell": "pass",
+    "verifier_import_for_script_and_runpy": "pass using pinned PyBoy interpreter",
+    "target_build": "passed for the historical baseline and a disposable snapshot of MC07 before the entry signature change",
+    "plain_smoke": {
+      "verdict": "pass in PyBoy and Pocket",
+      "orders": 1,
+      "emulated_frames": {
+        "lost_raven_bare": { "pyboy": 488, "pocket": 478 },
+        "pressure_plate": { "pyboy": 152, "pocket": 152 },
+        "lantern_room": { "pyboy": 66, "pocket": 66 }
+      }
+    },
+    "concurrent_launch": "Both pinned builds and both native Xcode builds completed against one packaging destination. Stubbed open reported two distinct, matching artifact sets.",
+    "missing_xcode": "A stub returned exit 127. Launch failed and reported the exact preserved ROM path.",
+    "failed_build": "The inspect-only door test rejected a plain build before the Xcode or open stubs ran.",
+    "missed_door_source": "Original source digest matched after staging and packing the mutated build.",
+    "combined_header": { "mapper": 27, "rom_size_code": 4, "ram_size_code": 2 },
+    "interactive_gui": "pending",
+    "functional_save": "pending",
+    "integrated_milestones": "pending",
+    "linux": "pending",
+    "hosted_ci": "pending",
+    "hardware": "pending"
+  },
+  "artifacts": {
+    "historical_plain_rom_sha256": "502d8277d79266fde4a94119582611a09d41713c3385c7cf07965a8df2c5e63c",
+    "mc07_plain_rom_sha256": "5371d492bbf791ea7490f3eab5a70f9dddc04351ec529d2aa0e6fe80b9db12c8",
+    "mc07_inspected_rom_sha256": "d7f5f7695a1e2cfb20eef9e49290385dfb64b75e41deea2cf9cf94956c863419",
+    "mc07_inspected_descriptor_sha256": "7dce642d999c4e763e45ff88c8bf4fe5f10d27400cea9c6a90eb01415b1ecaed",
+    "missed_door_combined_rom_sha256": "5e30a39f09c5c3610587796fb44540fa8d669b72aacb12210d2230b483df7622",
+    "missed_door_combined_descriptor_sha256": "05e111e08718dd0ab042e6d2fae7cb70fa14abac1333e7d5687d7ba230379244",
+    "concurrent_plain_rom_sha256": "f531e52255f2e709a07c8d89efde9a08e68beb91169b609c84faf484d5a6d162",
+    "concurrent_inspected_rom_sha256": "8dabe18bc27596718669f186c67fb7643f38c2374118bef87d6896e4f6328af6",
+    "concurrent_inspected_descriptor_sha256": "f8a9cf1d807161972ce6da3e70ad8a1f6c8eedabec52d162961b5b68090dfd02",
+    "rom_bytes": 524288,
+    "mc07_plain_static_ram_bytes": 1685,
+    "mc07_inspected_static_ram_bytes": 1744
+  },
+  "attempts_and_failures": [
+    "An import check with Apple Python reached the verifier but lacked PyBoy. Repeating with the pinned PyBoy environment passed.",
+    "Native Xcode reported unavailable iOS Simulator services and completed both macOS Release builds.",
+    "The MC07 snapshot diverged from the historical flat ROM before packaging. Its linked text was 19,104 bytes versus 18,919 bytes at the clean baseline."
+  ],
+  "human_interventions": [],
+  "independent_review": "pending integration",
+  "next_action": "Repeat on the integrated build and verify a normal GUI launch and keyboard operation.",
+  "publication_notes": "Keep private ROMs, binaries and temporary test logs local. The summary may report the verification conditions, hashes and software results."
+}

@@ -1,7 +1,5 @@
-use super::Game;
-
 // The launcher owns these registers until it calls the game's entry point.
-// Interrupts remain disabled from gb-rt startup until the game enables them.
+// Each adapter returns with interrupts disabled and releases the hardware.
 #[inline(always)]
 pub(super) fn write(address: u16, value: u8) {
     unsafe { core::ptr::write_volatile(address as *mut u8, value) }
@@ -24,6 +22,8 @@ pub(super) fn clear() {
     write(0xff40, 0);
     write(0xffff, 0);
     write(0xff26, 0);
+    #[cfg(arcade_save)]
+    write(0x0001, 0);
     write(0xc9ff, 0); // Panic marker is outside the zero-initialized globals.
     write(0x3000, 0);
     write(0x2000, 1);
@@ -47,9 +47,4 @@ pub(super) fn clear() {
         }
     }
     write(0xff0f, 0);
-}
-
-pub(super) fn launch(game: &Game) -> ! {
-    clear();
-    (game.run)()
 }

@@ -200,6 +200,21 @@ fn lose_lives(route: &mut Route) {
 
 fn main() {
     let out = env::args().nth(1).unwrap();
+    if out == "--inputs" {
+        use std::io::{self, Read, Write};
+        let mut inputs = Vec::new();
+        io::stdin().take(90_001).read_to_end(&mut inputs).unwrap();
+        assert!(!inputs.is_empty() && inputs.len() <= 90_000);
+        let mut route = Route {
+            g: Game::new(),
+            bytes: Vec::new(),
+        };
+        for pad in inputs {
+            route.press(pad);
+        }
+        io::stdout().write_all(&route.bytes).unwrap();
+        return;
+    }
     let mut retry = Route::start();
     retry.realm(true, false);
     while retry.g.room < 12 {

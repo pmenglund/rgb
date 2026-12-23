@@ -69,14 +69,34 @@ fn publish(g: &Game, seq: u8) {
 #[cfg(feature = "multicart")]
 pub use main as run;
 
-#[cfg_attr(not(feature = "multicart"), gb_rt::entry)]
-pub fn main() -> ! {
+// A wrapper changes the standalone program's pinned machine code.
+// Expand the same loop directly in the appropriate entry function.
+macro_rules! entry {
+    ($arcade:ident, $body:block) => {
+        #[cfg(not(feature = "multicart"))]
+        #[gb_rt::entry]
+        pub fn main() -> ! $body
+        #[cfg(feature = "multicart")]
+        pub fn main($arcade: &mut rgb_arcade::Arcade) -> rgb_arcade::Exit $body
+    };
+}
+
+entry!(arcade, {
     use Mode::*;
     let mut g = Game::new();
     let mut song = Music::new();
     video::setup();
-    video::load(&g);
-    song.start(3);
+    #[cfg(feature = "multicart")]
+    {
+        g.restore(arcade.progress());
+        video::load(&g, arcade);
+        song.start(if g.mode == Play { g.realm } else { 3 });
+    }
+    #[cfg(not(feature = "multicart"))]
+    {
+        video::load(&g);
+        song.start(3);
+    }
     let mut seq = 0u8;
     loop {
         let old = g.mode;
@@ -85,9 +105,27 @@ pub fn main() -> ! {
         let lives = g.lives;
         let runes = g.runes;
         let held = buttons();
+        #[cfg(feature = "multicart")]
+        let Some(held) = arcade.shortcut.input(held) else {
+            return rgb_arcade::Exit::Menu;
+        };
+        #[cfg(feature = "multicart")]
+        let visible = observation(&g);
         g.tick(held);
+        #[cfg(feature = "multicart")]
+        if old == g.mode
+            && scene == g.scene()
+            && g.mode == Play
+            && (g.runes != runes || g.lives != lives || g.checkpoint != visible.checkpoint)
+        {
+            arcade.store(g.progress());
+        }
         if old != g.mode || scene != g.scene() {
-            video::load(&g);
+            video::load(
+                &g,
+                #[cfg(feature = "multicart")]
+                arcade,
+            );
             if old != g.mode {
                 match g.mode {
                     Title => song.start(3),
@@ -113,7 +151,36 @@ pub fn main() -> ! {
         seq = seq.wrapping_add(1);
         video::sprites(&g, held, seq);
         publish(&g, seq);
-        video::present(&g);
+        #[cfg(feature = "multicart")]
+        let capture = arcade.raven(if old != g.mode || scene != g.scene() {
+            observation(&g)
+        } else {
+            visible
+        });
+        video::present(
+            &g,
+            #[cfg(feature = "multicart")]
+            capture,
+        );
+    }
+});
+
+#[cfg(feature = "multicart")]
+fn observation(g: &Game) -> rgb_arcade::Raven {
+    rgb_arcade::Raven {
+        active: true,
+        mode: g.mode as u8,
+        realm: g.realm,
+        room: g.room,
+        x: g.x,
+        y: g.y,
+        grounded: g.grounded,
+        glide: g.glide,
+        hearts: g.hearts,
+        lives: g.lives,
+        checkpoint: g.checkpoint,
+        runes: g.runes,
+        score: g.runes.count_ones() as u8,
     }
 }
 

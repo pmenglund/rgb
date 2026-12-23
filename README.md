@@ -10,7 +10,7 @@ Choose **The Lost Raven**, **Pressure Plate** or **Lantern Room** from one Game 
 cargo xtask multicart lost-raven pressure-plate lantern-room
 ```
 
-Open `target/multicart/rgb-multicart.gbc` in RGB Pocket. Press Up or Down to choose a game and release A or Start to launch it. Reset or reopen the image to choose again. Supply any two or three distinct game IDs in menu order. [Build, verify and play RGB Arcade](examples/multicart-rom/README.md)
+Open `target/multicart/rgb-multicart.gbc` in RGB Pocket. Press Up or Down to choose a game and release A or Start to launch it. Hold Select and Start for about half a second and release both to return. On macOS, run `cargo xtask multicart --play --inspect --save lost-raven pressure-plate lantern-room` to launch in Pocket with named MCP fields and battery saves. Hold Space and Return to return to the menu. Supply any two or three distinct game IDs in menu order. [Build, verify and play RGB Arcade](examples/multicart-rom/README.md)
 
 ## Play The Lost Raven
 

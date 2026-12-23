@@ -1,0 +1,166 @@
+{
+  "version": 2,
+  "symbol": "_RGB_INSPECT_V2",
+  "game_update": {
+    "type": "u16le",
+    "offset": 0
+  },
+  "slot_size": 29,
+  "objects": [
+    {
+      "name": "arcade",
+      "fields": [
+        {
+          "name": "selected_index",
+          "type": "u8",
+          "offset": 2
+        },
+        {
+          "name": "selected_game",
+          "type": "u8",
+          "offset": 3
+        },
+        {
+          "name": "active_game",
+          "type": "u8",
+          "offset": 4
+        },
+        {
+          "name": "phase",
+          "type": "u8",
+          "offset": 5
+        }
+      ]
+    },
+    {
+      "name": "plate",
+      "fields": [
+        {
+          "name": "active",
+          "type": "bool",
+          "offset": 6
+        },
+        {
+          "name": "x",
+          "type": "u8",
+          "offset": 7
+        },
+        {
+          "name": "y",
+          "type": "u8",
+          "offset": 8
+        },
+        {
+          "name": "on_switch",
+          "type": "bool",
+          "offset": 9
+        },
+        {
+          "name": "door_open",
+          "type": "bool",
+          "offset": 10
+        }
+      ]
+    },
+    {
+      "name": "lantern",
+      "fields": [
+        {
+          "name": "active",
+          "type": "bool",
+          "offset": 11
+        },
+        {
+          "name": "x",
+          "type": "u8",
+          "offset": 12
+        },
+        {
+          "name": "y",
+          "type": "u8",
+          "offset": 13
+        },
+        {
+          "name": "light",
+          "type": "u8",
+          "offset": 14
+        },
+        {
+          "name": "script_active",
+          "type": "bool",
+          "offset": 15
+        }
+      ]
+    },
+    {
+      "name": "raven",
+      "fields": [
+        {
+          "name": "active",
+          "type": "bool",
+          "offset": 16
+        },
+        {
+          "name": "mode",
+          "type": "u8",
+          "offset": 17
+        },
+        {
+          "name": "realm",
+          "type": "u8",
+          "offset": 18
+        },
+        {
+          "name": "room",
+          "type": "u8",
+          "offset": 19
+        },
+        {
+          "name": "x",
+          "type": "u8",
+          "offset": 20
+        },
+        {
+          "name": "y",
+          "type": "u8",
+          "offset": 21
+        },
+        {
+          "name": "grounded",
+          "type": "bool",
+          "offset": 22
+        },
+        {
+          "name": "glide",
+          "type": "bool",
+          "offset": 23
+        },
+        {
+          "name": "hearts",
+          "type": "u8",
+          "offset": 24
+        },
+        {
+          "name": "lives",
+          "type": "u8",
+          "offset": 25
+        },
+        {
+          "name": "checkpoint",
+          "type": "bool",
+          "offset": 26
+        },
+        {
+          "name": "runes",
+          "type": "u8",
+          "offset": 27
+        },
+        {
+          "name": "score",
+          "type": "u8",
+          "offset": 28
+        }
+      ]
+    }
+  ]
+}

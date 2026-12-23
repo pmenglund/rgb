@@ -1,0 +1,85 @@
+{
+  "active_seconds": null,
+  "artifacts": {
+    "offline_summary_sha256": "d4c0589e34888ed3a64984085eac19f8bd3822bcef634147475c4bd1b89e11e7",
+    "publication": "private local replay and frame evidence"
+  },
+  "baseline_commit": "f50919357d2d4be1329b9236424cf8a309eabf61",
+  "commands": [
+    "cargo xtask verify-multicart-play --door"
+  ],
+  "cost": null,
+  "ended_utc": "2026-12-23T21:00:23Z",
+  "failed_attempts": [
+    "Initial PNG decoder copy omitted its final rows and return statement.",
+    "Initial grader expected bars after the player left the doorway. The move itself redraws the gate."
+  ],
+  "hosted_ci": "pending",
+  "human_interventions": [],
+  "hypothesis": "Named state and picture can be bound to the same pinned frame.",
+  "inputs": {
+    "faulty": {
+      "descriptor_sha256": "259c219e22a6f685b3add2d2bd90570b04f07e21fc321c7d5d9e0f39ca80bb36",
+      "rom_sha256": "5949a69b4caa8e3d38079f46301564665f451b328c0e1d36d6f59eadfca61c50"
+    },
+    "inspect": {
+      "descriptor_sha256": "7dce642d999c4e763e45ff88c8bf4fe5f10d27400cea9c6a90eb01415b1ecaed",
+      "rom_sha256": "d7f5f7695a1e2cfb20eef9e49290385dfb64b75e41deea2cf9cf94956c863419"
+    }
+  },
+  "live": "pending",
+  "observed_commands": [
+    "python3 -B tools/pocket/arcade_contracts.py",
+    "sh -n tools/verify-multicart-play.sh",
+    "sh tools/verify-multicart-play.sh --door (fixture and binary overrides; Python auto-discovered)"
+  ],
+  "offline": {
+    "control": {
+      "bars_visible": false,
+      "checkpoints_passed": 20,
+      "first_disagreement": null,
+      "first_open_frame": 19,
+      "ordinary_visual_failures": []
+    },
+    "faulty": {
+      "bars_visible": true,
+      "checkpoints_passed": 17,
+      "first_disagreement": 19,
+      "first_open_frame": 19,
+      "ordinary_visual_failures": [
+        "plate-opens-door",
+        "leave-plate",
+        "return-to-door"
+      ]
+    },
+    "repaired": {
+      "bars_visible": false,
+      "checkpoints_passed": 20,
+      "first_disagreement": null,
+      "first_open_frame": 19,
+      "ordinary_visual_failures": []
+    }
+  },
+  "provenance": [
+    {
+      "commit": "f50919357d2d4be1329b9236424cf8a309eabf61",
+      "lines": "71-118",
+      "path": "tools/pocket/evidence.py",
+      "spdx": "MIT",
+      "symbol": "rgb_pixels",
+      "use": "Fixed RGB8 PNG decoding in the PyBoy environment"
+    }
+  ],
+  "result_commit": null,
+  "run_id": "2026-12-23-local-door",
+  "started_utc": "2026-12-23T20:45:03Z",
+  "task": "MC09",
+  "tokens": null,
+  "toolchain": {
+    "cargo": "1.100.1",
+    "pyboy": "2.9.0",
+    "python": "3.13",
+    "rustc": "1.100.1"
+  },
+  "wall_seconds": 920
+}

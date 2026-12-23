@@ -14,7 +14,6 @@ import tempfile
 from threading import Barrier
 import time
 
-BINARY, FIXTURES, OUT = (Path(p).resolve() for p in sys.argv[1:4])
 NAMES = set("sessions history capture screen read_memory list_objects get_object release_capture replay_log start set_buttons pause step_frame resume".split())
 SECRETS = []
 COUNTS = {}
@@ -586,30 +585,32 @@ def console_replay(executable):
     print("Verified matching private frame-5 comparisons and console write failure.")
 
 
-if len(sys.argv) == 5:
-    console_latest(sys.argv[4])
-    console(sys.argv[4])
-    console_replay(sys.argv[4])
-    sys.exit(0)
+if __name__ == "__main__":
+    BINARY, FIXTURES, OUT = (Path(p).resolve() for p in sys.argv[1:4])
+    if len(sys.argv) == 5:
+        console_latest(sys.argv[4])
+        console(sys.argv[4])
+        console_replay(sys.argv[4])
+        sys.exit(0)
 
 
-with tempfile.TemporaryDirectory(dir="/tmp") as work:
-    tmp = Path(work)
-    settings = config(tmp, "settings.json")
-    alias = tmp / "alias.json"
-    alias.symlink_to(settings)
-    rejected("--headless", alias)
-    rejected("--headless", config(tmp, "large.json", history_seconds=21))
-    ordinary(settings)
-    latest_only(config(tmp, "latest.json", history_seconds=0))
-    with client("--headless", settings) as driver:
-        driver.start("named")
-        stepped = {}
-        cross_door(driver, 1, 53, stepped)
-        check_crossing(driver, stepped)
-    for role in ("named", "faulty"):
-        require(inspect(settings, role, True) == inspect(settings, role, False), "inspection altered replay")
-    attachment(tmp, config(tmp, "owner.json", False, "named"))
-    require(set(COUNTS) == NAMES, "missing tools")
-    (OUT / "summary.json").write_text(json.dumps({"calls": COUNTS, "first_open_frame": 16, "outcomes": OUTCOMES}, indent=2)+"\n")
-    print(f"Verified {sum(COUNTS.values())} calls across {len(COUNTS)} tools, both games and local attachment.")
+    with tempfile.TemporaryDirectory(dir="/tmp") as work:
+        tmp = Path(work)
+        settings = config(tmp, "settings.json")
+        alias = tmp / "alias.json"
+        alias.symlink_to(settings)
+        rejected("--headless", alias)
+        rejected("--headless", config(tmp, "large.json", history_seconds=21))
+        ordinary(settings)
+        latest_only(config(tmp, "latest.json", history_seconds=0))
+        with client("--headless", settings) as driver:
+            driver.start("named")
+            stepped = {}
+            cross_door(driver, 1, 53, stepped)
+            check_crossing(driver, stepped)
+        for role in ("named", "faulty"):
+            require(inspect(settings, role, True) == inspect(settings, role, False), "inspection altered replay")
+        attachment(tmp, config(tmp, "owner.json", False, "named"))
+        require(set(COUNTS) == NAMES, "missing tools")
+        (OUT / "summary.json").write_text(json.dumps({"calls": COUNTS, "first_open_frame": 16, "outcomes": OUTCOMES}, indent=2)+"\n")
+        print(f"Verified {sum(COUNTS.values())} calls across {len(COUNTS)} tools, both games and local attachment.")

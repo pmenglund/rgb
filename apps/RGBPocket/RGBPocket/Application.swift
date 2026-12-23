@@ -29,12 +29,17 @@ final class ConsoleWindow: NSWindow {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   static func main() {
     let app = NSApplication.shared
-    let delegate = AppDelegate()
+    let delegate = AppDelegate(player: Player())
     app.delegate = delegate
     app.setActivationPolicy(.regular)
     withExtendedLifetime(delegate) { app.run() }
   }
-  let player = Player()
+  let player: Player
+
+  init(player: Player) {
+    self.player = player
+    super.init()
+  }
   private(set) var window: ConsoleWindow?
   private var alerts: Any?
 
@@ -86,13 +91,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   }
   func windowDidResignKey(_ notification: Notification) { player.clear() }
   func applicationDidResignActive(_ notification: Notification) { player.clear() }
+  func windowShouldClose(_ sender: NSWindow) -> Bool { player.close() }
   func windowWillClose(_ notification: Notification) {
-    player.close()
+    // AppKit skips windowShouldClose for a programmatic close.
+    if player.game != nil { player.close() }
     window = nil
   }
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    player.close() ? .terminateNow : .terminateCancel
+  }
   func applicationWillTerminate(_ notification: Notification) {
-    player.close()
     Game.owner.sync {}
+    Game.saveQueue.sync {}
   }
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
   func application(_ sender: NSApplication, openFile filename: String) -> Bool {
@@ -123,7 +133,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         player.message = "Choose replay.json."
         return
       }
-      perform { try player.replay(url.deletingLastPathComponent()) }
+      let bundle = url.deletingLastPathComponent()
+      do {
+        try player.replay(bundle)
+      } catch let error as PocketError where error.code == RP_INITIAL_SAVE {
+        let savePanel = NSOpenPanel()
+        savePanel.title = "Select a Private Copy of the Initial Battery Save"
+        if savePanel.runModal() == .OK, let save = savePanel.url {
+          perform { try player.replay(bundle, initialSave: save) }
+        }
+      } catch {
+        player.message = error.localizedDescription
+      }
     }
   }
   static func checkpoints(_ text: String, within bounds: ClosedRange<UInt64>) -> [UInt64]? {
@@ -191,6 +212,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   @objc func mute() { player.muted.toggle() }
   @objc func grant() { player.grant() }
   @objc func reclaim() { player.reclaim() }
+  @objc func retrySave() { player.retrySave() }
   @objc func copyPath() {
     guard let path = player.game?.directory?.path else { return }
     NSPasteboard.general.clearContents()
@@ -200,7 +222,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let alert = NSAlert()
     alert.messageText = "RGB Pocket Controls"
     alert.informativeText =
-      "Move with the arrow keys. X presses A and Z presses B. Space selects and Return starts. Hold a control with the pointer or press it with VoiceOver.\n\nCopy the session path to inspect this game with rgb-pocket-mcp --observe. Grant control once to allow --control. Reclaim control and resume to play again."
+      "Move with the arrow keys. X presses A and Z presses B. Space selects and Return starts. In RGB Arcade, hold Space and Return together for half a second, then release both to return to the menu. Hold a control with the pointer or press it with VoiceOver.\n\nCopy the session path to inspect this game with rgb-pocket-mcp --observe. Grant control once to allow --control. Reclaim control and resume to play again."
     alert.runModal()
   }
   private func installMenu() {
@@ -231,6 +253,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let play = menu("Game")
     item(play, "Pause or Resume", #selector(pause), "p")
     item(play, "Mute Sound", #selector(mute))
+    item(play, "Retry Battery Save", #selector(retrySave))
     play.addItem(.separator())
     item(play, "Copy Session Path", #selector(copyPath))
     item(play, "Grant Codex Control Once", #selector(grant))
@@ -247,6 +270,7 @@ extension AppDelegate: NSMenuItemValidation {
       return true
     case #selector(exportReplay): return player.canExport
     case #selector(importReplay): return player.manual
+    case #selector(retrySave): return player.saveFailed
     case #selector(grant), #selector(pause): return player.manual && !player.faulted
     case #selector(reclaim):
       return player.game != nil && !player.manual && !player.replaying && !player.handoff

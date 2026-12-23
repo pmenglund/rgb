@@ -1,0 +1,162 @@
+{
+  "active_seconds": null,
+  "artifacts": {
+    "offline_summary_sha256": "bccdd7fd040b168b415e15a1258b1d4016fc49163a655dbcefee4e204bb065a5",
+    "publication": "private local replay and frame evidence"
+  },
+  "autonomous_finish": "pending",
+  "baseline_commit": "f50919357d2d4be1329b9236424cf8a309eabf61",
+  "combined_profile": {
+    "controls": {
+      "bare": {
+        "deaths": 0,
+        "effective_ticks": 15964,
+        "last_frame": 16059,
+        "runes": 0,
+        "score": 0,
+        "screen_checks": 54,
+        "victories": [
+          0,
+          1,
+          2
+        ]
+      },
+      "retry": {
+        "effective_ticks": 10249,
+        "last_frame": 10353,
+        "screen_checks": 36
+      },
+      "return": {
+        "deaths": 0,
+        "effective_ticks": 40308,
+        "last_frame": 40409,
+        "runes": 63,
+        "score": 6,
+        "screen_checks": 54,
+        "victories": [
+          0,
+          1,
+          2
+        ]
+      },
+      "six": {
+        "deaths": 0,
+        "effective_ticks": 15796,
+        "last_frame": 15897,
+        "runes": 63,
+        "score": 6,
+        "screen_checks": 54,
+        "victories": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    "final_integrated_revision": "pending",
+    "simulation": {
+      "actions": 33,
+      "changed_first_difference": 5,
+      "last_frame": 329,
+      "room": 1
+    },
+    "summary_sha256": "59e7991eacfae6cf93f4ff9cd3f3f726516c99887f81e0a109859714183365eb"
+  },
+  "commands": [
+    "cargo xtask verify-multicart-play --raven"
+  ],
+  "cost": null,
+  "ended_utc": "2026-12-23T21:00:23Z",
+  "failed_attempts": [
+    "The first scripted opening-room policy jumped too early and repeatedly fell.",
+    "The combined ROM returned absent_publication on Quest to Play. Added bounded neutral-only recovery."
+  ],
+  "guarded_live_budget_preflight": "pass_without_service_call",
+  "hosted_ci": "pending",
+  "human_interventions": [],
+  "hypothesis": "Named state and picture can be bound to the same pinned frame.",
+  "inputs": {
+    "inspect": {
+      "descriptor_sha256": "7dce642d999c4e763e45ff88c8bf4fe5f10d27400cea9c6a90eb01415b1ecaed",
+      "rom_sha256": "d7f5f7695a1e2cfb20eef9e49290385dfb64b75e41deea2cf9cf94956c863419"
+    },
+    "inspect_save": {
+      "descriptor_sha256": "6d778b229ee8a48bf274970adbf485656ba799f34c1f94e8a2b8e7ce84885795",
+      "rom_sha256": "67f9f6814644afa9e6b39beed8892f2ecd5351d8236ac06d9ba78f7f8a4e748c"
+    }
+  },
+  "live": "pending",
+  "native_mac_replay": "pending",
+  "observed_commands": [
+    "python3 -B tools/pocket/arcade_contracts.py",
+    "sh -n tools/verify-multicart-play.sh",
+    "test-arcade-play.py raven (inspect and inspect-save fixture runs)"
+  ],
+  "offline": {
+    "bare": {
+      "deaths": 0,
+      "effective_ticks": 15964,
+      "last_frame": 16052,
+      "room_transitions": 47,
+      "runes": 0,
+      "score": 0,
+      "screen_checks": 54,
+      "victories": [
+        0,
+        1,
+        2
+      ]
+    },
+    "retry": {
+      "effective_ticks": 10249,
+      "last_frame": 10337,
+      "screen_checks": 36
+    },
+    "return": {
+      "deaths": 0,
+      "effective_ticks": 40308,
+      "last_frame": 40396,
+      "room_transitions": 125,
+      "runes": 63,
+      "score": 6,
+      "screen_checks": 54,
+      "victories": [
+        0,
+        1,
+        2
+      ]
+    },
+    "six": {
+      "deaths": 0,
+      "effective_ticks": 15796,
+      "last_frame": 15884,
+      "room_transitions": 47,
+      "runes": 63,
+      "score": 6,
+      "screen_checks": 54,
+      "victories": [
+        0,
+        1,
+        2
+      ]
+    }
+  },
+  "result_commit": null,
+  "run_id": "2026-12-23-local-raven",
+  "simulation": {
+    "actions": 32,
+    "changed_first_difference": 7,
+    "last_frame": 328,
+    "room": 1
+  },
+  "started_utc": "2026-12-23T20:45:03Z",
+  "task": "MC10",
+  "tokens": null,
+  "toolchain": {
+    "cargo": "1.100.1",
+    "pyboy": "2.9.0",
+    "python": "3.13",
+    "rustc": "1.100.1"
+  },
+  "wall_seconds": 920
+}

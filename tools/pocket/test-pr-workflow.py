@@ -46,6 +46,7 @@ fixtures = steps.split("        id: fixtures\n", 1)[1].split("        id: checks
 smoke, summary = fixtures.split("rgb-pocket-host python3 -I -c '")
 code, upload = summary.split("' > \"$RUNNER_TEMP/pocket/multicart.json\"")
 if (smoke.count("--network none") != 2 or "sh tools/verify-multicart.sh --ci" not in smoke
+        or "tools/test-arcade-switch.py saves /tmp/saves /builds/pocket/arcade/rgb-multicart.gbc" not in smoke
         or "if: github.event.repository.private && steps.fixtures.outcome == 'success'" not in upload
         or "path: ${{ runner.temp }}/pocket/multicart.json\n" not in upload
         or "retention-days: 14\n" not in upload):

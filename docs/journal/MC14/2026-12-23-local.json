@@ -1,0 +1,128 @@
+{
+  "task_id": "MC14",
+  "baseline_commit": "f50919357d2d4be1329b9236424cf8a309eabf61",
+  "result_commit": null,
+  "branch": "task/MC07-arcade-inspect",
+  "scope": "Shared implementation and verification window. Individual milestone durations unavailable.",
+  "started_utc": "2026-12-23T20:44:11Z",
+  "ended_utc": "2026-12-23T21:34:38Z",
+  "wall_seconds": 3027,
+  "active_seconds": null,
+  "milestone_seconds": null,
+  "cost": null,
+  "tokens": null,
+  "environment": {
+    "host": "macOS 27.3.1 arm64",
+    "xcode": "27.3",
+    "rust": "1.100.1",
+    "python": "3.13.15",
+    "pyboy": "2.9.0",
+    "rust_z80": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d"
+  },
+  "games": [
+    "lost-raven",
+    "pressure-plate",
+    "lantern-room"
+  ],
+  "combined_rom_sha256": "7020bc7dd2bb2fe4765c3709d17670315c8459480df4c37a4468877e81ff8fe9",
+  "descriptor_sha256": "4f9dce29e8ec8701ad1d7fa497eebbb2925f4684a9355684e2d97e40113d2651",
+  "commands": [
+    "cargo xtask verify",
+    "cargo xtask verify-pocket",
+    "cargo xtask verify-pocket-cpu",
+    "cargo xtask verify-pocket-compat",
+    "cargo xtask verify-multicart",
+    "python3 -B tools/test-arcade-matrix.py",
+    "cargo xtask verify-multicart-inspect",
+    "cargo xtask verify-multicart-play --door",
+    "cargo xtask verify-multicart-play --raven",
+    "RGB_ARCADE_PLAY_SAVE=1 cargo xtask verify-multicart-play --door",
+    "RGB_ARCADE_PLAY_SAVE=1 cargo xtask verify-multicart-play --raven",
+    "cargo xtask verify-lost-raven verify-pressure-plate verify-demo verify-starter",
+    "cargo xtask multicart --play --inspect --save lost-raven pressure-plate lantern-room",
+    "sh tools/pocket/verify-console.sh",
+    "git diff --check",
+    "cargo xtask verify-multicart-return",
+    "cargo xtask verify-multicart-saves",
+    "python3 -B tools/pocket/arcade_contracts.py",
+    "python3 -B tools/pocket/test-arcade-live.py \"$door_run\"",
+    "xcodebuild -quiet -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -destination 'platform=macOS,arch=arm64' -derivedDataPath \"$PWD/target/rgb-pocket/ArcadeData\" CODE_SIGNING_ALLOWED=NO test",
+    "\"$console/Exercise\" arcade \"$PWD/target/multicart/inspect-save/rgb-multicart.gbc\" \"$console\"",
+    "\"$console/Exercise\" replay \"$raven_run/clean/rgb-multicart.gbc\" \"$raven_run/six/replay\""
+  ],
+  "observed": {
+    "profiles": 4,
+    "orders": 12,
+    "reproducible_pairs": 48,
+    "plain_rom_sha256": "76680fc019a6efd2dd673b7c08a4b646638912720be2de98bdce296744f16258",
+    "controls": [
+      "bank",
+      "checksum",
+      "dispatch",
+      "door",
+      "last-card",
+      "ram",
+      "wrong-game"
+    ],
+    "cpu_cases": 498000,
+    "compatibility": "pass",
+    "xcode_tests": "pass",
+    "keyboard_launch_and_return": "pass",
+    "mac_replay_frame": 15884,
+    "simulated": {
+      "actions": 33,
+      "changed_first_difference": 5,
+      "independent": {
+        "final_frame": 338,
+        "picture_sha256": "53cf39d1524524df588cbb245c30c23797d6264f00fbf5bfbe36036653941c46",
+        "room": 1,
+        "ticks": 332
+      },
+      "last_frame": 338,
+      "room": 1
+    },
+    "replay_sha256": "d44abec4701c453e72df12244edf0227ef6363e7c39c88367cc7cb1a0b9ac9ce",
+    "routes": {
+      "bare": 15964,
+      "retry": 10249,
+      "return": 40308,
+      "six": 15796
+    },
+    "door": {
+      "control": {
+        "bars_visible": false,
+        "first_open_frame": 19,
+        "first_disagreement": null,
+        "checkpoints_passed": 20
+      },
+      "faulty": {
+        "bars_visible": true,
+        "first_open_frame": 19,
+        "first_disagreement": 19,
+        "checkpoints_passed": 17
+      },
+      "repaired": {
+        "bars_visible": false,
+        "first_open_frame": 19,
+        "first_disagreement": null,
+        "checkpoints_passed": 20
+      }
+    },
+    "scripted_mcp_live_grader_cases": 3,
+    "writer_and_control_rollback": "pass",
+    "blocked_step_battery_read": "pass",
+    "attached_save_redaction": "pass"
+  },
+  "notes": "Early runs caught a stale local fixture revision, a CDPATH-dependent play script, a faulty workspace lint placement and an overly eager release of an old Mac cartridge. A run spanning an edit correctly rejected mixed digests. The final matrix ran on unchanged cartridge sources. The prepared public fixtures required starting Docker Desktop. The checkout remains local. Hosted checks and live model trials are pending.",
+  "live": "pending",
+  "hosted": "pending",
+  "hardware": "pending",
+  "human_interventions": [],
+  "publication": "Private local evidence only",
+  "independent_review": {
+    "review-qa": "Probe committed RAM, require a new generation and disabled RAM, cover Game Over return and run both ordinary and inspected variants.",
+    "review-security": "Redact save fingerprints in attached replies. Keep verification metadata in private recordings, document inference risk and isolate the live runner credential from graders.",
+    "review-architecture": "Start a replacement before handing off the save writer. Reject replacement while controlled. Read committed generations outside the emulation queue and revoke control before draining on close."
+  },
+  "command_inputs": "Use the absolute evidence directories printed by the combined door, Raven and native console checks for door_run, raven_run and console."
+}

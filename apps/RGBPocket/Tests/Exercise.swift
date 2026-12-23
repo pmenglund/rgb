@@ -126,8 +126,121 @@ struct Exercise {
     print("Mac mixer rendered \(file.length) stereo frames at \(Int(rate)) Hz, peak \(peak).")
   }
 
+  static func battery(at root: URL) throws {
+    let files = FileManager.default
+    try files.createDirectory(at: root, withIntermediateDirectories: false)
+    defer { try? files.removeItem(at: root) }
+    var rom = [UInt8](repeating: 0, count: 512 * 1024)
+    rom.replaceSubrange(0x100..<0x103, with: [0xc3, 0x50, 1])
+    rom[0x143] = 0xc0
+    rom.replaceSubrange(0x147..<0x14a, with: [0x1b, 4, 2])
+    let code: [UInt8] = [
+      0x3e, 0x0a, 0xea, 0, 0, // Enable.
+      0xfa, 0, 0xa0, 0x3c, 0xea, 0, 0xa0, // Increment the initial byte.
+      0xaf, 0xea, 0, 0, // Disable and commit.
+      0x18, 0xfe,
+    ]
+    rom.replaceSubrange(0x150..<(0x150 + code.count), with: code)
+    rom[0x14d] = rom[0x134...0x14c].reduce(UInt8(0)) { $0 &- $1 &- 1 }
+    let sum = rom.reduce(UInt16(0)) { $0 &+ UInt16($1) }
+    rom[0x14e] = UInt8(sum >> 8)
+    rom[0x14f] = UInt8(truncatingIfNeeded: sum)
+    let bytes = Data(rom)
+    let image = root.appendingPathComponent("battery.gbc")
+    try bytes.write(to: image)
+    let live = root.appendingPathComponent("RGB Pocket Saves/\(hash(bytes))/battery.sav")
+    let copyA = root.appendingPathComponent("initial.sav")
+    let copyB = root.appendingPathComponent("other.sav")
+    let bundle = root.appendingPathComponent("replay")
+    let player = Player(saveRoot: root)
+    defer {
+      player.close()
+      Game.owner.sync {}
+    }
+    try player.open(image, running: false)
+    var ignored: RPGame = 0
+    let badStart = rp_open_persistent(
+      image.path, nil, nil, 10, root.path, player.game!.id, 2, &ignored)
+    try require(badStart == RP_ARGUMENT && ignored == 0, "failed startup took the save writer")
+    do {
+      _ = try Game(rom: image, historySeconds: 0, sharing: false, saveRoot: root)
+      try require(false, "second window acquired the save writer")
+    } catch let error as PocketError where error.code == RP_SAVE_BUSY {}
+    try player.game!.step()
+    try require(player.close(), "initial close failed")
+    Game.owner.sync {}
+    let prior = try Data(contentsOf: live)
+    try require(prior[40] == 0, "close lost the completed transaction")
+    try files.copyItem(at: live, to: copyA)
+
+    try player.open(image, running: false)
+    try player.game!.step()
+    try player.game!.exportReplay(to: bundle, frames: [1])
+    let safe = root.appendingPathComponent("backed-up.sav")
+    try files.moveItem(at: live, to: safe)
+    try Data("damaged".utf8).write(to: live)
+    try require(!player.close() && player.game != nil && player.saveFailed, "close discarded a failed save")
+    try require(try Data(contentsOf: live) == Data("damaged".utf8), "damaged file was overwritten")
+    try files.removeItem(at: live)
+    try files.moveItem(at: safe, to: live)
+    player.retrySave()
+    try waitForDisplay(player, "retry failed") { !player.saveFailed }
+    try files.copyItem(at: live, to: copyB)
+    let newer = try Data(contentsOf: copyB)
+    try require(newer[40] == 1, "reopen lost initial progress")
+    do {
+      try player.replay(bundle, paced: false)
+      try require(false, "missing replay copy was accepted")
+    } catch let error as PocketError where error.code == RP_INITIAL_SAVE {}
+    do {
+      try player.replay(bundle, initialSave: copyB, paced: false)
+      try require(false, "wrong replay copy was accepted")
+    } catch let error as PocketError where error.code == RP_REPLAY {}
+    do {
+      try player.replay(bundle, initialSave: live, paced: false)
+      try require(false, "writable file was accepted as a replay copy")
+    } catch let error as PocketError where error.code == RP_SAVE_INVALID {}
+    let replay = try Game(replaying: player.game!, bundle: bundle, initialSave: copyA, paced: false)
+    var status = try replay.status()
+    let deadline = Date(timeIntervalSinceNow: 2)
+    while status.running != 0 && Date() < deadline {
+      settle(0.01)
+      status = try replay.status()
+    }
+    try require(status.running == 0 && status.frame == 1, "private-copy replay did not verify")
+    try require(try Data(contentsOf: copyA) == prior, "replay modified its initial copy")
+    try require(try Data(contentsOf: live) == newer, "replay modified the live save")
+
+    let invalid = root.appendingPathComponent("invalid.gbc")
+    try Data([0]).write(to: invalid)
+    try player.game!.grant()
+    do {
+      try player.open(invalid, running: false)
+      try require(false, "replacement interrupted remote control")
+    } catch let error as PocketError where error.code == RP_BUSY {}
+    try require(try player.game!.status().manual == 0, "replacement revoked remote control")
+    try player.game!.reclaim()
+    try player.game!.run(true)
+    do {
+      try player.open(invalid, running: false)
+      try require(false, "invalid replacement was accepted")
+    } catch let error as PocketError where error.code == RP_ROM {}
+    try require(try player.game?.status().running == 1, "failed replacement stopped local play")
+    try player.game!.run(false)
+    try player.open(image, running: false)
+    try player.game!.step()
+    try require(player.close(), "replacement close failed")
+    Game.owner.sync {}
+    try require(try Data(contentsOf: live)[40] == 2, "same-image replacement lost progress")
+    print("Mac battery ownership, replacement, retry, and private replay passed.")
+  }
+
   static func main() throws {
     let args = CommandLine.arguments
+    if args.count == 3 && args[1] == "battery" {
+      try battery(at: URL(fileURLWithPath: args[2]))
+      return
+    }
     if args.count == 4 && args[1] == "audio" {
       try renderAudio(rom: URL(fileURLWithPath: args[2]), destination: URL(fileURLWithPath: args[3]))
       return
@@ -138,7 +251,12 @@ struct Exercise {
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
     app.finishLaunching()
-    let delegate = AppDelegate()
+    // The save owner rejects symlink components, including macOS's /var alias.
+    let privateRoot = URL(fileURLWithPath: "/private/tmp").appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(
+      at: privateRoot, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+    defer { try? FileManager.default.removeItem(at: privateRoot) }
+    let delegate = AppDelegate(player: Player(saveRoot: privateRoot))
     delegate.showWindow()
     let player = delegate.player
     let window = delegate.window!
@@ -150,6 +268,40 @@ struct Exercise {
     let out = URL(fileURLWithPath: args[3])
     try player.open(rom, running: false)
     let game = player.game!
+    if args[1] == "arcade" {
+      try require(game.hasSave, "arcade requires the save profile")
+      player.muted = true
+      for _ in 0..<6 { try game.step() }
+      player.refresh()
+      settle()
+      let menu = try game.picture().1
+      try snapshot(window, width: 400, to: out.appendingPathComponent("arcade-menu.png"))
+      player.togglePause()
+      try waitForDisplay(player, "game did not start") { player.manual && player.running }
+      window.makeFirstResponder(nil)
+      func press(_ code: UInt16, _ down: Bool, _ mask: UInt8) throws {
+        key(window, code: code, down: down, character: code == 49 ? " " : code == 36 ? "\r" : "")
+        try waitForDisplay(player, "keyboard mask \(mask)") { player.effective == mask }
+        settle(0.07)
+      }
+      try press(36, true, 128)
+      try press(36, false, 0)
+      try waitForDisplay(player, "still on menu") { (try? game.picture().1) != menu }
+      try snapshot(window, width: 400, to: out.appendingPathComponent("arcade-game.png"))
+      try press(49, true, 64)
+      try press(36, true, 192)
+      let first = player.frame
+      try waitForDisplay(player, "hold timed out") { player.frame >= first + 32 }
+      try press(49, false, 128)
+      try press(36, false, 0)
+      try waitForDisplay(player, "shortcut did not return") { (try? game.picture().1) == menu }
+      try require(player.close(), "arcade close")
+      try player.open(rom, running: false)
+      for _ in 0..<6 { try player.game!.step() }
+      try require(try player.game!.picture().1 == menu, "reopen did not restore the menu")
+      print("Mac keyboard launch, staggered return, menu pixels and reopen verified.")
+      return
+    }
     if args[1] == "color" {
       let samples = try JSONDecoder().decode(
         [String].self, from: Data(contentsOf: URL(fileURLWithPath: args[4])))

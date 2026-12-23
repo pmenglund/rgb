@@ -1,0 +1,64 @@
+{
+  "task_id": "MC13",
+  "baseline_commit": "f50919357d2d4be1329b9236424cf8a309eabf61",
+  "result_commit": null,
+  "branch": "task/MC07-arcade-inspect",
+  "scope": "Shared implementation and verification window. Individual milestone durations unavailable.",
+  "started_utc": "2026-12-23T20:44:11Z",
+  "ended_utc": "2026-12-23T21:34:38Z",
+  "wall_seconds": 3027,
+  "active_seconds": null,
+  "milestone_seconds": null,
+  "cost": null,
+  "tokens": null,
+  "environment": {
+    "host": "macOS 27.3.1 arm64",
+    "xcode": "27.3",
+    "rust": "1.100.1",
+    "python": "3.13.15",
+    "pyboy": "2.9.0",
+    "rust_z80": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d"
+  },
+  "games": [
+    "lost-raven",
+    "pressure-plate",
+    "lantern-room"
+  ],
+  "combined_rom_sha256": "7020bc7dd2bb2fe4765c3709d17670315c8459480df4c37a4468877e81ff8fe9",
+  "descriptor_sha256": "4f9dce29e8ec8701ad1d7fa497eebbb2925f4684a9355684e2d97e40113d2651",
+  "commands": [
+    "cargo xtask verify-multicart-saves",
+    "cargo xtask verify-pocket",
+    "sh tools/pocket/verify-console.sh"
+  ],
+  "observed": {
+    "emulators": [
+      "Pocket",
+      "PyBoy"
+    ],
+    "reopened_games": 3,
+    "raven_resume_variants": 6,
+    "write_cutoffs": 66,
+    "protected": [
+      "damaged",
+      "unsupported"
+    ],
+    "atomic_close_and_retry": "pass",
+    "save_replay_A_reject_B": "pass",
+    "initial_ram_sha256": {
+      "Py": "9edb9c8e9c806f414be603ccac9ac20265d354b5b7ebb5a6525e0476fd1b2774",
+      "Pocket": "283f3a4e43ac18983abbb34ef4eb39f3b54cb705d48fbe70d0a1d860ef9bd5fd"
+    },
+    "save_profiles": [
+      "save",
+      "inspect-save"
+    ],
+    "committed_only_reopen": "pass"
+  },
+  "notes": "A checksum over all 59 bytes took an extra picture at six rune pickups and three checkpoints. The writer now precomputes the contribution of zero padding. The reader independently recomputes the entire CRC. The full route retained all nine observations.",
+  "live": "pending",
+  "hosted": "pending",
+  "hardware": "pending",
+  "human_interventions": [],
+  "publication": "Private local evidence only"
+}

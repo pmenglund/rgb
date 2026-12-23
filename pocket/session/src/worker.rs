@@ -3,6 +3,7 @@ use rgb_emulator::{CGB_ENTRY, DMG_ENTRY, FRAME_CYCLES, Machine, StopReason};
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     sync::{
+        Mutex,
         atomic::{AtomicBool, AtomicU64, Ordering},
         mpsc,
     },
@@ -23,6 +24,9 @@ fn id(kind: &str) -> String {
 type Job = Box<dyn FnOnce(&mut Worker) + Send>;
 #[derive(Clone)]
 pub struct Session {
+    // Autosave must never join the worker queue behind an in-flight
+    // controller step. Publish an immutable generation after each advance.
+    battery: Option<Arc<Mutex<CommittedSave>>>,
     tx: mpsc::SyncSender<Job>,
     pub id: String,
 }
@@ -105,6 +109,7 @@ struct Receipt {
 }
 
 struct Worker {
+    battery: Option<Arc<Mutex<CommittedSave>>>,
     m: Machine,
     inspection: std::result::Result<inspection::Inspection, &'static str>,
     identity: Arc<Identity>,
@@ -123,9 +128,32 @@ struct Worker {
     fault: Option<String>,
 }
 
+/// A complete, immutable image for the trusted local save owner.
+pub type CommittedSave = (u64, Arc<[u8; SAVE_RAM_BYTES]>);
+
+fn initial_state(profile: &Profile) -> String {
+    let startup: serde_json::Value =
+        serde_json::from_str(include_str!("../../../reference/rgb-pocket.json")).unwrap();
+    let mode = if profile.system == "CGB" {
+        "cgb_startup"
+    } else {
+        "startup"
+    };
+    digest(&serde_json::to_vec(&(profile, &startup[mode])).unwrap())
+}
+
 impl Session {
     pub fn open(rom: Vec<u8>, descriptor: Option<Vec<u8>>, seconds: u32) -> Result<Self> {
-        Self::open_with_id(rom, descriptor, seconds, id("session"))
+        Self::open_with_save(rom, descriptor, seconds, None)
+    }
+
+    pub fn open_with_save(
+        rom: Vec<u8>,
+        descriptor: Option<Vec<u8>>,
+        seconds: u32,
+        save: Option<&[u8]>,
+    ) -> Result<Self> {
+        Self::open_with_id_and_save(rom, descriptor, seconds, id("session"), save)
     }
     pub(crate) fn open_with_id(
         rom: Vec<u8>,
@@ -133,43 +161,56 @@ impl Session {
         seconds: u32,
         session_id: String,
     ) -> Result<Self> {
+        Self::open_with_id_and_save(rom, descriptor, seconds, session_id, None)
+    }
+
+    fn open_with_id_and_save(
+        rom: Vec<u8>,
+        descriptor: Option<Vec<u8>>,
+        seconds: u32,
+        session_id: String,
+        save: Option<&[u8]>,
+    ) -> Result<Self> {
         if seconds > MAX_HISTORY_SECONDS {
             return Err(Error::InvalidRange);
         }
         // Keep dual-mode games on the established DMG path.
         let color = rom.get(0x143).is_some_and(|v| v & 0xc0 == 0xc0);
         let entry = if color { CGB_ENTRY } else { DMG_ENTRY };
+        let rom_sha256 = digest(&rom);
+        let mut m = Machine::load(rom, entry).map_err(Error::InvalidRom)?;
+        if let Some(bytes) = save {
+            m.import_save_ram(bytes).map_err(Error::InvalidSave)?;
+        }
         let profile = Profile {
             version: 1,
-            rom_sha256: digest(&rom),
+            rom_sha256,
             descriptor_sha256: descriptor.as_deref().map(digest),
             engine_revision: REVISION.into(),
             system: if color { "CGB" } else { "DMG" }.into(),
             startup_profile: entry.into(),
+            initial_save_sha256: m.save_ram().map(digest),
         };
-        let mut m = Machine::load(rom, entry).map_err(Error::InvalidRom)?;
         let mut inspection =
             inspection::Inspection::parse(descriptor.as_deref(), &profile.rom_sha256);
         if let Ok(layout) = &mut inspection {
             layout.attach(&mut m);
         }
         let (tx, rx) = mpsc::sync_channel(64);
-        let session = Self { tx, id: session_id };
+        let battery = m.committed_save().map(|image| Arc::new(Mutex::new(image)));
+        let session = Self {
+            tx,
+            id: session_id,
+            battery: battery.clone(),
+        };
         let identity = Arc::new(Identity {
             session_id: session.id.clone(),
             run_id: id("run"),
             profile,
         });
-        let startup: serde_json::Value =
-            serde_json::from_str(include_str!("../../../reference/rgb-pocket.json")).unwrap();
-        let initial = digest(
-            &serde_json::to_vec(&(
-                &identity.profile,
-                &startup[if color { "cgb_startup" } else { "startup" }],
-            ))
-            .unwrap(),
-        );
+        let initial = initial_state(&identity.profile);
         let worker = Worker {
+            battery,
             inspection,
             m,
             identity,
@@ -220,6 +261,20 @@ impl Session {
             samples.truncate(count);
             Ok(samples)
         })
+    }
+
+    /// Query the retained save transaction without performing filesystem I/O.
+    /// This local API is intentionally absent from the MCP endpoint.
+    pub fn committed_save(&self) -> Result<Option<CommittedSave>> {
+        self.battery
+            .as_ref()
+            .map(|battery| {
+                battery
+                    .lock()
+                    .map(|image| image.clone())
+                    .map_err(|_| Error::Closed)
+            })
+            .transpose()
     }
 
     pub fn connect(&self, control: bool) -> Result<Client> {
@@ -308,7 +363,10 @@ impl Worker {
                 self.running = false;
                 self.queued = 0;
                 self.fault = None;
-                Arc::make_mut(&mut self.identity).run_id = id("run");
+                let identity = Arc::make_mut(&mut self.identity);
+                identity.run_id = id("run");
+                identity.profile.initial_save_sha256 = self.m.save_ram().map(digest);
+                self.initial = initial_state(&identity.profile);
                 self.history.clear();
                 self.pins.clear();
                 self.inputs.clear();
@@ -392,6 +450,11 @@ impl Worker {
         let cycle = self.m.cycles();
         let boundary = self.m.frames();
         let outcome = self.m.advance(self.queued, budget, &mut cancel);
+        // A completed transaction also survives a later fault or cancellation.
+        if let Some(battery) = &self.battery {
+            *battery.lock().map_err(|_| Error::Closed)? =
+                self.m.committed_save().ok_or(Error::Closed)?;
+        }
         if self.m.cycles() > cycle {
             self.record_input(cycle, boundary);
         }
@@ -686,6 +749,24 @@ mod tests {
         let mut rom = vec![0; 32768];
         rom[0x100..0x105].copy_from_slice(&[0xaf, 0xe0, 0x40, 0x18, 0xfe]);
         rom[0x14d] = 0xe7;
+        check_step_revocation(rom, false);
+    }
+
+    #[test]
+    fn battery_snapshot_does_not_wait_for_executing_step() {
+        let mut rom = vec![0; 512 * 1024];
+        rom[0x100..0x105].copy_from_slice(&[0xaf, 0xe0, 0x40, 0x18, 0xfe]);
+        rom[0x143] = 0xc0;
+        rom[0x147..0x14a].copy_from_slice(&[0x1b, 4, 2]);
+        rom[0x14d] = rom[0x134..=0x14c]
+            .iter()
+            .fold(0u8, |s, &b| s.wrapping_sub(b).wrapping_sub(1));
+        let sum = rom.iter().fold(0u16, |s, &b| s.wrapping_add(u16::from(b)));
+        rom[0x14e..0x150].copy_from_slice(&sum.to_be_bytes());
+        check_step_revocation(rom, true);
+    }
+
+    fn check_step_revocation(rom: Vec<u8>, battery: bool) {
         let session = Session::open(rom, None, 10).unwrap();
         let client = session.connect(true).unwrap();
         let i = client.status().unwrap().identity;
@@ -713,6 +794,11 @@ mod tests {
                 )
             });
             ready.recv_timeout(Duration::from_secs(2)).unwrap();
+            // The step is blocked until revoke. A queued autosave would deadlock here.
+            assert_eq!(
+                session.committed_save().unwrap().map(|s| s.0),
+                battery.then_some(0)
+            );
             client.revoke().unwrap();
             let Err(Error::Interrupted {
                 reason: StopReason::Cancelled,

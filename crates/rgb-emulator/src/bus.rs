@@ -255,8 +255,7 @@ impl Bus {
         let tail = match address {
             0..=0x7fff => self.cart.mapped_bank_tail(address),
             0x8000..=0x9fff => &self.video()[start - 0x8000..],
-            // All supported cartridges are RAM-less.
-            0xa000..=0xbfff => &[0xff; 8192][start - 0xa000..],
+            0xa000..=0xbfff => self.cart.mapped_ram_tail(address),
             0xc000..=0xfdff => {
                 let offset = self.work_index(address);
                 let remaining = (0x1000 - (start & 0xfff)).min(0xfe00 - start);
@@ -275,6 +274,7 @@ impl Bus {
         match address {
             0..=0x7fff => self.cart.read(address),
             0x8000..=0x9fff => self.video()[address as usize & 0x1fff],
+            0xa000..=0xbfff => self.cart.mapped_ram_tail(address)[0],
             0xc000..=0xfdff => self.wram[self.work_index(address)],
             0xfe00..=0xfe9f => self.oam[address as usize - 0xfe00],
             0xff00 => self.joyp(),
@@ -366,7 +366,7 @@ impl Bus {
             return;
         }
         match address {
-            0..=0x7fff => self.cart.write(address, value),
+            0..=0x7fff | 0xa000..=0xbfff => self.cart.write(address, value),
             0x8000..=0x9fff => self.video_mut()[address as usize & 0x1fff] = value,
             0xc000..=0xfdff => {
                 let index = self.work_index(address);
@@ -708,5 +708,110 @@ mod tests {
                 assert_eq!(bus.lcd.mode(), mode);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod battery_tests {
+    use crate::{LoadError, Machine, SaveRamError, CGB_ENTRY, SAVE_RAM_BYTES};
+
+    fn rom() -> Vec<u8> {
+        let mut rom = vec![0; crate::MAX_ROM_BYTES];
+        rom[0x143] = 0xc0;
+        rom[0x147..=0x149].copy_from_slice(&[0x1b, 4, 2]);
+        rom[0x14d] = rom[0x134..=0x14c]
+            .iter()
+            .fold(0u8, |sum, &byte| sum.wrapping_sub(byte).wrapping_sub(1));
+        let global = rom
+            .iter()
+            .fold(0u16, |sum, &byte| sum.wrapping_add(u16::from(byte)));
+        rom[0x14e..0x150].copy_from_slice(&global.to_be_bytes());
+        rom
+    }
+
+    #[test]
+    fn battery_profile_maps_one_bank_to_cpu_debugger_and_oam_dma() {
+        let mut machine = Machine::load(rom(), CGB_ENTRY).unwrap();
+        let mut initial = [0xff; SAVE_RAM_BYTES];
+        initial[SAVE_RAM_BYTES - 1] = 0x91;
+        assert_eq!(
+            machine.import_save_ram(&initial[..1]),
+            Err(SaveRamError::InvalidLength)
+        );
+        machine.import_save_ram(&initial).unwrap();
+        let bus = &mut machine.bus;
+        bus.write(0xa000, 0x11);
+        assert_eq!(bus.read(0xa000), 0xff);
+        assert_eq!(bus.peek_slice(0xbfff, 1), Some(&[0xff][..]));
+        bus.write(0x0000, 0x1a);
+        bus.write(0x4000, 0x0f);
+        assert_eq!(bus.read(0xbfff), 0x91);
+        bus.write(0x2000, 0x1f);
+        assert_eq!(bus.cart.bank, 31);
+        bus.write(0xa000, 0x5a);
+        assert_eq!(bus.read(0xa000), 0x5a);
+        assert_eq!(bus.peek_slice(0xa000, 2), Some(&[0x5a, 0xff][..]));
+        assert!(bus.peek_slice(0xbfff, 2).is_none());
+        assert_eq!(bus.cart.committed_save().unwrap().0, 0);
+        bus.write(0xff46, 0xa0);
+        while bus.dma.is_some() {
+            bus.tick();
+        }
+        assert_eq!(bus.peek(0xfe00), 0x5a);
+        bus.write(0x0000, 0);
+        bus.write(0xff46, 0xa0);
+        while bus.dma.is_some() {
+            bus.tick();
+        }
+        assert_eq!(bus.peek(0xfe00), 0xff);
+        let (generation, saved) = machine.committed_save().unwrap();
+        assert_eq!((generation, saved[0]), (1, 0x5a));
+        assert_eq!(
+            machine.import_save_ram(&initial),
+            Err(SaveRamError::AlreadyStarted)
+        );
+        machine.reset();
+        assert_eq!(machine.bank(), 1);
+        assert_eq!(machine.save_ram_enabled(), Some(false));
+        assert_eq!(machine.peek(0xa000), 0xff);
+        assert_eq!(machine.committed_save().unwrap().0, 1);
+        assert_eq!(machine.save_ram().unwrap()[0], 0x5a);
+        machine.bus.write(0, 0x0a);
+        machine.bus.write(0xa000, 0x33);
+        machine.reset();
+        assert_eq!(machine.save_ram().unwrap()[0], 0x33);
+        assert_eq!(machine.committed_save().unwrap().1[0], 0x5a);
+    }
+
+    #[test]
+    fn invalid_battery_replacement_preserves_progress() {
+        let mut machine = Machine::load(rom(), CGB_ENTRY).unwrap();
+        machine.import_save_ram(&[0x55; SAVE_RAM_BYTES]).unwrap();
+        for (address, byte, expected) in [
+            (0x147, 0x1a, LoadError::UnsupportedMapper(0x1a)),
+            (
+                0x148,
+                2,
+                LoadError::InvalidCapacity {
+                    code: 2,
+                    bytes: crate::MAX_ROM_BYTES,
+                },
+            ),
+            (0x149, 3, LoadError::UnsupportedRam(3)),
+            (0x143, 0x80, LoadError::UnsupportedProfile),
+            (0x14d, 0, LoadError::HeaderChecksum),
+            (0x150, 1, LoadError::GlobalChecksum),
+        ] {
+            let mut wrong = rom();
+            wrong[address] = byte;
+            assert_eq!(machine.replace(wrong, CGB_ENTRY), Err(expected));
+            assert_eq!(machine.save_ram().unwrap()[0], 0x55);
+        }
+        assert_eq!(
+            machine.replace(rom(), crate::DMG_ENTRY),
+            Err(LoadError::CgbOnly)
+        );
+        machine.replace(rom(), CGB_ENTRY).unwrap();
+        assert_eq!(machine.save_ram().unwrap()[0], 0xff);
     }
 }

@@ -2,13 +2,15 @@
 //! Tokens are never reused. Remove a token before dropping its resource.
 #![deny(unsafe_op_in_unsafe_fn)]
 use rgb_pocket_session::{
-    Client, Error, Request, Session, Snapshot,
+    Client, Error, Request, SAVE_RAM_BYTES, Session, Snapshot, digest,
     local::{LocalServer, read_regular},
     replay::{Replay, ReplayError, export_digest},
+    save::{Store, read_copy},
 };
 use std::{
     collections::HashMap,
     ffi::{CStr, c_char},
+    io,
     ops::RangeInclusive,
     panic::{AssertUnwindSafe, catch_unwind},
     path::{Path, PathBuf},
@@ -30,12 +32,25 @@ const WAIT: i32 = 6;
 const REPLAY: i32 = 7;
 const FAULT: i32 = 8;
 const LIMIT: i32 = 9;
+const SAVE_BUSY: i32 = 10;
+const SAVE_INVALID: i32 = 11;
+const SAVE_WRITE: i32 = 12;
+const INITIAL_SAVE: i32 = 13;
+
+fn opening_save(error: io::Error) -> i32 {
+    if error.kind() == io::ErrorKind::WouldBlock {
+        SAVE_BUSY
+    } else {
+        SAVE_INVALID
+    }
+}
 fn code(e: Error) -> i32 {
     match e {
         Error::NotReady => WAIT,
         Error::InvalidRange => ARG,
         Error::Forbidden | Error::InvalidTransition => BUSY,
         Error::InvalidRom(_) => ROM,
+        Error::InvalidSave(_) => SAVE_INVALID,
         Error::Closed => CLOSED,
         _ => FAULT,
     }
@@ -96,16 +111,23 @@ struct Cartridge {
     rom: Vec<u8>,
     descriptor: Option<Vec<u8>>,
     history_seconds: u32,
+    hash: String,
 }
 impl Cartridge {
-    fn open(&self) -> Checked<Session> {
-        Session::open(
+    fn open(&self, save: Option<&[u8; SAVE_RAM_BYTES]>) -> Checked<Session> {
+        Session::open_with_save(
             self.rom.clone(),
             self.descriptor.clone(),
             self.history_seconds,
+            save.map(<[u8; SAVE_RAM_BYTES]>::as_slice),
         )
         .map_err(code)
     }
+}
+
+struct SaveWriter {
+    store: Store,
+    owner: Arc<()>,
 }
 
 struct Console {
@@ -113,6 +135,9 @@ struct Console {
     reader: Client,
     manual: Option<Client>,
     server: Option<LocalServer>,
+    save: Option<Arc<Mutex<SaveWriter>>>,
+    save_owner: Arc<()>,
+    flushed_generation: Arc<AtomicU64>,
 }
 impl Console {
     fn export_window(&self) -> Checked<(String, RangeInclusive<u64>)> {
@@ -165,6 +190,23 @@ impl Console {
         }
         Ok(())
     }
+    fn prepare_save_close(&mut self) -> Checked<()> {
+        if self.save.is_some() {
+            self.reclaim()?;
+            if self
+                .manual
+                .as_ref()
+                .ok_or(BUSY)?
+                .status()
+                .map_err(code)?
+                .running
+            {
+                self.command(|client, req| client.pause(req).map(drop))?;
+            }
+        }
+        Ok(())
+    }
+
     fn reclaim(&mut self) -> Checked<()> {
         if self.manual.is_none() {
             self.server.as_ref().ok_or(CLOSED)?.reclaim();
@@ -211,17 +253,34 @@ impl Game {
             Mode::Playback(_) => Err(BUSY),
         }
     }
+}
+
+// Do not hold a game lock across a queued display read. Closing the window
+// must be able to revoke a remote step that is ahead of the read.
+enum DisplayReader {
+    Live(Client, bool),
+    Playback(Arc<Mutex<PlaybackState>>),
+}
+impl DisplayReader {
+    fn for_game(id: u64) -> Checked<Self> {
+        let game = get(&GAMES, id)?;
+        let game = game.lock().map_err(|_| FAULT)?;
+        Ok(match &game.mode {
+            Mode::Live(c) => Self::Live(c.reader.clone(), c.manual.is_some()),
+            Mode::Playback(p) => Self::Playback(p.state.clone()),
+        })
+    }
     fn status(&self) -> Checked<(RPStatus, i32)> {
-        match &self.mode {
-            Mode::Live(c) => {
-                let s = c.reader.status().map_err(code)?;
+        match self {
+            Self::Live(reader, manual) => {
+                let s = reader.status().map_err(code)?;
                 Ok((
                     RPStatus {
                         frame: s.frame,
                         cycle: s.cycle,
                         buttons: s.buttons,
                         running: s.running.into(),
-                        manual: c.manual.is_some().into(),
+                        manual: (*manual).into(),
                         replay: 0,
                         pc: s.pc,
                         faulted: s.fault.is_some().into(),
@@ -229,8 +288,8 @@ impl Game {
                     if s.fault.is_some() { FAULT } else { 0 },
                 ))
             }
-            Mode::Playback(p) => {
-                let s = p.state.lock().map_err(|_| FAULT)?;
+            Self::Playback(state) => {
+                let s = state.lock().map_err(|_| FAULT)?;
                 let mut status = RPStatus {
                     replay: 1,
                     running: (!s.finished).into(),
@@ -252,15 +311,14 @@ impl Game {
         }
     }
     fn picture(&self) -> Checked<Arc<Snapshot>> {
-        match &self.mode {
-            Mode::Playback(p) => p.state.lock().map_err(|_| FAULT)?.image.clone().ok_or(WAIT),
-            Mode::Live(c) => {
-                let status = c.reader.status().map_err(code)?;
-                let frame = c
-                    .reader
+        match self {
+            Self::Playback(state) => state.lock().map_err(|_| FAULT)?.image.clone().ok_or(WAIT),
+            Self::Live(reader, _) => {
+                let status = reader.status().map_err(code)?;
+                let frame = reader
                     .capture(&status.identity.run_id, None)
                     .map_err(code)?;
-                c.reader.release(&frame.id).map_err(code)?;
+                reader.release(&frame.id).map_err(code)?;
                 Ok(frame.snapshot)
             }
         }
@@ -321,6 +379,33 @@ pub unsafe extern "C" fn rp_open_with_history(
     history_seconds: u32,
     out: *mut u64,
 ) -> i32 {
+    unsafe {
+        rp_open_persistent(
+            rom,
+            descriptor,
+            dir,
+            history_seconds,
+            ptr::null(),
+            0,
+            0,
+            out,
+        )
+    }
+}
+
+/// # Safety
+/// Same pointer requirements as rp_open. A non-null support path must be readable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rp_open_persistent(
+    rom: *const c_char,
+    descriptor: *const c_char,
+    dir: *const c_char,
+    history_seconds: u32,
+    support: *const c_char,
+    previous: u64,
+    start_running: u8,
+    out: *mut u64,
+) -> i32 {
     guard(|| {
         check(out)?;
         if history_seconds > rp_max_history_seconds() {
@@ -334,11 +419,68 @@ pub unsafe extern "C" fn rp_open_with_history(
             Some(read_regular(&unsafe { path(descriptor)? }, 65536).map_err(|_| FILE)?)
         };
         let cart = Arc::new(Cartridge {
+            hash: digest(&rom),
             rom,
             descriptor,
             history_seconds,
         });
-        let session = cart.open()?;
+        let mut session = cart.open(None)?;
+        let mut save = None;
+        let save_owner = Arc::new(());
+        let mut replaced_owner = None;
+        if !support.is_null() && session.committed_save().map_err(code)?.is_some() {
+            let reused = if previous == 0 {
+                None
+            } else {
+                let previous = get(&GAMES, previous)?;
+                let mut game = previous.lock().map_err(|_| FAULT)?;
+                if game.cart.hash == cart.hash {
+                    let console = game.live()?;
+                    if console
+                        .manual
+                        .as_ref()
+                        .ok_or(BUSY)?
+                        .status()
+                        .map_err(code)?
+                        .running
+                    {
+                        return Err(BUSY);
+                    }
+                    let existing = console.save.clone();
+                    if let Some(writer) = &existing {
+                        let writer = writer.lock().map_err(|_| FAULT)?;
+                        if !Arc::ptr_eq(&writer.owner, &console.save_owner)
+                            || console
+                                .session
+                                .committed_save()
+                                .map_err(code)?
+                                .ok_or(FAULT)?
+                                .0
+                                != console.flushed_generation.load(Ordering::Relaxed)
+                        {
+                            return Err(BUSY);
+                        }
+                        writer.store.verify_current().map_err(opening_save)?;
+                        replaced_owner = Some(writer.owner.clone());
+                    }
+                    existing
+                } else {
+                    None
+                }
+            };
+            let store = match reused {
+                Some(store) => store,
+                None => Arc::new(Mutex::new(SaveWriter {
+                    store: Store::open(&unsafe { path(support)? }, &cart.hash)
+                        .map_err(opening_save)?,
+                    owner: save_owner.clone(),
+                })),
+            };
+            if let Some(image) = store.lock().map_err(|_| FAULT)?.store.initial() {
+                session = cart.open(Some(image))?;
+            }
+            save = Some(store);
+        }
         let reader = session.connect(false).map_err(code)?;
         let manual = Some(session.connect(true).map_err(code)?);
         let server = if dir.is_null() {
@@ -346,13 +488,35 @@ pub unsafe extern "C" fn rp_open_with_history(
         } else {
             Some(LocalServer::bind(&unsafe { path(dir)? }, session.clone()).map_err(|_| FILE)?)
         };
-        let mode = Mode::Live(Console {
+        let console = Console {
             session,
             reader,
             manual,
             server,
-        });
+            save: save.clone(),
+            save_owner: save_owner.clone(),
+            flushed_generation: Arc::default(),
+        };
+        // No fallible startup work may follow transfer of a previous writer.
+        match start_running {
+            0 => (),
+            1 => console.command(|c, r| c.resume(r).map(drop))?,
+            _ => return Err(ARG),
+        }
+        let mode = Mode::Live(console);
+        let mut writer = save
+            .as_ref()
+            .map(|save| save.lock().map_err(|_| FAULT))
+            .transpose()?;
+        if let (Some(writer), Some(previous)) = (&writer, &replaced_owner)
+            && !Arc::ptr_eq(&writer.owner, previous)
+        {
+            return Err(BUSY);
+        }
         let id = insert(&GAMES, Arc::new(Mutex::new(Game { cart, mode })))?;
+        if let Some(writer) = &mut writer {
+            writer.owner = save_owner;
+        }
         unsafe { out.write(id) };
         Ok(())
     })
@@ -360,7 +524,69 @@ pub unsafe extern "C" fn rp_open_with_history(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn rp_close(id: u64) -> i32 {
-    guard(|| remove(&GAMES, id))
+    guard(|| {
+        stop_for_save(id, true)?;
+        flush_save(id)?;
+        remove(&GAMES, id)
+    })
+}
+
+fn flush_save(id: u64) -> Checked<()> {
+    let (session, store, owner, flushed) = {
+        let game = get(&GAMES, id)?;
+        let game = game.lock().map_err(|_| FAULT)?;
+        let Mode::Live(console) = &game.mode else {
+            return Ok(());
+        };
+        let Some(store) = &console.save else {
+            return Ok(());
+        };
+        (
+            console.session.clone(),
+            store.clone(),
+            console.save_owner.clone(),
+            console.flushed_generation.clone(),
+        )
+    };
+
+    let (generation, bytes) = session.committed_save().map_err(code)?.ok_or(FAULT)?;
+    let mut writer = store.lock().map_err(|_| FAULT)?;
+    if !Arc::ptr_eq(&writer.owner, &owner) {
+        return Ok(());
+    }
+    if generation > flushed.load(Ordering::Relaxed) {
+        writer.store.flush(&bytes).map_err(|_| SAVE_WRITE)?;
+        flushed.store(generation, Ordering::Relaxed);
+    }
+    Ok(())
+}
+
+fn stop_for_save(id: u64, reclaim: bool) -> Checked<()> {
+    let game = get(&GAMES, id)?;
+    if let Mode::Live(console) = &mut game.lock().map_err(|_| FAULT)?.mode {
+        if !reclaim && console.save.is_some() && console.manual.is_none() {
+            return Err(BUSY);
+        }
+        console.prepare_save_close()?;
+    }
+    Ok(())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn rp_has_save(id: u64) -> u8 {
+    let Ok(game) = get(&GAMES, id) else { return 0 };
+    let Ok(game) = game.lock() else { return 0 };
+    u8::from(matches!(&game.mode, Mode::Live(console) if console.save.is_some()))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn rp_flush_save(id: u64) -> i32 {
+    guard(|| flush_save(id))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn rp_prepare_save_close(id: u64, replacing: u8) -> i32 {
+    guard(|| stop_for_save(id, replacing == 0))
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn rp_release(id: u64) -> i32 {
@@ -406,7 +632,7 @@ pub extern "C" fn rp_reclaim(id: u64) -> i32 {
 pub unsafe extern "C" fn rp_status(id: u64, out: *mut RPStatus) -> i32 {
     guard(|| {
         check(out)?;
-        let (status, error) = get(&GAMES, id)?.lock().map_err(|_| FAULT)?.status()?;
+        let (status, error) = DisplayReader::for_game(id)?.status()?;
         unsafe { out.write(status) };
         if error == 0 { Ok(()) } else { Err(error) }
     })
@@ -435,9 +661,10 @@ pub unsafe extern "C" fn rp_drain_audio(
         let game = get(&GAMES, id)?;
         let game = game.lock().map_err(|_| FAULT)?;
         let session = match &game.mode {
-            Mode::Live(c) => Some(&c.session),
-            Mode::Playback(p) => p.audio.as_ref().map(|(session, _lease)| session),
+            Mode::Live(c) => Some(c.session.clone()),
+            Mode::Playback(p) => p.audio.as_ref().map(|(session, _lease)| session.clone()),
         };
+        drop(game);
         let pcm = match session {
             Some(s) => s.drain_audio(capacity).map_err(code)?,
             None => Vec::new(),
@@ -456,7 +683,7 @@ pub unsafe extern "C" fn rp_drain_audio(
 pub unsafe extern "C" fn rp_capture(id: u64, out: *mut u64) -> i32 {
     guard(|| {
         check(out)?;
-        let picture = get(&GAMES, id)?.lock().map_err(|_| FAULT)?.picture()?;
+        let picture = DisplayReader::for_game(id)?.picture()?;
         let token = insert(&IMAGES, picture)?;
         unsafe { out.write(token) };
         Ok(())
@@ -534,15 +761,60 @@ pub unsafe extern "C" fn rp_replay(
     paced: u8,
     out: *mut u64,
 ) -> i32 {
+    unsafe { rp_replay_with_save(source, dir, ptr::null(), paced, out) }
+}
+
+/// # Safety
+/// Same pointer requirements as rp_replay. The initial-save path may be null.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rp_replay_with_save(
+    source: u64,
+    dir: *const c_char,
+    initial_save: *const c_char,
+    paced: u8,
+    out: *mut u64,
+) -> i32 {
     guard(|| {
         check(out)?;
         if paced > 1 {
             return Err(ARG);
         }
         let directory = unsafe { path(dir)? };
-        let cart = get(&GAMES, source)?.lock().map_err(|_| FAULT)?.cart.clone();
+        let (cart, writer) = {
+            let game = get(&GAMES, source)?;
+            let game = game.lock().map_err(|_| FAULT)?;
+            let writer = match &game.mode {
+                Mode::Live(console) => console.save.clone(),
+                Mode::Playback(_) => None,
+            };
+            (game.cart.clone(), writer)
+        };
         let replay = Replay::load(&directory).map_err(|_| REPLAY)?;
-        let session = cart.open()?;
+        let save = if !initial_save.is_null() {
+            let copy = unsafe { path(initial_save)? };
+            Some(
+                match writer {
+                    Some(writer) => writer
+                        .lock()
+                        .map_err(|_| FAULT)?
+                        .store
+                        .read_replay_copy(&copy),
+                    None => read_copy(&copy, &cart.hash),
+                }
+                .map_err(opening_save)?,
+            )
+        } else {
+            if replay
+                .profile
+                .initial_save_sha256
+                .as_ref()
+                .is_some_and(|hash| hash != &digest(&[0xff; SAVE_RAM_BYTES]))
+            {
+                return Err(INITIAL_SAVE);
+            }
+            None
+        };
+        let session = cart.open(save.as_ref())?;
         let client = replay.controller(&session).map_err(|_| REPLAY)?;
         let audio = (paced != 0).then(|| (session, client.clone()));
         let state = Arc::new(Mutex::new(PlaybackState::default()));

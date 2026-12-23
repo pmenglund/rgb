@@ -1,0 +1,51 @@
+{
+  "task_id": "MC15",
+  "baseline_commit": "f50919357d2d4be1329b9236424cf8a309eabf61",
+  "result_commit": null,
+  "branch": "task/MC07-arcade-inspect",
+  "scope": "Shared implementation and verification window. Individual milestone durations unavailable.",
+  "started_utc": "2026-12-23T20:44:11Z",
+  "ended_utc": "2026-12-23T21:19:25Z",
+  "wall_seconds": 2114,
+  "active_seconds": null,
+  "milestone_seconds": null,
+  "cost": null,
+  "tokens": null,
+  "environment": {
+    "host": "macOS 27.3.1 arm64",
+    "xcode": "27.3",
+    "rust": "1.100.1",
+    "python": "3.13.15",
+    "pyboy": "2.9.0",
+    "rust_z80": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d"
+  },
+  "games": [
+    "lost-raven",
+    "pressure-plate",
+    "lantern-room"
+  ],
+  "combined_rom_sha256": "7020bc7dd2bb2fe4765c3709d17670315c8459480df4c37a4468877e81ff8fe9",
+  "descriptor_sha256": "4f9dce29e8ec8701ad1d7fa497eebbb2925f4684a9355684e2d97e40113d2651",
+  "commands": [
+    "python3 -B tools/pocket/test-arcade-hardware.py",
+    "python3 -B tools/pocket/test-hardware.py \"$RGB_POCKET_COMPAT/diagnostics\"",
+    "python3 -B tools/pocket/hardware.py \"$RGB_POCKET_COMPAT/diagnostics\""
+  ],
+  "observed": {
+    "inventory": {
+      "chromatic_cli_on_path": false,
+      "usb": "none_recognized",
+      "camera": "none_recognized"
+    },
+    "synthetic_profiles": 2,
+    "device_writes": 0,
+    "battery_retention": "pending",
+    "physical_play": "pending"
+  },
+  "notes": "No cartridge was identified or authorized for writing. No deployment, reset or device write was attempted. A visible identity fallback remains conditional on a specific authorized device without readback support.",
+  "live": "pending",
+  "hosted": "pending",
+  "hardware": "pending",
+  "human_interventions": [],
+  "publication": "Private local evidence only"
+}

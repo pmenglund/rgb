@@ -1,5 +1,8 @@
 #![no_std]
 
+use rgb_arcade::{Arcade, Exit, GameId};
+include!(concat!(env!("OUT_DIR"), "/ids.rs"));
+
 mod input;
 mod launch;
 mod menu;
@@ -8,15 +11,24 @@ mod menu;
 #[repr(C)]
 struct Game {
     name: &'static [u8],
-    run: fn() -> !,
+    run: fn(&mut Arcade) -> Exit,
 }
 
 include!(concat!(env!("OUT_DIR"), "/games.rs"));
 
 #[gb_rt::entry]
 fn main() -> ! {
-    let game = menu::select(&GAMES);
-    launch::launch(game)
+    // Only the selected adapter owns the controls and inspection writer.
+    let mut arcade = unsafe { Arcade::new() };
+    loop {
+        let index = menu::select(&GAMES, &mut arcade);
+        if !menu::resume(index, &mut arcade) {
+            continue;
+        }
+        launch::clear();
+        arcade.shortcut = Default::default();
+        let Exit::Menu = (GAMES[index].run)(&mut arcade);
+    }
 }
 
 #[panic_handler]

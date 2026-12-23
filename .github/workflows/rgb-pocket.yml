@@ -60,6 +60,11 @@ jobs:
               /tmp/emu/bin/pip install --no-index --find-links=/wheels --require-hashes \
                 --only-binary=:all: -r tools/emulator-requirements.txt
               sh tools/verify-multicart.sh --ci
+              umask 077
+              mkdir /tmp/saves
+              sh tools/build-multicart-probe.sh /tmp/saves
+              /tmp/emu/bin/python -B tools/arcade-fields.py --check
+              /tmp/emu/bin/python -B tools/test-arcade-switch.py saves /tmp/saves /builds/pocket/arcade/rgb-multicart.gbc
             '
           # Derive a fixed summary after success, without the candidate
           # checkout or any candidate-provided text in the upload.

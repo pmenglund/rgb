@@ -20,7 +20,21 @@ fn main() {
         let key = format!("CARGO_FEATURE_{}", id.to_uppercase().replace('-', "_"));
         assert_eq!(env::var_os(key).is_some(), games.contains(&id));
     }
+    let ids: Vec<_> = games
+        .iter()
+        .map(|id| match *id {
+            "lost-raven" => "GameId::Raven",
+            "pressure-plate" => "GameId::Plate",
+            "lantern-room" => "GameId::Lantern",
+            _ => unreachable!(),
+        })
+        .collect();
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    fs::write(
+        out.join("ids.rs"),
+        format!("const IDS: [GameId; {}] = [{}];", ids.len(), ids.join(",")),
+    )
+    .unwrap();
     fs::write(
         out.join("games.rs"),
         format!(

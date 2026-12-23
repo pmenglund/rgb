@@ -13,6 +13,15 @@ use std::process::{self, Command};
 const SCRIPT_TASKS: &[(&str, &str)] = &[
     ("demo", "tools/build-demo.sh"),
     ("verify-multicart", "tools/verify-multicart.sh"),
+    (
+        "verify-multicart-inspect",
+        "tools/verify-multicart-inspect.sh",
+    ),
+    (
+        "verify-multicart-return",
+        "tools/verify-multicart-return.sh",
+    ),
+    ("verify-multicart-saves", "tools/verify-multicart-saves.sh"),
     ("lost-raven", "tools/build-lost-raven.sh"),
     ("verify-lost-raven", "tools/verify-lost-raven.sh"),
     ("pressure-plate", "tools/build-pressure-plate.sh"),
@@ -56,6 +65,7 @@ const SCRIPT_TASKS: &[(&str, &str)] = &[
 fn help() {
     println!("Usage: cargo xtask new-game <directory>");
     println!("       {}", multicart::USAGE);
+    println!("       {}", multicart::VERIFY_PLAY_USAGE);
     println!("       cargo xtask pocket <rom>");
     println!("       cargo xtask <task> [task ...]\n\nAvailable tasks:");
     println!("  new-game <directory>  Create a standalone Pressure Plate game");
@@ -77,7 +87,7 @@ fn run(cmd: &mut Command) -> io::Result<()> {
     Ok(())
 }
 
-fn pocket(root: &Path, rom: &Path) -> io::Result<()> {
+fn pocket(root: &Path, rom: &Path, derived: &Path) -> io::Result<()> {
     if !cfg!(target_os = "macos") {
         return Err(io::Error::new(
             io::ErrorKind::Unsupported,
@@ -98,40 +108,86 @@ fn pocket(root: &Path, rom: &Path) -> io::Result<()> {
     }
 
     const CONFIGURATION: &str = "Release";
-    let derived = root.join("target/rgb-pocket/DerivedData");
     let destination = if cfg!(target_arch = "aarch64") {
         "platform=macOS,arch=arm64"
     } else {
         "platform=macOS,arch=x86_64"
     };
     println!("Building RGB Pocket…");
-    run(Command::new("xcodebuild")
-        .current_dir(root)
-        .args([
-            "-quiet",
-            "-project",
-            "apps/RGBPocket/RGBPocket.xcodeproj",
-            "-scheme",
-            "RGBPocket",
-            "-configuration",
-            CONFIGURATION,
-            "-destination",
-            destination,
-            "-derivedDataPath",
-        ])
-        .arg(&derived)
-        .args(["CODE_SIGNING_ALLOWED=NO", "build"]))?;
+    run_pocket_command(
+        Command::new("xcodebuild")
+            .current_dir(root)
+            .args([
+                "-quiet",
+                "-project",
+                "apps/RGBPocket/RGBPocket.xcodeproj",
+                "-scheme",
+                "RGBPocket",
+                "-configuration",
+                CONFIGURATION,
+                "-destination",
+                destination,
+                "-derivedDataPath",
+            ])
+            .arg(derived)
+            .args(["CODE_SIGNING_ALLOWED=NO", "build"]),
+    )?;
     println!("Opening {} in RGB Pocket…", rom.display());
-    run(Command::new("open")
-        .arg("-n")
-        .arg(
-            derived
-                .join("Build/Products")
-                .join(CONFIGURATION)
-                .join("RGBPocket.app"),
+    run_pocket_command(
+        Command::new("open")
+            .arg("-n")
+            .arg(
+                derived
+                    .join("Build/Products")
+                    .join(CONFIGURATION)
+                    .join("RGBPocket.app"),
+            )
+            .args(["--args", "--rom"])
+            .arg(rom),
+    )
+}
+
+fn run_pocket_command(cmd: &mut Command) -> io::Result<()> {
+    let status = cmd
+        .status()
+        .map_err(|error| io::Error::new(error.kind(), format!("{cmd:?}: {error}")))?;
+    if !status.success() {
+        return Err(io::Error::other(format!("{cmd:?} failed with {status}")));
+    }
+    Ok(())
+}
+
+fn play_multicart(root: &Path, options: multicart::Options) -> io::Result<()> {
+    if options.play && !cfg!(target_os = "macos") {
+        return Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "multicart --play requires macOS and Xcode",
+        ));
+    }
+    let mut build = Command::new("sh");
+    build
+        .current_dir(root)
+        .arg("tools/build-multicart.sh")
+        .args(options.games)
+        .env(
+            "RGB_MULTICART_INSPECT",
+            if options.inspect { "1" } else { "0" },
         )
-        .args(["--args", "--rom"])
-        .arg(rom))
+        .env("RGB_MULTICART_SAVE", if options.save { "1" } else { "0" })
+        .env_remove("RGB_MULTICART_LAUNCH_OUT");
+    if !options.play {
+        return run(&mut build);
+    }
+    let launch = multicart::launch_directory(root)?;
+    run(build.env("RGB_MULTICART_LAUNCH_OUT", &launch))?;
+    let rom = launch.join("rgb-multicart.gbc");
+    if let Err(error) = pocket(root, &rom, &launch.join("DerivedData")) {
+        return Err(io::Error::new(
+            error.kind(),
+            format!("Could not launch {} in RGB Pocket: {error}", rom.display()),
+        ));
+    }
+    Ok(())
 }
 
 fn verify_vm() -> io::Result<()> {
@@ -217,20 +273,29 @@ fn main() -> io::Result<()> {
     }
 
     // The scripts resolve fixture paths from the workspace root.
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()?;
     if tasks.peek().map(String::as_str) == Some("multicart") {
-        let Some(games) = multicart::parse(tasks.skip(1)) else {
+        let Some(options) = multicart::parse(tasks.skip(1)) else {
             eprintln!("Usage: {}", multicart::USAGE);
             process::exit(2);
         };
+        return play_multicart(&root, options);
+    }
+    if tasks.peek().map(String::as_str) == Some("verify-multicart-play") {
+        let Some(scenario) = multicart::play_scenario(tasks.skip(1)) else {
+            eprintln!("Usage: {}", multicart::VERIFY_PLAY_USAGE);
+            process::exit(2);
+        };
         return run(Command::new("sh")
-            .current_dir(root)
-            .arg("tools/build-multicart.sh")
-            .args(games));
+            .current_dir(&root)
+            .arg("tools/verify-multicart-play.sh")
+            .arg(scenario));
     }
     if tasks.peek().map(String::as_str) == Some("pocket") {
         let rom = single_path(tasks.skip(1), "pocket <rom>")?;
-        if let Err(error) = pocket(&root, &rom) {
+        if let Err(error) = pocket(&root, &rom, &root.join("target/rgb-pocket/DerivedData")) {
             eprintln!("Could not launch RGB Pocket: {error}");
             process::exit(1);
         }

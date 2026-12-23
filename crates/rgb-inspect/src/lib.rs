@@ -10,6 +10,31 @@
 /// no concurrent Rust references to the storage.
 #[inline(always)]
 pub unsafe fn publish<const N: usize>(base: *mut u8, bytes: [u8; N]) {
+    unsafe { prepare(base, bytes) }.commit();
+}
+
+/// A staged observation. Only the final byte store belongs in the LCD deadline.
+#[must_use]
+pub struct Pending {
+    base: *mut u8,
+    selector: u8,
+}
+
+impl Pending {
+    #[inline(always)]
+    pub fn commit(self) {
+        // SAFETY: prepare requires exclusive, live storage through commit.
+        unsafe { self.base.write_volatile(self.selector) };
+    }
+}
+
+/// Fill the inactive slot before VBlank.
+///
+/// # Safety
+/// The same requirements as publish apply from this call until the returned
+/// handle is consumed or discarded. Do not prepare a second writer meanwhile.
+#[inline(always)]
+pub unsafe fn prepare<const N: usize>(base: *mut u8, bytes: [u8; N]) -> Pending {
     assert!(N > 0 && N <= 255);
     // A game may skip a publication or reset its update counter.
     // The selector, initialized to zero, is the sole source of slot identity.
@@ -19,7 +44,10 @@ pub unsafe fn publish<const N: usize>(base: *mut u8, bytes: [u8; N]) {
         base.add(1 + usize::from(slot) * N)
             .cast::<[u8; N]>()
             .write_volatile(bytes);
-        base.write_volatile(0xa0 | slot);
+        Pending {
+            base,
+            selector: 0xa0 | slot,
+        }
     }
 }
 
