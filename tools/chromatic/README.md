@@ -26,7 +26,11 @@ Selecting a file does not authorize a write. You still get the confirmation belo
 
 Short names search this checkout's `games/` folder without regard to case. Give an explicit path if several games have the same name. Relative paths are based on the caller's directory. A filename with its extension checks the current directory first. The launcher follows this checkout, so update the link if you move it.
 
-`rgb load` shows the selected file, size, mapper, declared RAM, SHA-256 and backup destination. Enter Y to replace the cartridge. Press Return to cancel. The command checks that the file still matches the preview, saves a verified backup to a new timestamped directory under `~/RGB Backups/`, then writes and verifies the game. To choose another destination, use `--backup` with a new directory. Keep USB and power connected until the operation finishes. A game can overwrite the previous game's save on startup.
+`rgb load` shows the selected file, size, mapper, declared RAM, SHA-256 and backup destination. Enter Y to replace the cartridge. Press Return to cancel. By default, RGB checks that the file still matches the preview, saves a verified backup to a new timestamped directory under `~/RGB Backups/`, then writes and verifies the game. To choose another destination, use `--backup` with a new directory. Keep USB and power connected until the operation finishes. A game can overwrite the previous game's save on startup.
+
+To skip the backup for a single load, run `rgb load games --no-backup`. You can also use a game name, a file, or the default picker. Add `--dry-run` to preview your selection offline. You still need to confirm the write. **No recovery copy of the current game or save will be created.** An interrupted write can leave the cartridge unbootable, and the next game can overwrite the save.
+
+RGB still checks the selected file against its preview, reads the save and untouched sectors into memory, and verifies the full cartridge after writing. The flag conflicts with `--backup` and applies only to `load`. Both `flash --apply` and `restore-save --apply` still require a backup directory.
 
 The interactive command refuses piped confirmation. For scripts, use `rgb flash` with the explicit options below. Every `cargo xtask chromatic` subcommand also works directly after `rgb`.
 

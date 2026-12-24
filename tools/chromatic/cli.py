@@ -47,13 +47,16 @@ def parse(argv, prog="cargo xtask chromatic"):
         epilog=f"Try {prog} list or {prog} load starforge --dry-run")
     tasks = parser.add_subparsers(dest="action", required=True)
     tasks.add_parser("list", help="list .gb and .gbc files in this checkout's games folder")
-    load = tasks.add_parser("load", help="choose a game, confirm, back up and flash",
+    load = tasks.add_parser("load", help="choose a game, confirm and flash",
                             description="Check the game offline, then ask before replacing the "
-                                        "cartridge. A full backup is automatic.", allow_abbrev=False)
+                                        "cartridge. A full backup is made by default.", allow_abbrev=False)
     load.add_argument("game", nargs="?", metavar="GAME_OR_FOLDER",
                       help="game name, ROM file, or directory to browse (default: games/)")
     load.add_argument("--dry-run", action="store_true", help="preview without USB access")
-    load.add_argument("--backup", type=Path, help="new backup directory (default under ~/RGB Backups)")
+    backups = load.add_mutually_exclusive_group()
+    backups.add_argument("--backup", type=Path, help="new backup directory (default under ~/RGB Backups)")
+    backups.add_argument("--no-backup", action="store_true",
+                         help="skip the game and save backup for this load only")
     tasks.add_parser("doctor", help="check USB, loader and cached image without interrupting play")
     tasks.add_parser("probe", help="temporarily start Cart Clinic and identify the cartridge")
     tasks.add_parser("backup", help="back up the full ROM and save twice and compare").add_argument(
@@ -109,37 +112,53 @@ def load_game(args):
     data = read(path, CAPACITY)
     validate_rom(data)
     sha = digest(data)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%fZ")
-    directory = args.backup or Path.home() / "RGB Backups" / stamp
-    directory = directory.absolute()
-    if not str(directory).isprintable() or os.path.lexists(directory):
-        raise ValueError("Choose a new backup directory without control characters")
-    if args.backup and not directory.parent.is_dir():
-        raise ValueError("The backup parent directory must already exist")
+    directory = None
+    if not args.no_backup:
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%fZ")
+        directory = (args.backup or Path.home() / "RGB Backups" / stamp).absolute()
+        if not str(directory).isprintable() or os.path.lexists(directory):
+            raise ValueError("Choose a new backup directory without control characters")
+        if args.backup and not directory.parent.is_dir():
+            raise ValueError("The backup parent directory must already exist")
     mapper = "ROM only" if data[0x147] == 0 else "MBC5"
     ram = {0: 0, 2: 8, 3: 32}[data[0x149]]
     print(f"Game     {path} ({len(data) // 1024} KiB)\nHeader   {mapper}, {ram} KiB RAM"
-          f"\nSHA-256  {sha}\nBackup   {directory}")
+          f"\nSHA-256  {sha}\nBackup   {directory or 'Disabled for this load. No recovery copy will be made.'}")
     if args.dry_run:
         print("Preview only. No device access.")
         return 0
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         raise ValueError("Load requires an interactive terminal. Use --dry-run or flash --help")
     print("This replaces the game on Player 01. The new game may overwrite the previous save.")
+    prompt = ("Load without backing up the current game and save?" if args.no_backup
+              else "Back up the cartridge and load this game?")
     try:
-        answer = input("Back up the cartridge and load this game? [y/N] ")
+        answer = input(f"{prompt} [y/N] ")
     except (EOFError, KeyboardInterrupt):
         answer = ""
     if answer.strip().casefold() not in ("y", "yes"):
         print("Cancelled. No device access.")
         return 1
-    if not args.backup:
+    if directory is not None and not args.backup:
         directory.parent.mkdir(mode=0o700, exist_ok=True)
     # Reuse flash's second file read and hash gate, including for a changed file.
-    result = execute(argparse.Namespace(action="flash", rom=path, apply=sha, backup=directory),
-                     show_json=False)
-    print(f"Loaded and verified {path.name}. Backup saved in {directory}")
+    result = execute(argparse.Namespace(action="flash", rom=path, apply=sha, backup=directory,
+                                        no_backup=args.no_backup), show_json=False)
+    status = "No backup was created." if args.no_backup else f"Backup saved in {directory}"
+    print(f"Loaded and verified {path.name}. {status}")
     return result
+
+
+def expected_flash(cart, rom, previous):
+    """Include erased padding and all sectors that the write must leave alone."""
+    padded = rom + b"\xff" * (-len(rom) % SECTOR)
+    if previous is not None:
+        return padded + previous[len(padded):]
+    remaining = CAPACITY - len(padded)
+    tail = cart.rom(remaining, offset=len(padded)) if remaining else b""
+    if len(tail) != remaining:
+        raise IOError("Incomplete cartridge read before write")
+    return padded + tail
 
 
 def execute(args, *, show_json=True):
@@ -156,6 +175,9 @@ def execute(args, *, show_json=True):
         return doctor()
     if args.action not in ("probe", "verify", "backup", "flash", "restore-save"):
         raise ValueError("Unknown cartridge operation")
+    # Only a confirmed interactive load can opt out. The flash and restore
+    # parsers never accept --no-backup.
+    skip_backup = args.action == "flash" and getattr(args, "no_backup", False)
     result = {"action": args.action}
     if hasattr(args, "rom"):
         rom = read(args.rom, CAPACITY)
@@ -189,9 +211,10 @@ def execute(args, *, show_json=True):
             return 0
         if args.apply.lower() != digest(data):
             raise ValueError("--apply requires the full SHA-256 from the preview")
-        if args.backup is None:
-            raise ValueError("--apply requires --backup <new-directory>")
-        args.directory = args.backup
+        if not skip_backup:
+            if args.backup is None:
+                raise ValueError("--apply requires --backup <new-directory>")
+            args.directory = args.backup
     if hasattr(args, "directory"):
         if os.path.lexists(args.directory) or not args.directory.parent.is_dir():
             raise ValueError("Use a new backup directory inside an existing folder")
@@ -207,33 +230,40 @@ def execute(args, *, show_json=True):
                 raise IOError("Installed ROM differs from input")
             result["verified"] = True
         else:
-            print("Comparing two complete ROM and save reads…", file=sys.stderr)
-            old_rom, old_save = backup(cart, args.directory)
-            if old_rom[0x100:0x150] != header:
-                raise IOError("Cartridge header changed during backup")
+            if skip_backup:
+                print("No backup. Checking the save and untouched sectors…", file=sys.stderr)
+                old_rom, old_save = None, cart.save()
+                if len(old_save) != SAVE:
+                    raise IOError("Incomplete save read before write")
+            else:
+                print("Comparing two complete ROM and save reads…", file=sys.stderr)
+                old_rom, old_save = backup(cart, args.directory)
+                if old_rom[0x100:0x150] != header:
+                    raise IOError("Cartridge header changed during backup")
+                if args.action != "backup":
+                    print(f"Backup verified at {args.directory}. Keep power connected.", file=sys.stderr)
             if args.action != "backup":
-                print(f"Backup verified at {args.directory}. Keep power connected.", file=sys.stderr)
+                if args.action == "flash":
+                    expected, expected_save = expected_flash(cart, rom, old_rom), old_save
+                else:
+                    if old_rom[:len(rom)] != rom:
+                        raise ValueError("Save restore refused. Installed ROM differs from --rom")
+                    expected, expected_save = old_rom, data
                 if cart.identify() != header or cart.save() != old_save:
                     raise IOError("Cartridge or save changed before write")
-                if args.action == "restore-save" and old_rom[:len(rom)] != rom:
-                    raise ValueError("Save restore refused. Installed ROM differs from --rom")
                 try:
                     if args.action == "flash":
                         cart.flash(rom)
-                        end = len(rom) + (-len(rom) % SECTOR)
-                        expected = rom + b"\xff" * (end - len(rom)) + old_rom[end:]
-                        expected_save = old_save
-                    else:
-                        if cart.save(data) != data:
-                            raise IOError("Save restore failed readback")
-                        expected, expected_save = old_rom, data
+                    elif cart.save(data) != data:
+                        raise IOError("Save restore failed readback")
                     if cart.identify() != expected[0x100:0x150]:
                         raise IOError("Unexpected cartridge header after write")
                     if cart.rom(CAPACITY) != expected or cart.save() != expected_save:
                         raise IOError("Final ROM or save check failed")
                 except (Exception, KeyboardInterrupt):
-                    print(f"Write incomplete or unverified. Retain {args.directory} for recovery.",
-                          file=sys.stderr)
+                    recovery = ("No backup was created." if skip_backup
+                                else f"Retain {args.directory} for recovery.")
+                    print(f"Write incomplete or unverified. {recovery}", file=sys.stderr)
                     raise
                 result["verified"] = True
     if show_json:

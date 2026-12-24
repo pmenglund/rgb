@@ -1,0 +1,60 @@
+{
+  "task": "D08",
+  "run_id": "20261224-210703",
+  "agent": "Codex",
+  "model": null,
+  "started_utc": "2026-12-24T21:07:03+00:00",
+  "ended_utc": "2026-12-24T21:12:12+00:00",
+  "elapsed_seconds": 309,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "baseline": "0da624380595cfe63bc96f1ca8ffa0502502fb0c",
+  "branch": "task/D08-no-backup",
+  "result_commit": null,
+  "goal": "Allow rgb load --no-backup and install a standalone Apple Silicon executable",
+  "hypothesis": "Untouched sectors can be verified from memory without storing a recovery copy.",
+  "environment": [
+    "macOS arm64",
+    "Python 3.9.6 and 3.14.3",
+    "rustc and cargo 1.100.1",
+    "PyInstaller 6.22.3"
+  ],
+  "commands": [
+    "python3 -B tools/chromatic/test_chromatic.py -k no_backup",
+    "python3.14 -B docs/journal/D07/measure.py",
+    "cargo xtask verify with pinned D04 archives in RGB_ARCHIVE_DIR",
+    "rgb load games --no-backup --dry-run",
+    "cargo xtask chromatic load <fixture> --no-backup --dry-run",
+    "python3.14 -m PyInstaller --onefile --name rgb with checkout game location and PyUSB hook exclusions",
+    "codesign --verify --strict ~/bin/rgb",
+    "rgb list",
+    "rgb load starforge --no-backup --dry-run"
+  ],
+  "tests": {
+    "host_passed_per_python": 55,
+    "added": 7,
+    "local_verify": "passed",
+    "rom_previews_per_mode": 34,
+    "usb_sessions": 0,
+    "physical_writes": 0,
+    "binary": "Mach-O arm64, signature verified, listing and previews passed outside the checkout",
+    "terminal": "picker preview and cancellation passed"
+  },
+  "review": "review-qa found no blockers. Hardware behavior remains unverified.",
+  "human_interventions": [
+    "Owner requested a compiled executable during implementation."
+  ],
+  "failed_attempts": [
+    "The sandbox blocked branch creation, build dependency downloads and startup semaphores. Retried with scoped authorization.",
+    "PyInstaller treated local usb.py as PyUSB. Excluded that package's build and runtime hooks, then verified the executable."
+  ],
+  "limitations": "Offline checks only. Local build has a checkout-specific game directory and must be rebuilt after future source changes. No hosted CI.",
+  "publication": "No binary, ROMs, saves or vendor images included.",
+  "sha256": {
+    "tools/chromatic/cli.py": "589d59776b52cb0b22174cf6881b3613172dc4b160f376874793f5a1015345b2",
+    "tools/chromatic/cartridge.py": "06594fc14f6c7e3f25cc64332b69e124af143ceb8f73c9cc29fe44eed386007f",
+    "tools/chromatic/test_chromatic.py": "4445c8f2ae1a213261fbd79182235d90bcaf6318645b9eff10ec8b7b950f8c8c",
+    "target/d08/dist/rgb": "37cd795450e893ba78f12fa373716507bf5456cb1a55aba96252c5f5777356ab"
+  }
+}

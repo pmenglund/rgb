@@ -140,6 +140,9 @@ class TestInputs(unittest.TestCase):
         for length in (0, c.BANK-1, c.BANK+1, c.CAPACITY+c.BANK):
             with self.assertRaises(ValueError):
                 cart.rom(length)
+        for offset in (-c.BANK, 1, c.CAPACITY, c.CAPACITY - c.BANK):
+            with self.assertRaises(ValueError):
+                cart.rom(2 * c.BANK, offset=offset)
         exchange.assert_not_called()
         exchange.side_effect = lambda request: request
         self.assertEqual(cart.select(255), c.BANK)
@@ -319,6 +322,90 @@ class TestCartridge(unittest.TestCase):
         self.assertEqual((backup / "game.gbc").read_bytes(), old)
         self.assertEqual((backup / "save.sav").read_bytes(), self.bus.save)
         self.assertEqual(self.bus.rom[:32768], self.game.read_bytes())
+
+    @contextmanager
+    def unbacked_load(self, *answers):
+        with patch.object(Path, "home", return_value=self.root), \
+                patch.object(cli, "backup", side_effect=AssertionError("unexpected backup")), \
+                patch.object(sys.stdin, "isatty", return_value=True), redirect_stdout(io.StringIO()) as out, \
+                patch.object(sys.stdout, "isatty", return_value=True), redirect_stderr(io.StringIO()) as err, \
+                patch.dict(os.environ, TERM="dumb"), patch("builtins.input", side_effect=answers) as prompt:
+            yield out, err, prompt
+        self.assertFalse((self.root/"RGB Backups").exists())
+
+    def test_no_backup_is_exclusive_and_load_only(self):
+        for args in (["load", "--no-backup", "--backup", "copy"], ["load", "--no-back"],
+                     ["flash", "game.gb", "--no-backup"],
+                     ["restore-save", "save.sav", "--rom", "game.gb", "--no-backup"]):
+            with self.subTest(args=args), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                cli.parse(args)
+            self.assertEqual(exc.exception.code, 2)
+        self.live.assert_not_called()
+
+    def test_no_backup_preview_and_cancel(self):
+        with self.unbacked_load() as (out, _, prompt), patch.object(cli, "GAMES", self.root):
+            self.assertEqual(cli.execute(cli.parse(["load", "--no-backup", "game demo", "--dry-run"])), 0)
+            self.assertIn("No recovery copy", out.getvalue())
+            prompt.assert_not_called()
+        with self.unbacked_load("1", "") as (out, _, prompt):
+            self.assertEqual(cli.execute(cli.parse(["load", str(self.root), "--no-backup"])), 1)
+            self.assertIn("without backing up", prompt.call_args.args[0])
+            self.assertIn("Cancelled", out.getvalue())
+        self.live.assert_not_called()
+
+    def test_no_backup_rechecks_preview(self):
+        def change_game(_):
+            self.game.write_bytes(fixture(32768, 77))
+            return "yes"
+        with self.unbacked_load() as (_, _, prompt):
+            prompt.side_effect = change_game
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                cli.execute(cli.parse(["load", str(self.game), "--no-backup"]))
+        self.live.assert_not_called()
+
+    def test_no_backup_directory_verifies_entire_cartridge(self):
+        old, save = bytes(self.bus.rom), bytes(self.bus.save)
+        with self.unbacked_load("1", "y") as (out, err, _), \
+                patch.object(self.cart, "rom", wraps=self.cart.rom) as read:
+            self.assertEqual(cli.execute(cli.parse(["load", str(self.root), "--no-backup"])), 0)
+            self.assertEqual(read.call_args_list, [unittest.mock.call(c.SECTOR, offset=c.SECTOR),
+                                                  unittest.mock.call(c.CAPACITY)])
+            self.assertIn("No backup was created", out.getvalue())
+            self.assertNotIn("Backup verified", err.getvalue())
+        self.assertEqual(self.bus.rom, self.game.read_bytes() + b"\xff"*32768 + old[c.SECTOR:])
+        self.assertEqual(self.bus.save, save)
+        self.assertEqual(list(self.root.iterdir()), [self.game])
+
+    def test_no_backup_full_size_game(self):
+        self.game.write_bytes(fixture(c.CAPACITY, 16))
+        with self.unbacked_load("yes"), patch.object(self.cart, "rom", wraps=self.cart.rom) as read:
+            self.assertEqual(cli.execute(cli.parse(["load", str(self.game), "--no-backup"])), 0)
+            read.assert_called_once_with(c.CAPACITY)
+        self.assertEqual(self.bus.rom, self.game.read_bytes())
+
+    def test_no_backup_blocks_unstable_or_short_reads(self):
+        save = bytes(self.bus.save)
+        header = bytes(self.bus.rom[0x100:0x150])
+        for name, reads in (("identify", [header, bytes(80)]), ("save", [save, bytes(c.SAVE)]),
+                            ("save", [b""]), ("rom", [b""])):
+            with self.subTest(name=name), self.unbacked_load("y"), patch.object(self.cart, name, side_effect=reads):
+                with self.assertRaises(IOError):
+                    cli.execute(cli.parse(["load", str(self.game), "--no-backup"]))
+                self.assertEqual(self.bus.sectors, [])
+
+    def test_no_backup_reports_unverified_writes(self):
+        flash = self.cart.flash
+
+        def faulty_flash(rom):
+            flash(rom)
+            self.bus.rom[-1] ^= 1
+
+        for fault in (faulty_flash, KeyboardInterrupt):
+            with self.unbacked_load("y") as (out, err, _), patch.object(self.cart, "flash", side_effect=fault):
+                with self.assertRaises((IOError, KeyboardInterrupt)):
+                    cli.execute(cli.parse(["load", str(self.game), "--no-backup"]))
+                self.assertIn("Write incomplete or unverified. No backup was created.", err.getvalue())
+                self.assertNotIn("Loaded and verified", out.getvalue())
 
     def test_flash_restore_and_verify(self):
         old, save = bytes(self.bus.rom), bytes(self.bus.save)

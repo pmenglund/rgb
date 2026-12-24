@@ -99,10 +99,11 @@ class Cartridge:
         self.write(0x2100, bank)
         return BANK
 
-    def rom(self, size):
-        if size % BANK or not BANK <= size <= CAPACITY:
-            raise ValueError("Invalid ROM read length")
-        return b"".join(self.read(self.select(i), BANK) for i in range(size // BANK))
+    def rom(self, size, *, offset=0):
+        if offset < 0 or offset % BANK or size % BANK or not BANK <= size <= CAPACITY - offset:
+            raise ValueError("Invalid ROM read length or offset")
+        banks = range(offset // BANK, (offset + size) // BANK)
+        return b"".join(self.read(self.select(i), BANK) for i in banks)
 
     def save(self, replacement=None):
         if replacement is not None and len(replacement) != SAVE:
