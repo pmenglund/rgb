@@ -1,0 +1,46 @@
+{
+  "task": "D06",
+  "run_id": "20261224-203817",
+  "agent": "Codex",
+  "model": null,
+  "started_utc": "2026-12-24T20:38:17+00:00",
+  "ended_utc": "2026-12-24T20:42:24+00:00",
+  "elapsed_seconds": 247,
+  "tokens": null,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "baseline": "eb24ad7514028c7f07c76c5e44f272103f430494 with local D04 and D05 files",
+  "result_commit": null,
+  "branch": "task/D06-game-picker",
+  "goal": "Select a ROM from a directory using the installed CLI",
+  "hypothesis": "Python curses and a numbered fallback cover common terminals",
+  "environment": [
+    "macOS arm64",
+    "Python 3.9.6 and 3.14.3"
+  ],
+  "commands": [
+    "python3 -B tools/chromatic/test_chromatic.py",
+    "cargo xtask verify with pinned D04 reference archives",
+    "rgb load --dry-run",
+    "rgb load games --dry-run"
+  ],
+  "tests": {
+    "host_passed": 22,
+    "local_verify": "passed",
+    "interactive": "normal and application cursor keys, filtering, page navigation, cancellation, small terminal, numbered fallback, external directory, separate confirmation",
+    "physical_write": false
+  },
+  "failed_attempts": [
+    "Initial normal Down key sequence cancelled selection. Added explicit fallback decoding and regression tests."
+  ],
+  "review": "review-ux-specialist, no blockers",
+  "human_interventions": [],
+  "limitations": "Single directory, no recursion. No hosted CI or live cartridge writes.",
+  "publication": "Keep game files private.",
+  "sha256": {
+    "tools/chromatic/picker.py": "2b084d07021321f05552595876f754be4a8628ed63038e2222304f2c4b1edb74",
+    "tools/chromatic/cli.py": "bc93675600bfb489ece0e62406510a96c4f79bf8bed4e702ac906e3cfe4c6fec",
+    "tools/chromatic/test_chromatic.py": "22c5d8bbcf84f7ea3925bc6d055dd08428bd365fb41a2ca16e384e16af2b9785",
+    "target/d06/ci.log": "7d8a8a7cfa942ad40735e89c4f9aebdfe65e3809938d30d63e288f0d99bdad86"
+  }
+}

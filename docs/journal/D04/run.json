@@ -1,0 +1,72 @@
+{
+  "task": "D04",
+  "run_id": "D04-20261224-201208",
+  "agent": "Codex",
+  "model": null,
+  "baseline": "eb24ad7514028c7f07c76c5e44f272103f430494",
+  "branch": "task/D04-chromatic-toolchain",
+  "result_commit": null,
+  "started_utc": "2026-12-24T20:12:08+00:00",
+  "ended_utc": "2026-12-24T20:22:33+00:00",
+  "elapsed_seconds": 625,
+  "active_seconds": null,
+  "tokens": null,
+  "queue_seconds": null,
+  "goal": "Integrate a local Codex cartridge utility into RGB.",
+  "hypothesis": "The existing cable and temporary Cart Clinic image provide enough access for host tools.",
+  "environment": {
+    "macOS": "27.3.1 arm64",
+    "rustc": "1.100.1",
+    "python": [
+      "3.9.6",
+      "3.14.3"
+    ],
+    "openFPGALoader": "1.2.0"
+  },
+  "commands": [
+    "brew install openfpgaloader",
+    "openFPGALoader --list-cables",
+    "cargo xtask chromatic doctor",
+    "cargo xtask chromatic flash target/multicart/rgb-multicart.gbc",
+    "python3 -B tools/chromatic/test_chromatic.py -v",
+    "sh tools/verify-reference.sh --fetch-only target/chromatic/inputs",
+    "RGB_ARCHIVE_DIR=\"$PWD/target/chromatic/inputs\" cargo xtask verify"
+  ],
+  "attempts": [
+    "Network sandbox blocked pinned inputs. Approved reference fetch passed.",
+    "First verify wrapper used reserved zsh status variable. Subsequent full runs returned success."
+  ],
+  "results": {
+    "local_foundation_verify": "passed",
+    "synthetic_tests": 13,
+    "pseudo_terminal": "macOS simulated serial probe, dump, flash, verify and restore passed",
+    "full_size_simulation": {
+      "capacity": 4194304,
+      "sectors_written": 8,
+      "input_sha256": "502d8277d79266fde4a94119582611a09d41713c3385c7cf07965a8df2c5e63c",
+      "relative_replies_elapsed_seconds": 10.456,
+      "rom_and_save_verified": true
+    },
+    "live_usb": "device absent",
+    "hosted_ci": null
+  },
+  "reviews": [
+    "review-qa: accept exact window offsets and reset after timeout",
+    "review-security: full erase verification and read-array cleanup"
+  ],
+  "publication": [
+    "Keep cartridge images, vendor configuration, saves, and local logs private.",
+    "The software separates preview from live use.",
+    "Testing used an independent synthetic cartridge and both address conventions."
+  ],
+  "human_interventions": [],
+  "next_steps": "Read-only acceptance on owner hardware before considering a live write.",
+  "sha256": {
+    "tools/chromatic/test_chromatic.py": "e4133680615746a080f7d172c6c4fe5f1accd9760f4a9569ec9a418bc05d2949",
+    "tools/chromatic/cartridge.py": "d20966d62543aec7aba45926f0f4d48cfb68b7a0f7f3d6127322933f1595650a",
+    "tools/chromatic/cli.py": "645d455e5e418f3ecec420890a56ef2fbdd17629e77e5d3039d8aae782c50421",
+    "tools/chromatic/usb.py": "09f8c26e41e6fa5a4f26a7c0175651f5bfe985fe503f131ca890b6a9f9045c96",
+    "crates/xtask/src/main.rs": "30ed43edd83314c6b0b9c133784e663127f77a7d135321a39cfe5ff1e3b0eb4f",
+    "target/chromatic/final.log": "d73512159bd0ebea75c3ca559298d842b5a7307c6baf6a6c92a38542f9b96501"
+  }
+}

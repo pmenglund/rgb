@@ -66,10 +66,12 @@ fn help() {
     println!("Usage: cargo xtask new-game <directory>");
     println!("       {}", multicart::USAGE);
     println!("       {}", multicart::VERIFY_PLAY_USAGE);
+    println!("       cargo xtask chromatic <command> [options]");
     println!("       cargo xtask pocket <rom>");
     println!("       cargo xtask <task> [task ...]\n\nAvailable tasks:");
     println!("  new-game <directory>  Create a standalone Pressure Plate game");
     println!("  pocket <rom>          Build and launch RGB Pocket on macOS");
+    println!("  chromatic --help      Inspect, back up, verify or program a Codex cartridge");
     println!("  verify\n  verify-vm");
     for (name, _) in SCRIPT_TASKS {
         println!("  {name}");
@@ -219,6 +221,7 @@ fn verify() -> io::Result<()> {
         "--locked",
         "--offline",
     ]))?;
+    run(Command::new("python3").args(["-B", "tools/chromatic/test_chromatic.py"]))?;
     run(Command::new("python3").args(["-B", "tools/test-multicart-layout.py"]))?;
     run(Command::new("python3").args(["-B", "tools/test-inspection-contract.py"]))?;
     run(Command::new("python3").args(["-B", "tools/test-compact-benchmark.py"]))?;
@@ -276,6 +279,13 @@ fn main() -> io::Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()?;
+    if tasks.peek().map(String::as_str) == Some("chromatic") {
+        // Keep the caller's working directory for ROM and backup paths.
+        return run(Command::new("python3")
+            .arg("-B")
+            .arg(root.join("tools/chromatic/cli.py"))
+            .args(tasks.skip(1)));
+    }
     if tasks.peek().map(String::as_str) == Some("multicart") {
         let Some(options) = multicart::parse(tasks.skip(1)) else {
             eprintln!("Usage: {}", multicart::USAGE);

@@ -1,0 +1,252 @@
+"""RGB Chromatic CLI. Every hardware operation other than doctor interrupts playback."""
+# SPDX-License-Identifier: MIT
+import argparse
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import zipfile
+
+from inputs import read_regular as read
+import picker
+import usb
+from cartridge import CAPACITY, SAVE, SECTOR, backup, digest, validate_rom
+
+
+GAMES = Path(__file__).resolve().parents[2] / "games"
+
+
+def games(folder=None):
+    folder = GAMES if folder is None else folder
+    if not folder.is_dir():
+        return []
+    return sorted((p for p in folder.iterdir() if p.suffix.lower() in (".gb", ".gbc")
+                   and p.is_file() and not p.is_symlink() and p.name.isprintable()),
+                  key=lambda p: p.name.casefold())
+
+
+def find_game(name):
+    path = Path(os.path.expanduser(name))
+    if "/" in name or (path.suffix.lower() in (".gb", ".gbc") and os.path.lexists(path)):
+        return path.absolute()
+    matches = [p for p in games() if name.casefold() in (p.name.casefold(), p.stem.casefold())]
+    if len(matches) == 1:
+        return matches[0]
+    if matches:
+        raise ValueError(f"Multiple games match {name!r}. Supply a full path")
+    raise ValueError(f"No game named {name!r} in {GAMES}. Supply a file path or run list")
+
+
+def parse(argv, prog="cargo xtask chromatic"):
+    parser = argparse.ArgumentParser(
+        prog=prog, allow_abbrev=False,
+        description="RGB Codex cartridge tools. Finish playing before a live operation. "
+                    "Flash and restore are offline previews until --apply is supplied.",
+        epilog=f"Try {prog} list or {prog} load starforge --dry-run")
+    tasks = parser.add_subparsers(dest="action", required=True)
+    tasks.add_parser("list", help="list .gb and .gbc files in this checkout's games folder")
+    load = tasks.add_parser("load", help="choose a game, confirm, back up and flash",
+                            description="Check the game offline, then ask before replacing the "
+                                        "cartridge. A full backup is automatic.", allow_abbrev=False)
+    load.add_argument("game", nargs="?", metavar="GAME_OR_FOLDER",
+                      help="game name, ROM file, or directory to browse (default: games/)")
+    load.add_argument("--dry-run", action="store_true", help="preview without USB access")
+    load.add_argument("--backup", type=Path, help="new backup directory (default under ~/RGB Backups)")
+    tasks.add_parser("doctor", help="check USB, loader and cached image without interrupting play")
+    tasks.add_parser("probe", help="temporarily start Cart Clinic and identify the cartridge")
+    tasks.add_parser("backup", help="back up the full ROM and save twice and compare").add_argument(
+        "directory", type=Path, help="new private directory")
+    tasks.add_parser("verify", help="compare a game with the installed ROM").add_argument("rom", type=Path)
+    for name, help_text in (("flash", "program a homebrew ROM"),
+                            ("restore-save", "replace the full 32 KiB save for the installed ROM")):
+        command = tasks.add_parser(name, help=help_text, description=help_text.capitalize() +
+                                   ". Defaults to an offline preview.", allow_abbrev=False)
+        if name == "restore-save":
+            command.add_argument("save", type=Path)
+            command.add_argument("--rom", required=True, type=Path, help="matching installed ROM")
+        else:
+            command.add_argument("rom", type=Path)
+        command.add_argument("--apply", metavar="SHA256", help="write only this exact previewed file")
+        command.add_argument("--backup", type=Path, help="new backup directory required with --apply")
+    return parser.parse_args(argv)
+
+
+def doctor():
+    status = {}
+    for name, check in (("USB", usb.discover), ("loader", usb.loader), ("image", usb.image)):
+        try:
+            value = check()
+            status[name] = {"ok": True, "detail": usb.IMAGE if name == "image" else value}
+        except (OSError, ValueError, subprocess.SubprocessError, zipfile.BadZipFile) as error:
+            status[name] = {"ok": False, "detail": str(error)}
+    print(json.dumps(status, indent=2))
+    return 0 if all(v["ok"] for v in status.values()) else 1
+
+
+def unique_fields(pairs):
+    record = dict(pairs)
+    if len(record) != len(pairs):
+        raise ValueError("Duplicate field in backup manifest")
+    return record
+
+
+def load_game(args):
+    folder = GAMES if args.game is None else Path(os.path.expanduser(args.game))
+    if args.game is None or (args.game and folder.is_dir()):
+        folder = folder.absolute()
+        if not str(folder).isprintable():
+            raise ValueError("Use a directory path without control characters")
+        path = picker.choose(folder, games(folder))
+        if path is None:
+            print("Cancelled. No device access.")
+            return 1
+    else:
+        path = find_game(args.game)
+    if not str(path).isprintable():
+        raise ValueError("Use a ROM path without control characters")
+    data = read(path, CAPACITY)
+    validate_rom(data)
+    sha = digest(data)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%fZ")
+    directory = args.backup or Path.home() / "RGB Backups" / stamp
+    directory = directory.absolute()
+    if not str(directory).isprintable() or os.path.lexists(directory):
+        raise ValueError("Choose a new backup directory without control characters")
+    if args.backup and not directory.parent.is_dir():
+        raise ValueError("The backup parent directory must already exist")
+    mapper = "ROM only" if data[0x147] == 0 else "MBC5"
+    ram = {0: 0, 2: 8, 3: 32}[data[0x149]]
+    print(f"Game     {path} ({len(data) // 1024} KiB)\nHeader   {mapper}, {ram} KiB RAM"
+          f"\nSHA-256  {sha}\nBackup   {directory}")
+    if args.dry_run:
+        print("Preview only. No device access.")
+        return 0
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        raise ValueError("Load requires an interactive terminal. Use --dry-run or flash --help")
+    print("This replaces the game on Player 01. The new game may overwrite the previous save.")
+    try:
+        answer = input("Back up the cartridge and load this game? [y/N] ")
+    except (EOFError, KeyboardInterrupt):
+        answer = ""
+    if answer.strip().casefold() not in ("y", "yes"):
+        print("Cancelled. No device access.")
+        return 1
+    if not args.backup:
+        directory.parent.mkdir(mode=0o700, exist_ok=True)
+    # Reuse flash's second file read and hash gate, including for a changed file.
+    result = execute(argparse.Namespace(action="flash", rom=path, apply=sha, backup=directory),
+                     show_json=False)
+    print(f"Loaded and verified {path.name}. Backup saved in {directory}")
+    return result
+
+
+def execute(args, *, show_json=True):
+    if args.action == "list":
+        files = games()
+        if not files:
+            print(f"No .gb or .gbc files found in {GAMES}")
+        for path in files:
+            print(path.name)
+        return 0
+    if args.action == "load":
+        return load_game(args)
+    if args.action == "doctor":
+        return doctor()
+    if args.action not in ("probe", "verify", "backup", "flash", "restore-save"):
+        raise ValueError("Unknown cartridge operation")
+    result = {"action": args.action}
+    if hasattr(args, "rom"):
+        rom = read(args.rom, CAPACITY)
+        validate_rom(rom)
+        result.update(rom_bytes=len(rom), rom_sha256=digest(rom))
+    if args.action in ("flash", "restore-save"):
+        data = rom if args.action == "flash" else read(args.save, SAVE)
+        if args.action == "restore-save" and len(data) != SAVE:
+            raise ValueError("Save must contain exactly 32768 bytes")
+        if args.action == "restore-save":
+            manifest = args.save.parent / "backup.json"
+            try:
+                metadata = read(manifest, 4096)
+            except FileNotFoundError:
+                if manifest.is_symlink():
+                    raise ValueError("Broken backup manifest link")
+                print("Raw save has no backup manifest. Confirm its origin before writing.", file=sys.stderr)
+            else:
+                try:
+                    info = json.loads(metadata, object_pairs_hook=unique_fields)
+                except RecursionError as error:
+                    raise ValueError("Backup manifest is nested too deeply") from error
+                if not isinstance(info, dict) or info.get("save_sha256") != digest(data):
+                    raise ValueError("Save differs from its RGB backup record")
+                if info.get("rom_sha256") != digest(rom):
+                    raise ValueError("Backup does not identify this ROM")
+        result.update(input_sha256=digest(data), input_bytes=len(data))
+        if args.apply is None:
+            print(json.dumps(dict(result, mode="offline preview"), indent=2))
+            print(f"To write, add --apply {digest(data)} --backup <new-directory>")
+            return 0
+        if args.apply.lower() != digest(data):
+            raise ValueError("--apply requires the full SHA-256 from the preview")
+        if args.backup is None:
+            raise ValueError("--apply requires --backup <new-directory>")
+        args.directory = args.backup
+    if hasattr(args, "directory"):
+        if os.path.lexists(args.directory) or not args.directory.parent.is_dir():
+            raise ValueError("Use a new backup directory inside an existing folder")
+        result["backup"] = str(args.directory)
+    print("Starting temporary Cart Clinic session. Keep USB and power connected.", file=sys.stderr)
+    with usb.session() as cart:
+        header = cart.identify()
+        if args.action == "probe":
+            result.update(chip="ISSI IS29GL032", header_sha256=digest(header),
+                          mapper=header[0x47], header_valid=(sum(header[0x34:0x4E]) + 25) % 256 == 0)
+        elif args.action == "verify":
+            if cart.rom(len(rom)) != rom:
+                raise IOError("Installed ROM differs from input")
+            result["verified"] = True
+        else:
+            print("Comparing two complete ROM and save reads…", file=sys.stderr)
+            old_rom, old_save = backup(cart, args.directory)
+            if old_rom[0x100:0x150] != header:
+                raise IOError("Cartridge header changed during backup")
+            if args.action != "backup":
+                print(f"Backup verified at {args.directory}. Keep power connected.", file=sys.stderr)
+                if cart.identify() != header or cart.save() != old_save:
+                    raise IOError("Cartridge or save changed before write")
+                if args.action == "restore-save" and old_rom[:len(rom)] != rom:
+                    raise ValueError("Save restore refused. Installed ROM differs from --rom")
+                try:
+                    if args.action == "flash":
+                        cart.flash(rom)
+                        end = len(rom) + (-len(rom) % SECTOR)
+                        expected = rom + b"\xff" * (end - len(rom)) + old_rom[end:]
+                        expected_save = old_save
+                    else:
+                        if cart.save(data) != data:
+                            raise IOError("Save restore failed readback")
+                        expected, expected_save = old_rom, data
+                    if cart.identify() != expected[0x100:0x150]:
+                        raise IOError("Unexpected cartridge header after write")
+                    if cart.rom(CAPACITY) != expected or cart.save() != expected_save:
+                        raise IOError("Final ROM or save check failed")
+                except (Exception, KeyboardInterrupt):
+                    print(f"Write incomplete or unverified. Retain {args.directory} for recovery.",
+                          file=sys.stderr)
+                    raise
+                result["verified"] = True
+    if show_json:
+        print(json.dumps(result, indent=2))
+    return 0
+
+
+def main(prog="cargo xtask chromatic"):
+    try:
+        return execute(parse(sys.argv[1:] or ["--help"], prog))
+    except (OSError, ValueError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
+        sys.exit(f"Chromatic error: {exc}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

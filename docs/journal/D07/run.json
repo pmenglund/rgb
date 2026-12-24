@@ -1,0 +1,126 @@
+{
+  "task": "D07",
+  "run_id": "20261224-204234",
+  "agent": "Codex",
+  "model": null,
+  "started_utc": "2026-12-24T20:42:34+00:00",
+  "ended_utc": "2026-12-24T20:57:10+00:00",
+  "elapsed_seconds": 876,
+  "tokens": null,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "baseline": "eb24ad7514028c7f07c76c5e44f272103f430494 with local D04, D05 and D06 files",
+  "branch": "task/D07-loader-checks",
+  "result_commit": null,
+  "goal": "Compare other Chromatic tools and defend ROM and save operations with host tests",
+  "hypothesis": "Malformed inputs, changed media and interrupted I/O can evade successful-path tests.",
+  "environment": [
+    "macOS arm64",
+    "Python 3.9.6 and 3.14.3",
+    "rustc 1.100.1",
+    "cargo 1.100.1"
+  ],
+  "commands": [
+    "python3 -B tools/chromatic/test_chromatic.py",
+    "python3.14 -B docs/journal/D07/measure.py",
+    "rgb load <each local ROM> --dry-run",
+    "openFPGALoader --list-cables",
+    "cargo xtask verify with pinned D04 archives in RGB_ARCHIVE_DIR"
+  ],
+  "tests": {
+    "host_passed_each_python": 48,
+    "initial_host_tests": 22,
+    "offline_rom_previews_passed": 33,
+    "local_verify": "passed",
+    "usb_sessions": 0,
+    "physical_write": false,
+    "in_process_line_coverage": {
+      "cartridge.py": {
+        "executed": 174,
+        "executable": 174,
+        "missing": []
+      },
+      "cli.py": {
+        "executed": 205,
+        "executable": 221,
+        "missing": [
+          24,
+          100,
+          108,
+          116,
+          118,
+          131,
+          132,
+          149,
+          158,
+          174,
+          180,
+          245,
+          246,
+          247,
+          248,
+          252
+        ]
+      },
+      "inputs.py": {
+        "executed": 30,
+        "executable": 30,
+        "missing": []
+      },
+      "picker.py": {
+        "executed": 105,
+        "executable": 123,
+        "missing": [
+          16,
+          40,
+          83,
+          89,
+          90,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100,
+          125,
+          138,
+          139,
+          140,
+          141,
+          143,
+          144
+        ]
+      },
+      "usb.py": {
+        "executed": 173,
+        "executable": 173,
+        "missing": []
+      }
+    },
+    "executed": 687,
+    "executable": 721
+  },
+  "review": {
+    "review-qa": "Preserve the operation diagnostic if reset also fails. Added a simultaneous failure test.",
+    "review-security": "Warn on interrupted FPGA reset and reject symlink and FIFO lock files. Added regression tests."
+  },
+  "human_interventions": [
+    "Owner clarified other Chromatic flashing tools as comparison targets."
+  ],
+  "failed_attempts": [
+    "An initial fdopen prototype leaked descriptors on directory errors. Open with a custom opener closes the descriptor. The regression test covers this case.",
+    "The first lock test expected different wording. Updated the assertion to the existing error.",
+    "Exploration before scope clarification included a long socket path and stale Pocket fixtures. Rebuilt isolated fixtures. Separate Pocket integration probes encountered a local permission error, server exit and absent jsonschema. Pocket and emulator experiments are excluded from the delivered changes."
+  ],
+  "limitations": "All Chromatic device interactions simulated. No live USB timing, boot or persistence validation. No hosted CI. The full local verifier skips its independent pinned CPU vector test by default.",
+  "publication": "Keep ROMs, saves, personal paths and vendor bitstreams private. Reference links are in PROGRESS.md.",
+  "sha256": {
+    "tools/chromatic/README.md": "5d6be13dd2250bb4066b42011b37b648d1e9337ee08b9cbed4a8a465a9f8410f",
+    "tools/chromatic/cartridge.py": "6beb81b9861bdf62670ecc831359d4074b29fbb3b8011ee36ace7c8d768df44d",
+    "tools/chromatic/cli.py": "c904a9bf5ab2ee399b94ce3f44f13d6975889570960f469c4b57c0fdea3160e4",
+    "tools/chromatic/inputs.py": "f581ef6aa68c0f0422b8797ec1bafc9477d362546824f44da587665c984bdc85",
+    "tools/chromatic/picker.py": "2b084d07021321f05552595876f754be4a8628ed63038e2222304f2c4b1edb74",
+    "tools/chromatic/test_chromatic.py": "ef20a019d96fe16455f1baf0a9469d1aa6b9b9aa295b6c70687a200cb0811b77",
+    "tools/chromatic/usb.py": "d13b8c65f093350719fd42d903108bdf23ff35dee16e5f5c6008b0145175cb3e"
+  }
+}

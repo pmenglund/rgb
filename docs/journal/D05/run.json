@@ -1,0 +1,49 @@
+{
+  "task": "D05",
+  "run_id": "20261224-203358",
+  "baseline": "eb24ad7514028c7f07c76c5e44f272103f430494 plus the working D04 files",
+  "result_commit": null,
+  "branch": "task/D05-rgb-command",
+  "agent": "Codex",
+  "model": null,
+  "started_utc": "2026-12-24T20:33:58+00:00",
+  "ended_utc": "2026-12-24T20:38:07+00:00",
+  "elapsed_seconds": 249,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "goal": "Use rgb from any directory without calling Cargo",
+  "hypothesis": "Reuse D04 flash with the digest of the confirmed preview and an automatic backup",
+  "tools": [
+    "macOS arm64",
+    "Python 3.9.6 and 3.14.3",
+    "Rust 1.100.1"
+  ],
+  "commands": [
+    "python3 -B tools/chromatic/test_chromatic.py",
+    "cargo xtask verify with pinned D04 archives",
+    "rgb list",
+    "rgb doctor",
+    "rgb load starforge --dry-run",
+    "cargo xtask chromatic load ember-escape --dry-run"
+  ],
+  "results": {
+    "cartridge_tests": 17,
+    "passed": true,
+    "rom_inputs_checked": 33,
+    "local_verify": "passed before the additional backup contention test assertion",
+    "passive_usb": "passed",
+    "live_write": false
+  },
+  "failures": [],
+  "human_interventions": [],
+  "review": "review-qa suggested backup contention coverage, added and reran",
+  "limitations": "No live writes or hosted CI",
+  "publication": "Keep game and save contents local. No games bundled.",
+  "sha256": {
+    "tools/rgb": "eef78647709d6183c5487c0e1b95f9d5f9bd3eda6a78a94bbcb7a1df4efb2621",
+    "tools/chromatic/cli.py": "137b645f8f285fdb6859dfe9053e7ae0e52526cee8ae935a1581cbae8e33a845",
+    "tools/chromatic/test_chromatic.py": "215fdd3345f7d16a7f90e4977ffea00dc500264948aec6c804571dbf0e32fe90",
+    "target/d05/ci.log": "fa61fc54e3c8629c4760f58feeabf840fa612a24542d8a14719c765127eeb85c"
+  }
+}
