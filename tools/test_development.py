@@ -1,6 +1,8 @@
 """Host-only setup and launcher tests with a disposable, space-containing home."""
 from hashlib import sha256
+import io
 import json
+import tarfile
 import os
 from pathlib import Path
 import shlex
@@ -12,6 +14,7 @@ import unittest
 from unittest.mock import patch
 
 import development
+import prebuilt
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = json.loads((ROOT / "reference/rust-target.json").read_text())
@@ -175,16 +178,113 @@ cp -R "$HOME/fixtures/emulator/bin" "$3/" """)
         executable(root / "tools/build-sm83-toolchain.sh", 'cp -R "$HOME/fixtures/rust-z80/build" "$1/"')
         with patch.dict(os.environ, self.env, clear=True):
             with self.assertRaises(subprocess.CalledProcessError):
-                development.setup(root, LOCK, True, False)
+                development.setup(root, LOCK, True, False, from_source=True)
             self.assertFalse((self.base / "rust-z80").exists())
             (self.home / "online").touch()
-            development.setup(root, LOCK, True, False)
+            development.setup(root, LOCK, True, False, from_source=True)
         commands = (self.home / "log").read_text()
         self.assertIn(LOCK["rust"]["commit"], commands)
         self.assertIn("--rev " + LOCK["rust_gb"]["commit"], commands)
         self.assertIn("fetch --locked --manifest-path tools/rom/Cargo.toml", commands)
         self.assertIn("pip install --require-hashes --only-binary=:all:", commands)
         self.assertFalse((self.base / "emulator/.rgb-installing").exists())
+
+    def archive(self, extra=None, *, wrong_host=False, missing=False):
+        src = self.base / "rust-z80"
+        fixture = self.home / "toolchain"
+        if src.exists():
+            src.rename(fixture)
+        stage = fixture / "build" / HOST / "stage1"
+        compiler = stage / "bin/rustc"
+        executable(compiler, f'''if [ "$1" = -vV ]; then
+    echo 'host: {"wrong" if wrong_host else HOST}'
+    echo 'commit-hash: {LOCK["rust"]["commit"]}'
+else
+    (cd "$(dirname "$0")/.." && pwd -P)
+fi''')
+        record = stage / "rgb-toolchain.json"
+        data = json.loads(record.read_text())
+        data["checksums"] = f"{sha256(compiler.read_bytes()).hexdigest()}  bin/rustc\n"
+        record.write_text(json.dumps(data))
+        archive = self.home / "download"
+        with tarfile.open(archive, "w:gz") as files:
+            for path in fixture.rglob("*"):
+                if not path.is_file() or (missing and path.name == "llvm-size"):
+                    continue
+                info = tarfile.TarInfo("rust-z80/" + str(path.relative_to(fixture)))
+                info.mode = 0o755 if os.access(path, os.X_OK) else 0o644
+                info.size = path.stat().st_size
+                with path.open("rb") as src:
+                    files.addfile(info, src)
+            for name in ("rust/COPYRIGHT", "rust/LICENSE-APACHE", "rust/LICENSE-MIT", "llvm/LICENSE.TXT",
+                         "llvm/compiler-rt/lib/builtins/sm83/LICENSE"):
+                info = tarfile.TarInfo("notices/" + name)
+                info.size = 3
+                files.addfile(info, io.BytesIO(b"abc"))
+            if extra:
+                files.addfile(extra)
+        pins = json.loads((ROOT / "reference/prebuilt.json").read_text())
+        pins[HOST].update(bytes=archive.stat().st_size, sha256=sha256(archive.read_bytes()).hexdigest())
+        reference = self.home / "reference"
+        reference.mkdir(exist_ok=True)
+        (reference / "prebuilt.json").write_text(json.dumps(pins))
+        return archive, self.base / "downloads" / pins[HOST]["file"]
+
+    def test_prebuilt_pins_match_target_and_ci(self):
+        pins = json.loads((ROOT / "reference/prebuilt.json").read_text())
+        cache = json.loads((ROOT / "reference/pocket-compiler.json").read_text())
+        for name in ("rust", "llvm"):
+            self.assertEqual(pins[name], LOCK[name]["commit"])
+        self.assertEqual(pins[HOST]["sha256"], cache["archive_sha256"])
+        for host in development.HOSTS:
+            self.assertRegex(pins[host]["sha256"], "^[0-9a-f]{64}$")
+            self.assertRegex(pins[host]["release"], "^[a-z0-9-]+$")
+
+    def test_download_and_offline_compiler(self):
+        archive, cache = self.archive()
+        with patch.object(prebuilt, "download", side_effect=lambda _, dest: shutil.copyfile(archive, dest)) as fetch:
+            (self.home / "tools").symlink_to(ROOT / "tools")
+            shutil.copyfile(ROOT / "reference/rust-target.json", self.home / "reference/rust-target.json")
+            with patch.dict(os.environ, self.env, clear=True):
+                development.setup(self.home, LOCK, True, False)
+            src = self.base / "rust-z80"
+            self.assertEqual((src / "notices/rust/COPYRIGHT").read_bytes(), b"abc")
+            self.assertEqual(cache.read_bytes(), archive.read_bytes())
+            src.rename(self.home / "first")
+            prebuilt.install(self.home, self.base, HOST, LOCK, True)
+            self.assertEqual(fetch.call_count, 1)
+        self.assertIn("Ready to build", self.rgb("setup", "--offline", "--pyboy"))
+
+    def test_download_rejects_corruption_before_extraction(self):
+        archive, cache = self.archive()
+        with patch.object(prebuilt, "download", side_effect=lambda _, dest: dest.write_bytes(
+                bytes(archive.stat().st_size))), patch.object(prebuilt, "unpack") as unpack:
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                prebuilt.install(self.home, self.base, HOST, LOCK, False)
+            unpack.assert_not_called()
+            self.assertFalse(cache.exists())
+            self.assertFalse((self.base / "rust-z80").exists())
+        cache.symlink_to(archive)
+        with self.assertRaises(ValueError):
+            prebuilt.install(self.home, self.base, HOST, LOCK, True)
+
+    def test_bad_archives_do_not_publish(self):
+        options = [dict(wrong_host=True), dict(missing=True)]
+        for name, kind in (("notices/../../escape", tarfile.REGTYPE), ("/absolute", tarfile.REGTYPE),
+                           ("notices/link", tarfile.SYMTYPE), ("notices/hardlink", tarfile.LNKTYPE),
+                           ("notices/fifo", tarfile.FIFOTYPE), ("rust-z80/random", tarfile.REGTYPE)):
+            entry = tarfile.TarInfo(name)
+            entry.type = kind
+            entry.linkname = "outside"
+            options.append(dict(extra=entry))
+        for case in options:
+            archive, cache = self.archive(**case)
+            cache.parent.mkdir(exist_ok=True)
+            shutil.copyfile(archive, cache)
+            with self.assertRaises(ValueError):
+                prebuilt.install(self.home, self.base, HOST, LOCK, True)
+            self.assertFalse((self.base / "rust-z80").exists())
+            self.assertFalse((self.base / "escape").exists())
 
     def test_project_rejects_invalid_records(self):
         (self.home / ".rgb-project").write_text("rgb-starter-v2\n")

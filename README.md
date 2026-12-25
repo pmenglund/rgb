@@ -11,12 +11,14 @@ tools/rgb setup
 tools/rgb doctor
 ```
 
-Setup reuses the pinned SM83 compiler and `cargo-gb` under `~/.local/share/rgb/sm83`. It builds missing tools from the [pinned sources](reference/rust-target.json) and fetches locked dependencies for games and the Rust ROM tools. A first compiler build needs network access and can take several minutes. Install Rust and Cargo 1.89 or later, Git, a C/C++ toolchain, CMake, Ninja, Python 3, jq and shasum first. [Manual bootstrap details](docs/journal/T01/BUILD.md)
+Install Rust and Cargo 1.89 or later, Git, a native linker, Python 3, curl, jq and shasum. Setup reuses installed tools under `~/.local/share/rgb/sm83`. On a new installation it downloads the SM83 compiler and LLVM utilities for your host. It checks the [pinned size and SHA-256](reference/prebuilt.json) before extraction, verifies the compiler and keeps the archive in `downloads/` for reuse. The compiler licenses are in `rust-z80/notices/`. Setup still builds the pinned `cargo-gb` packager and fetches locked dependencies for games and the Rust ROM tools.
+
+Use `tools/rgb setup --from-source` to build a missing compiler from the [pinned sources](reference/rust-target.json) instead. This also needs a C/C++ toolchain, CMake and Ninja. [Manual bootstrap details](docs/journal/T01/BUILD.md)
 
 - **macOS** — Setup uses an existing RGB Pocket app under `~/Applications` or `/Applications`, or builds a private copy with Xcode and [Pocket’s host Rust toolchain](apps/RGBPocket/README.md). Run `tools/rgb setup --pyboy` to add independent replay tests.
 - **Linux** — Setup creates a private PyBoy environment from [hash-pinned wheels](tools/emulator-requirements.txt). Install Python 3.13 with venv support.
 
-Run `tools/rgb setup --offline` to use existing tools and cached dependencies. If a pin or checksum fails, inspect the reported installation before moving it aside and rerunning setup. RGB leaves shell profiles alone. New starters and target tasks select the tools for each build, preserving a pinned compiler already on PATH and explicit `RGB_LLVM_BIN`, `RGB_EMULATOR_PYTHON` and `RGB_POCKET_APP` settings. Host builds keep using the host compiler.
+Run `tools/rgb setup --offline` to use an installed or cached compiler, existing packager and player, and cached Cargo dependencies. If a pin or checksum fails, inspect the reported installation before moving it aside and rerunning setup. RGB leaves shell profiles alone. New starters and target tasks select the tools for each build, preserving a pinned compiler already on PATH and explicit `RGB_LLVM_BIN`, `RGB_EMULATOR_PYTHON` and `RGB_POCKET_APP` settings. Host builds keep using the host compiler.
 
 Use a trusted checkout and inspect any pre-existing installation before first setup. Setup records local hashes for the managed compiler, packager, LLVM tools and player entry points in `~/.config/rgb/sm83.json`. Later builds check for changes before using them. This detects local changes after setup and does not authenticate the original build. If you intentionally replace a recorded tool, verify the replacement and move the old record aside before rerunning setup.
 

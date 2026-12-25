@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 import managed_tools
+import prebuilt
 
 
 PREREQUISITES = ("cargo", "rustc", "jq", "shasum", "python3")
@@ -126,7 +127,7 @@ def diagnose(root, lock, require_pyboy):
     return checks
 
 
-def setup(root, lock, require_pyboy, offline):
+def setup(root, lock, require_pyboy, offline, from_source=False):
     managed_tools.check()
     home = Path.home() / ".local/share/rgb/sm83"
     for tool in PREREQUISITES:
@@ -144,16 +145,20 @@ def setup(root, lock, require_pyboy, offline):
         print("Running", *args, flush=True)
         subprocess.run(args, cwd=root, check=True)
 
-    def fresh(path):
+    def fresh(path, *, cached=False):
         if os.path.lexists(path):
             raise ValueError(f"Incomplete installation at {path}. Inspect it and move it aside before retrying")
-        if offline:
+        if offline and not cached:
             raise ValueError(f"Missing {path}. Rerun rgb setup without --offline")
 
     rust = lock["rust"]
     src = home / "rust-z80"
-    if not (src / "build" / host / "stage1/bin/rustc").is_file():
-        fresh(src)
+    missing = not (src / "build" / host / "stage1/bin/rustc").is_file()
+    if missing:
+        fresh(src, cached=not from_source)
+    if missing and not from_source:
+        prebuilt.install(root, home, host, lock, offline)
+    elif missing:
         for tool in ("git", "cmake", "ninja", "cc", "c++"):
             if not shutil.which(tool):
                 raise ValueError(f"Building Rust-Z80 requires {tool}. See docs/journal/T01/BUILD.md")
@@ -232,7 +237,7 @@ def run(root, args):
         if args.action == "setup":
             old_mask = os.umask(0o077)
             try:
-                setup(root, lock, require_pyboy, args.offline)
+                setup(root, lock, require_pyboy, args.offline, args.from_source)
             finally:
                 os.umask(old_mask)
         checks = diagnose(root, lock, require_pyboy)

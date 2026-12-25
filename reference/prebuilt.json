@@ -1,0 +1,16 @@
+{
+  "rust": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+  "llvm": "3363179afe9a06272d1da3036476767a0232f4ba",
+  "x86_64-unknown-linux-gnu": {
+    "release": "pocket-sm83-linux-09f8570-v1",
+    "file": "sm83-linux-amd64.tar.gz",
+    "bytes": 281305230,
+    "sha256": "7905fb290ded8b150851b38635e0d83ae3f4276086243a102571ef7b7ccb9ce4"
+  },
+  "aarch64-apple-darwin": {
+    "release": "sm83-macos-09f8570-v1",
+    "file": "sm83-macos-arm64.tar.gz",
+    "bytes": 223187687,
+    "sha256": "fe872b62ba1ca40da8af894f7c2d155e1fae5e45884d6bca1ab2b0b25bdfbc4a"
+  }
+}
