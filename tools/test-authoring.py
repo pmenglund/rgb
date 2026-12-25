@@ -13,7 +13,7 @@ import numpy as np
 from frame_png import read_inspection, write_capture
 
 ROOT = Path(__file__).resolve().parents[1]
-RGB = Path(sys.argv[1]).resolve() if len(sys.argv) == 2 else ROOT / "tools/rgb"
+RGB = Path(sys.argv[1]).resolve() if len(sys.argv) >= 2 else ROOT / "tools/rgb"
 ENV = dict(os.environ, CARGO_NET_OFFLINE="true")
 ENV.pop("CARGO_TARGET_DIR", None)
 
@@ -88,8 +88,53 @@ exec sleep 120
         raise ValueError("dev left a player running")
 
 
+def verify_dungeon(game, capture):
+    if not capture["state"]["won"]:
+        raise ValueError("vault did not open")
+    # This state is correct but the image is intentionally the wrong room.
+    wrong = game / "tests/wrong.json"
+    wrong.write_text('[{"frames":4,"expect":{"room_id":0},"expect_screenshot":"vault"}]')
+    golden = game / "tests/golden/vault.png"
+    before = golden.read_bytes()
+    call(game, "test", wrong, failure="pixels differ")
+    folder = game / "target/tests/wrong"
+    failure = read_inspection((folder / "failure.png").read_bytes())
+    if (not (folder / "diff.png").is_file() or failure["state"]["room_id"] != 0
+            or golden.read_bytes() != before):
+        raise ValueError("wrong screenshot evidence or reference was overwritten")
+    wrong.write_text('[{"frames":4,"expect":{"room_id":1}}]')
+    call(game, "test", wrong, failure="room_id expected 1")
+    if (folder / "diff.png").exists() or not (folder / "failure.png").exists():
+        raise ValueError("state failure retained a stale image difference")
+    wrong.write_text('[{"frames":4,"expect_screenshot":"hall"}]')
+    call(game, "test", wrong)
+    if any(folder.glob("*.png")):
+        raise ValueError("a passing run retained stale screenshots")
+    wrong.write_text('[{"frames":4,"expect_screenshot":"../outside"}]')
+    call(game, "test", wrong, failure="invalid reference")
+    wrong.write_text('[{"frames":4,"expect_screenshot":"missing"}]')
+    call(game, "test", wrong, failure="cannot read tests/golden/missing.png")
+    small = game / "tests/golden/small.png"
+    small.write_bytes((game / "assets/sprites.png").read_bytes())
+    wrong.write_text('[{"frames":4,"expect_screenshot":"small"}]')
+    call(game, "test", wrong, failure="expected a static 160x144 PNG")
+    # Split a continuous press while inspection is suspended for the first load.
+    route = json.loads((game / "tests/smoke.json").read_text())
+    wrong.write_text(json.dumps(route[:3] + [{"frames": 132, "buttons": ["left"]},
+                                             dict(route[3], frames=15)]))
+    call(game, "test", wrong)
+    world = game / "assets/world.json"
+    cells = game / "assets/cells.bin"
+    before = cells.read_bytes()
+    for invalid in ('["hall","hall"]', '["hall","Hall"]', '["../escape"]', '["missing"]'):
+        world.write_text(invalid)
+        call(game, "build", failure="room")
+        if cells.read_bytes() != before:
+            raise ValueError("bad world modified the compiled map")
+
+
 def verify(tmp):
-    for name, screenshot in (("top-down", "open"), ("blank", "left"), ("platformer", "jump")):
+    for name, screenshot in (("top-down", "open"), ("blank", "left"), ("platformer", "jump"), ("dungeon", "win")):
         slug = "pressure-plate" if name == "top-down" else name
         game = tmp / (name + " game")
         call(tmp, "new", game, "--template", name, "--name", slug)
@@ -107,6 +152,11 @@ def verify(tmp):
         capture = read_inspection((folder / f"{screenshot}.png").read_bytes())
         if capture["rom_sha256"] != sha256((game / f"target/inspection/{slug}.gb").read_bytes()).hexdigest():
             raise ValueError("screenshot does not describe the test cartridge")
+        if name == "dungeon":
+            if len(sys.argv) == 3:
+                subprocess.run([sys.executable, "-B", ROOT / "tools/pocket/test-dungeon.py",
+                                game, sys.argv[2], slug], cwd=ROOT, check=True, timeout=180)
+            verify_dungeon(game, capture)
         if name == "blank":
             bad = game / "tests/bad.json"
             bad.write_text('[{"frames":4,"expect":{"player_x":false}}]')

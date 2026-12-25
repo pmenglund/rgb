@@ -1,0 +1,9 @@
+[
+  {"frames": 4},
+  {"frames": 86, "buttons": ["right"]},
+  {"frames": 4},
+  {"frames": 147, "buttons": ["left"]},
+  {"frames": 46},
+  {"frames": 30, "buttons": ["left"]},
+  {"frames": 3, "expect": {"room_id": 1, "player_x": 128, "player_y": 72, "has_key": false, "unlocked": false, "won": false, "hits": 1}}
+]

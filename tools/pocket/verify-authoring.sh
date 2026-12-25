@@ -26,4 +26,6 @@ cp -R /tools/rust-z80 "$base/"
 rgb="$HOME/.local/bin/rgb"
 "$rgb" setup --offline
 "$rgb" doctor --pyboy
-"$RGB_EMULATOR_PYTHON" -B tools/test-authoring.py "$rgb"
+# Use the locked Pocket workspace already cached by the offline host preparation.
+cargo build --locked --offline --release --manifest-path pocket/Cargo.toml --bin rgb-pocket
+"$RGB_EMULATOR_PYTHON" -B tools/test-authoring.py "$rgb" "$CARGO_TARGET_DIR/release/rgb-pocket"

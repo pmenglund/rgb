@@ -77,56 +77,20 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
     if let Some(name) = identity {
         identity::validate("name", name)
             .map_err(|error| io::Error::new(ErrorKind::InvalidInput, error))?;
-        if !matches!(template, "top-down" | "blank" | "platformer") {
+        if !matches!(template, "top-down" | "blank" | "platformer" | "dungeon") {
             return Err(io::Error::new(ErrorKind::InvalidInput, "unknown template"));
         }
-        let templates = game.join("templates");
         fs::create_dir(dest.join("assets/rooms"))?;
         fs::create_dir(dest.join("tests"))?;
-        for name in ["tiles.png", "player.png"] {
-            fs::copy(templates.join(name), dest.join("assets").join(name))?;
-        }
-        fs::copy(
-            templates.join(format!("{template}.json")),
-            dest.join("assets/rooms/start.json"),
-        )?;
-        fs::copy(
-            templates.join(format!("{template}.test.json")),
-            dest.join("tests/smoke.json"),
-        )?;
         fs::copy(
             root.join("tools/game_test.py"),
             dest.join("tools/game_test.py"),
         )?;
-        let mut guide = fs::read_to_string(templates.join("authoring.md"))?;
-        guide.push('\n');
-        let original = fs::read_to_string(game.join("starter-guide.md"))?;
-        if template == "top-down" {
-            guide.push_str(&original);
+        if template == "dungeon" {
+            dungeon(root, dest)?;
         } else {
-            for name in ["lib.rs", "inspect_fields.rs"] {
-                fs::copy(templates.join(name), dest.join("src").join(name))?;
-            }
-            fs::copy(
-                templates.join(format!("{template}.rs")),
-                dest.join("src/game.rs"),
-            )?;
-            for file in ["src/art.rs", "inspect-objects.json"] {
-                fs::remove_file(dest.join(file))?;
-            }
-            guide.push_str(if template == "blank" {
-                "Press a direction to move one tile in the empty room. Add rules to step() in src/game.rs.\n\n"
-            } else {
-                "Hold Left or Right to run and press A to jump between platforms. Edit step() in src/game.rs to change the jump or gravity.\n\n"
-            });
-            guide.push_str(&original[original.find("## Source and notices").unwrap()..]);
-            let instructions = fs::read_to_string(game.join("starter-agents.md"))?;
-            fs::write(
-                dest.join("AGENTS.md"),
-                instructions.split("For either player").next().unwrap(),
-            )?;
+            starter_room(&game, dest, template)?;
         }
-        fs::write(dest.join("README.md"), guide)?;
         let title = name.replace(['-', '_'], " ").to_ascii_uppercase();
         let title = title[..title.len().min(15)].trim();
         for file in ["Cargo.toml", "Cargo.lock"] {
@@ -148,6 +112,102 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
         fs::write(dest.join(".rgb-project"), "rgb-starter-v1\n")?;
     }
     fs::write(dest.join(".gitignore"), "/target/\n")
+}
+
+fn starter_room(game: &Path, dest: &Path, template: &str) -> io::Result<()> {
+    let templates = game.join("templates");
+    for name in ["tiles.png", "player.png"] {
+        fs::copy(templates.join(name), dest.join("assets").join(name))?;
+    }
+    fs::copy(
+        templates.join(format!("{template}.json")),
+        dest.join("assets/rooms/start.json"),
+    )?;
+    fs::copy(
+        templates.join(format!("{template}.test.json")),
+        dest.join("tests/smoke.json"),
+    )?;
+    let mut guide = fs::read_to_string(templates.join("authoring.md"))?;
+    guide.push('\n');
+    let original = fs::read_to_string(game.join("starter-guide.md"))?;
+    if template == "top-down" {
+        guide.push_str(&original);
+    } else {
+        for name in ["lib.rs", "inspect_fields.rs"] {
+            fs::copy(templates.join(name), dest.join("src").join(name))?;
+        }
+        fs::copy(
+            templates.join(format!("{template}.rs")),
+            dest.join("src/game.rs"),
+        )?;
+        for file in ["src/art.rs", "inspect-objects.json"] {
+            fs::remove_file(dest.join(file))?;
+        }
+        guide.push_str(if template == "blank" {
+                "Press a direction to move one tile in the empty room. Add rules to step() in src/game.rs.\n\n"
+            } else {
+                "Hold Left or Right to run and press A to jump between platforms. Edit step() in src/game.rs to change the jump or gravity.\n\n"
+            });
+        guide.push_str(&original[original.find("## Source and notices").unwrap()..]);
+        let instructions = fs::read_to_string(game.join("starter-agents.md"))?;
+        fs::write(
+            dest.join("AGENTS.md"),
+            instructions.split("For either player").next().unwrap(),
+        )?;
+    }
+    fs::write(dest.join("README.md"), guide)?;
+    Ok(())
+}
+
+fn dungeon(root: &Path, dest: &Path) -> io::Result<()> {
+    let src = root.join("examples/pressure-plate-rom/templates/dungeon");
+    fs::create_dir_all(dest.join("crates/rgb-game/src"))?;
+    for file in ["crates/rgb-game/Cargo.toml", "crates/rgb-game/src/lib.rs"] {
+        fs::copy(root.join(file), dest.join(file))?;
+    }
+    for file in [
+        "src/art.rs",
+        "inspect-objects.json",
+        "assets/tiles.bin",
+        "assets/cells.bin",
+    ] {
+        fs::remove_file(dest.join(file))?;
+    }
+    fs::create_dir(dest.join("tests/golden"))?;
+    for file in [
+        "README.md",
+        "AGENTS.md",
+        "src/lib.rs",
+        "src/game.rs",
+        "src/inspect_fields.rs",
+        "assets/tiles.png",
+        "assets/sprites.png",
+        "assets/world.json",
+        "assets/rooms/hall.json",
+        "assets/rooms/crypt.json",
+        "assets/rooms/vault.json",
+        "tests/smoke.json",
+        "tests/patrol.json",
+        "tests/ambush.json",
+    ] {
+        fs::copy(src.join(file), dest.join(file))?;
+    }
+    for name in [
+        "hall", "locked", "walk", "crypt", "pickup", "return", "vault", "win",
+    ] {
+        let path = format!("tests/golden/{name}.png");
+        fs::copy(src.join(&path), dest.join(&path))?;
+    }
+    let manifest = dest.join("Cargo.toml");
+    fs::write(
+        &manifest,
+        fs::read_to_string(&manifest)?.replace(
+            "[dependencies]",
+            "[dependencies]\nrgb-game = { path = \"crates/rgb-game\" }",
+        ),
+    )?;
+    fs::copy(src.join("Cargo.lock"), dest.join("Cargo.lock"))?;
+    Ok(())
 }
 
 fn staging_directory(parent: &Path, destination: &Path) -> io::Result<PathBuf> {

@@ -1,0 +1,19 @@
+[
+  {"frames": 4, "expect": {"room_id": 0, "player_x": 72, "player_y": 72, "has_key": false, "unlocked": false, "won": false, "hits": 0}, "expect_screenshot": "hall", "screenshot": "hall"},
+  {"frames": 86, "buttons": ["right"]},
+  {"frames": 4, "expect": {"room_id": 0, "player_x": 136, "player_y": 72, "has_key": false, "unlocked": false, "won": false, "hits": 0}, "expect_screenshot": "locked", "screenshot": "locked"},
+  {"frames": 147, "expect": {"room_id": 1, "player_x": 119, "player_y": 72, "has_key": false, "unlocked": false, "won": false, "hits": 0}, "buttons": ["left"], "expect_screenshot": "walk", "screenshot": "walk"},
+  {"frames": 8, "expect": {"room_id": 1, "player_x": 117, "player_y": 72, "has_key": false, "unlocked": false, "won": false, "hits": 0}, "expect_screenshot": "crypt", "screenshot": "crypt"},
+  {"frames": 88, "buttons": ["left"]},
+  {"frames": 38, "expect": {"room_id": 1, "player_x": 29, "player_y": 72, "has_key": true, "unlocked": false, "won": false, "hits": 0}, "expect_screenshot": "pickup", "screenshot": "pickup"},
+  {"frames": 125, "buttons": ["right"]},
+  {"frames": 8, "expect": {"room_id": 0, "player_x": 27, "player_y": 72, "has_key": true, "unlocked": false, "won": false, "hits": 0}, "expect_screenshot": "return", "screenshot": "return"},
+  {"frames": 130, "buttons": ["right"]},
+  {"frames": 8, "expect": {"room_id": 2, "player_x": 30, "player_y": 72, "has_key": false, "unlocked": true, "won": false, "hits": 0}, "expect_screenshot": "vault", "screenshot": "vault"},
+  {"frames": 82, "buttons": ["right"]},
+  {"frames": 4},
+  {"frames": 6, "buttons": ["a"]},
+  {"frames": 8, "expect": {"room_id": 2, "player_x": 120, "player_y": 72, "has_key": false, "unlocked": true, "won": true, "hits": 0}, "expect_screenshot": "win", "screenshot": "win"},
+  {"frames": 22, "buttons": ["start"]},
+  {"frames": 5, "expect": {"room_id": 0, "player_x": 72, "player_y": 72, "has_key": false, "unlocked": false, "won": false, "hits": 0}, "expect_screenshot": "hall"}
+]

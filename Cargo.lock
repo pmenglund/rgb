@@ -14,6 +14,13 @@ name = "rgb-emulator"
 version = "0.0.0"
 
 [[package]]
+name = "rgb-game"
+version = "0.0.0"
+dependencies = [
+ "rgb-hal",
+]
+
+[[package]]
 name = "rgb-hal"
 version = "0.0.0"
 

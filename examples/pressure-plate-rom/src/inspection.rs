@@ -45,6 +45,13 @@ macro_rules! inspect_fields {
             bytes
         }
 
+        /// No completed picture is available while replacing the LCD map.
+        #[allow(dead_code)]
+        pub fn suspend() {
+            // The same single writer that publishes slots owns the selector.
+            unsafe {addr_of_mut!(RGB_INSPECT_V1).cast::<u8>().write_volatile(0);}
+        }
+
         pub fn publish(bytes: [u8; SLOT_SIZE]) {
             let slot = bytes[0] & 1;
             let base = addr_of_mut!(RGB_INSPECT_V1).cast::<u8>();

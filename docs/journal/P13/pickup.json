@@ -1,0 +1,125 @@
+{
+  "room": {
+    "production_sha256": "377c16b604e7afb5cc34aabbaff5d3c8c79ff04ec8d02aaef434332874429372",
+    "inspection_sha256": "f09ee5953c4345a5a83a1fb30ced4554cfc91ce2c7a909979034c1b6046a3741",
+    "script_sha256": "a2cc908f956d2859655e39f25ee8850e3a10af4ffbd00879f64bbf60b632f881",
+    "boot_frame": 98,
+    "ticks_after_boot": 361,
+    "smoke": "FAIL tests/smoke.json: step 4, frame 339: player_x expected 119, got 120, see target/tests/smoke/failure.png",
+    "leg": {
+      "step": 6,
+      "frames": 112,
+      "buttons": [
+        "left"
+      ],
+      "unavailable": 14,
+      "repeated": 0,
+      "frame": 459,
+      "state": {
+        "game_update": 339,
+        "room_id": 1,
+        "player_x": 19,
+        "player_y": 72,
+        "has_key": true,
+        "unlocked": false,
+        "won": false,
+        "hits": 0,
+        "bat_x": 80,
+        "bat_y": 50,
+        "clock": 117
+      },
+      "oam": [
+        88,
+        25,
+        33,
+        32,
+        64,
+        88,
+        34,
+        0
+      ]
+    }
+  },
+  "tiles": {
+    "production_sha256": "e9c4668c73fa275b4edc130421d5bb6dbd8da2aa8bd870682a06b73212ac48ed",
+    "inspection_sha256": "a148065818277ea5a325b669165c0b283594a47eb19803381a8cf912e4890773",
+    "script_sha256": "a2cc908f956d2859655e39f25ee8850e3a10af4ffbd00879f64bbf60b632f881",
+    "boot_frame": 98,
+    "ticks_after_boot": 361,
+    "smoke": "FAIL tests/smoke.json: step 4, frame 339: player_x expected 119, got 120, see target/tests/smoke/failure.png",
+    "leg": {
+      "step": 6,
+      "frames": 112,
+      "buttons": [
+        "left"
+      ],
+      "unavailable": 0,
+      "repeated": 1,
+      "frame": 459,
+      "state": {
+        "game_update": 349,
+        "room_id": 1,
+        "player_x": 9,
+        "player_y": 72,
+        "has_key": true,
+        "unlocked": false,
+        "won": false,
+        "hits": 0,
+        "bat_x": 80,
+        "bat_y": 40,
+        "clock": 127
+      },
+      "oam": [
+        88,
+        16,
+        32,
+        32,
+        57,
+        88,
+        34,
+        0
+      ]
+    }
+  },
+  "tiles_and_sprite_cache": {
+    "production_sha256": "4ab406928a6dc495db8b8e9fb3ade623ccc012af876d01ec941a706ee91fa6f4",
+    "inspection_sha256": "e4a137474274b3bb6a228f0a69d6d1cf5a0643e2bed7b74f31f57e4fe84ec5fd",
+    "script_sha256": "a2cc908f956d2859655e39f25ee8850e3a10af4ffbd00879f64bbf60b632f881",
+    "boot_frame": 98,
+    "ticks_after_boot": 361,
+    "smoke": "pass",
+    "leg": {
+      "step": 6,
+      "frames": 112,
+      "buttons": [
+        "left"
+      ],
+      "unavailable": 0,
+      "repeated": 0,
+      "frame": 459,
+      "state": {
+        "game_update": 351,
+        "room_id": 1,
+        "player_x": 8,
+        "player_y": 72,
+        "has_key": true,
+        "unlocked": false,
+        "won": false,
+        "hits": 0,
+        "bat_x": 80,
+        "bat_y": 41,
+        "clock": 129
+      },
+      "oam": [
+        88,
+        16,
+        32,
+        32,
+        58,
+        88,
+        34,
+        0
+      ]
+    }
+  }
+}

@@ -26,7 +26,7 @@ def inputs(mac):
                  "emulator-requirements.txt", "rom/Cargo.toml", "rom/Cargo.lock", "rom/src/lib.rs",
                  "rom/src/assets.rs", "rom/src/project.rs", "rom/src/identity.rs", "rom/src/bin/inspect.rs"):
         yield "tools/" + name
-    for name in ("rgb-hal", "rgb-target", "rgb-inspect"):
+    for name in ("rgb-hal", "rgb-target", "rgb-inspect", "rgb-game"):
         yield f"crates/{name}/Cargo.toml"
         yield f"crates/{name}/src/lib.rs"
     game = "examples/pressure-plate-rom"
@@ -39,6 +39,12 @@ def inputs(mac):
     for template in ("blank", "top-down", "platformer"):
         for suffix in (".json", ".test.json"):
             yield f"{game}/templates/{template}{suffix}"
+    for name in ("Cargo.lock", "README.md", "AGENTS.md", "src/game.rs", "src/lib.rs", "src/inspect_fields.rs",
+                 "assets/world.json", "assets/tiles.png", "assets/sprites.png", "assets/rooms/hall.json",
+                 "assets/rooms/crypt.json", "assets/rooms/vault.json", "tests/smoke.json", "tests/patrol.json", "tests/ambush.json"):
+        yield f"examples/pressure-plate-rom/templates/dungeon/{name}"
+    for name in ("hall", "locked", "walk", "crypt", "pickup", "return", "vault", "win"):
+        yield f"examples/pressure-plate-rom/templates/dungeon/tests/golden/{name}.png"
     if mac:
         # The session build script binds the app and observer to a common source digest.
         yield from ("Cargo.toml", "Cargo.lock", "pocket/session/build.rs", "reference/rgb-pocket.json",

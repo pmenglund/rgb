@@ -1,0 +1,11 @@
+[
+  {"frames": 4},
+  {"buttons": ["right"], "frames": 86},
+  {"frames": 4},
+  {"buttons": ["left"], "frames": 147},
+  {"frames": 8},
+  {"buttons": ["left"], "frames": 88},
+  {"frames": 8, "expect": {"room_id": 1, "has_key": true, "hits": 0}},
+  {"buttons": ["right"], "frames": 68},
+  {"frames": 8, "expect": {"room_id": 1, "has_key": true, "hits": 1}}
+]

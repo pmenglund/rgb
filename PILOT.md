@@ -77,6 +77,20 @@ The December 8 B02 lantern profile used **10,511,260 additional measured tokens 
 
 **P06** · [Declare inspectable game values in Rust](docs/journal/P06/PROGRESS.md) used **8,566,953 measured tokens (partial)**, including 1,029,885 for the manual key pickup playtest. [Implementation usage](docs/journal/P06/token-usage.json) · [Manual usage](docs/journal/P06/manual-playtest/token-usage.json)
 
+### Game development after P06
+
+Each step links to its dated journal and machine-readable evidence. These follow-ups are outside the original pilot subtotal. [Ember Vault blog draft](docs/journal/P13/BLOG.md) · [P13 usage availability](docs/journal/P13/token-usage.json)
+
+| Step | Progress | Evidence |
+| --- | --- | --- |
+| **P07** | [Play generated games in RGB Pocket](docs/journal/P07/PROGRESS.md) | [Run record](docs/journal/P07/run.json) |
+| **P08** | [Set up and discover the toolchain](docs/journal/P08/PROGRESS.md) | [Run record](docs/journal/P08/run.json) |
+| **P09** | [Build projects with Rust ROM tools](docs/journal/P09/PROGRESS.md) | [Run record](docs/journal/P09/run.json) |
+| **P10** | [Name games and install prebuilt compilers](docs/journal/P10/PROGRESS.md) | [Run record](docs/journal/P10/run.json) |
+| **P11** | [Restore automatic PR handling](docs/journal/P11/PROGRESS.md) | [Run record](docs/journal/P11/run.json) |
+| **P12** | [Edit games and verify them offline](docs/journal/P12/PROGRESS.md) | [Run record](docs/journal/P12/run.json) |
+| **P13** | [Build Ember Vault with the Rust SDK and screenshot assertions](docs/journal/P13/PROGRESS.md) | [Run record](docs/journal/P13/run.json) |
+
 ## Gate rules
 Proposed pilot thresholds: all in-scope opcode cases and deterministic fixtures pass; zero unexplained divergence; all defined performance budgets pass or explicitly report no-go; device automation goal above is proposed, not yet demonstrated. Distinguish infrastructure unavailable from failed and passed. No complete feature claims based solely on code presence. Use a single entry command (e.g. `cargo xtask verify`) to run build/test/report; define `cargo xtask verify-hardware` separately for trusted runner. Run `cargo xtask verify-pilot` to reproduce the original pilot package. Use `cargo xtask verify-demo verify-benchmark verify-compact-benchmark verify-viability` for the optimized VM.
 
