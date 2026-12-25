@@ -6,7 +6,53 @@ from pathlib import Path
 import re
 import subprocess
 
-from owner_merge import REPO, api, checks_passed
+from owner_merge import CHECKS, REPO, api, timestamp
+
+
+def job_passed(get, run, name):
+    result = get(f"actions/runs/{run['id']}/jobs?filter=latest&per_page=100")
+    jobs = result["jobs"]
+    matches = [j for j in jobs if j["name"] == name]
+    return (result["total_count"] == len(jobs) and len(matches) == 1
+            and matches[0]["status"] == "completed" and matches[0]["conclusion"] == "success")
+
+
+def merged_checks_passed(repo, main, pr, get):
+    """GitHub can drop run.pull_requests after merge. Never relax the open-PR policy."""
+    head = pr["head"]["sha"]
+    result = get(f"actions/runs?event=pull_request&head_sha={head}&per_page=100")
+    runs = result["workflow_runs"]
+    if result["total_count"] != len(runs):
+        return False
+    missing_links = False
+    for path, job in CHECKS.items():
+        candidates = [r for r in runs if r["event"] == "pull_request" and r["path"] == path]
+        if not candidates:
+            return False
+        run = max(candidates, key=lambda r: (r["created_at"], r["id"]))
+        if (run["head_sha"] != head or run["head_branch"] != pr["head"]["ref"]
+                or run["head_repository"]["id"] != repo["id"] or run["actor"]["id"] != repo["owner"]["id"]
+                or run["status"] != "completed" or run["conclusion"] != "success"
+                or not (timestamp(pr["created_at"]) <= timestamp(run["created_at"])
+                        <= timestamp(run["updated_at"]) <= timestamp(pr["merged_at"]))
+                or not job_passed(get, run, job)):
+            return False
+        if run["pull_requests"]:
+            if not any(link["number"] == pr["number"] and link["head"]["sha"] == head
+                       and link["base"]["ref"] == "main" and link["base"]["sha"] == pr["base"]["sha"]
+                       for link in run["pull_requests"]):
+                return False
+        else:
+            missing_links = True
+    if missing_links:
+        # An unlinked run must be unambiguous and the tested branch must
+        # contain the complete released tree. Do not infer a link from a title.
+        associated = get(f"commits/{head}/pulls")
+        if (len(associated) != 1 or associated[0]["number"] != pr["number"]
+                or associated[0]["merge_commit_sha"] != main["sha"]
+                or get(f"commits/{head}")["commit"]["tree"]["sha"] != main["commit"]["tree"]["sha"]):
+            return False
+    return True
 
 
 def verify(repo, revision, tag, get=api):
@@ -18,9 +64,9 @@ def verify(repo, revision, tag, get=api):
     base, head = [item["sha"] for item in main["parents"]]
     matches = [pr for pr in get(f"commits/{revision}/pulls")
                if pr["merge_commit_sha"] == revision and pr["base"]["ref"] == "main"
-               and pr["head"]["sha"] == head and pr["merged_at"]]
-    if len(matches) != 1 or not checks_passed(
-            {"number": matches[0]["number"], "head": {"sha": head}, "base": {"sha": base}}, repo, get):
+               and pr["base"]["sha"] == base and pr["head"]["sha"] == head
+               and (pr["head"]["repo"] or {}).get("id") == repo["id"] and pr["merged_at"]]
+    if len(matches) != 1 or not merged_checks_passed(repo, main, matches[0], get):
         raise ValueError("The merged PR needs successful Foundation and RGB Pocket checks")
     runs = get(f"actions/workflows/foundation.yml/runs?head_sha={revision}&per_page=100")
     if runs["total_count"] != len(runs["workflow_runs"]):
@@ -31,11 +77,7 @@ def verify(repo, revision, tag, get=api):
                  key=lambda run: (run["created_at"], run["id"]), default=None)
     if not latest or latest["conclusion"] != "success" or latest["status"] != "completed":
         raise ValueError("Wait for the current Foundation run on main")
-    result = get(f"actions/runs/{latest['id']}/jobs?filter=latest&per_page=100")
-    jobs = result["jobs"]
-    reference = [j for j in jobs if j["name"] == "reference"]
-    if (result["total_count"] != len(jobs) or len(reference) != 1
-            or reference[0]["status"] != "completed" or reference[0]["conclusion"] != "success"):
+    if not job_passed(get, latest, "reference"):
         raise ValueError("The post-merge Foundation reference job must pass")
     return base, head
 

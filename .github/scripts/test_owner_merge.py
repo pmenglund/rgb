@@ -49,7 +49,15 @@ class Policy(unittest.TestCase):
 
         repo = self.event["repository"]
         main = dict(sha="new", parents=[dict(sha="base"), dict(sha="abc")])
-        pr = dict(self.pr, merge_commit_sha="new", merged_at="today")
+        main["commit"] = {"tree": {"sha": "tested"}}
+        head = {"commit": {"tree": {"sha": "tested"}}}
+        pr = dict(self.pr, merge_commit_sha="new", merged_at="2026-12-10T18:40:00Z")
+        associated = [pr]
+        for run in self.runs:
+            run["head_branch"] = "topic"
+            run["updated_at"] = "2026-12-10T18:39:00Z"
+        for job in self.jobs.values():
+            job["status"] = "completed"
         check = dict(id=3, created_at="today", status="completed", conclusion="success",
                      event="repository_dispatch", head_sha="new", head_branch="main")
 
@@ -59,6 +67,12 @@ class Policy(unittest.TestCase):
         def get(path):
             if path == "actions/runs/3/jobs?filter=latest&per_page=100":
                 return result
+            if path.startswith("actions/runs/") and "/jobs?" in path:
+                return dict(total_count=1, **self.api(path))
+            if path == "commits/abc":
+                return head
+            if path == "commits/abc/pulls":
+                return associated
             if path == "commits/main":
                 return main
             if path == "commits/new/pulls":
@@ -78,6 +92,22 @@ class Policy(unittest.TestCase):
                                   (main["parents"][0], "sha", "untested")]:
             with patch.dict(obj, {field: value}), self.assertRaises(ValueError):
                 verify(repo, "new", "v1.0.0", get)
+        # Both workflow runs on merged PR #14 had empty pull_requests arrays.
+        for run in self.runs:
+            run["pull_requests"] = []
+        self.assertEqual(verify(repo, "new", "v1.0.0", get), ("base", "abc"))
+        for obj, field, value in [(head["commit"]["tree"], "sha", "different"),
+                                  (self.runs[0], "head_branch", "other"),
+                                  (self.runs[0], "head_repository", {"id": 88}),
+                                  (self.runs[1], "created_at", "2026-12-10T18:29:00Z"),
+                                  (self.runs[1], "updated_at", "2026-12-10T18:41:00Z"),
+                                  (self.runs[1], "pull_requests", [dict(pr, number=99)]),
+                                  (self.jobs[2], "conclusion", "failure")]:
+            with patch.dict(obj, {field: value}), self.assertRaises(ValueError):
+                verify(repo, "new", "v1.0.0", get)
+        associated.append(dict(pr, number=99))
+        with self.assertRaises(ValueError):
+            verify(repo, "new", "v1.0.0", get)
         self.assertFalse(self.writes)
 
     def assert_held(self):
