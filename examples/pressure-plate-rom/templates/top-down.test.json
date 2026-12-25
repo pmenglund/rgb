@@ -1,0 +1,5 @@
+[
+  {"frames": 4, "expect": {"player_x": 6, "player_y": 8, "door_open": false}},
+  {"buttons": ["right"], "frames": 4, "expect": {"player_x": 7}},
+  {"buttons": ["down"], "frames": 4, "expect": {"player_y": 9, "door_open": true}, "screenshot": "open"}
+]

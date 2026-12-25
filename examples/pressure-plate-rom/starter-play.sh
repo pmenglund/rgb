@@ -16,6 +16,25 @@ if [ "$#" -eq 1 ] && [ "$1" = --build-only ]; then
     cargo gb build
     exec sh tools/rom-tool inspect --release "$rom"
 fi
+case "${1-}" in
+    --preview)
+        prepare
+        cargo gb build >&2
+        printf '%s\n' "$rom"
+        exit ;;
+    --test)
+        shift
+        prepare
+        python=${RGB_EMULATOR_PYTHON:-python3}
+        "$python" -B -c 'import pyboy, numpy' || {
+            echo "Headless tests require PyBoy. Run rgb setup --pyboy." >&2
+            exit 1
+        }
+        export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }--cfg rgb_inspect"
+        cargo gb build
+        inspected=$(sh tools/rom-tool inspect "$rom")
+        exec "$python" -B tools/game_test.py "$inspected" "$@" ;;
+esac
 export EMULATOR="$PWD/tools/rgb-emulator"
 if [ "${1-}" = --pyboy ]; then
     shift

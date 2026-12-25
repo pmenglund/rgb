@@ -4,6 +4,7 @@ import io
 import json
 import tarfile
 import os
+import runpy
 from pathlib import Path
 import shlex
 import shutil
@@ -152,6 +153,86 @@ class DeveloperTools(unittest.TestCase):
         (self.base / "rust-z80").rename(self.base / "previous")
         self.rgb("setup", "--offline", success=False)
         self.assertFalse((self.base / "rust-z80").exists())
+
+    def test_package_publication_never_overwrites_archives_or_links(self):
+        publish = runpy.run_path(str(ROOT / "tools/package-rgb.py"))["publish"]
+        source = self.home / "inputs"
+        source.mkdir()
+        original = source / "file"
+        original.write_text("keep")
+        archive = self.home / "test.tar.gz"
+        archive.symlink_to(original)
+        with self.assertRaises(FileExistsError):
+            publish(source, archive)
+        self.assertEqual(original.read_text(), "keep")
+        archive.unlink()
+        publish(source, archive)
+        with self.assertRaises(FileExistsError):
+            publish(source, archive)
+        linked = self.home / "linked"
+        linked.symlink_to(source)
+        with self.assertRaises(ValueError):
+            publish(source, linked / "out.tar.gz")
+        source.chmod(0o777)
+        with self.assertRaises(ValueError):
+            publish(source, source / "out.tar.gz")
+
+    def test_bundle_has_pocket_build_inputs_and_omits_local_outputs(self):
+        inputs = runpy.run_path(str(ROOT / "tools/package-rgb.py"))["inputs"]
+        mac = set(inputs(True))
+        self.assertTrue({"pocket/session/build.rs", "Cargo.lock", "Cargo.toml",
+                         "reference/rgb-pocket.json", "pocket/ffi/include/RGBPocket.h"} <= mac)
+        self.assertTrue(set(inputs(False)) < mac)
+        for name in mac:
+            self.assertTrue((ROOT / name).is_file(), name)
+            self.assertFalse({"target", "games", ".git"} & set(Path(name).parts))
+            self.assertNotIn(Path(name).suffix, (".gb", ".gbc", ".sav"))
+
+    def test_installer_verifies_before_publishing_and_preserves_existing_commands(self):
+        root = self.home / "unpacked"
+        (root / "tools").mkdir(parents=True)
+        script = root / "install.py"
+        shutil.copy(ROOT / "tools/install-rgb.py", script)
+        entry = root / "tools/rgb"
+        executable(entry, "exit 0")
+        hashes = {"tools/rgb": sha256(entry.read_bytes()).hexdigest()}
+        (root / "bundle.json").write_text(json.dumps(dict(host=HOST, files=hashes)))
+        install = runpy.run_path(str(script))["install"]
+        link = self.home / ".local/bin/rgb"
+        with patch.dict(os.environ, self.env, clear=True), patch("platform.machine", return_value="x86_64"), \
+                patch("platform.system", return_value="Linux"):
+            executable(entry, "exit 1")
+            with self.assertRaisesRegex(ValueError, "Checksum mismatch"):
+                install()
+            self.assertFalse(os.path.lexists(link))
+            executable(entry, "exit 0")
+            install()
+            self.assertEqual(link.read_bytes(), entry.read_bytes())
+            with self.assertRaisesRegex(ValueError, "Refusing to replace"):
+                install()
+
+    def test_setup_checks_bundled_packager_before_install(self):
+        root = self.home / "bundle"
+        (root / "tools").mkdir(parents=True)
+        for name in ("target-env.sh", "managed_tools.py", "check-target-toolchain.sh"):
+            shutil.copyfile(ROOT / "tools" / name, root / "tools" / name)
+        (root / "reference").symlink_to(ROOT / "reference")
+        for item in ("bin", ".crates2.json"):
+            (self.base / "packager" / item).rename(root / item)
+        (self.base / "packager").rmdir()
+        files = {name: sha256((root / name).read_bytes()).hexdigest()
+                 for name in ("bin/cargo-gb", ".crates2.json")}
+        record = root / "bundle.json"
+        with patch.dict(os.environ, self.env, clear=True):
+            for change in (dict(host="wrong", files=files),
+                           dict(host=HOST, files=dict(files, **{"bin/cargo-gb": "invalid"}))):
+                record.write_text(json.dumps(change))
+                with self.assertRaises(ValueError):
+                    development.setup(root, LOCK, False, True)
+                self.assertFalse((self.base / "packager").exists())
+            record.write_text(json.dumps(dict(host=HOST, files=files)))
+            development.setup(root, LOCK, False, True)
+            self.assertTrue((self.base / "packager/bin/cargo-gb").is_file())
 
     def test_fresh_install_uses_pins_and_recovers_from_failed_fetch(self):
         # Keep a local fixture for each artifact. No network, compiler or device.

@@ -5,7 +5,7 @@ use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
-fn populate(root: &Path, dest: &Path, identity: Option<&str>) -> io::Result<()> {
+fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) -> io::Result<()> {
     let game = root.join("examples/pressure-plate-rom");
     for dir in [
         "src",
@@ -55,6 +55,7 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>) -> io::Result<()> 
         "tools/rom/Cargo.lock",
         "tools/rom/src/lib.rs",
         "tools/rom/src/project.rs",
+        "tools/rom/src/assets.rs",
         "tools/rom/src/identity.rs",
         "tools/rom/src/bin/inspect.rs",
         "tools/rgb_screen.py",
@@ -76,6 +77,56 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>) -> io::Result<()> 
     if let Some(name) = identity {
         identity::validate("name", name)
             .map_err(|error| io::Error::new(ErrorKind::InvalidInput, error))?;
+        if !matches!(template, "top-down" | "blank" | "platformer") {
+            return Err(io::Error::new(ErrorKind::InvalidInput, "unknown template"));
+        }
+        let templates = game.join("templates");
+        fs::create_dir(dest.join("assets/rooms"))?;
+        fs::create_dir(dest.join("tests"))?;
+        for name in ["tiles.png", "player.png"] {
+            fs::copy(templates.join(name), dest.join("assets").join(name))?;
+        }
+        fs::copy(
+            templates.join(format!("{template}.json")),
+            dest.join("assets/rooms/start.json"),
+        )?;
+        fs::copy(
+            templates.join(format!("{template}.test.json")),
+            dest.join("tests/smoke.json"),
+        )?;
+        fs::copy(
+            root.join("tools/game_test.py"),
+            dest.join("tools/game_test.py"),
+        )?;
+        let mut guide = fs::read_to_string(templates.join("authoring.md"))?;
+        guide.push('\n');
+        let original = fs::read_to_string(game.join("starter-guide.md"))?;
+        if template == "top-down" {
+            guide.push_str(&original);
+        } else {
+            for name in ["lib.rs", "inspect_fields.rs"] {
+                fs::copy(templates.join(name), dest.join("src").join(name))?;
+            }
+            fs::copy(
+                templates.join(format!("{template}.rs")),
+                dest.join("src/game.rs"),
+            )?;
+            for file in ["src/art.rs", "inspect-objects.json"] {
+                fs::remove_file(dest.join(file))?;
+            }
+            guide.push_str(if template == "blank" {
+                "Press a direction to move one tile in the empty room. Add rules to step() in src/game.rs.\n\n"
+            } else {
+                "Hold Left or Right to run and press A to jump between platforms. Edit step() in src/game.rs to change the jump or gravity.\n\n"
+            });
+            guide.push_str(&original[original.find("## Source and notices").unwrap()..]);
+            let instructions = fs::read_to_string(game.join("starter-agents.md"))?;
+            fs::write(
+                dest.join("AGENTS.md"),
+                instructions.split("For either player").next().unwrap(),
+            )?;
+        }
+        fs::write(dest.join("README.md"), guide)?;
         let title = name.replace(['-', '_'], " ").to_ascii_uppercase();
         let title = title[..title.len().min(15)].trim();
         for file in ["Cargo.toml", "Cargo.lock"] {
@@ -114,7 +165,12 @@ fn staging_directory(parent: &Path, destination: &Path) -> io::Result<PathBuf> {
     unreachable!()
 }
 
-pub fn create(root: &Path, destination: &Path, identity: Option<&str>) -> io::Result<()> {
+pub fn create(
+    root: &Path,
+    destination: &Path,
+    identity: Option<&str>,
+    template: &str,
+) -> io::Result<()> {
     let permissions = match fs::symlink_metadata(destination) {
         Ok(meta) if meta.is_dir() && fs::read_dir(destination)?.next().is_none() => {
             Some(meta.permissions())
@@ -132,7 +188,7 @@ pub fn create(root: &Path, destination: &Path, identity: Option<&str>) -> io::Re
         .parent()
         .ok_or_else(|| io::Error::new(ErrorKind::InvalidInput, "missing parent directory"))?;
     let stage = staging_directory(parent, destination)?;
-    let result = populate(root, &stage, identity).and_then(|()| {
+    let result = populate(root, &stage, identity, template).and_then(|()| {
         if let Some(mode) = permissions {
             fs::set_permissions(&stage, mode)?;
         }

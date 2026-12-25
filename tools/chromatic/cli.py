@@ -16,7 +16,10 @@ import usb
 from cartridge import CAPACITY, SAVE, SECTOR, backup, digest, validate_rom
 
 
-GAMES = Path(__file__).resolve().parents[2] / "games"
+ROOT = Path(__file__).resolve().parents[2]
+BUNDLED = (ROOT / "bundle.json").is_file()
+GAMES = (Path(os.environ.get("RGB_GAMES_DIR", Path.home() / "RGB Games")) if BUNDLED
+         else ROOT / "games")
 
 
 def games(folder=None):
@@ -47,7 +50,7 @@ def parse(argv, prog="cargo xtask chromatic"):
                     "Flash and restore are offline previews until --apply is supplied.",
         epilog=f"Try {prog} list or {prog} load starforge --dry-run")
     tasks = parser.add_subparsers(dest="action", required=True)
-    tasks.add_parser("list", help="list .gb and .gbc files in this checkout's games folder")
+    tasks.add_parser("list", help="list .gb and .gbc files in the games folder")
     load = tasks.add_parser("load", help="choose a game, confirm and flash",
                             description="Check the game offline, then ask before replacing the "
                                         "cartridge. A full backup is made by default.", allow_abbrev=False)
@@ -62,6 +65,11 @@ def parse(argv, prog="cargo xtask chromatic"):
         new = tasks.add_parser("new", allow_abbrev=False, help="create a standalone Rust game")
         new.add_argument("directory", type=Path)
         new.add_argument("--name", help="package name (default derived from the directory)")
+        new.add_argument("--template", choices=("top-down", "blank", "platformer"), default="top-down")
+        dev = tasks.add_parser("dev", allow_abbrev=False, help="rebuild and restart the player on edits")
+        dev.add_argument("--pyboy", action="store_true", help="use PyBoy even on macOS")
+        test = tasks.add_parser("test", allow_abbrev=False, help="run headless PyBoy scenarios")
+        test.add_argument("scripts", nargs="*", type=Path, help="default: tests/*.json")
         tasks.add_parser("build", help="build the current game for the cartridge")
         play = tasks.add_parser("play", allow_abbrev=False, help="build and play the current game")
         play.add_argument("--inspect", action="store_true", help="publish game state for inspection")
@@ -339,10 +347,19 @@ def development_command(args):
             if not name or name[0].isdigit():
                 name = "game-" + name if name else "game"
             name = name[:64].rstrip("-")
-        return subprocess.run(["cargo", "xtask", "new-game", "--name", name, dest],
-                              cwd=GAMES.parent).returncode
+        if BUNDLED:
+            return subprocess.run([ROOT / "bin/rgb-new", name, args.template, dest], cwd=ROOT).returncode
+        return subprocess.run(["cargo", "xtask", "new-game", "--name", name,
+                               "--template", args.template, dest], cwd=ROOT).returncode
     if not project():
         raise ValueError("Run this inside a game created with rgb new DIRECTORY")
+    if args.action in ("dev", "test"):
+        if not Path("tools/game_test.py").is_file():
+            raise ValueError("This project predates dev and test. Create a new starter with rgb new")
+        if args.action == "test":
+            return subprocess.run(["./play", "--test", *args.scripts]).returncode
+        from watch_game import watch
+        return watch(args.pyboy)
     if args.action == "build":
         return subprocess.run(["./play", "--build-only"]).returncode
     flags = [flag for flag in ("--pyboy", "--inspect") if getattr(args, flag[2:])]
@@ -354,8 +371,8 @@ def main(prog="cargo xtask chromatic"):
         args = parse(sys.argv[1:] or ["--help"], prog)
         if prog == "rgb" and args.action in ("setup", "doctor") and not getattr(args, "hardware", False):
             from development import run
-            return run(GAMES.parent, args)
-        if prog == "rgb" and args.action in ("new", "build", "play"):
+            return run(ROOT, args)
+        if prog == "rgb" and args.action in ("new", "build", "play", "dev", "test"):
             return development_command(args)
         if prog == "rgb" and args.action == "load" and args.game is None:
             version = project()

@@ -1,0 +1,4 @@
+[
+  {"frames": 4, "expect": {"player_x": 10, "player_y": 9}},
+  {"buttons": ["left"], "frames": 4, "expect": {"player_x": 9}, "screenshot": "left"}
+]

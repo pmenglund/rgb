@@ -1,0 +1,82 @@
+{
+  "task": "P12",
+  "branch": "task/P12-game-authoring",
+  "baseline": "746c077e8823f851d11da7ec7e058a0cb955bd7f",
+  "started_utc": "2026-12-25T03:54:34+00:00",
+  "ended_utc": "2026-12-25T04:18:03+00:00",
+  "wall_seconds": 1409,
+  "active_seconds": null,
+  "tokens": null,
+  "environment": {
+    "native": "Darwin 27.3.0 arm64",
+    "linux": "linux/amd64 Debian bookworm under Docker",
+    "rustc": "1.100.1",
+    "cargo": "1.100.1",
+    "python": "3.9.6",
+    "pyboy": "2.9.0",
+    "sm83": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+    "rust_gb": "1f4c0856e13ec4d71f801899e0c64f78cd94e924"
+  },
+  "hypothesis": "Editable source assets can reproduce the unchanged Pressure Plate cartridge.",
+  "verification": [
+    "cargo fmt --all -- --check",
+    "cargo clippy --workspace --all-targets --locked --offline -- -D warnings",
+    "cargo fmt --manifest-path tools/rom/Cargo.toml -- --check",
+    "cargo clippy --manifest-path tools/rom/Cargo.toml --all-targets --locked --offline -- -D warnings",
+    "cargo test --manifest-path tools/rom/Cargo.toml --locked --offline --lib --bins",
+    "python3 -B tools/chromatic/test_chromatic.py",
+    "python3 -B tools/test_development.py",
+    "cargo xtask verify",
+    "cargo xtask verify-starter verify-live-screen verify-target",
+    "cargo xtask verify-rom-tools",
+    "sh tools/run-target.sh sh tools/pocket/build-fixtures.sh <fresh-directory>"
+  ],
+  "additional_checks": [
+    "python3 -B tools/pocket/test-pr-workflow.py",
+    "python3 -B tools/package-rgb.py <fresh-directory>",
+    "python3 -IB rgb/install.py",
+    "rgb setup --offline --pyboy",
+    "rgb doctor --pyboy --json",
+    "sh tools/pocket/verify-authoring.sh"
+  ],
+  "archive_audit": "SHA-256 and manifest checks, no ROMs, saves or detected personal paths",
+  "review": {
+    "security": "Exclusive no-clobber archive publication, offline gate rechecked",
+    "qa": "Installer CI gate, platformer traversal and stale failure cleanup"
+  },
+  "offline_previews": {
+    "top-down": "50692b0c5b47b470c18da51aed9fcaa0435b1d01eea5dd139cedcf6b91b2136d",
+    "blank": "c5822d194ac997c4fb6340a19cf4039e5438682d4a056aceb7362e91cd7df805",
+    "platformer": "28f020128f2e07e316029849fefedd07e2c47ed91a9bb3915af4940cb4646256"
+  },
+  "offline_linux_previews": {
+    "top-down": "50692b0c5b47b470c18da51aed9fcaa0435b1d01eea5dd139cedcf6b91b2136d",
+    "blank": "c5822d194ac997c4fb6340a19cf4039e5438682d4a056aceb7362e91cd7df805",
+    "platformer": "28f020128f2e07e316029849fefedd07e2c47ed91a9bb3915af4940cb4646256"
+  },
+  "installed_mac_previews": {
+    "top-down": "50692b0c5b47b470c18da51aed9fcaa0435b1d01eea5dd139cedcf6b91b2136d",
+    "blank": "c5822d194ac997c4fb6340a19cf4039e5438682d4a056aceb7362e91cd7df805",
+    "platformer": "28f020128f2e07e316029849fefedd07e2c47ed91a9bb3915af4940cb4646256"
+  },
+  "results": {
+    "chromatic_simulation": 55,
+    "development": 22,
+    "real_pyboy_restart": "two distinct captured screens",
+    "pocket_restart": "substitute process",
+    "starter": "original and edited replays",
+    "hardware": "pending",
+    "ci": "pending"
+  },
+  "local_archives": {
+    "rgb-aarch64-apple-darwin.tar.gz": "117bd31fcb2e2fe63b7ada3ec7c58586e0fc66e1a25da1614b73083bab043e5d",
+    "rgb-x86_64-unknown-linux-gnu.tar.gz": "f67365cb612172b6605c89f7f2bd13aec8ea2f4363e2acc412ead5ea90c29608"
+  },
+  "failure_recovery": [
+    "Fresh macOS app build exposed missing Pocket build script and source digest inputs. Bundled those files and verified the Xcode build in a fresh isolated installation."
+  ],
+  "interventions": [
+    "Owner deferred physical validation and requested offline checks."
+  ],
+  "publication": "No device writes, ROM publication, public binary releases or integration."
+}

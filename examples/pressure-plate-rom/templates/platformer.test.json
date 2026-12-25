@@ -1,0 +1,7 @@
+[
+  {"frames": 4, "expect": {"player_x": 2, "player_y": 16}},
+  {"buttons": ["left"], "frames": 20, "expect": {"player_x": 1}},
+  {"buttons": ["a", "right"], "frames": 4, "expect": {"player_x": 2, "player_y": 15}, "screenshot": "jump"},
+  {"buttons": ["right"], "frames": 23, "expect": {"player_x": 6, "player_y": 13}},
+  {"frames": 18, "expect": {"player_x": 6, "player_y": 13}, "screenshot": "landed"}
+]

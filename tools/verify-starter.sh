@@ -9,3 +9,4 @@ jq --slurpfile builds docs/journal/V09/plate.json '
 cmp "$output/starter-test.json" "$output/expected.json"
 cmp "$output/changed-game.png" docs/journal/P03/changed-game.png
 "${RGB_EMULATOR_PYTHON:-python3}" -B tools/test-game-state.py "$output/inspection"
+"${RGB_EMULATOR_PYTHON:-python3}" -B tools/test-authoring.py

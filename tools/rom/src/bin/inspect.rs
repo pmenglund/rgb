@@ -1,3 +1,5 @@
+#[path = "../assets.rs"]
+mod assets;
 #[path = "../project.rs"]
 mod project;
 
@@ -8,7 +10,9 @@ fn main() -> Result<()> {
     let mut args = env::args_os().skip(1);
     let first = args.next().ok_or("missing ROM")?;
     if first == "--configure" {
-        return project::Project::read()?.configure();
+        let project = project::Project::read()?;
+        assets::compile(std::path::Path::new("assets"))?;
+        return project.configure();
     }
     let release = first == "--release";
     let named = first == "--named";

@@ -94,12 +94,13 @@ jobs:
             --read-only --cap-drop ALL --security-opt no-new-privileges \
             --user "$(id -u):$(id -g)" --tmpfs /tmp:exec,mode=1777 \
             -v "$RGB_POCKET_SOURCE:/rgb:ro" -v "$RUNNER_TEMP/pocket/builds:/builds:ro" \
-            -v "$RUNNER_TEMP/pocket/wheels:/wheels:ro" \
+            -v "$RUNNER_TEMP/pocket/tools:/tools:ro" -v "$RUNNER_TEMP/pocket/wheels:/wheels:ro" \
             -e RGB_MULTICART_BUILT=/builds/pocket/multicart -e RGB_MULTICART_OUT=/tmp/results \
             -e RGB_EMULATOR_PYTHON=/tmp/emu/bin/python rgb-pocket-host sh -ec '
               python3 -m venv /tmp/emu
               /tmp/emu/bin/pip install --no-index --find-links=/wheels --require-hashes \
                 --only-binary=:all: -r tools/emulator-requirements.txt
+              sh tools/pocket/verify-authoring.sh
               sh tools/verify-multicart.sh --ci
               umask 077
               mkdir /tmp/saves

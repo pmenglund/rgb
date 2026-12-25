@@ -174,21 +174,35 @@ def setup(root, lock, require_pyboy, offline, from_source=False):
             command("sh", "tools/build-sm83-toolchain.sh", checkout)
             checkout.rename(src)
 
+    bundle = root / "bundle.json"
     packager = home / "packager"
     if not (packager / "bin/cargo-gb").is_file():
-        fresh(packager)
+        fresh(packager, cached=bundle.is_file())
         gb = lock["rust_gb"]
         with tempfile.TemporaryDirectory(dir=home) as work:
             staged = Path(work) / "packager"
-            command("cargo", "install", "--locked", "--root", staged, "--git", gb["repository"],
-                    "--rev", gb["commit"], "cargo-gb")
+            if bundle.is_file():
+                info = json.loads(bundle.read_bytes())
+                if info["host"] != host:
+                    raise ValueError("Choose the RGB archive for this host")
+                (staged / "bin").mkdir(parents=True)
+                for filename in ("bin/cargo-gb", ".crates2.json"):
+                    shutil.copy(root / filename, staged / filename)
+                    if managed_tools.digest(staged / filename) != info["files"][filename]:
+                        raise ValueError(f"Bundled packager checksum mismatch for {filename}")
+            else:
+                command("cargo", "install", "--locked", "--root", staged, "--git", gb["repository"],
+                        "--rev", gb["commit"], "cargo-gb")
             staged.rename(packager)
     env = target_environment(root)
     output(root, "sh", "tools/check-target-toolchain.sh", env=env)
     # Arcade constructs a temporary workspace from these same locked inputs.
     fetch = ["cargo", "fetch", "--locked"] + (["--offline"] if offline else [])
     command(*fetch, "--manifest-path", "tools/rom/Cargo.toml")
-    for game in ("pressure-plate-rom", "demo-rom", "lost-raven-rom", "boot-rom"):
+    games = ["pressure-plate-rom"]
+    if not bundle.is_file():
+        games.extend(("demo-rom", "lost-raven-rom", "boot-rom"))
+    for game in games:
         command(*fetch, "--manifest-path", f"examples/{game}/Cargo.toml")
 
     venv = home / "emulator"
