@@ -1,0 +1,384 @@
+//! Interactive, read-only debugger for RGB Pocket. One JSON command per line.
+// SPDX-License-Identifier: MIT
+use rgb_emulator::{Machine, CGB_ENTRY, DMG_ENTRY, FRAME_CYCLES};
+use serde_json::{json, Value};
+use std::{fs, path::Path};
+
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+fn machine(bytes: Vec<u8>) -> Result<Machine> {
+    let profile = if bytes.get(0x143) == Some(&0xc0) {
+        CGB_ENTRY
+    } else {
+        DMG_ENTRY
+    };
+    Machine::load(bytes, profile).map_err(|e| format!("unsupported cartridge: {e:?}").into())
+}
+
+fn picture(m: &Machine) -> Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    let mut enc = png::Encoder::new(&mut bytes, 160, 144);
+    enc.set_color(png::ColorType::Rgb);
+    enc.set_depth(png::BitDepth::Eight);
+    let mut writer = enc.write_header()?;
+    writer.write_image_data(m.pixels().ok_or("no completed frame")?)?;
+    writer.finish()?;
+    Ok(bytes)
+}
+
+fn field(v: &Value, key: &str, max: u64) -> Result<u16> {
+    Ok(v[key]
+        .as_u64()
+        .filter(|&n| n <= max)
+        .ok_or_else(|| format!("invalid {key}"))? as u16)
+}
+fn state(m: &Machine, layout: &Value) -> Result<Value> {
+    let base = field(layout, "address", 0xcfff)?;
+    let stride = field(layout, "slot_size", 255)?;
+    if base < 0xc000 || base + 2 * stride >= 0xd000 || stride == 0 {
+        return Err("invalid inspection address".into());
+    }
+    let slot = m.peek(base);
+    if !matches!(slot, 0xa0 | 0xa1) {
+        return Ok(Value::Null);
+    }
+    let start = base + 1 + u16::from(slot & 1) * stride;
+    let mut values = json!({});
+    for f in layout["fields"].as_array().ok_or("missing field list")? {
+        let name = f["name"].as_str().ok_or("invalid field")?;
+        let offset = field(f, "offset", u64::from(stride - 1))?;
+        let a = start + offset;
+        let b = m.peek(a);
+        values[name] = match f["type"].as_str() {
+            Some("bool") if b < 2 => json!(b == 1),
+            Some("u8") => json!(b),
+            Some("u16le") if offset + 1 < stride => json!(u16::from_le_bytes([b, m.peek(a + 1)])),
+            _ => return Err("invalid inspection field".into()),
+        };
+    }
+    Ok(values)
+}
+
+fn tick(m: &mut Machine, mask: u8) -> Result<u64> {
+    let before = m.cycles();
+    m.advance(mask, FRAME_CYCLES * 240, || false)
+        .map_err(|e| format!("emulation stopped: {e:?}"))?;
+    m.discard_audio();
+    Ok(m.cycles() - before)
+}
+
+// Match the scenario clock used by rgb test. During a room change a
+// whole tick can elapse without the LCD producing another picture.
+fn replay_tick(m: &mut Machine, mask: u8) -> Result<u64> {
+    let start = m.cycles();
+    match m.advance(mask, FRAME_CYCLES, || false) {
+        Ok(_) => {}
+        Err(e) if e.reason == rgb_emulator::StopReason::NoCompletedFrame => {}
+        Err(e) => return Err(format!("emulation stopped: {e:?}").into()),
+    }
+    m.discard_audio();
+    Ok(m.cycles() - start)
+}
+
+#[derive(Default)]
+struct Budget {
+    sprites: usize,
+    line: u8,
+    longest: u64,
+    stretched: u32,
+    stack_low: Option<u16>,
+}
+impl Budget {
+    fn sample(&mut self, m: &Machine, elapsed: u64) {
+        let mut lines = [0u8; 144];
+        let mut visible = 0;
+        let height = if m.peek(0xff40) & 4 == 0 { 8 } else { 16 };
+        for addr in (0xfe00..0xfea0).step_by(4) {
+            let y = usize::from(m.peek(addr));
+            // The PPU counts sprites with off-screen X when selecting a scanline.
+            if y < 160 && y + height > 16 {
+                visible += 1;
+                for n in &mut lines[y.saturating_sub(16)..(y + height - 16).min(144)] {
+                    *n += 1;
+                }
+            }
+        }
+        self.sprites = self.sprites.max(visible);
+        self.line = self.line.max(*lines.iter().max().unwrap());
+        self.longest = self.longest.max(elapsed);
+        self.stretched += u32::from(elapsed > FRAME_CYCLES);
+        let sp = m.registers().sp;
+        self.stack_low = Some(self.stack_low.map_or(sp, |s| s.min(sp)));
+    }
+    fn report(&self) -> Value {
+        json!({"sprites":self.sprites,"sprites_max":40,"line":self.line,"line_max":10,
+            "longest":self.longest,"normal":FRAME_CYCLES,"stretched":self.stretched,
+            "sampled_min_sp":self.stack_low})
+    }
+}
+
+// Read only the allocated ELF32 sections emitted by the pinned linker. Linked
+// extent includes gaps and vectors. It does not charge the padded cartridge bank.
+fn sections(bytes: &[u8]) -> Result<Value> {
+    let u16at = |i: usize| -> Result<usize> {
+        Ok(u16::from_le_bytes(bytes.get(i..i + 2).ok_or("short ELF")?.try_into()?) as usize)
+    };
+    let u32at = |i: usize| -> Result<usize> {
+        Ok(u32::from_le_bytes(bytes.get(i..i + 4).ok_or("short ELF")?.try_into()?) as usize)
+    };
+    if !bytes.starts_with(b"\x7fELF\x01\x01") || u16at(46)? != 40 {
+        return Err("expected ELF32 little endian".into());
+    }
+    let mut rom = 0;
+    let mut ram = 0;
+    for n in 0..u16at(48)? {
+        let i = u32at(32)? + 40 * n;
+        if u32at(i + 8)? & 2 == 0 {
+            continue;
+        }
+        let a = u32at(i + 12)?;
+        let len = u32at(i + 20)?;
+        if a < 0x8000 {
+            rom = rom.max(a + len);
+        }
+        if (0xc000..0xe000).contains(&a) {
+            ram += len;
+        }
+    }
+    if rom == 0 {
+        return Err("missing ROM section".into());
+    }
+    Ok(json!({"rom":rom,"fixed_max":16384,"static_wram":ram,"wram_max":8192}))
+}
+
+pub fn stats(path: &Path, frames: u16) -> Result<Value> {
+    if !(1..=3600).contains(&frames) {
+        return Err("expected 1..3600 frames".into());
+    }
+    let mut m = machine(fs::read(path)?)?;
+    let mut budget = Budget::default();
+    let mut report = sections(&fs::read(path.with_extension("elf"))?)?;
+    for _ in 0..2 {
+        tick(&mut m, 0)?;
+    }
+    for _ in 0..frames {
+        let elapsed = tick(&mut m, 0)?;
+        budget.sample(&m, elapsed);
+    }
+    report["sample"] = budget.report();
+    report["frames"] = frames.into();
+    report["cartridge"] = fs::metadata(path)?.len().into();
+    report["sram"] = m.save_ram().map_or(0, |s| s.len()).into();
+    Ok(report)
+}
+
+pub struct Debugger {
+    m: Machine,
+    layout: Value,
+    frame: u64,
+    recording: bool,
+    budget: Budget,
+}
+impl Debugger {
+    pub fn new(path: &Path, recording: bool) -> Result<Self> {
+        let data = fs::read(path)?;
+        let layout: Value =
+            serde_json::from_slice(&fs::read(path.with_extension("inspect.json"))?)?;
+        if layout["rom_sha256"] != rgb_rom::digest(&data) || layout["version"] != 1 {
+            return Err("wrong inspection descriptor".into());
+        }
+        let mut m = machine(data)?;
+        for _ in 0..600 {
+            tick(&mut m, 0)?;
+            if !state(&m, &layout)?.is_null() {
+                break;
+            }
+        }
+        if state(&m, &layout)?.is_null() {
+            return Err("no inspection data after startup".into());
+        }
+
+        Ok(Self {
+            m,
+            layout,
+            frame: 0,
+            recording,
+            budget: Budget::default(),
+        })
+    }
+    pub fn advance(&mut self, q: &Value) -> Result<(Value, Vec<u8>)> {
+        let Self {
+            m,
+            layout,
+            frame,
+            recording,
+            budget,
+        } = self;
+        let count = field(q, "frames", 120)?;
+        let mask = field(q, "mask", 255)? as u8;
+        let addr = field(q, "address", 0xffc0)?;
+        let mut stopped = false;
+        let before = *frame;
+        for _ in 0..count {
+            *frame += 1;
+            let elapsed = if *recording {
+                replay_tick(m, mask)?
+            } else {
+                tick(m, mask)?
+            };
+            budget.sample(m, elapsed);
+            if let Some(key) = q["field"]
+                .as_str()
+                .filter(|key| !*recording && !key.is_empty())
+            {
+                let current = state(m, layout)?;
+                if !current[key].is_null() && current[key] == q["value"] {
+                    stopped = true;
+                    break;
+                }
+            }
+        }
+        let regs = m.registers();
+        let image = picture(m)?;
+        let meta = json!({"frame":frame,"advanced":*frame-before,"stopped":stopped,
+            "state":state(m,layout)?,"memory":(0..64).map(|i|m.peek(addr+i)).collect::<Vec<_>>(),
+            "registers":{"PC":regs.pc,"SP":regs.sp,"A":regs.a,"F":regs.f,"BC":regs.bc,"DE":regs.de,"HL":regs.hl},
+            "sample":budget.report(),"size":image.len()});
+
+        Ok((meta, image))
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn count_allocated_sections_and_reject_truncation() {
+        let mut elf = vec![0u8; 52 + 3 * 40];
+        elf[..6].copy_from_slice(b"\x7fELF\x01\x01");
+        elf[32] = 52;
+        elf[46] = 40;
+        elf[48] = 3;
+        for (index, (address, size)) in [(0x150u32, 400u32), (0xc000, 16), (0xc010, 256)]
+            .iter()
+            .enumerate()
+        {
+            let offset = 52 + index * 40;
+            elf[offset + 8] = if index == 2 { 0 } else { 2 };
+            elf[offset + 12..offset + 16].copy_from_slice(&address.to_le_bytes());
+            elf[offset + 20..offset + 24].copy_from_slice(&size.to_le_bytes());
+        }
+        let report = sections(&elf).unwrap();
+        assert_eq!(report["rom"], 0x150 + 400);
+        assert_eq!(report["static_wram"], 16);
+        assert!(sections(&elf[..96]).is_err());
+        assert!(sections(b"").is_err());
+    }
+
+    #[test]
+    fn input_bounds() {
+        assert_eq!(
+            field(&json!({"address":65472}), "address", 0xffc0).unwrap(),
+            0xffc0
+        );
+        for v in [json!(65473), json!(-1), json!(true), json!(null)] {
+            assert!(field(&json!({"address":v}), "address", 0xffc0).is_err());
+        }
+    }
+}
+
+#[cfg(test)]
+mod route {
+    use super::*;
+    use std::io;
+    fn pixels(path: &Path) -> Result<Vec<u8>> {
+        let mut reader = png::Decoder::new(io::Cursor::new(fs::read(path)?)).read_info()?;
+        let mut out = vec![0; 160 * 144 * 3];
+        let image = reader.next_frame(&mut out)?;
+        assert_eq!(
+            (image.width, image.height, image.color_type),
+            (160, 144, png::ColorType::Rgb)
+        );
+        Ok(out)
+    }
+
+    // Called by the disposable installed-project test after independent PyBoy replay.
+    #[test]
+    #[ignore = "tools/test_studio.py supplies both builds and the external captures"]
+    fn beacon_shift() -> Result<()> {
+        let base = std::path::PathBuf::from(std::env::var("RGB_RELAY_TEST")?);
+        let name = std::env::var("RGB_RELAY_SLUG")?;
+        let rom = base.join("target/inspection").join(format!("{name}.gb"));
+        let layout: Value = serde_json::from_slice(&fs::read(rom.with_extension("inspect.json"))?)?;
+        let bytes = fs::read(&rom)?;
+        assert_eq!(layout["rom_sha256"], rgb_rom::digest(&bytes));
+        let mut inspected = machine(bytes)?;
+        let mut production = machine(fs::read(
+            base.join("target/cartridge").join(format!("{name}.gb")),
+        )?)?;
+        let boot = |inspected: &mut Machine, production: &mut Machine| -> Result<()> {
+            for _ in 0..600 {
+                tick(inspected, 0)?;
+                tick(production, 0)?;
+                if !state(inspected, &layout)?.is_null() {
+                    return Ok(());
+                }
+            }
+            Err("missing startup frame".into())
+        };
+        boot(&mut inspected, &mut production)?;
+        for _ in 0..6 {
+            replay_tick(&mut inspected, 0)?;
+            replay_tick(&mut production, 0)?;
+        }
+        let dock = pixels(&base.join("tests/golden/dock.png"))?;
+        assert!(
+            inspected.pixels() == Some(&dock) && production.pixels() == Some(&dock),
+            "dock"
+        );
+        inspected.reset();
+        production.reset();
+        boot(&mut inspected, &mut production)?;
+        let route: Vec<Value> = serde_json::from_slice(&fs::read(base.join("tests/route.json"))?)?;
+        let mut visited = 1u16;
+        let mut win = false;
+        let mut count = 0;
+        for (index, step) in route.iter().enumerate() {
+            let mut mask = 0u8;
+            for key in step["buttons"].as_array().into_iter().flatten() {
+                let bit = ["right", "left", "up", "down", "a", "b", "select", "start"]
+                    .iter()
+                    .position(|s| key == s)
+                    .unwrap();
+                mask |= 1 << bit;
+            }
+            for _ in 0..field(step, "frames", 3600)? {
+                replay_tick(&mut inspected, mask)?;
+                replay_tick(&mut production, mask)?;
+                count += 1;
+            }
+            let actual = state(&inspected, &layout)?;
+            for (name, value) in step["expect"].as_object().into_iter().flatten() {
+                assert_eq!(&actual[name], value, "step {} field {name}", index + 1);
+            }
+            if let Some(id) = actual["room_id"].as_u64() {
+                visited |= 1 << id;
+            }
+            win |= actual["won"] == true;
+            if let Some(label) = step["screenshot"].as_str() {
+                let external =
+                    pixels(&base.join("target/tests/route").join(format!("{label}.png")))?;
+                assert!(
+                    inspected.pixels() == Some(&external),
+                    "inspected {label} on tick {count}"
+                );
+                assert!(
+                    production.pixels() == Some(&external),
+                    "production {label} on tick {count}"
+                );
+            }
+        }
+        assert_eq!((visited, win, count), (0x3ff, true, 2982));
+        Ok(())
+    }
+}

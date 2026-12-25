@@ -13,6 +13,7 @@ mod protocol;
 mod rooms;
 mod scenario;
 mod setup;
+mod studio;
 mod toolchain;
 mod usb;
 #[rustfmt::skip]
@@ -102,7 +103,25 @@ enum Task {
         #[arg(long)]
         pyboy: bool,
     },
-    /// Edit existing game rooms on loopback
+    /// Record a new gameplay test with PNG and state checkpoints
+    Record {
+        name: String,
+        #[arg(long)]
+        no_open: bool,
+    },
+    /// Inspect frames, memory and game state in the RGB Pocket core
+    Debug {
+        #[arg(long)]
+        no_open: bool,
+    },
+    /// Sample cartridge, memory, sprite and frame timing budgets
+    Stats {
+        #[arg(long, default_value_t=120,value_parser=clap::value_parser!(u16).range(1..=3600))]
+        frames: u16,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Edit game rooms, world links and artwork on loopback
     Edit {
         #[arg(long)]
         no_open: bool,
@@ -149,6 +168,17 @@ fn execute(task: Task) -> Result<bool> {
         Task::Launch(a) => a.run()?,
         Task::Play { inspect, pyboy } => launch::play(inspect, pyboy)?,
         Task::Dev { pyboy } => launch::watch(pyboy)?,
+        Task::Debug { no_open } => editor::start(
+            no_open,
+            editor::Page::Player(Box::new(studio::Player::new(None)?)),
+        )?,
+        Task::Record { name, no_open } => editor::start(
+            no_open,
+            editor::Page::Player(Box::new(studio::Player::new(Some(name))?)),
+        )?,
+        Task::Stats { frames, json } => {
+            studio::report(&project::build(project::Mode::Preview)?, frames, json)?
+        }
         Task::Edit { no_open } => editor::serve(no_open)?,
         Task::Package {
             directory,
@@ -161,7 +191,10 @@ fn execute(task: Task) -> Result<bool> {
         )?,
         Task::Player { rom } => player::play(&rom.canonicalize()?)?,
         Task::Build => {
-            project::build(project::Mode::Release)?;
+            let rom = project::build(project::Mode::Release)?;
+            if let Err(e) = studio::report(&rom, 120, false) {
+                eprintln!("Built the cartridge. Performance sampling unavailable: {e}");
+            }
         }
     }
     Ok(true)

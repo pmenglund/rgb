@@ -25,8 +25,16 @@ def inputs(mac):
                  "check-target-toolchain.sh", "build-sm83-toolchain.sh", "rgb-emulator", "rgb-pocket",
                  "frame_png.py", "rgb_screen.py", "game_inspection.py", "generate-inspection.py",
                  "emulator-requirements.txt", "rom/Cargo.toml", "rom/Cargo.lock", "rom/src/lib.rs",
-                 "rom/src/assets.rs", "rom/src/project.rs", "rom/src/identity.rs", "rom/src/bin/inspect.rs"):
+                 "rom/src/assets.rs", "rom/src/studio.rs", "rom/src/project.rs", "rom/src/identity.rs", "rom/src/bin/inspect.rs"):
         yield "tools/" + name
+    for name in ("workbench.py", "studio/Cargo.toml", "studio/Cargo.lock", "studio/src/main.rs", "studio/src/lib.rs",
+                 "studio/world.html", "studio/world.js", "studio/theme.css", "studio/play.html",
+                 "studio/play.js"):
+        yield "tools/" + name
+    if not mac:
+        yield "crates/rgb-emulator/Cargo.toml"
+        for path in ROOT.glob("crates/rgb-emulator/src/**/*.rs"):
+            yield str(path.relative_to(ROOT))
     for name in ("rgb-hal", "rgb-target", "rgb-inspect", "rgb-game"):
         yield f"crates/{name}/Cargo.toml"
         yield f"crates/{name}/src/lib.rs"
@@ -46,6 +54,10 @@ def inputs(mac):
         yield f"examples/pressure-plate-rom/templates/dungeon/{name}"
     for name in ("hall", "locked", "walk", "crypt", "pickup", "return", "vault", "win"):
         yield f"examples/pressure-plate-rom/templates/dungeon/tests/golden/{name}.png"
+    for name in ("README.md","AGENTS.md","src/game.rs","src/inspect_fields.rs","assets/studio.json",
+                 "tests/smoke.json","tests/route.json","tests/golden/dock.png","tests/golden/lit.png",
+                 "tests/golden/keeper.png","tests/golden/Sounding.png"):
+        yield f"{game}/templates/relay/{name}"
     if mac:
         # The session build script binds the app and observer to a common source digest.
         yield from ("Cargo.toml", "Cargo.lock", "pocket/session/build.rs", "reference/rgb-pocket.json",

@@ -8,6 +8,12 @@ Generated ./play resolves the native rgb on PATH. It accepts --preview, --build-
 
 The default tests use rgb-emulator. Run `rgb setup --pyboy` to enable `rgb test --pyboy`, `rgb play --pyboy` and `rgb test --compare`. Comparison checks the exact pixels and fields of both implementations at every observation. Golden mismatches leave failure.png and diff.png under target/tests/SCENARIO. No test updates golden images.
 
+## Beacon Shift and Studio
+
+Create the lighthouse puzzle with `rgb new --template relay beacon` and enter `beacon`. Use `rgb edit` to link decks, draw animation frames, set spawn points and edit the keeper’s quest. Run `rgb dev` in another terminal for live preview. The editor, recorder and debugger use a local browser. Keep the session URL private.
+
+Run `rgb debug` to break on a game variable or step a frame. Use `rgb record crossing` to play, mark checkpoints and save a new test. Replay it with `rgb test tests/crossing.json`. The Rust CLI runs all of these commands without Python. For an independent replay, add `--compare` after installing PyBoy. Run `rgb stats --frames 300 --json` to measure a production build. The sampled peak sprite count and frame duration depend on what happens during those frames.
+
 ## Local distribution
 
 Run `rgb package --source OUT` or `rgb package --offline OUT` for an archive and its SHA-256. Verify that digest against a trusted value before extracting or running any bundle. From the extracted rgb directory, use `bin/rgb install` for a host bundle or `cargo run --locked --release --manifest-path tools/native/Cargo.toml -- install` for a source bundle. The default prefix is ~/.local. Set --prefix to install elsewhere. Add the prefix's bin directory to PATH. Host bundles contain the pinned cargo-gb. Source installs build it during setup. The installer verifies the bundle manifest, stages a private copy and refuses to overwrite a previous installation. The manifest alone cannot authenticate its source.
@@ -24,6 +30,6 @@ The editor serializes saves across native instances, checks the room revision ag
 
 ## Verification and extension points
 
-From tools/native run `cargo fmt --check`, `cargo clippy --all-targets --locked --offline -- -D warnings` and `cargo test --locked --offline` after fetching locked dependencies. Integration tests use loopback and the system SDL2 runtime with dummy drivers. No USB session is required. For a real project check, create each of blank, platformer, top-down and dungeon with `rgb new --template TEMPLATE DIRECTORY` and run `rgb test --compare` in it.
+From tools/native run `cargo fmt --check`, `cargo clippy --all-targets --locked --offline -- -D warnings` and `cargo test --locked --offline` after fetching locked dependencies. Integration tests use loopback and the system SDL2 runtime with dummy drivers. No USB session is required. For a real project check, create each of blank, platformer, top-down, dungeon and relay with `rgb new --template TEMPLATE DIRECTORY` and run `rgb test --compare` in it.
 
 New commands can extend the typed Task dispatcher. project::build returns the preview or inspected ROM path. scenario::Layout reads the inspection ABI, and scenario::machine, tick and png support other observers. Template selection goes through the existing starter generator. The same editor.html and editor.js are compiled into the binary. Update distribution.txt for new package inputs. See the P15 journal for evidence and release constraints.

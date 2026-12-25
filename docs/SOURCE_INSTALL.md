@@ -21,6 +21,12 @@ cd ember-vault
 Use `~/.local/bin/rgb edit` to edit rooms. Run `~/.local/bin/rgb dev` in a
 second terminal for live preview. Check the game README for controls.
 
+For the world editor and dialogue tools, create a second project with
+`~/.local/bin/rgb new --template relay beacon`. Inside it, try `rgb edit`,
+`rgb record crossing`, `rgb test`, `rgb debug` and `rgb stats`. Prefix each
+command with `~/.local/bin/` if necessary. Recording and debugging use RGB Pocket's
+Rust core in a local browser. Test the recording independently with PyBoy.
+
 The installer verifies the source manifest and builds the generator locally.
 It refuses to overwrite an installation. Setup downloads the pinned compiler
 and dependencies and builds cargo-gb locally. This archive includes original

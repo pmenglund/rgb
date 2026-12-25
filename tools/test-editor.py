@@ -1,6 +1,7 @@
 """Drive the shipping editor in Chrome against a disposable copy of the dungeon."""
 # SPDX-License-Identifier: MIT
 import json
+import io
 import os
 from pathlib import Path
 import secrets
@@ -10,6 +11,7 @@ import tempfile
 import threading
 
 import map_editor
+import workbench
 
 ROOT = Path(__file__).resolve().parents[1]
 TEST = b"""
@@ -45,7 +47,44 @@ ready.then(async () => {
 """
 
 
+STUDIO_TEST = b"""
+ready.then(async () => {
+  function check(ok, name) { if (!ok) throw Error(name); }
+  const key = (id, key) => el(id).dispatchEvent(new KeyboardEvent("keydown", {key}));
+  const original = data.art[32];
+  el("art").click();
+  el("bank").value = "32";
+  el("bank").onchange();
+  el("ink").children[2].click();
+  key("pixels", " ");
+  check(data.art[32] !== original, "pixel edit");
+  el("undo").click();
+  check(data.art[32] === original, "art undo");
+  window.prompt = () => "Balcony";
+  el("add").click();
+  el("place").click();
+  key("board", "ArrowRight");
+  key("board", " ");
+  el("target").value = "Crown";
+  el("target").onchange();
+  check(room().name === "Balcony" && object().target === "Crown", "door");
+  el("spawn").click();
+  key("board", "ArrowDown");
+  key("board", " ");
+  check(room().spawn[1] === 10, "spawn");
+  await el("save").onclick();
+  check(!dirty() && (await request()).world.rooms[10].objects[0].target === "Crown", "save");
+  window.confirm = () => true;
+  el("remove").click();
+  check(data.rooms.length === 10 && dirty(), "delete");
+  return fetch("/passed");
+}).catch(() => fetch("/failed"));
+"""
+
+
 class BrowserTest(map_editor.Handler):
+    script = TEST
+
     def do_GET(self):
         if self.path in ("/passed", "/failed"):
             self.server.passed = self.path == "/passed"
@@ -55,14 +94,79 @@ class BrowserTest(map_editor.Handler):
 
     def reply(self, status, body, mime="application/json"):
         if mime == "text/javascript":
-            body += TEST
+            body += self.script
         super().reply(status, body, mime)
 
 
-def main():
-    with tempfile.TemporaryDirectory() as work, map_editor.ThreadingHTTPServer(("127.0.0.1", 0), BrowserTest) as http:
+class StudioBrowser(BrowserTest, workbench.World):
+    script = STUDIO_TEST
+
+
+class PlayerBrowser(BrowserTest, workbench.Player):
+    script = b"""
+ready.then(async () => {
+  if (!recording) {
+    el("field").value="column";
+    el("value").value="3";
+    await el("skip").onclick();
+    if (!el("status").textContent.startsWith("Breakpoint") ||
+        el("frame").textContent !== "Frame 3") throw Error("breakpoint");
+  } else {
+    await el("step").onclick();
+    await el("mark").onclick();
+    await el("skip").onclick();
+    await el("save").onclick();
+    if (!finished || !el("count").textContent.startsWith("2 ")) throw Error("recording");
+  }
+  return fetch("/passed");
+}).catch(() => fetch("/failed"));
+"""
+
+
+class FrameFixture:
+    """Substitute the ROM process only. Real cartridge coverage lives in test_studio."""
+    def __init__(self):
+        self.stdin = self
+        self.frame = 0
+        self.png = (ROOT/"examples/pressure-plate-rom/templates/relay/tests/golden/dock.png").read_bytes()
+
+    def flush(self):
+        pass
+
+    def write(self, raw):
+        request = json.loads(raw)
+        stopped = request.get("field") == "column" and request["value"] == 3
+        self.frame += 3 if stopped else request["frames"]
+        meta = dict(frame=self.frame, state={"column": self.frame}, stopped=stopped,
+                    size=len(self.png), registers={"PC": 256}, sample={}, memory=[0]*64)
+        self.stdout = io.BytesIO((json.dumps(meta)+chr(10)).encode()+self.png)
+
+
+def retry_recording():
+    with tempfile.TemporaryDirectory() as folder, map_editor.directory(folder) as fd:
+        busy = Path(folder)/"busy.json"
+        busy.write_bytes(b"keep")
+        image = (fd, "a.png", b"pixels")
+        try:
+            workbench.publish([image, (fd, "busy.json", b"[]")])
+        except FileExistsError:
+            pass
+        else:
+            raise AssertionError("replaced an existing recording")
+        assert busy.read_bytes() == b"keep" and list(Path(folder).iterdir()) == [busy]
+        workbench.publish([image, (fd, "test.json", b"[]")])
+        assert (Path(folder)/"a.png").read_bytes() == b"pixels"
+
+
+def exercise(template, handler, name=None):
+    with tempfile.TemporaryDirectory() as work, map_editor.ThreadingHTTPServer(("127.0.0.1", 0), handler) as http:
         game = Path(work).resolve()
-        shutil.copytree(ROOT / "examples/pressure-plate-rom/templates/dungeon/assets", game / "assets")
+        shutil.copytree(ROOT / "examples/pressure-plate-rom/templates" / template / "assets", game / "assets")
+        if handler == StudioBrowser:
+            http.session = workbench.build_tool(False)
+        if handler == PlayerBrowser:
+            (game/"tests").mkdir()
+            http.session = workbench.Session(FrameFixture(), name)
         os.chdir(game)
         http.host = "127.0.0.1:" + str(http.server_port)
         http.key = secrets.token_urlsafe()
@@ -83,6 +187,19 @@ def main():
                         browser.wait(timeout=5)
                     except subprocess.TimeoutExpired:
                         browser.kill()
+            if handler == PlayerBrowser:
+                if name:
+                    steps = json.loads((game/"tests/crossing.json").read_bytes())
+                    assert [s["frames"] for s in steps] == [1, 10]
+                    for step in steps:
+                        assert (game/"tests/golden"/(step["expect_screenshot"]+".png")).is_file()
+                print("Verified recording checkpoints" if name else "Verified debugger breakpoint")
+                return
+            if template == "relay":
+                disk = json.loads((game/"assets/studio.json").read_bytes())
+                assert disk["rooms"][-1]["spawn"] == [3, 10]
+                print("Verified Studio pixel, room, connection and spawn editing")
+                return
             hall = json.loads((game / "assets/rooms/hall.json").read_bytes())
             assert hall["objects"]["hero"] == [8, 9] and hall["rows"][9][8:10] == "34"
         finally:
@@ -92,4 +209,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    retry_recording()
+    exercise("dungeon", BrowserTest)
+    exercise("relay", StudioBrowser)
+    exercise("relay", PlayerBrowser)
+    exercise("relay", PlayerBrowser, "crossing")

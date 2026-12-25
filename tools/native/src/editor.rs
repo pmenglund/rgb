@@ -13,10 +13,39 @@ use std::{
     time::{Duration, Instant},
 };
 use subtle::ConstantTimeEq;
+pub enum Page {
+    Rooms,
+    World,
+    Player(Box<crate::studio::Player>),
+}
+impl Page {
+    fn paths(&self) -> (&'static str, &'static str, &'static [u8], &'static [u8]) {
+        match self {
+            Self::Rooms => (
+                "/rooms",
+                "/editor.js",
+                include_bytes!("../../editor.html"),
+                include_bytes!("../../editor.js"),
+            ),
+            Self::World => (
+                "/world",
+                "/ui.js",
+                include_bytes!("../../studio/world.html"),
+                include_bytes!("../../studio/world.js"),
+            ),
+            Self::Player(_) => (
+                "/frame",
+                "/ui.js",
+                include_bytes!("../../studio/play.html"),
+                include_bytes!("../../studio/play.js"),
+            ),
+        }
+    }
+}
 struct Session {
     host: String,
     token: String,
-    lock: Mutex<()>,
+    page: Mutex<Page>,
 }
 struct Reply(u16, &'static str, Vec<u8>);
 fn json(status: u16, value: impl Into<serde_json::Value>) -> Reply {
@@ -69,22 +98,24 @@ impl Session {
                 .any(|h| h.name.eq_ignore_ascii_case("Transfer-Encoding")),
             "transfer encoding unsupported"
         );
+        let (endpoint, script, html, js) = self
+            .page
+            .lock()
+            .map_err(|_| anyhow::anyhow!("Session unavailable"))?
+            .paths();
         match (req.method, req.path) {
-            (Some("GET"), Some("/")) => {
+            (Some("GET"), Some("/")) => return Ok(Reply(200, "text/html", html.to_vec())),
+            (Some("GET"), Some(path)) if path == script => {
+                return Ok(Reply(200, "text/javascript", js.to_vec()))
+            }
+            (Some("GET"), Some("/theme.css")) if endpoint != "/rooms" => {
                 return Ok(Reply(
                     200,
-                    "text/html",
-                    include_bytes!("../../editor.html").to_vec(),
+                    "text/css",
+                    include_bytes!("../../studio/theme.css").to_vec(),
                 ))
             }
-            (Some("GET"), Some("/editor.js")) => {
-                return Ok(Reply(
-                    200,
-                    "text/javascript",
-                    include_bytes!("../../editor.js").to_vec(),
-                ))
-            }
-            (Some("GET" | "POST"), Some("/rooms")) => {}
+            (Some("GET" | "POST"), Some(path)) if path == endpoint => {}
             _ => return Ok(json(403, "Invalid editor session")),
         }
         let post = req.method == Some("POST");
@@ -117,40 +148,66 @@ impl Session {
         } else {
             None
         };
-        let _lock = self
-            .lock
+        let mut page = self
+            .page
             .lock()
-            .map_err(|_| anyhow::anyhow!("editor unavailable"))?;
-        let rooms = Rooms::open(Path::new("assets"))?;
-        if let Some(edit) = body {
-            return Ok(match rooms.save(&edit)? {
-                Some(v) => json(200, v),
-                None => json(409, "File changed on disk. Reload before editing again."),
-            });
-        }
-        Ok(json(200, rooms.snapshot()?))
+            .map_err(|_| anyhow::anyhow!("Session unavailable"))?;
+        let result = match &mut *page {
+            Page::World => crate::studio::world(body)?,
+            Page::Player(player) => player.send(body)?,
+            Page::Rooms => {
+                let rooms = Rooms::open(Path::new("assets"))?;
+                if let Some(edit) = body {
+                    rooms.save(&edit)?
+                } else {
+                    Some(rooms.snapshot()?)
+                }
+            }
+        };
+        Ok(match result {
+            Some(v) => json(200, v),
+            None => json(
+                409,
+                "File changed or already exists. Reload the editor or choose a new recording name.",
+            ),
+        })
     }
     fn respond(&self, mut conn: TcpStream) -> Result<()> {
         let Reply(status, mime, data) = self
             .handle(&mut conn)
             .unwrap_or_else(|e| json(400, e.to_string()));
         conn.set_write_timeout(Some(Duration::from_secs(5)))?;
-        write!(conn,"HTTP/1.1 {status} {}\r\nConnection: close\r\nContent-Type: {mime}; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'\r\n\r\n",if status==200{"OK"}else{"Error"},data.len())?;
+        write!(conn,"HTTP/1.1 {status} {}\r\nConnection: close\r\nContent-Type: {mime}; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'\r\n\r\n",if status==200{"OK"}else{"Error"},data.len())?;
         conn.write_all(&data)?;
+        // Reject invalid headers before parsing their body. Closing with unread
+        // bytes can reset the connection and discard the error on macOS.
+        conn.shutdown(std::net::Shutdown::Write)?;
+        if status != 200 {
+            conn.set_read_timeout(Some(Duration::from_millis(100)))?;
+            let mut unread = [0; 8192];
+            let _ = conn.read(&mut unread);
+        }
         Ok(())
     }
 }
 pub fn serve(no_open: bool) -> Result<()> {
     crate::project::version()?;
+    if crate::common::exists(Path::new("assets/studio.json"))? {
+        crate::studio::world(None)?;
+        return start(no_open, Page::World);
+    }
     Rooms::open("assets".as_ref())?.snapshot()?;
+    start(no_open, Page::Rooms)
+}
+pub fn start(no_open: bool, page: Page) -> Result<()> {
     let listener = TcpListener::bind(("127.0.0.1", 0))?;
     let session = Arc::new(Session {
         host: listener.local_addr()?.to_string(),
         token: nonce()?,
-        lock: Mutex::new(()),
+        page: Mutex::new(page),
     });
     let url = format!("http://{}/#{}", session.host, session.token);
-    println!("{url}\nRun rgb dev in another terminal for live preview. Ctrl-C closes the editor.");
+    println!("{url}\nPress Ctrl-C to close this session.");
     std::io::stdout().flush()?;
     if !no_open {
         let opener = if cfg!(target_os = "macos") {

@@ -35,3 +35,5 @@ jobs:
           cd "$RUNNER_TEMP/rgb"
           cargo run --locked --offline --manifest-path tools/native/Cargo.toml -- install --prefix "$RUNNER_TEMP/prefix"
           "$RUNNER_TEMP/prefix/bin/rgb" new --template dungeon "$RUNNER_TEMP/game"
+          "$RUNNER_TEMP/prefix/bin/rgb" new --template relay "$RUNNER_TEMP/beacon"
+          test -s "$RUNNER_TEMP/beacon/assets/studio.json"

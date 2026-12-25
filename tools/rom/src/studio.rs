@@ -1,0 +1,259 @@
+//! Compile a single atomic Studio document to pointer-free SM83 assets.
+// SPDX-License-Identifier: MIT
+use crate::Result;
+use serde_json::Value;
+use std::collections::{HashMap, HashSet};
+
+const KINDS: [&str; 6] = ["door", "switch", "pickup", "npc", "enemy", "beacon"];
+const FONT: &str = " ABCDEFGHIJKLMNOPQRSTUVWXYZ.!?-:";
+
+fn fields(v: &Value, names: &[&str]) -> Result<()> {
+    if !v
+        .as_object()
+        .is_some_and(|o| o.len() == names.len() && names.iter().all(|k| o.contains_key(*k)))
+    {
+        return Err(format!("expected fields {}", names.join(", ")).into());
+    }
+    Ok(())
+}
+fn byte(v: &Value, key: &str) -> Result<u8> {
+    v[key]
+        .as_u64()
+        .and_then(|n| u8::try_from(n).ok())
+        .ok_or_else(|| format!("invalid {key}, expected a byte").into())
+}
+fn list<'a>(v: &'a Value, k: &str) -> Result<&'a [Value]> {
+    v[k].as_array()
+        .map(Vec::as_slice)
+        .ok_or_else(|| format!("expected {k} list").into())
+}
+fn spawn(v: &Value) -> Result<[u8; 2]> {
+    Ok(serde_json::from_value(v["spawn"].clone())?)
+}
+fn clear(map: &[u8], [x, y]: [u8; 2]) -> bool {
+    x < 20 && y < 18 && !matches!(map[usize::from(y) * 20 + usize::from(x)], 1 | 7)
+}
+fn script(v: &Value, key: &str, lines: &mut Vec<u8>) -> Result<u8> {
+    let message = v[key].as_str().ok_or("expected dialogue text")?;
+    if message.is_empty() {
+        return Ok(0);
+    }
+    let first = 1 + lines.len() / 33;
+    let mut pages = message.split('|').peekable();
+    while let Some(page) = pages.next() {
+        if page.is_empty() || page.len() > 32 || lines.len() >= 64 * 33 {
+            return Err(
+                "use up to 64 nonempty pages of 32 characters; separate pages with |".into(),
+            );
+        }
+        let mut result = [40; 32];
+        for (out, c) in result.iter_mut().zip(page.chars()) {
+            *out += FONT.find(c).ok_or("use uppercase A-Z, space or .!?-:")? as u8;
+        }
+        lines.extend(result);
+        lines.push(u8::from(pages.peek().is_some()));
+    }
+    Ok(first as u8)
+}
+pub struct Assets {
+    pub tiles: Vec<u8>,
+    pub cells: Vec<u8>,
+    pub objects: Vec<u8>,
+}
+
+pub fn compile(data: &[u8]) -> Result<Assets> {
+    let world: Value = serde_json::from_slice(data)?;
+    fields(&world, &["version", "art", "rooms", "frames", "ticks"])?;
+    let rooms = list(&world, "rooms")?;
+    let art = list(&world, "art")?;
+    let frames = byte(&world, "frames")?;
+    let ticks = byte(&world, "ticks")?;
+    if world["version"] != 1
+        || !(1..=12).contains(&rooms.len())
+        || art.len() != 72
+        || !(1..=4).contains(&frames)
+        || !(1..=32).contains(&ticks)
+    {
+        return Err("Studio v1 requires 1..12 rooms, 72 tiles, 1..4 frames and 1..32 ticks".into());
+    }
+    let mut tiles = vec![];
+    for picture in art {
+        let pixels = picture
+            .as_str()
+            .filter(|s| s.len() == 64 && s.bytes().all(|c| matches!(c, b'0'..=b'3')))
+            .ok_or("expected 64 two-bit pixels")?;
+        for row in pixels.as_bytes().as_chunks::<8>().0 {
+            for shift in 0..=1 {
+                tiles.push(row.iter().fold(0, |b, p| (b << 1) | ((p >> shift) & 1)));
+            }
+        }
+    }
+    let mut names = HashMap::new();
+    let mut cells = vec![];
+    let mut occupied = HashSet::new();
+    for (id, r) in rooms.iter().enumerate() {
+        fields(r, &["name", "rows", "spawn", "objects"])?;
+        let name = r["name"].as_str().ok_or("missing room name")?;
+        if name.trim().is_empty()
+            || name.trim() != name
+            || name.len() > 24
+            || !name
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b" -_".contains(&c))
+            || names.insert(name.to_ascii_lowercase(), id).is_some()
+        {
+            return Err("use unique room names of 1..24 letters, spaces, digits, - or _".into());
+        }
+        let rows = list(r, "rows")?;
+        if rows.len() != 18 || list(r, "objects")?.len() > 8 {
+            return Err(format!("{name}: expected 18 rows and up to 8 objects").into());
+        }
+        for (y, row) in rows.iter().enumerate() {
+            for (x, c) in row
+                .as_str()
+                .filter(|s| s.len() == 20)
+                .ok_or("expected 20 cells")?
+                .bytes()
+                .enumerate()
+            {
+                let t = (c as char).to_digit(32).ok_or("invalid tile")? as u8;
+                if (x == 0 || x == 19 || y == 0 || y == 17) && !matches!(t, 1 | 7) {
+                    return Err(format!("{name}: enclose the room with walls").into());
+                }
+                cells.push(t);
+            }
+        }
+        let map = &cells[id * 360..];
+        let start = spawn(r)?;
+        if !clear(map, start) {
+            return Err(format!("{name}: blocked spawn").into());
+        }
+        for obj in list(r, "objects")? {
+            let pos = [byte(obj, "x")?, byte(obj, "y")?];
+            if !clear(map, pos) || pos == start || !occupied.insert((id, pos)) {
+                return Err(format!("{name}: occupied or blocked object at {pos:?}").into());
+            }
+        }
+    }
+    // Room records start with a spawn, then eight ten-byte object slots.
+    // Text indices reference chains of 32-tile pages after the last room.
+    let mut objects = vec![rooms.len() as u8, frames, ticks];
+    let mut lines = vec![];
+    for (id, r) in rooms.iter().enumerate() {
+        let start = spawn(r)?;
+        objects.extend(start);
+        for obj in list(r, "objects")? {
+            fields(
+                obj,
+                &[
+                    "kind", "x", "y", "tile", "need", "give", "target", "text", "locked",
+                ],
+            )?;
+            let kind = KINDS
+                .iter()
+                .position(|s| obj["kind"] == *s)
+                .ok_or("unknown object kind")? as u8
+                + 1;
+            let (x, y, tile) = (byte(obj, "x")?, byte(obj, "y")?, byte(obj, "tile")?);
+            let need = byte(obj, "need")?;
+            let give = byte(obj, "give")?;
+            let target = obj["target"].as_str().ok_or("expected destination")?;
+            if tile > 30
+                || (matches!(kind, 2 | 3) && give == 0)
+                || (kind != 1 && !target.is_empty())
+            {
+                return Err(
+                    "invalid tile, empty switch/pickup mask or unexpected destination".into(),
+                );
+            }
+            let dest = if kind == 1 {
+                *names
+                    .get(&target.to_ascii_lowercase())
+                    .ok_or_else(|| format!("missing room {target}"))?
+            } else {
+                id
+            };
+            if kind == 5
+                && (x > 16
+                    || (1..=2).any(|i| {
+                        !clear(&cells[id * 360..], [x + i, y])
+                            || occupied.contains(&(id, [x + i, y]))
+                            || start == [x + i, y]
+                    }))
+            {
+                return Err("enemies need two clear cells to their right".into());
+            }
+            let yes = script(obj, "text", &mut lines)?;
+            let no = script(obj, "locked", &mut lines)?;
+            if matches!(kind, 1 | 6) && need & give != 0 {
+                return Err("a lamp cannot be both on and off".into());
+            }
+            if kind == 1 && rooms[dest]["name"] != target {
+                return Err("match destination capitalization".into());
+            }
+            objects.extend([kind, x, y, tile, need, give, dest as u8, yes, no, 0]);
+        }
+        objects.resize(3 + (id + 1) * 82, 0);
+    }
+    objects.extend(lines);
+    Ok(Assets {
+        tiles,
+        cells,
+        objects,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn world() -> Value {
+        let mut rows = vec![format!("1{}1", "0".repeat(18)); 18];
+        rows[0] = "1".repeat(20);
+        rows[17] = rows[0].clone();
+        let door = json!({"kind":"door","x":5,"y":8,"tile":8,"need":1,"give":2,
+                          "target":"B","text":"ON|GO","locked":"WAIT"});
+        json!({"version":1,"frames":2,"ticks":8,"art":vec!["01230123".repeat(8);72],
+            "rooms":[{"name":"A","rows":rows,"spawn":[2,2],"objects":[door]},
+                     {"name":"B","rows":rows,"spawn":[4,4],"objects":[]}]})
+    }
+
+    #[test]
+    fn links_and_branch_pages() {
+        let assets = compile(world().to_string().as_bytes()).unwrap();
+        assert_eq!(assets.tiles.len(), 72 * 16);
+        assert_eq!(&assets.tiles[..2], &[0x55, 0x33]);
+        assert_eq!(assets.cells.len(), 720);
+        assert_eq!(
+            &assets.objects[..15],
+            &[2, 2, 8, 2, 2, 1, 5, 8, 8, 1, 2, 1, 1, 3, 0]
+        );
+        assert_eq!(&assets.objects[85..87], &[4, 4]);
+        assert_eq!(assets.objects[167 + 32], 1);
+        assert_eq!(assets.objects[167 + 65], 0);
+    }
+
+    #[test]
+    fn bad_worlds_are_rejected_before_writing() {
+        for (path, value) in [
+            ("/rooms/0/objects/0/target", json!("Unknown")),
+            ("/rooms/0/objects/0/kind", json!("typo")),
+            ("/rooms/0/objects/0/give", json!(1)),
+            ("/rooms/0/objects/0/text", json!("A||B")),
+            ("/rooms/0/objects/0/text", json!("A".repeat(33))),
+            ("/rooms/0/objects/0/text", json!("A|".repeat(64) + "B")),
+            ("/rooms/0/spawn", json!([5, 8])),
+            ("/rooms/1/spawn", json!([255, 8])),
+            ("/rooms/1/name", json!("a")),
+            ("/rooms/1/rows/0", json!("0".repeat(20))),
+            ("/art/0", json!("4".repeat(64))),
+            ("/frames", json!(0)),
+            ("/ticks", json!(0)),
+        ] {
+            let mut doc = world();
+            *doc.pointer_mut(path).unwrap() = value;
+            assert!(compile(doc.to_string().as_bytes()).is_err(), "{path}");
+        }
+    }
+}

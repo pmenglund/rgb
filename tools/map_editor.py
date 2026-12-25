@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import secrets
 import stat
+import subprocess
 from threading import Lock
 import webbrowser
 
@@ -142,6 +143,12 @@ def save(body):
 
 
 class Handler(BaseHTTPRequestHandler):
+    files = {"/": ("editor.html", "text/html"), "/editor.js": ("editor.js", "text/javascript")}
+    endpoint = "/rooms"
+
+    def data(self, body):
+        return snapshot() if self.command == "GET" else save(body)
+
     timeout = 5
 
     def log_message(self, *args):
@@ -156,7 +163,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; "
-                         "style-src 'unsafe-inline'; img-src data:; connect-src 'self'; "
+                         "style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'self'; "
                          "base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
         self.end_headers()
         self.wfile.write(data)
@@ -164,43 +171,47 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get("Host") != self.server.host:
             return self.reply(403, "Invalid host")
-        if self.command == "GET" and self.path in ("/", "/editor.js"):
-            name, mime = ("editor.html", "text/html") if self.path == "/" else ("editor.js", "text/javascript")
-            return self.reply(200, Path(__file__).with_name(name).read_bytes(), mime)
+        if self.command == "GET" and self.path in self.files:
+            name, mime = self.files[self.path]
+            return self.reply(200, Path(__file__).parent.joinpath(name).read_bytes(), mime)
         token = self.headers.get("X-RGB", "")
-        if (self.path != "/rooms" or not token.isascii() or not secrets.compare_digest(token, self.server.key)
+        if (self.path != self.endpoint or not token.isascii() or not secrets.compare_digest(token, self.server.key)
                 or (self.command == "POST" and self.headers.get("Origin") != "http://" + self.server.host)):
             return self.reply(403, "Invalid editor session")
         try:
             if self.command == "GET":
-                with self.server.lock:
-                    data = snapshot()
+                body = None
             else:
                 size = int(self.headers.get("Content-Length", "0"))
                 if (not 0 < size <= 65536 or self.headers.get("Transfer-Encoding")
                         or self.headers.get_content_type() != "application/json"):
                     return self.reply(400, "Expected a small JSON document")
                 body = json.loads(self.rfile.read(size))
-                with self.server.lock:
-                    data = save(body)
+            with self.server.lock:
+                data = self.data(body)
         except Conflict as exc:
             return self.reply(409, str(exc))
-        except (OSError, ValueError, RecursionError) as exc:
+        except (OSError, ValueError, RecursionError, subprocess.SubprocessError) as exc:
             return self.reply(400, str(exc))
         self.reply(200, data)
 
     do_POST = do_GET
 
 
-def serve(no_open):
-    snapshot()
-    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+def serve(no_open, handler=Handler, session=None):
+    if handler is Handler:
+        snapshot()
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        server.session = session
         server.lock = Lock()
         server.host = "127.0.0.1:" + str(server.server_port)
         server.key = secrets.token_urlsafe()
         url = "http://" + server.host + "/#" + server.key
         print(url, flush=True)
-        print("Run rgb dev in another terminal for live preview. Ctrl-C closes the editor.", flush=True)
+        if session is None:
+            print("Run rgb dev in another terminal for live preview. Ctrl-C closes the editor.", flush=True)
+        else:
+            print("Ctrl-C closes the session.", flush=True)
         if not no_open:
             webbrowser.open(url)
         try:

@@ -25,6 +25,7 @@ libloading = "0.9"
 png = "0.18"
 rgb-emulator = { path = "../../crates/rgb-emulator" }
 rgb-rom = { path = "../rom" }
+rgb-studio = { path = "../studio" }
 rustix = { version = "1", features = ["fs", "process", "termios"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }

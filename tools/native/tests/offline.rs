@@ -85,9 +85,16 @@ fn cartridge_guards() -> Result<()> {
 }
 #[test]
 fn loopback_editor() -> Result<()> {
+    editor_case("dungeon", "rooms")
+}
+#[test]
+fn loopback_studio() -> Result<()> {
+    editor_case("relay", "world")
+}
+fn editor_case(template: &str, endpoint: &str) -> Result<()> {
     let tmp = tempfile::tempdir()?;
     let game = tmp.path().join("game");
-    project(&game, "dungeon")?;
+    project(&game, template)?;
     let mut p = Running(
         Command::new(RGB)
             .current_dir(&game)
@@ -113,7 +120,7 @@ fn loopback_editor() -> Result<()> {
         s.set_read_timeout(Some(Duration::from_secs(6)))?;
         let method = if body.is_some() { "POST" } else { "GET" };
         let data = body.unwrap_or("");
-        write!(s,"{method} /rooms HTTP/1.1\r\nHost: {h}\r\nOrigin: http://{origin}\r\nX-RGB: {k}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n{extra}\r\n{data}",data.len())?;
+        write!(s,"{method} /{endpoint} HTTP/1.1\r\nHost: {h}\r\nOrigin: http://{origin}\r\nX-RGB: {k}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n{extra}\r\n{data}",data.len())?;
         let mut reply = String::new();
         s.read_to_string(&mut reply)?;
         let (hdr, json) = reply.split_once("\r\n\r\n").context("invalid response")?;
@@ -132,6 +139,23 @@ fn loopback_editor() -> Result<()> {
     }
     let (status, data) = request(&host, key, &host, None, "")?;
     assert_eq!(status, 200);
+    if endpoint == "world" {
+        let mut doc = data;
+        assert_eq!(doc["world"]["rooms"].as_array().unwrap().len(), 10);
+        let post = |d: &Value| request(&host, key, &host, Some(&d.to_string()), "");
+        doc["world"]["rooms"][0]["spawn"] = serde_json::json!([0, 0]);
+        assert_eq!(post(&doc)?.0, 400);
+        doc["world"]["rooms"][0]["spawn"] = serde_json::json!([4, 9]);
+        assert_eq!(post(&doc)?.0, 200);
+        assert_eq!(post(&doc)?.0, 409);
+        let file = game.join("assets/studio.json");
+        let saved: Value = serde_json::from_slice(&fs::read(&file)?)?;
+        assert_eq!(saved, doc["world"]);
+        fs::rename(&file, game.join("backup"))?;
+        std::os::unix::fs::symlink("../backup", file)?;
+        assert_eq!(request(&host, key, &host, None, "")?.0, 400);
+        return Ok(());
+    }
     assert_eq!(data["rooms"].as_array().unwrap().len(), 3);
     let mut doc = data["rooms"][0].clone();
     doc["room"]["objects"]["hero"][0] = 8.into();
@@ -207,10 +231,7 @@ fn terminate(child: &mut Child) -> Result<()> {
     Ok(())
 }
 
-#[test]
-fn sdl_dummy_battery_and_inspection() -> Result<()> {
-    let tmp = tempfile::tempdir()?;
-    let dir = tmp.path();
+fn fixture_rom() -> Vec<u8> {
     // Jump beyond the header, write one RAM transaction, publish a single
     // inspection slot and spin. No boot ROM or proprietary input is used.
     let mut data = vec![0; 32768];
@@ -224,6 +245,13 @@ fn sdl_dummy_battery_and_inspection() -> Result<()> {
     data[0x14d] = rgb_rom::header_sum(&data);
     let sum = rgb_rom::global_sum(&data);
     data[0x14e..0x150].copy_from_slice(&sum);
+    data
+}
+#[test]
+fn sdl_dummy_battery_and_inspection() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let dir = tmp.path();
+    let data = fixture_rom();
     fs::write(dir.join("fixture.gb"), &data)?;
     let screen = dir.join("target/rgb-emulator/screen.png");
     let ram = dir.join("fixture.gb.ram");
@@ -256,10 +284,7 @@ fn sdl_dummy_battery_and_inspection() -> Result<()> {
     Ok(())
 }
 
-#[test]
-fn watcher_retains_and_reaps_players() -> Result<()> {
-    let tmp = tempfile::tempdir()?;
-    let root = tmp.path().canonicalize()?;
+fn toolchain(root: &Path) -> Result<Command> {
     let home = root.join("home");
     let bin = root.join("bin");
     let game = root.join("game");
@@ -327,19 +352,136 @@ fn watcher_retains_and_reaps_players() -> Result<()> {
     ] {
         fs::hard_link(&fake, path)?;
     }
+    let mut cmd = Command::new(RGB);
+    cmd.current_dir(&game)
+        .env("PATH", &bin)
+        .env("HOME", &home)
+        .env("RGB_EMULATOR_PYTHON", bin.join("python"))
+        .env_remove("RGB_LLVM_BIN")
+        .env("TEST_PIN", pins["rust"]["commit"].as_str().unwrap());
+    Ok(cmd)
+}
+
+#[test]
+fn native_studio_commands() -> Result<()> {
+    use serde_json::json;
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path().canonicalize()?;
+    let cmd = toolchain(&root)?;
+    let game = root.join("game");
+    fs::write(game.join("src/a"), "fixture")?;
+    let target = game.join("target");
+    fs::create_dir_all(&target)?;
+    let rom = fixture_rom();
+    fs::write(target.join("test.gb"), &rom)?;
+    fs::write(target.join("test.inspect.json"),json!({"version":1,"rom_sha256":rgb_rom::digest(&rom),"address":49152,"slot_size":1,"fields":[{"name":"answer","type":"u8","offset":0}]}).to_string())?;
+    let mut elf = [0u8; 132];
+    elf[..6].copy_from_slice(b"\x7fELF\x01\x01");
+    elf[32] = 52;
+    elf[46] = 40;
+    elf[48] = 2;
+    elf[60] = 2;
+    elf[65] = 1;
+    elf[72] = 32;
+    elf[100] = 2;
+    elf[105] = 0xc0;
+    elf[112] = 3;
+    fs::write(target.join("test.elf"), elf)?;
+    let run = |args: &[&str]| {
+        let mut c = Command::new(RGB);
+        c.current_dir(&game).args(args);
+        for (k, v) in cmd.get_envs() {
+            if let Some(v) = v {
+                c.env(k, v);
+            } else {
+                c.env_remove(k);
+            }
+        }
+        c
+    };
+    let stats = run(&["stats", "--frames", "4", "--json"]).output()?;
+    assert!(
+        stats.status.success(),
+        "{}",
+        String::from_utf8_lossy(&stats.stderr)
+    );
+    let info: Value = serde_json::from_slice(&stats.stdout)?;
+    assert_eq!(
+        (
+            info["frames"].as_u64(),
+            info["rom"].as_u64(),
+            info["static_wram"].as_u64()
+        ),
+        (Some(4), Some(288), Some(3))
+    );
+    for args in [&["debug"][..], &["record", "trip"], &["record", "busy"]] {
+        let mut p = Running(run(args).arg("--no-open").stdout(Stdio::piped()).spawn()?);
+        let url = BufReader::new(p.0.stdout.take().unwrap())
+            .lines()
+            .next()
+            .context("no player URL")??;
+        let (host, key) = url
+            .strip_prefix("http://")
+            .context("invalid URL")?
+            .split_once("/#")
+            .unwrap();
+        let send = |q: Value, status: u16| -> Result<Value> {
+            let mut stream = TcpStream::connect(host)?;
+            stream.set_read_timeout(Some(Duration::from_secs(8)))?;
+            let data = q.to_string();
+            write!(stream,"POST /frame HTTP/1.1\r\nHost: {host}\r\nOrigin: http://{host}\r\nX-RGB: {key}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{data}",data.len())?;
+            let mut reply = String::new();
+            stream.read_to_string(&mut reply)?;
+            let (hdr, json) = reply.split_once("\r\n\r\n").context("invalid response")?;
+            assert_eq!(hdr[9..12].parse::<u16>()?, status, "{json}");
+            Ok(serde_json::from_str(json)?)
+        };
+        if args[0] == "debug" {
+            let result = send(
+                json!({"frames":10,"field":"answer","value":42,"address":49152}),
+                200,
+            )?;
+            assert_eq!(result["memory"][1], 42);
+            assert_eq!(result["advanced"], 1);
+            assert_eq!(result["stopped"], true);
+            continue;
+        }
+        send(json!({"frames":3}), 200)?;
+        send(json!({"action":"mark"}), 200)?;
+        send(json!({"frames":4,"mask":1}), 200)?;
+        let tests = game.join("tests");
+        if args[1] == "busy" {
+            fs::write(tests.join("golden/busy-7.png"), b"keep")?;
+            send(json!({"action":"save"}), 409)?;
+            assert_eq!(fs::read(tests.join("golden/busy-7.png"))?, b"keep");
+            assert!(!tests.join("busy.json").exists() && !tests.join("golden/busy-3.png").exists());
+        } else {
+            assert_eq!(
+                send(json!({"action":"save"}), 200)?,
+                json!({"saved":true,"checkpoints":2})
+            );
+            let route: Value = serde_json::from_slice(&fs::read(tests.join("trip.json"))?)?;
+            assert_eq!(route[1]["buttons"], json!(["right"]));
+            assert_eq!(route[1]["expect"]["answer"], 42);
+            for n in [3, 7] {
+                assert!(
+                    fs::read(tests.join(format!("golden/trip-{n}.png")))?.starts_with(b"\x89PNG")
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn watcher_retains_and_reaps_players() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path().canonicalize()?;
+    let mut cmd = toolchain(&root)?;
+    let game = root.join("game");
     let edit = game.join("src/a");
     fs::write(&edit, "ok")?;
-    let mut watcher = Running(
-        Command::new(RGB)
-            .current_dir(&game)
-            .args(["dev", "--pyboy"])
-            .env("PATH", &bin)
-            .env("HOME", &home)
-            .env("RGB_EMULATOR_PYTHON", bin.join("python"))
-            .env_remove("RGB_LLVM_BIN")
-            .env("TEST_PIN", pins["rust"]["commit"].as_str().unwrap())
-            .spawn()?,
-    );
+    let mut watcher = Running(cmd.args(["dev", "--pyboy"]).spawn()?);
     let pid = || {
         fs::read_to_string(game.join("running"))
             .ok()?

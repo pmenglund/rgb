@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RGB · Play lab</title><link rel="stylesheet" href="/theme.css"><script defer src="/ui.js"></script></head>
+<body>
+<header><div class="brand">RGB</div><h1 id="title">Play lab</h1><span class="space"></span><span id="status" role="status">Connecting…</span><span class="badge" id="frame">Frame 0</span></header>
+<main class="live">
+<div class="panel"><section>
+<img id="display" alt="Current cartridge frame" width="160" height="144" style="height:auto">
+<div class="row"><button id="run" class="primary">Play</button><button id="step">Step 1</button><button id="skip">Step 10</button><span class="space"></span><small id="buttons"></small></div>
+<p>Arrow keys move · <kbd>X</kbd> A · <kbd>Z</kbd> B · <kbd>Space</kbd> Select · <kbd>Enter</kbd> Start</p>
+<small>Hold a game key while stepping. Press P to pause or resume. Switching windows pauses the game.</small></section></div>
+<div class="panel">
+<section id="capture" hidden><h3>Scenario</h3><div id="path" class="mono"></div>
+<button id="mark">Add checkpoint</button><button id="save" class="primary">Save test</button>
+<p>Each checkpoint checks published state and the whole screen. Saving includes the current frame. No existing test or reference will be overwritten.</p><small id="count">0 checkpoints</small></section>
+<section id="breakpoint"><h3>Breakpoint</h3>
+<label>Pause when<select id="field"><option value="">No breakpoint</option></select></label>
+<label>Equals<input id="value" value="1"></label><small>Match a number, true or false on a completed frame.</small></section>
+<section><h3>Live variables</h3><div id="state" class="mono"></div></section></div>
+<aside class="panel" id="debug">
+<section><h3>CPU registers</h3><pre id="regs"></pre></section>
+<section id="memory"><div class="row"><h3>Memory</h3><span class="space"></span><small>Read only</small></div>
+<label>Start address · hex<input id="address" maxlength="4" value="C000"></label>
+<canvas id="heat" width="64" height="1" aria-label="Relative byte values"></canvas><pre id="bytes"></pre></section>
+<section><h3>Peak usage</h3><div class="mono" id="stats"></div><small>Inspected build · includes room changes</small></section>
+</aside>
+</main>
+<footer id="help"></footer>
+</body></html>

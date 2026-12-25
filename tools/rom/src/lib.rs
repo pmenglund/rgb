@@ -1,4 +1,5 @@
 //! Host-side cartridge and inspection formats shared with standalone starters.
+pub mod studio;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{collections::HashSet, fs, io::Write, path::Path, process::Command};

@@ -491,6 +491,7 @@ dependencies = [
  "png",
  "rgb-emulator",
  "rgb-rom",
+ "rgb-studio",
  "rustix",
  "serde",
  "serde_json",
@@ -518,6 +519,16 @@ dependencies = [
  "serde_json",
  "sha2",
  "toml_edit",
+]
+
+[[package]]
+name = "rgb-studio"
+version = "0.1.0"
+dependencies = [
+ "png",
+ "rgb-emulator",
+ "rgb-rom",
+ "serde_json",
 ]
 
 [[package]]

@@ -26,7 +26,11 @@ fn main() {
         }
         "inspect" => println!("target/test.gb"),
         "cargo-gb" => {
-            if fs::read_to_string("src/a").unwrap() == "bad" {
+            let source = fs::read_to_string("src/a").unwrap();
+            if source == "fixture" {
+                return;
+            }
+            if source == "bad" {
                 fs::write("failed", "").unwrap();
                 process::exit(1);
             }

@@ -184,7 +184,7 @@ def verify_dungeon(game, capture):
 
 
 def verify(tmp):
-    for name, screenshot in (("top-down", "open"), ("blank", "left"), ("platformer", "jump"), ("dungeon", "win")):
+    for name, screenshot in (("top-down", "open"), ("blank", "left"), ("platformer", "jump"), ("dungeon", "win"), ("relay", "dock")):
         slug = "pressure-plate" if name == "top-down" else name
         game = tmp / (name + " game")
         call(tmp, "new", game, "--template", name, "--name", slug)
@@ -202,6 +202,9 @@ def verify(tmp):
         capture = read_inspection((folder / f"{screenshot}.png").read_bytes())
         if capture["rom_sha256"] != sha256((game / f"target/inspection/{slug}.gb").read_bytes()).hexdigest():
             raise ValueError("screenshot does not describe the test cartridge")
+        if name == "relay":
+            from test_studio import exercise
+            exercise(game, RGB, ENV)
         if name == "dungeon":
             if len(sys.argv) == 3:
                 subprocess.run([sys.executable, "-B", ROOT / "tools/pocket/test-dungeon.py",

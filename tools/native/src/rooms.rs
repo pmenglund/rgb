@@ -16,12 +16,12 @@ pub fn nonce() -> Result<String> {
     Ok(URL_SAFE_NO_PAD.encode(b))
 }
 
-const FLAGS: OFlags = OFlags::RDONLY
+pub(crate) const FLAGS: OFlags = OFlags::RDONLY
     .union(OFlags::NOFOLLOW)
     .union(OFlags::NONBLOCK)
     .union(OFlags::NOCTTY)
     .union(OFlags::CLOEXEC);
-fn load(dir: &OwnedFd, n: &str) -> Result<Vec<u8>> {
+pub(crate) fn load(dir: &OwnedFd, n: &str) -> Result<Vec<u8>> {
     bounded(File::from(openat(dir, n, FLAGS, Mode::empty())?), 1048576)
 }
 fn world(data: &[u8]) -> Result<Vec<(String, Vec<String>)>> {
@@ -109,6 +109,21 @@ fn validate(room: &Value, world: bool, roles: &[String]) -> Result<()> {
     }
     Ok(())
 }
+// A child process can temporarily inherit the open file description between
+// fork and exec. Explicitly release the lock even while that copy is live.
+pub(crate) struct DirectoryLock<'a>(&'a OwnedFd);
+impl<'a> DirectoryLock<'a> {
+    pub(crate) fn acquire(fd: &'a OwnedFd) -> Result<Self> {
+        rustix::fs::flock(fd, rustix::fs::FlockOperation::NonBlockingLockExclusive)?;
+        Ok(Self(fd))
+    }
+}
+impl Drop for DirectoryLock<'_> {
+    fn drop(&mut self) {
+        let _ = rustix::fs::flock(self.0, rustix::fs::FlockOperation::Unlock);
+    }
+}
+
 pub struct Rooms {
     assets: OwnedFd,
     rooms: OwnedFd,
@@ -166,7 +181,7 @@ impl Rooms {
         // Serialize independent native editor processes on the same directory.
         // Use a fresh file description so dropping it releases this save's lock.
         let lock = openat(&self.rooms, ".", FLAGS | OFlags::DIRECTORY, Mode::empty())?;
-        rustix::fs::flock(&lock, rustix::fs::FlockOperation::NonBlockingLockExclusive)?;
+        let _guard = DirectoryLock::acquire(&lock)?;
         let before = self.document(name, roles)?;
         validate(&body["room"], self.world, roles)?;
         if before["revision"] != body["revision"] {
@@ -225,6 +240,20 @@ mod tests {
         fs::remove_file(&start)?;
         std::os::unix::fs::symlink(p.join("tiles.png"), start)?;
         assert!(rooms.snapshot().is_err());
+        Ok(())
+    }
+    #[test]
+    fn lock_lifetime_is_independent_of_inherited_descriptors() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let open = || openat(CWD, tmp.path(), FLAGS | OFlags::DIRECTORY, Mode::empty());
+        let first = open()?;
+        let second = open()?;
+        let guard = DirectoryLock::acquire(&first)?;
+        let _inherited = rustix::io::dup(&first)?;
+        assert!(DirectoryLock::acquire(&second).is_err());
+        drop(guard);
+        drop(first);
+        let _next = DirectoryLock::acquire(&second)?;
         Ok(())
     }
     #[test]
