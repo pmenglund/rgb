@@ -64,11 +64,13 @@ def disposable(root):
         shutil.copytree(
             ROOT / folder, root / folder, ignore=shutil.ignore_patterns("target", "__pycache__")
         )
+    shutil.copytree(ROOT / "tools/rom", root / "tools/rom", ignore=shutil.ignore_patterns("target"))
     for file in (
         "tools/build-lost-raven.sh",
         "tools/build-multicart.sh",
         "tools/target-env.sh",
         "tools/managed_tools.py",
+        "tools/rom-tool",
         "tools/package-multicart.py",
         "tools/game_inspection.py",
         "tools/multicart_menu.py",

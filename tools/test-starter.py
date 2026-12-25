@@ -1,4 +1,5 @@
 """Create, relocate, edit and play a standalone Pressure Plate project."""
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,7 @@ from game_inspection import load_layout
 
 HERE = Path(__file__).resolve()
 ROOT = HERE.parent.parent
+RGB = ROOT / "tools/rgb"
 
 
 MOVED = [
@@ -56,7 +58,8 @@ def verify_players(tmp, game, env, *, build):
 
     def play(system, *args, **settings):
         log.unlink(missing_ok=True)
-        subprocess.run([game / "play", *args], cwd=tmp, check=True,
+        command = [RGB, "play"] if build else [game / "play"]
+        subprocess.run([*command, *args], cwd=game if build else tmp, check=True,
                        env=dict(env, TEST_SYSTEM=system, **settings))
         return log.read_text().splitlines()
 
@@ -76,6 +79,19 @@ def verify_players(tmp, game, env, *, build):
         load_layout(inspected.with_suffix(".inspect.json"), inspected.read_bytes())
         if inspected.read_bytes() == production:
             raise ValueError("inspection did not change the cartridge")
+        descriptor = inspected.with_suffix(".inspect.json")
+        actual = descriptor.read_bytes()
+        subprocess.run([sys.executable, "-B", ROOT / "tools/game_inspection.py", rom],
+                       cwd=game, env=env, check=True)
+        if actual != descriptor.read_bytes():
+            raise ValueError("Rust and Python inspection descriptors differ")
+        refused = subprocess.run(["sh", "tools/rom-tool", "inspect", "--release", rom],
+                                 cwd=game, env=env, capture_output=True, text=True)
+        if not refused.returncode or "production starter" not in refused.stderr:
+            raise ValueError("inspection cartridge accepted for loading")
+        preview = subprocess.check_output([RGB, "load", "--dry-run"], cwd=game, env=env, text=True)
+        if sha256(production).hexdigest() not in preview or "No device access" not in preview:
+            raise ValueError("load must preview the last production build after inspection")
     pyboy = ["-B", str(game / "tools/rgb_screen.py"), str(rom)]
     if play("Linux") != pyboy or play("Darwin", "--pyboy") != pyboy:
         raise ValueError("PyBoy did not receive the regular build")
@@ -91,15 +107,15 @@ def verify_players(tmp, game, env, *, build):
 def verify(tmp, output):
     dest = tmp / "First game"
     dest.mkdir()
-    create = ["cargo", "xtask", "new-game", dest]
-    subprocess.run(create, cwd=ROOT, check=True)
+    create = [RGB, "new", dest.name]
+    subprocess.run(create, cwd=tmp, check=True)
     rules = dest / "src/game.rs"
     original = rules.read_text()
     rules.write_text(original + "\n// My unfinished game rule.\n")
     notes = dest / "level notes.txt"
     notes.write_text("Try a second switch here.\n")
     before = contents(dest)
-    retry = subprocess.run(create, cwd=ROOT, capture_output=True, text=True)
+    retry = subprocess.run(create, cwd=tmp, capture_output=True, text=True)
     if retry.returncode == 0 or "already exists" not in retry.stderr or contents(dest) != before:
         raise ValueError("creating a game over an existing project must fail safely")
 
@@ -118,7 +134,10 @@ def verify(tmp, output):
     if any(not Path(p["manifest_path"]).resolve().is_relative_to(game)
            for p in graph["packages"] if p["source"] is None):
         raise ValueError("a path dependency points outside the new game")
-    subprocess.run([game / "play", "--build-only"], cwd=tmp, env=env, check=True)
+    missing = subprocess.run([RGB, "load", "--dry-run"], cwd=game, capture_output=True, text=True)
+    if not missing.returncode or "rgb build" not in missing.stderr:
+        raise ValueError("missing production build should explain how to build")
+    subprocess.run([RGB, "build"], cwd=game, env=env, check=True)
     rom = game / "target/pressure-plate.gb"
     verify_players(tmp, game, env, build=True)
     baseline = tmp / "baseline"

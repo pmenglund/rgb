@@ -2,9 +2,11 @@
 set -eu
 cd "$(dirname "$0")"
 . ./tools/target-env.sh
+unset RGB_INSPECT_BUILD
 if [ "$#" -eq 1 ] && [ "$1" = --build-only ]; then
     sh tools/check-target-toolchain.sh
-    exec cargo gb build
+    cargo gb build
+    exec sh tools/rom-tool inspect --release target/pressure-plate.gb
 fi
 export EMULATOR="$PWD/tools/rgb-emulator"
 if [ "${1-}" = --pyboy ]; then

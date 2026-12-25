@@ -21,12 +21,20 @@ if (prepare != """        env:
         or not re.search(r"ref: [a-f0-9]{40}\n          path: reviewed\n          persist-credentials: false", workflow)):
     raise ValueError("compiler download must stay in reviewed, read-only preparation")
 
+cache = workflow.split("        id: rom_cache\n", 1)[1].split("      - name:", 1)[0]
+if (workflow.index("id: rom_cache") > workflow.index("id: candidate")
+        or "candidate" in cache or "RGB_POCKET_SOURCE" in cache
+        or 'pocket/inputs:/rgb:ro' not in cache
+        or "cargo fetch --locked --manifest-path pocket/Cargo.toml" not in cache
+        or "foldhash@0.2.0" not in cache or "sha256sum -c -" not in cache):
+    raise ValueError("ROM tool preparation must use only pinned inputs before checkout")
+
 steps, fallback = workflow.split("        id: failure_record\n")
 record, upload = fallback.split("      - name: ", 1)
 config, script = record.split("        run: |\n")
 stages = re.findall(r"^        id: (\w+)$", steps, re.M)
 bindings = re.findall(r"^          (\w+): \$\{\{ steps\.(\w+)\.outcome \}\}$", config, re.M)
-if stages != "space reviewed prepare candidate fixtures checks compatibility evidence recording".split() or (
+if stages != "space reviewed prepare rom_cache candidate fixtures checks compatibility evidence recording".split() or (
         bindings != [(stage.upper(), stage) for stage in stages]):
     raise ValueError("missing or miswired PR stage")
 # Check both branches explicitly. A verified failure recording already
@@ -94,4 +102,4 @@ for failed in stages:
         if json.loads(path.read_bytes()) != dict(revision="a" * 40, result="failed",
                                                 retention_days=30, stages=outcomes):
             raise ValueError(f"incorrect failure evidence for {failed}")
-print("Verified private failure manifests for all nine PR stages without a checkout.")
+print("Verified private failure manifests for all ten PR stages without a checkout.")

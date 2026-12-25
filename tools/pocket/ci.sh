@@ -23,6 +23,9 @@ case "${1:-}" in
         cp reference/rust-target.json "$mount/reference/"
         cp tools/build-sm83-toolchain.sh "$mount/tools/"
         cp tools/pocket/prepare-target.sh tools/pocket/export_toolchain.py "$mount/tools/pocket/"
+        mkdir -p "$mount/tools/rom/src"
+        cp tools/rom/Cargo.toml tools/rom/Cargo.lock "$mount/tools/rom/"
+        touch "$mount/tools/rom/src/lib.rs"
         cp pocket/Cargo.toml pocket/Cargo.lock "$mount/pocket/"
         for package in pocket/ffi pocket/session pocket/mcp crates/rgb-emulator crates/rgb-hal \
             crates/rgb-target crates/rgb-vm examples/demo-rom examples/pressure-plate-rom; do
@@ -45,6 +48,7 @@ case "${1:-}" in
         done
         run -v "$work/cache:/cache" -e CARGO_HOME=/cache rgb-pocket-host \
             cargo fetch --locked --manifest-path pocket/Cargo.toml
+        run -v "$work/tools:/tools" rgb-pocket-target cargo fetch --locked --manifest-path tools/rom/Cargo.toml
         mkdir "$work/wheels"
         cp tools/emulator-requirements.txt "$mount/tools/"
         run -v "$work/wheels:/wheels" rgb-pocket-host python3 -m pip download --no-cache-dir \

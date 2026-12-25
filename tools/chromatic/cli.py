@@ -51,13 +51,19 @@ def parse(argv, prog="cargo xtask chromatic"):
                             description="Check the game offline, then ask before replacing the "
                                         "cartridge. A full backup is made by default.", allow_abbrev=False)
     load.add_argument("game", nargs="?", metavar="GAME_OR_FOLDER",
-                      help="game name, ROM file, or directory to browse (default: games/)")
+                      help="game name, ROM file or directory (defaults to the project build or games/)")
     load.add_argument("--dry-run", action="store_true", help="preview without USB access")
     backups = load.add_mutually_exclusive_group()
     backups.add_argument("--backup", type=Path, help="new backup directory (default under ~/RGB Backups)")
     backups.add_argument("--no-backup", action="store_true",
                          help="skip the game and save backup for this load only")
     if prog == "rgb":
+        new = tasks.add_parser("new", allow_abbrev=False, help="create a standalone Rust game")
+        new.add_argument("directory", type=Path)
+        tasks.add_parser("build", help="build the current game for the cartridge")
+        play = tasks.add_parser("play", allow_abbrev=False, help="build and play the current game")
+        play.add_argument("--inspect", action="store_true", help="publish game state for inspection")
+        play.add_argument("--pyboy", action="store_true", help="use PyBoy even on macOS")
         setup = tasks.add_parser("setup", allow_abbrev=False, help="prepare the pinned game development tools")
         setup.add_argument("--offline", action="store_true", help="use only installed tools and cached Cargo inputs")
         diagnose = tasks.add_parser("doctor", allow_abbrev=False, help="check development tools without using USB")
@@ -281,15 +287,44 @@ def execute(args, *, show_json=True):
     return 0
 
 
+def project():
+    marker = Path(".rgb-project")
+    if not os.path.lexists(marker):
+        return False
+    if read(marker, 64) != b"rgb-starter-v1\n":
+        raise ValueError("Unrecognized .rgb-project format")
+    return True
+
+
+def development_command(args):
+    if args.action == "new":
+        dest = args.directory.expanduser().absolute()
+        return subprocess.run(["cargo", "xtask", "new-game", dest], cwd=GAMES.parent).returncode
+    if not project():
+        raise ValueError("Run this inside a game created with rgb new DIRECTORY")
+    if args.action == "build":
+        return subprocess.run(["./play", "--build-only"]).returncode
+    flags = [flag for flag in ("--pyboy", "--inspect") if getattr(args, flag[2:])]
+    return subprocess.run(["./play", *flags]).returncode
+
+
 def main(prog="cargo xtask chromatic"):
     try:
         args = parse(sys.argv[1:] or ["--help"], prog)
         if prog == "rgb" and args.action in ("setup", "doctor") and not getattr(args, "hardware", False):
             from development import run
             return run(GAMES.parent, args)
+        if prog == "rgb" and args.action in ("new", "build", "play"):
+            return development_command(args)
+        if prog == "rgb" and args.action == "load" and args.game is None and project():
+            # No automatic builds or project-supplied paths on the device path.
+            rom = Path("target/cartridge.gb")
+            if rom.parent.is_symlink() or rom.is_symlink() or not rom.is_file():
+                raise ValueError("No production cartridge. Run rgb build in this game first")
+            args.game = str(rom)
         return execute(args)
     except (OSError, ValueError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
-        sys.exit(f"Chromatic error: {exc}")
+        sys.exit(f"{'RGB' if prog == 'rgb' else 'Chromatic'} error: {exc}")
 
 
 if __name__ == "__main__":

@@ -10,4 +10,4 @@ rustc --edition=2021 export.rs -o "$out/export"
 cp Cargo.lock "$out/expected.lock"
 CARGO_NET_OFFLINE=true cargo gb build
 cmp "$out/expected.lock" Cargo.lock
-"${RGB_BUILD_PYTHON:-python3}" -B pack.py "$out" "$llvm"
+sh ../../tools/rom-tool raven "$out" "$llvm"

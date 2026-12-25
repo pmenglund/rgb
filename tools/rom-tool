@@ -1,0 +1,17 @@
+#!/bin/sh
+# Compile the host utility separately from the cartridge and its SM83 flags.
+set -eu
+here=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
+dir="${CARGO_TARGET_DIR:-$here/../target}/rgb-tools"
+case "$dir" in /*) ;; *) dir="$PWD/$dir" ;; esac
+case "$1" in
+    inspect) bin=inspect; shift ;;
+    *) bin=rgb-rom ;;
+esac
+unset RUSTFLAGS CARGO_ENCODED_RUSTFLAGS CARGO_BUILD_TARGET
+cargo build --quiet --locked --offline --manifest-path "$here/rom/Cargo.toml" --target-dir "$dir" --bin "$bin"
+if [ "${1-}" = --path ]; then
+    printf '%s\n' "$dir/debug/$bin"
+    exit 0
+fi
+exec "$dir/debug/$bin" "$@"

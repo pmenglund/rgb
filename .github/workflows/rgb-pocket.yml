@@ -37,6 +37,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.repository == 'pmenglund/rgb' && github.event.repository.private && github.token || '' }}
         run: sh tools/pocket/prepare-pr.sh "$RUNNER_TEMP/pocket"
+      - name: Prepare locked ROM tool inputs before the candidate checkout
+        # The reviewed tree predates tools/rom. Warm the target cache with the
+        # reviewed Pocket lock and the one extra dependency for ordered JSON.
+        # Retire this step once the reviewed ci.sh fetches tools/rom directly.
+        id: rom_cache
+        run: |
+          docker run --rm --platform linux/amd64 --pull=never --read-only --cap-drop ALL \
+            --security-opt no-new-privileges --user "$(id -u):$(id -g)" --tmpfs /tmp:exec,mode=1777 \
+            -v "$RUNNER_TEMP/pocket/inputs:/rgb:ro" -v "$RUNNER_TEMP/pocket/tools/cargo:/cache" \
+            -e CARGO_HOME=/cache rgb-pocket-target sh -ec '
+              cargo fetch --locked --manifest-path pocket/Cargo.toml
+              cargo info --registry crates-io foldhash@0.2.0 >/dev/null
+              printf "%s  %s\n" 77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb \
+                /cache/registry/cache/*/foldhash-0.2.0.crate | sha256sum -c -
+            '
       - name: Check out the PR only after networked preparation
         id: candidate
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -119,6 +134,7 @@ jobs:
           SPACE: ${{ steps.space.outcome }}
           REVIEWED: ${{ steps.reviewed.outcome }}
           PREPARE: ${{ steps.prepare.outcome }}
+          ROM_CACHE: ${{ steps.rom_cache.outcome }}
           CANDIDATE: ${{ steps.candidate.outcome }}
           FIXTURES: ${{ steps.fixtures.outcome }}
           CHECKS: ${{ steps.checks.outcome }}
@@ -129,7 +145,7 @@ jobs:
           dir=$(mktemp -d "$RUNNER_TEMP/pocket-failure.XXXXXXXX")
           jq -n '{
             revision: env.RGB_POCKET_REVISION, result: "failed", retention_days: 30,
-            stages: {space: env.SPACE, reviewed: env.REVIEWED, prepare: env.PREPARE,
+            stages: {space: env.SPACE, reviewed: env.REVIEWED, prepare: env.PREPARE, rom_cache: env.ROM_CACHE,
                      candidate: env.CANDIDATE, fixtures: env.FIXTURES, checks: env.CHECKS,
                      compatibility: env.COMPATIBILITY, evidence: env.EVIDENCE,
                      recording: env.RECORDING}

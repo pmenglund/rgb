@@ -20,6 +20,8 @@ esac
 out=${RGB_MULTICART_OUT:-target/multicart$profile}
 . tools/target-env.sh
 sh tools/check-target-toolchain.sh
+RGB_ROM_TOOL=$(sh tools/rom-tool --path)
+export RGB_ROM_TOOL
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 trap 'exit 1' HUP INT TERM
@@ -38,7 +40,7 @@ if [ "$save" = 1 ]; then
 fi
 RGB_MULTICART_GAMES=$(IFS=,; printf '%s' "$*")
 export RGB_MULTICART_GAMES
-"${RGB_BUILD_PYTHON:-python3}" -B tools/package-multicart.py prepare "$work"
+"$RGB_ROM_TOOL" prepare "$work"
 game="$work/examples/multicart-rom"
 (cd "$game" && cargo metadata --locked --offline --format-version=1 >/dev/null && cargo gb build)
 cmp examples/multicart-rom/Cargo.lock "$work/Cargo.lock"
@@ -46,4 +48,4 @@ llvm=${RGB_LLVM_BIN:-$(rustc --print sysroot)/../llvm/bin}
 case ",$RGB_MULTICART_GAMES," in
     *,lost-raven,*) rustc --edition=2021 examples/lost-raven-rom/export.rs -o "$work/export" ;;
 esac
-"${RGB_BUILD_PYTHON:-python3}" -B tools/package-multicart.py pack "$work" "$llvm" "$out"
+"$RGB_ROM_TOOL" pack "$work" "$llvm" "$out"

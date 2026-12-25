@@ -11,19 +11,22 @@ Run `rgb setup` once, then `rgb doctor` to check the compiler, packager and play
 
 The launcher discovers the tools under `~/.local/share/rgb/sm83` and checks them against this project’s `reference/rust-target.json`. No shell exports are needed. You can still use an existing pinned toolchain on PATH.
 
-Run the following command from this directory to build and play.
+From this directory, run the following commands to build and play.
 
 ```sh
-./play
+rgb build
+rgb play
 ```
 
-To build the cartridge on its own, run `./play --build-only`. The ROM is `target/pressure-plate.gb`. Use the arrow keys. Release each direction before pressing it again.
+You can also run `./play --build-only` and `./play` directly. Each production build saves `target/cartridge.gb`. Run `rgb load --dry-run` to check it offline or `rgb load` to preview it and confirm a cartridge write. Play and inspection leave this copy alone, so remember to rebuild after edits. Keep `.rgb-project` when moving this directory.
+
+Use the arrow keys. Release each direction before pressing it again.
 
 In the original game, press **Right, Down** to open the door. Press **Up, Right, Right, Right** to pass through.
 
 ## Inspect game state with Codex
 
-Close the game and run `./play --inspect`. Ask Codex “Where is the player, and does the door look the way the game thinks it should?”
+Close the game and run `rgb play --inspect` or `./play --inspect`. Ask Codex “Where is the player, and does the door look the way the game thinks it should?”
 
 - **RGB Pocket** — Choose **Game → Copy Session Path** and attach the read-only MCP observer described in `pocket/mcp/README.md` in the RGB checkout. The `game` object contains `player_x`, `player_y`, `door_open` and `game_update`. The observer can also see the screen in ordinary play. You only need to grant control for input.
 - **PyBoy** — Use `./play --pyboy --inspect` to select this mode explicitly. From the game directory, `./tools/rgb-emulator --inspect` saves a PNG and prints its path with the matching game state and emulator frame. In either PyBoy mode, `./tools/rgb-emulator --screen` locates the live PNG. Closing the window ends sharing.

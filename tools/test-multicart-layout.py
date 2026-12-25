@@ -25,7 +25,8 @@ class Toolchain(unittest.TestCase):
             shutil.copyfile("tools/build-multicart.sh", tools / "build-multicart.sh")
             for script in ("target-env.sh", "check-target-toolchain.sh"):
                 (tools / script).touch()
-            (tools / "package-multicart.py").write_text("""
+            (tools / "rom-tool").write_text('echo "$PWD/tools/fake-rom"\n')
+            (tools / "fake-rom").write_text("""#!/usr/bin/env python3
 import json, os, pathlib, sys
 work = pathlib.Path(sys.argv[2])
 if sys.argv[1] == "prepare":
@@ -35,6 +36,7 @@ else:
     print(json.dumps([sys.argv[4], os.environ["RUSTFLAGS"],
                       os.environ.get("CARGO_ENCODED_RUSTFLAGS")]))
 """)
+            (tools / "fake-rom").chmod(0o700)
             example = root / "examples/multicart-rom"
             example.mkdir(parents=True)
             (example / "Cargo.lock").touch()

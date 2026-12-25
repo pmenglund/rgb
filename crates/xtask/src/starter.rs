@@ -7,7 +7,7 @@ fn populate(root: &Path, dest: &Path) -> io::Result<()> {
     for dir in [
         "src",
         "assets",
-        "tools",
+        "tools/rom/src/bin",
         "reference",
         "LICENSES",
         "crates/rgb-hal/src",
@@ -47,6 +47,11 @@ fn populate(root: &Path, dest: &Path) -> io::Result<()> {
         "tools/check-target-toolchain.sh",
         "tools/rgb-emulator",
         "tools/rgb-pocket",
+        "tools/rom-tool",
+        "tools/rom/Cargo.toml",
+        "tools/rom/Cargo.lock",
+        "tools/rom/src/lib.rs",
+        "tools/rom/src/bin/inspect.rs",
         "tools/rgb_screen.py",
         "tools/frame_png.py",
         "tools/game_inspection.py",
@@ -63,6 +68,7 @@ fn populate(root: &Path, dest: &Path) -> io::Result<()> {
     fs::copy(game.join("starter-play.sh"), dest.join("play"))?;
     fs::copy(game.join("starter-agents.md"), dest.join("AGENTS.md"))?;
     fs::copy(game.join("starter-guide.md"), dest.join("README.md"))?;
+    fs::write(dest.join(".rgb-project"), "rgb-starter-v1\n")?;
     fs::write(dest.join(".gitignore"), "/target/\n")
 }
 

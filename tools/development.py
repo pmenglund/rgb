@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -23,12 +24,20 @@ def output(root, *args, env=None):
     return result.stdout.strip()
 
 
+def rust_version(root, name):
+    version = output(root, name, "--version")
+    match = re.match(r"(?:cargo|rustc) (\d+)\.(\d+)", version)
+    if not match or tuple(map(int, match.groups())) < (1, 89):
+        raise ValueError(f"Game development requires Rust and Cargo 1.89 or later, found {version}")
+    return version
+
+
 def target_environment(root):
     # Pass values as data, including paths with whitespace. Never evaluate shell output.
-    keys = ("PATH", "RGB_EMULATOR_PYTHON", "RGB_POCKET_APP", "RGB_BUILD_PYTHON")
+    keys = ("PATH", "RGB_EMULATOR_PYTHON", "RGB_POCKET_APP")
     values = output(root,
         "sh", "-eu", "-c", r'''. ./tools/target-env.sh
-printf '%s\0' "$PATH" "${RGB_EMULATOR_PYTHON:-}" "${RGB_POCKET_APP:-}" "$RGB_BUILD_PYTHON"''')
+printf '%s\0' "$PATH" "${RGB_EMULATOR_PYTHON:-}" "${RGB_POCKET_APP:-}"''')
     env = os.environ.copy()
     env.update({k: v for k, v in zip(keys, values.split("\0")) if v})
     return env
@@ -68,18 +77,13 @@ def diagnose(root, lock, require_pyboy):
             path = shutil.which(name)
             if not path:
                 raise ValueError(f"{name} missing from PATH")
-            if name in ("cargo", "rustc", "python3"):
+            if name in ("cargo", "rustc"):
+                return f"{rust_version(root, path)} at {path}"
+            if name == "python3":
                 return f"{output(root, path, '--version')} at {path}"
             return path
         check(name, installed, f"Install {name} before running rgb setup")
     env = target_environment(root) if checks["jq"]["ok"] else os.environ.copy()
-
-    def build_python():
-        python = env.get("RGB_BUILD_PYTHON", "python3")
-        version = output(root, python, "-IB", "-c", "import sys; print(sys.version.split()[0])")
-        if tuple(map(int, version.split(".")[:2])) < (3, 10):
-            raise ValueError(f"Python {version} is too old for artwork (requires 3.10+)")
-        return f"{version} via {python}"
 
     def target():
         output(root, "sh", "tools/check-target-toolchain.sh", env=env)
@@ -102,9 +106,10 @@ def diagnose(root, lock, require_pyboy):
     def cache():
         output(root, "cargo", "metadata", "--locked", "--offline", "--format-version=1",
                "--manifest-path", "examples/pressure-plate-rom/Cargo.toml", env=env)
-        return "Starter dependencies available offline"
+        output(root, "cargo", "metadata", "--locked", "--offline", "--format-version=1",
+               "--manifest-path", "tools/rom/Cargo.toml", env=env)
+        return "Starter and Rust ROM tools available offline"
 
-    check("Artwork", build_python, "Install Python 3.13 for Raven and Arcade")
     check("SM83", target, "Run rgb setup or check the installation against reference/rust-target.json")
     check("LLVM", llvm, "Check RGB_LLVM_BIN or run rgb setup")
     check("Cargo cache", cache, "Run rgb setup with network access")
@@ -127,6 +132,8 @@ def setup(root, lock, require_pyboy, offline):
     for tool in PREREQUISITES:
         if not shutil.which(tool):
             raise ValueError(f"Install {tool} before running rgb setup")
+    for tool in ("rustc", "cargo"):
+        rust_version(root, tool)
     compiler = output(root, "rustc", "-vV")
     host = next((s[6:] for s in compiler.splitlines() if s.startswith("host: ")), "")
     if host not in HOSTS:
@@ -175,6 +182,7 @@ def setup(root, lock, require_pyboy, offline):
     output(root, "sh", "tools/check-target-toolchain.sh", env=env)
     # Arcade constructs a temporary workspace from these same locked inputs.
     fetch = ["cargo", "fetch", "--locked"] + (["--offline"] if offline else [])
+    command(*fetch, "--manifest-path", "tools/rom/Cargo.toml")
     for game in ("pressure-plate-rom", "demo-rom", "lost-raven-rom", "boot-rom"):
         command(*fetch, "--manifest-path", f"examples/{game}/Cargo.toml")
 

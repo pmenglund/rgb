@@ -3,7 +3,7 @@
 set -eu
 rom=$1
 if [ "${RGB_INSPECT_BUILD:-}" = 1 ]; then
-    rom=$(python3 -B "$(dirname "$0")/game_inspection.py" "$rom")
+    rom=$(sh "$(dirname "$0")/rom-tool" inspect "$rom")
 fi
 if [ -n "${RGB_POCKET_APP:-}" ]; then
     set -- "$RGB_POCKET_APP"

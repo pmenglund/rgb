@@ -27,6 +27,7 @@ const SCRIPT_TASKS: &[(&str, &str)] = &[
     ("pressure-plate", "tools/build-pressure-plate.sh"),
     ("verify-game-state", "tools/verify-game-state.sh"),
     ("verify-live-screen", "tools/verify-live-screen.sh"),
+    ("verify-rom-tools", "tools/verify-rom-tools.sh"),
     ("verify-starter", "tools/verify-starter.sh"),
     ("verify-pocket-cpu", "tools/pocket/verify-cpu.sh"),
     ("verify-pocket-compat", "tools/pocket/verify-compat.sh"),
@@ -323,7 +324,7 @@ fn main() -> io::Result<()> {
             process::exit(1);
         }
         let directory = destination.display().to_string().replace('\'', "'\\''");
-        println!("Build and play your new game with\n  cd '{directory}'\n  ./play");
+        println!("Build and play your new game with\n  cd '{directory}'\n  rgb build\n  rgb play\nOr use ./play directly.");
         return Ok(());
     }
     env::set_current_dir(root)?;
@@ -340,9 +341,10 @@ fn main() -> io::Result<()> {
                         script,
                     ]))?;
                 }
-                // Pocket and Arcade coordinate their own host and target subprocesses.
+                // Host tools, Pocket and Arcade coordinate their own host and target subprocesses.
                 Some((_, script))
-                    if name.starts_with("verify-pocket")
+                    if name == "verify-rom-tools"
+                        || name.starts_with("verify-pocket")
                         || name.starts_with("verify-multicart") =>
                 {
                     run(Command::new("sh").arg(script))?;

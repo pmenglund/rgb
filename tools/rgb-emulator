@@ -1,4 +1,9 @@
 #!/bin/sh
+set -eu
+if [ "${RGB_INSPECT_BUILD:-}" = 1 ] && [ "$#" = 1 ]; then
+    rom=$(sh "$(dirname "$0")/rom-tool" inspect "$1")
+    set -- "$rom"
+fi
 python=${RGB_EMULATOR_PYTHON:-python3}
 if ! command -v "$python" >/dev/null 2>&1; then
     echo "Could not find Python at $python. Follow Build and play in README.md and set RGB_EMULATOR_PYTHON." >&2

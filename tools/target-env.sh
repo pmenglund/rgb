@@ -27,13 +27,3 @@ if [ -z "${RGB_POCKET_APP:-}" ]; then
         fi
     done
 fi
-# Raven artwork uses strict zip. Apple's system python3 can be older than 3.10.
-if [ -z "${RGB_BUILD_PYTHON:-}" ]; then
-    if [ -x "$rgb_home/emulator/bin/python3" ]; then
-        export RGB_BUILD_PYTHON="$rgb_home/emulator/bin/python3"
-    elif command -v python3.13 >/dev/null; then
-        export RGB_BUILD_PYTHON=python3.13
-    else
-        export RGB_BUILD_PYTHON=python3
-    fi
-fi
