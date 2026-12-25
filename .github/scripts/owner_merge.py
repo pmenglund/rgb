@@ -5,9 +5,12 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import time
+from urllib.parse import urlencode
 
 REPO = "pmenglund/rgb"
+ACTIVITY = ".github/workflows/pr-activity.yml"
 CHECKS = {
     ".github/workflows/foundation.yml": "reference",
     ".github/workflows/rgb-pocket.yml": "scripted",
@@ -23,15 +26,42 @@ def api(path, method="GET", **body):
 
 
 def candidate(event):
-    if "pull_request" in event:
-        return event["pull_request"]
-    run = event["workflow_run"]
-    links = run["pull_requests"]
-    if (run["event"] == "pull_request" and run["conclusion"] == "success"
-            and run["path"] in CHECKS and len(links) == 1
-            and run["head_sha"] == links[0]["head"]["sha"]):
+    run = event.get("workflow_run") or {}
+    links = run.get("pull_requests") or []
+    repo = event["repository"]
+    if (run.get("event") == "pull_request" and run["conclusion"] == "success"
+            and (run["path"] in CHECKS or run["path"] == ACTIVITY)
+            and (run["head_repository"] or {}).get("id") == repo["id"]
+            and run["actor"]["id"] == repo["owner"]["id"]
+            and len(links) == 1 and run["head_sha"] == links[0]["head"]["sha"]):
         return links[0]
     return None
+
+
+def request_review(event, request=api):
+    """Review-only token. Resolve fork PRs even when workflow_run has no PR links."""
+    repo = event["repository"]
+    run = event.get("workflow_run") or {}
+    head = run.get("head_repository") or {}
+    if (repo["full_name"] != REPO or repo["default_branch"] != "main"
+            or run.get("event") != "pull_request" or run["path"] != ACTIVITY
+            or run["conclusion"] != "success" or not head or not run["head_branch"]):
+        return "No review requested."
+    # Branch names are untrusted data. Never interpolate them into shell commands.
+    owner = head["full_name"].split("/", 1)[0]
+    query = urlencode(dict(state="open", base="main", head=f"{owner}:{run['head_branch']}"))
+    matches = [pr for pr in request(f"pulls?{query}")
+               if pr["state"] == "open" and pr["base"]["ref"] == "main"
+               and (pr["head"]["repo"] or {}).get("id") == head["id"]
+               and pr["head"]["ref"] == run["head_branch"] and pr["head"]["sha"] == run["head_sha"]]
+    if len(matches) != 1:
+        return "No unique current PR for this run."
+    pr = matches[0]
+    if (pr["draft"] or pr["user"]["id"] == repo["owner"]["id"]
+            or any(r["id"] == repo["owner"]["id"] for r in pr["requested_reviewers"])):
+        return "No review requested."
+    request(f"pulls/{pr['number']}/requested_reviewers", "POST", reviewers=[repo["owner"]["login"]])
+    return "Requested owner review."
 
 
 def eligible(pr, repo, sha):
@@ -117,4 +147,10 @@ def process(event, request=api):
 
 
 if __name__ == "__main__":
-    print(process(json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())))
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+    if sys.argv[1:] == ["--request-review"]:
+        print(request_review(event))
+    elif len(sys.argv) == 1:
+        print(process(event))
+    else:
+        raise SystemExit("Unexpected policy arguments")
