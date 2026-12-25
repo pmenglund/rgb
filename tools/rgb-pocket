@@ -1,0 +1,16 @@
+#!/bin/sh
+# cargo-gb passes the absolute path of the cartridge it just built.
+set -eu
+rom=$1
+if [ "${RGB_INSPECT_BUILD:-}" = 1 ]; then
+    rom=$(python3 -B "$(dirname "$0")/game_inspection.py" "$rom")
+fi
+if [ -n "${RGB_POCKET_APP:-}" ]; then
+    set -- "$RGB_POCKET_APP"
+else
+    set -- -b org.rgb.pocket
+fi
+if ! open -n "$@" --args --rom "$rom"; then
+    echo "Could not open RGB Pocket. Run RGBPocket.app once or set RGB_POCKET_APP to its full path. See README.md or use ./play --pyboy." >&2
+    exit 1
+fi

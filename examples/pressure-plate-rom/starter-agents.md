@@ -1,5 +1,7 @@
 # Reading the game screen
 
-When the author asks what is on screen, run `./tools/rgb-emulator --screen` from this project. Open the returned PNG with your image viewer on each request. If the launcher reports that the session is closed, tell the author they can start it with `./play`.
+On macOS, `./play` opens RGB Pocket. Use the attached Pocket MCP observer. If it is missing, ask the author to use **Game → Copy Session Path** and attach the observer as described in RGB’s `pocket/mcp/README.md`. Reading the game requires no control grant. Use `capture`, read `screen` and the `game` object with `get_object` on the same capture, then `release_capture`.
 
-For questions about inventory, player position, the door latch, other author-declared values, or a discrepancy with the display, use `./tools/rgb-emulator --inspect`. Read the returned state and open the saved PNG named in the same response. The door is the opening in the dividing wall (by default tile 9, 8). Distinguish the game’s `door_open` flag from the doorway’s visible appearance. If inspection is unavailable in a running game, tell the author to restart with `./play --inspect`.
+On Linux or with `./play --pyboy`, run `./tools/rgb-emulator --screen` from this project. Open the returned PNG on each request. For state questions use `./tools/rgb-emulator --inspect` and open the saved PNG named in that response.
+
+For either player, compare the game’s `door_open` flag with the visible opening in the dividing wall (default tile 9, 8). If game state is unavailable, restart with `./play --inspect` or `./play --pyboy --inspect` for explicit PyBoy use.

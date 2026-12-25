@@ -8,9 +8,11 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from game_inspection import load_layout
+
 HERE = Path(__file__).resolve()
 ROOT = HERE.parent.parent
-replay = runpy.run_path(str(HERE.with_name("test-pressure-plate.py")))["replay"]
+
 
 MOVED = [
     ("down", (6, 9), False, "approach-old-switch"),
@@ -26,6 +28,55 @@ MOVED = [
 
 def contents(project):
     return {p.relative_to(project): p.read_bytes() for p in project.rglob("*") if p.is_file()}
+
+
+def verify_players(tmp, game, env, *, build):
+    # Foundation has no SM83 compiler. Use cargo-gb's one-ROM argument
+    # contract there and exercise real builds and packaging in verify-starter.
+    def executable(name, body):
+        path = tmp / name
+        path.write_text("#!/bin/sh\n" + body + "\n")
+        path.chmod(0o700)
+        return str(path)
+
+    rom = game / "target/pressure-plate.gb"
+    if not build:
+        executable("cargo", 'test "$*" = "gb run" || exit 1\nexec "$EMULATOR" "$PWD/target/pressure-plate.gb"')
+    executable("uname", 'echo "$TEST_SYSTEM"')
+    log = tmp / "launch"
+    record = r'''printf '%s\n' "$@" > "$TEST_LOG"'''
+    executable("open", record + '\nexit "${TEST_EXIT:-0}"')
+    player = executable("pyboy-python", record)
+    env = dict(env, PATH=f"{tmp}:{env['PATH']}", TEST_LOG=str(log),
+               RGB_EMULATOR_PYTHON=player, RGB_POCKET_APP="", TEST_EXIT="0")
+
+    def play(system, *args, **settings):
+        log.unlink(missing_ok=True)
+        subprocess.run([game / "play", *args], cwd=tmp, check=True,
+                       env=dict(env, TEST_SYSTEM=system, **settings))
+        return log.read_text().splitlines()
+
+    production = rom.read_bytes() if build else None
+    if play("Darwin") != ["-n", "-b", "org.rgb.pocket", "--args", "--rom", str(rom)]:
+        raise ValueError("macOS did not open the production game in Pocket")
+    if build:
+        app = str(tmp / "My Apps/RGBPocket.app")
+        inspected = rom.parent / "inspection" / rom.name
+        if play("Darwin", "--inspect", RGB_POCKET_APP=app) != ["-n", app, "--args", "--rom", str(inspected)]:
+            raise ValueError("Pocket did not receive the inspected cartridge")
+        load_layout(inspected.with_suffix(".inspect.json"), inspected.read_bytes())
+        if inspected.read_bytes() == production:
+            raise ValueError("inspection did not change the cartridge")
+    pyboy = ["-B", str(game / "tools/rgb_screen.py"), str(rom)]
+    if play("Linux") != pyboy or play("Darwin", "--pyboy") != pyboy:
+        raise ValueError("PyBoy did not receive the regular build")
+    if build and rom.read_bytes() != production:
+        raise ValueError("regular play retained the inspection build")
+    failure = subprocess.run([game / "play"], cwd=tmp, capture_output=True, text=True,
+                             env=dict(env, TEST_SYSTEM="Darwin", TEST_EXIT="1"))
+    if not failure.returncode or "RGB_POCKET_APP" not in failure.stderr:
+        raise ValueError("missing Pocket must fail with setup instructions")
+    print("Checked macOS and Linux defaults, PyBoy override and missing Pocket.")
 
 
 def verify(tmp, output):
@@ -60,6 +111,7 @@ def verify(tmp, output):
         raise ValueError("a path dependency points outside the new game")
     cargo("gb", "build")
     rom = game / "target/pressure-plate.gb"
+    verify_players(tmp, game, env, build=True)
     baseline = tmp / "baseline"
     replay(rom, baseline)
     default = json.loads((ROOT / "docs/journal/P02/replay.json").read_text())
@@ -75,7 +127,7 @@ def verify(tmp, output):
     # cargo-gb passes the built cartridge to EMULATOR as its sole argument.
     launcher = tmp / "Play edited game"
     edited = tmp / "edited"
-    launcher.write_text("#!/bin/sh\nexec " + shlex.join([sys.executable, str(HERE),
+    launcher.write_text("#!/bin/sh\nexec " + shlex.join([sys.executable, "-B", str(HERE),
                          "--play", str(edited)]) + ' "$@"\n')
     launcher.chmod(0o700)
     env["EMULATOR"] = str(launcher)
@@ -95,6 +147,15 @@ def verify(tmp, output):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "--launchers":
+        with TemporaryDirectory() as scratch:
+            tmp = Path(scratch).resolve()
+            game = tmp / "New game"
+            subprocess.run(["cargo", "xtask", "new-game", game], cwd=ROOT, check=True)
+            verify_players(tmp, game.rename(tmp / "Moved game"), os.environ, build=False)
+        sys.exit(0)
+
+    replay = runpy.run_path(str(HERE.with_name("test-pressure-plate.py")))["replay"]
     if sys.argv[1] == "--play":
         out, rom = map(Path, sys.argv[2:])
         if rom.resolve() != (Path.cwd() / "target/pressure-plate.gb").resolve():

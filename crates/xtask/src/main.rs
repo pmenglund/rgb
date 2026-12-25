@@ -222,6 +222,7 @@ fn verify() -> io::Result<()> {
         "--offline",
     ]))?;
     run(Command::new("python3").args(["-B", "tools/chromatic/test_chromatic.py"]))?;
+    run(Command::new("python3").args(["-B", "tools/test-starter.py", "--launchers"]))?;
     run(Command::new("python3").args(["-B", "tools/test-multicart-layout.py"]))?;
     run(Command::new("python3").args(["-B", "tools/test-inspection-contract.py"]))?;
     run(Command::new("python3").args(["-B", "tools/test-compact-benchmark.py"]))?;

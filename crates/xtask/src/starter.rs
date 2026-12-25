@@ -41,6 +41,7 @@ fn populate(root: &Path, dest: &Path) -> io::Result<()> {
         "crates/rgb-target/Cargo.toml",
         "crates/rgb-target/src/lib.rs",
         "tools/rgb-emulator",
+        "tools/rgb-pocket",
         "tools/rgb_screen.py",
         "tools/frame_png.py",
         "tools/game_inspection.py",

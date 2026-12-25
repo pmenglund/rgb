@@ -18,7 +18,7 @@ Open `target/multicart/rgb-multicart.gbc` in RGB Pocket. Press Up or Down to cho
 
 ## Play The Lost Raven
 
-Odin has lost a raven. Cross three realms with Huginn, light the beacon and listen for Muninn’s reply. Each of the six optional runes adds to the score. With the [SM83 tools](docs/journal/T01/BUILD.md) on your path, run `cargo xtask lost-raven` and open `target/lost-raven/lost-raven.gbc` in RGB Pocket or PyBoy. [Controls, build and verification](examples/lost-raven-rom/README.md)
+Odin has lost a raven. Cross three realms with Huginn, light the beacon and listen for Muninn’s reply. Each of the six optional runes adds to the score. With the [SM83 tools](docs/journal/T01/BUILD.md) on your path, run `cargo xtask lost-raven` and open `target/lost-raven/lost-raven.gbc` in RGB Pocket on macOS or PyBoy on Linux. [Controls, build and verification](examples/lost-raven-rom/README.md)
 
 ## GBVM instruction coverage
 
@@ -49,8 +49,7 @@ Each launch opens a new instance. Use **File → Open Cartridge** to switch
 games in the same window. Play with the arrow keys, X and Z, Space and
 Return. To inspect a running game, copy
 the session path from the Game menu and [attach a local MCP observer](pocket/mcp/README.md).
-The player decides when to grant and reclaim control. The existing
-`./play` launcher still opens PyBoy.
+The player decides when to grant and reclaim control.
 
 Run `cargo xtask verify-pocket` with the [prepared fixtures and host tools](compatibility/rgb-pocket/README.md).
 It runs the scripted player offline, including both versions of the
@@ -58,11 +57,16 @@ Pressure Plate door and a replay of each recording.
 
 ## Play Lantern Room
 
-Build the Rust demo with `cargo xtask demo` using the pinned SM83 toolchain. Open `target/p01/rust/lantern-room.gb` in a Game Boy emulator. Move with the directional pad and press A beside the lantern to light it. [Setup and game source](examples/demo-rom/README.md) · [C and Rust replay](docs/journal/P01/PROGRESS.md)
+Build the Rust demo with `cargo xtask demo` using the pinned SM83 toolchain. Open `target/p01/rust/lantern-room.gb` in RGB Pocket on macOS or PyBoy on Linux. Move with the directional pad and press A beside the lantern to light it. [Setup and game source](examples/demo-rom/README.md) · [C and Rust replay](docs/journal/P01/PROGRESS.md)
 
 ## Create your own Rust game
 
-From the RGB checkout, create a standalone copy of Pressure Plate. With the [SM83 toolchain and PyBoy](docs/journal/T01/BUILD.md) installed and configured in your shell, run:
+New games open in **RGB Pocket on macOS** and **PyBoy on Linux**. Install the [SM83 compiler and cargo-gb](docs/journal/T01/BUILD.md) and set up your player once.
+
+- **macOS** — Build and run [RGBPocket.app](apps/RGBPocket/README.md) once so macOS can find it. If you have several builds, macOS may choose one from another checkout. To use the Release app built by `cargo xtask pocket`, run `export RGB_POCKET_APP="$PWD/target/rgb-pocket/DerivedData/Build/Products/Release/RGBPocket.app"` from the RGB root. Inspection uses Python 3 and the SM83 LLVM tools.
+- **Linux** — Install [PyBoy and set `RGB_EMULATOR_PYTHON`](docs/journal/T01/BUILD.md#prepare-the-rom-packager-and-emulator).
+
+From the RGB checkout with the SM83 tools on your PATH, create and play a standalone copy of Pressure Plate.
 
 ```sh
 cargo xtask new-game ../my-game
@@ -70,15 +74,15 @@ cd ../my-game
 ./play
 ```
 
-While playing, ask a local Codex chat in the new project “What’s on screen?” It can read the open Game Boy display as you move. To build just the cartridge, run `cargo gb build`.
+In Pocket, choose **Game → Copy Session Path** and [attach an MCP observer](pocket/mcp/README.md) so Codex can see the game. PyBoy shares a live PNG with local Codex sessions. Run `./play --pyboy` to choose PyBoy explicitly on macOS. To build just the cartridge, run `cargo gb build`.
 
-Open `src/game.rs` in your new game and move `PLATE` from `(7, 9)` to `(7, 8)`. Close the emulator and run the last command again. One press of Right now opens the door. To replay the original and edited game automatically, run `cargo xtask verify-starter` from RGB. [Starter guide](examples/pressure-plate-rom/starter-guide.md)
+Open `src/game.rs` in your new game and move `PLATE` from `(7, 9)` to `(7, 8)`. Close the emulator and run `./play` again. One press of Right now opens the door. For an independent replay of the original and edited game, install the pinned PyBoy on either platform and run `cargo xtask verify-starter` from RGB. [Starter guide](examples/pressure-plate-rom/starter-guide.md)
 
 In a generated game, `./play --inspect` also exposes the player coordinates and door state. Ask Codex whether the door’s appearance matches its internal latch. The starter verification includes the normal and deliberately missed redraw. Declare your own inspectable values in the starter’s `src/inspect_fields.rs`. The key pickup example verifies inventory before pickup and after returning to the starting tile. Run these experiments with `cargo xtask verify-game-state`. [Paired captures](docs/journal/P05/PROGRESS.md)
 
 ## Play Pressure Plate
 
-Open a gate by stepping on its switch, then walk through to the other side. Build the standalone Rust game with `cargo xtask pressure-plate` and open `target/p02/pressure-plate.gb` in an emulator. Run `cargo xtask verify-pressure-plate` to replay the interaction. [Play and edit the game](examples/pressure-plate-rom/README.md)
+Open a gate by stepping on its switch, then walk through to the other side. Build the standalone Rust game with `cargo xtask pressure-plate` and open `target/p02/pressure-plate.gb` in RGB Pocket on macOS or PyBoy on Linux. Run `cargo xtask verify-pressure-plate` to replay the interaction. [Play and edit the game](examples/pressure-plate-rom/README.md)
 
 ## Verify a checkout
 

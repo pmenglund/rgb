@@ -1,0 +1,61 @@
+{
+  "task": "P07",
+  "run_id": "20261225-001017",
+  "agent": "Codex",
+  "model": null,
+  "started_utc": "2026-12-25T00:10:17Z",
+  "ended_utc": "2026-12-25T00:19:30Z",
+  "elapsed_seconds": 553,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "baseline": "6152c40ef19deee696dfd1606d4564f04838d029",
+  "branch": "task/P07-pocket-starter",
+  "result_commit": null,
+  "goal": "Play new standalone games in Pocket on macOS while retaining PyBoy on Linux and for independent verification.",
+  "hypothesis": "A registered Pocket app can load the cartridge returned by cargo-gb and its version 1 inspection descriptor without a checkout dependency.",
+  "environment": [
+    "Darwin arm64",
+    "Xcode 27.3",
+    "rustc and Cargo 1.100.1",
+    "rust-z80 09f857042",
+    "Python 3.13.15",
+    "PyBoy 2.9.0"
+  ],
+  "commands": [
+    "cargo fmt --all -- --check",
+    "cargo clippy --locked --offline -p xtask --all-targets -- -D warnings",
+    "cargo test --locked --offline -p xtask",
+    "sh -n examples/pressure-plate-rom/starter-play.sh && sh -n tools/rgb-pocket && sh -n tools/verify-starter.sh",
+    "In the T01 shell, cargo xtask verify-starter verify-live-screen",
+    "In the T01 shell, sh tools/build-demo.sh && sh tools/build-pressure-plate.sh && sh tools/pocket/fixtures.sh",
+    "In the host shell with jsonschema, cargo xtask verify-pocket-inspect",
+    "cargo build --locked --offline --manifest-path pocket/Cargo.toml --bin rgb-pocket-mcp",
+    "Build the RGBPocket Release scheme with Xcode, generate a new game and run ./play --inspect in the T01 shell. Read the same pinned frame with an MCP observer using get_object and screen.",
+    "cargo xtask verify with RGB_ARCHIVE_DIR set to the pinned archives",
+    "python3 -B -S tools/test-starter.py --launchers"
+  ],
+  "results": {
+    "launcher": "Passed with real builds and simulated Darwin and Linux GUI handoffs in a relocated project, explicit PyBoy, custom app path and failing open.",
+    "macos": "Registered Pocket loaded the inspected game. Observer frame 1776 showed a closed door and player (6, 8), matching the game object.",
+    "independent_replays": "Passed original and edited games, PyBoy live screen, control, missed redraw and key inventory.",
+    "pocket_publications": 156,
+    "foundation": "Passed after review, including the lightweight launcher check and the pinned C ROM digest.",
+    "faults": "Missing launcher and reversed platform choices both failed in disposable copies."
+  },
+  "sha256": {
+    "production": "50692b0c5b47b470c18da51aed9fcaa0435b1d01eea5dd139cedcf6b91b2136d",
+    "edited": "139bcd9d9778162215c6628bc45cb43bc8dd127690b5dcb94c4f0d5fa0577eab",
+    "inspection": "2484ebc17c462c963d1516568204134b168157a5de58aa763a2d3907cfde6f7a",
+    "target/p07-live.png": "505ed52a3b89772a024a15cc029b063c7eefb19eff35a945a8bb684225b14680"
+  },
+  "failed_attempts": [
+    "Existing cached ROMs differed from reviewed production hashes. Fresh isolated builds passed without changing expected results.",
+    "A test script quoting edit failed syntax validation and was corrected before rerunning the suite.",
+    "A local fault probe assumed exit code 127 for a missing launcher. macOS sh returned 126. Both indicate failure, and the regression test detects either."
+  ],
+  "human_interventions": [],
+  "limitations": "Linux selection simulated on macOS. Hosted CI pending. Only newly generated games pick up the launcher.",
+  "publication": "The observer read state and pixels together without control. The portable starter stores no checkout path. Multiple registered builds can be disambiguated by RGB_POCKET_APP. Keep ROMs and local session details private.",
+  "review": "review-qa identified missing PR coverage for platform selection. Added a dependency-free launcher test to cargo xtask verify and reran both suites."
+}
