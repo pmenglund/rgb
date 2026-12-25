@@ -91,6 +91,13 @@ Each step links to its dated journal and machine-readable evidence. These follow
 | **P12** | [Edit games and verify them offline](docs/journal/P12/PROGRESS.md) | [Run record](docs/journal/P12/run.json) |
 | **P13** | [Build Ember Vault with the Rust SDK and screenshot assertions](docs/journal/P13/PROGRESS.md) | [Run record](docs/journal/P13/run.json) |
 | **P14** | [Edit, play, save and package Ember Vault](docs/journal/P14/PROGRESS.md) · [Blog notes](docs/journal/P14/BLOG.md) | [Run record](docs/journal/P14/run.json) |
+| **P15** | [Native development tools](docs/journal/P15/PROGRESS.md) · [Blog notes](docs/journal/P15/BLOG.md) | [Run record](docs/journal/P15/run.json) |
+| **P16** | [Game tests in Rust](docs/journal/P16/PROGRESS.md) | [Run record](docs/journal/P16/run.json) |
+| **P17** | [Local authoring](docs/journal/P17/PROGRESS.md) | [Run record](docs/journal/P17/run.json) |
+| **P18** | [Native distribution](docs/journal/P18/PROGRESS.md) | [Run record](docs/journal/P18/run.json) |
+| **P19** | [Rust player](docs/journal/P19/PROGRESS.md) | [Run record](docs/journal/P19/run.json) |
+| **P20** | [Native cartridge tools](docs/journal/P20/PROGRESS.md) | [Run record](docs/journal/P20/run.json) |
+| **P21** | [Build, edit, debug and record Beacon Shift](docs/journal/P21/PROGRESS.md) · [Blog notes](docs/journal/P21/BLOG.md) | [Run record](docs/journal/P21/run.json) |
 
 ## Gate rules
 Proposed pilot thresholds: all in-scope opcode cases and deterministic fixtures pass; zero unexplained divergence; all defined performance budgets pass or explicitly report no-go; device automation goal above is proposed, not yet demonstrated. Distinguish infrastructure unavailable from failed and passed. No complete feature claims based solely on code presence. Use a single entry command (e.g. `cargo xtask verify`) to run build/test/report; define `cargo xtask verify-hardware` separately for trusted runner. Run `cargo xtask verify-pilot` to reproduce the original pilot package. Use `cargo xtask verify-demo verify-benchmark verify-compact-benchmark verify-viability` for the optimized VM.

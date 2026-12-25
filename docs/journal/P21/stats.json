@@ -1,0 +1,19 @@
+{
+  "rom": 12916,
+  "fixed_max": 16384,
+  "static_wram": 12,
+  "wram_max": 8192,
+  "sample": {
+    "sprites": 1,
+    "sprites_max": 40,
+    "line": 1,
+    "line_max": 10,
+    "longest": 70224,
+    "normal": 70224,
+    "stretched": 0,
+    "sampled_min_sp": 57067
+  },
+  "frames": 120,
+  "cartridge": 32768,
+  "sram": 8192
+}
