@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from pyboy import PyBoy
 from frame_png import write_capture
-from game_inspection import load_layout, read_state
+from game_inspection import cgb_only, load_layout, read_state
 
 BUTTONS = {"a", "b", "start", "select", "left", "right", "up", "down"}
 
@@ -97,7 +97,7 @@ def run(script, rom, layout):
     for artifact in ("failure.png", "diff.png"):
         (folder / artifact).unlink(missing_ok=True)
     steps = parse(script)
-    gb = PyBoy(io.BytesIO(rom), window="null", sound_emulated=False, log_level="ERROR",
+    gb = PyBoy(io.BytesIO(rom), window="null", cgb=cgb_only(rom), sound_emulated=False, log_level="ERROR",
                color_palette=(0xffffff, 0xaaaaaa, 0x555555, 0))
 
     def capture(name, record, pixels=None):

@@ -1,0 +1,166 @@
+{
+  "task_id": "P21",
+  "run_id": "P21-20261225T064518Z",
+  "branch": "task/P21-game-studio",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "d16fd6d07bd575f5722e261aac1fdf39b7da8d37",
+  "native_base_commit": "3eab65b7ce92cddda919fe8ff1ba176d599038e3",
+  "result_commit": "bf346b5f9aed8c1472338805fd944855985e53ac",
+  "started_at_utc": "2026-12-25T06:45:18+00:00",
+  "ended_at_utc": "2026-12-25T07:31:48+00:00",
+  "elapsed_seconds": 2790,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "measurement": "Implementation, review and local checks, excluding journal commit. P15–P20 ran concurrently in a separate thread. Do not add the two elapsed times.",
+  "goal": "Prepare the first source release and build a second game to exercise world editing, art, events, recording, debugging and frame budgets.",
+  "hypothesis": "Editable data can drive a ten-deck logic game in one fixed bank. A time-limited Pocket tick can generate tests replayable in PyBoy even across LCD-off intervals.",
+  "environment": {
+    "native": "Darwin 27.3.0 arm64",
+    "linux": "x86_64 offline Docker on Apple Silicon, rgb-p10-setup:local",
+    "rustc": "1.100.1",
+    "cargo": "1.100.1",
+    "python": "3.9.6",
+    "emulator_python": "3.13",
+    "pyboy": "2.9.0",
+    "node": "22.21.1",
+    "chromium_headless_shell": "1243",
+    "rust_z80": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+    "rust_gb": "1f4c0856e13ec4d71f801899e0c64f78cd94e924"
+  },
+  "commands": [
+    "gh workflow run release.yml --ref main -f tag=v0.1.0 -f publish=false",
+    "cargo fmt --all -- --check",
+    "cargo clippy --locked --offline --workspace --all-targets -- -D warnings",
+    "cargo test --locked --offline --workspace",
+    "for tool in rom studio native; do (cd tools/$tool && cargo fmt --check && cargo clippy --locked --offline --all-targets -- -D warnings && cargo test --locked --offline) || exit 1; done",
+    "python3 -B tools/test_development.py",
+    "python3 -B .github/scripts/test_owner_merge.py",
+    "python3 -B tools/test-editor.py",
+    "python3 -B tools/package-rgb.py --source target/dist",
+    "python3 -B tools/test-authoring.py /path/to/installed/rgb /path/to/rgb-pocket",
+    "cargo run --locked --offline --manifest-path tools/native/Cargo.toml -- package --source target/native-dist",
+    "rgb new --template relay beacon",
+    "cd beacon",
+    "rgb build",
+    "rgb test --compare",
+    "rgb stats --json",
+    "python3 -B /path/to/checkout/tools/test_studio.py . /path/to/installed/rgb"
+  ],
+  "commands_note": "Use separate empty destinations. The last test modifies a disposable game. Use the standard source CLI for test-authoring.py. The --compare option belongs to the native command.",
+  "release_verification": {
+    "commit": "d16fd6d07bd575f5722e261aac1fdf39b7da8d37",
+    "url": "https://github.com/pmenglund/rgb/actions/runs/51742025745",
+    "archive_sha256": "046974ff26e93c85f803ed3d16524c5a3a4078f699bf5f55a87204b279ee8060",
+    "publish": false,
+    "tag_created": false,
+    "mac_and_linux": "Installed with cached inputs, ran doctor, built Ember Vault, passed ambush, patrol and smoke."
+  },
+  "checks": {
+    "workspace_rom_studio_passed": 114,
+    "ignored_by_default": [
+      "route::beacon_shift explicitly passed in each installed CLI suite",
+      "vectors::single_step requires external pinned CPU data unavailable here"
+    ],
+    "native_mac": 41,
+    "native_linux": 41,
+    "development_tests": 25,
+    "merge_policy_tests": 18,
+    "mac_templates": [
+      "top-down",
+      "blank",
+      "platformer",
+      "dungeon",
+      "relay"
+    ],
+    "linux": "Both source formats installed and built Beacon Shift offline. The final native suite includes rollback and a synthetic cartridge command test. Full Linux gameplay ran before the recording rollback change.",
+    "browser": "Real world save and reopen, animation editing, breakpoint, two checkpoints, independent replay and narrow viewport. CI also exercises the scripted editor and player.",
+    "hardware": null,
+    "hosted_branch_ci": null
+  },
+  "gameplay": {
+    "game": "Beacon Shift",
+    "slug": "beacon",
+    "template": "relay",
+    "rooms": 10,
+    "route_steps": 214,
+    "route_ticks": 2982,
+    "smoke_steps": 23,
+    "golden_images": [
+      "dock",
+      "Sounding",
+      "keeper",
+      "lit"
+    ],
+    "comparisons": "Pocket production and inspection ROMs matched PyBoy at the dock and all 13 route captures. Native --compare passed both scenarios.",
+    "production_sha256": "31a31eb6ddaae4f061444892624bc93a1f7ca365d15986135c4a40a5618d880b",
+    "inspection_sha256": "5cfd5f16f243ebbe6728dd30d6531a6e21e918cf8d9e1547fe6d6b073cf76b32",
+    "performance": {
+      "rom": 12916,
+      "fixed_max": 16384,
+      "static_wram": 12,
+      "wram_max": 8192,
+      "sample": {
+        "sprites": 1,
+        "sprites_max": 40,
+        "line": 1,
+        "line_max": 10,
+        "longest": 70224,
+        "normal": 70224,
+        "stretched": 0,
+        "sampled_min_sp": 57067
+      },
+      "frames": 120,
+      "cartridge": 32768,
+      "sram": 8192
+    }
+  },
+  "archives": {
+    "standard": {
+      "sha256": "ff0539952b4215ffcf4309b28975fe11ebfb52c1fa771cbfac4b8ba46663fdf0",
+      "reproduced": true,
+      "published": false
+    },
+    "native": {
+      "sha256": "7b1da0da81be76eed642125a107dff13daf9fcb7f0ea8d67267ed9670b97c720",
+      "reproduced": true,
+      "published": false
+    }
+  },
+  "artifacts": {
+    "art.png": "4cbb654750bb93abf61de8c54dfc11b898c2e249d40fbb354d829d55161c55b8",
+    "debug.png": "344db0513aff6701035e4135d891b1b284d4d0bfcad5c013e211aa0ac9d6081e",
+    "editor.png": "ffe4691d85b8d3dd12568f7d22374b7b4e87db9ffbdc8c8fd6bdc6a2f42cb5d7",
+    "stats.json": "73a5f5581169d8334a643dbef932124d8cf279034248e97dda17226d16f7a2a0"
+  },
+  "attempts": [
+    "Duplicate route captures, a blocked cell and a dialogue page were caught during playtesting.",
+    "Used Node 22 when the system Node lacked llhttp. Used the cached Linux registry when offline vendoring required an uncached Windows package.",
+    "Used fresh output directories after a duplicate package attempt correctly refused overwrite.",
+    "Fixed early HTTP error response resets on macOS.",
+    "Released advisory directory locks explicitly after a repeated edit returned EAGAIN. The regression test retains a duplicate descriptor.",
+    "An intermittent partial serial exchange failed in emulated Linux. Kept the test peer open through both fragments and explicitly closed it before testing disconnection. No device path changed."
+  ],
+  "reviews": {
+    "review-qa": "Added whole-route two-ROM comparison, browser save and player checks, intermediate dialogue and deck references, and native executable tests for stats, debug, record and collisions.",
+    "review-security": "Added identity-checked rollback and directory sync to both recorders, tested with a late file collision."
+  },
+  "decisions": [
+    "Stacked Studio on the completed native branch for a consistent source manifest. Kept the standard distribution path available.",
+    "Studio world data is opt-in. The browser debugger uses the Pocket core, leaving the Swift UI unchanged."
+  ],
+  "human_interventions": [
+    "Owner excluded the Swift UI replacement and kept physical testing pending. No approval to publish a release."
+  ],
+  "open_items": [
+    "Run hosted PR checks before integration.",
+    "Review distribution rights and obtain release approval. No fresh online bootstrap or physical cartridge test.",
+    "Older compiler receipts do not cover all target libraries. Interrupted power during multi-file publication can leave orphaned images."
+  ],
+  "publication_notes": [
+    "The 70,224-cycle cap matters when a room load blanks the LCD.",
+    "A one-byte lamp mask drives both the relay puzzles and a conditional lens quest.",
+    "A second emulator compared the new recording and both builds of the full game."
+  ]
+}

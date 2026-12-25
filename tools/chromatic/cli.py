@@ -65,13 +65,22 @@ def parse(argv, prog="cargo xtask chromatic"):
         new = tasks.add_parser("new", allow_abbrev=False, help="create a standalone Rust game")
         new.add_argument("directory", type=Path)
         new.add_argument("--name", help="package name (default derived from the directory)")
-        new.add_argument("--template", choices=("top-down", "blank", "platformer", "dungeon"), default="top-down")
+        new.add_argument("--template", choices=("top-down", "blank", "platformer", "dungeon", "relay"), default="top-down")
         edit = tasks.add_parser("edit", allow_abbrev=False, help="paint tiles and place game objects")
         edit.add_argument("--no-open", action="store_true", help="print the local URL without opening a browser")
         dev = tasks.add_parser("dev", allow_abbrev=False, help="rebuild and restart the player on edits")
         dev.add_argument("--pyboy", action="store_true", help="use PyBoy even on macOS")
         test = tasks.add_parser("test", allow_abbrev=False, help="run headless PyBoy scenarios")
         test.add_argument("scripts", nargs="*", type=Path, help="default: tests/*.json")
+        for mode, help_text in (("debug", "debug live game state in RGB Pocket"),
+                                ("record", "record a gameplay test with screenshot checkpoints")):
+            command = tasks.add_parser(mode, help=help_text, allow_abbrev=False)
+            command.add_argument("--no-open", action="store_true", help="only print the local URL")
+            if mode == "record":
+                command.add_argument("name", help="new scenario name in tests/")
+        stats = tasks.add_parser("stats", help="build and measure cartridge, memory, sprites and frame timing")
+        stats.add_argument("--json", action="store_true")
+        stats.add_argument("--frames", type=int, default=120, help="idle frames to sample (1..3600)")
         tasks.add_parser("build", help="build the current game for the cartridge")
         play = tasks.add_parser("play", allow_abbrev=False, help="build and play the current game")
         play.add_argument("--inspect", action="store_true", help="publish game state for inspection")
@@ -355,6 +364,13 @@ def development_command(args):
                                "--template", args.template, dest], cwd=ROOT).returncode
     if not project():
         raise ValueError("Run this inside a game created with rgb new DIRECTORY")
+    if args.action == "build" and Path("tools/rom/src/studio.rs").is_file():
+        from workbench import build_report
+        return build_report()
+    if args.action in ("stats", "debug", "record") or (
+            args.action == "edit" and os.path.lexists("assets/studio.json")):
+        from workbench import launch
+        return launch(args)
     if args.action == "edit":
         from map_editor import serve
         return serve(args.no_open)
@@ -377,7 +393,7 @@ def main(prog="cargo xtask chromatic"):
         if prog == "rgb" and args.action in ("setup", "doctor") and not getattr(args, "hardware", False):
             from development import run
             return run(ROOT, args)
-        if prog == "rgb" and args.action in ("new", "build", "play", "edit", "dev", "test"):
+        if prog == "rgb" and args.action in ("new", "build", "play", "edit", "dev", "test", "stats", "debug", "record"):
             return development_command(args)
         if prog == "rgb" and args.action == "load" and args.game is None:
             version = project()

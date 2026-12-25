@@ -130,6 +130,18 @@ pub fn compile(dir: &Path) -> Result<()> {
     };
     let manifest = dir.join("world.json");
     let world = manifest.try_exists()?;
+    let source = dir.join("studio.json");
+    if source.try_exists()? {
+        if world {
+            return Err("both studio.json and world.json present".into());
+        }
+        let data = read(&source)?;
+        if data.len() > 65536 {
+            return Err("studio document too large".into());
+        }
+        let result = rgb_rom::studio::compile(&data)?;
+        return publish(dir, result.tiles, result.cells, result.objects);
+    }
     let (mut tiles, rooms) = if world {
         let entries: Vec<serde_json::Value> = serde_json::from_slice(&read(&manifest)?)?;
         let mut names = Vec::new();
@@ -195,6 +207,10 @@ pub fn compile(dir: &Path) -> Result<()> {
                 .map_err(|e| format!("{}: {e}", map.display()))?,
         );
     }
+    publish(dir, tiles, cells, objects)
+}
+
+fn publish(dir: &Path, tiles: Vec<u8>, cells: Vec<u8>, objects: Vec<u8>) -> Result<()> {
     for (name, bytes) in [
         ("tiles.bin", tiles),
         ("cells.bin", cells),

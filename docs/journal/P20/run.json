@@ -1,0 +1,66 @@
+{
+  "task_id": "P20",
+  "run_id": "native-20261225-064556",
+  "agent": "Codex",
+  "model": null,
+  "branch": "task/P15-native-migration",
+  "baseline_commit": "d16fd6d07bd575f5722e261aac1fdf39b7da8d37",
+  "implementation_commit": "07f49a63fd020218205f43a924746c79296a3ba3",
+  "result_commit": "51ad898cb6c909cdf6141b6dce646f7928fee636",
+  "timing_scope": "Shared P15 through P20 observation window. Count once. Separate task elapsed times unavailable.",
+  "start_utc": "2026-12-25T06:45:56+00:00",
+  "end_utc": "2026-12-25T07:12:40+00:00",
+  "wall_elapsed_seconds": 1604,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "token_total": null,
+  "usage_source": null,
+  "goal": "Port guarded cartridge commands and test without USB",
+  "hypothesis": "Offline previews and injected failures can check write authorization, recovery and readback without a physical cartridge.",
+  "dependencies": "P08 through P14, D03 through D08, existing RGB emulator and starter generator",
+  "environment": {
+    "os": "macOS arm64",
+    "rustc": "1.100.1 (20ddd0171)",
+    "cargo": "1.100.1 (3acc79c0c)",
+    "pyboy": "2.9.0"
+  },
+  "commands": [
+    "cargo fmt --check --manifest-path tools/native/Cargo.toml",
+    "cargo clippy --all-targets --locked --offline --manifest-path tools/native/Cargo.toml -- -D warnings",
+    "cargo test --locked --offline --manifest-path tools/native/Cargo.toml",
+    "rgb load --dry-run",
+    "rgb flash target/cartridge/ember-vault.gb",
+    "python3 -B tools/chromatic/test_chromatic.py"
+  ],
+  "verification": {
+    "host": "pass",
+    "rust_unit_tests": 32,
+    "rust_integration_tests": 5,
+    "lint": "pass",
+    "format": "pass",
+    "ci": "pending",
+    "linux": "pending",
+    "chromatic": "pending",
+    "original_hardware": "pending",
+    "benchmark": null
+  },
+  "outcome": "Native tests exercised ROM and RAM validation, malformed packets, erase and save failures, interrupted writes, changed state, recovery files, full tail/save checks, locking, topology, serial timeout, reset errors and moved devices. All 55 independent legacy cartridge tests passed. The production preview matched SHA-256 724aeb49eaf42b47da0af87704d4563d1cb0739b2f173954d828c9f5d1aadf9f.",
+  "attempts_and_failures": "The macOS ioctl constant needed the platform request type. The FIFO fixture uses the system mkfifo utility because Rustix lacks mkfifoat on this host.",
+  "reviews": {
+    "review-security": "Added a native full-tree receipt with trusted adoption, target library checksums for source builds, cooperative directory locking and documentation of external write races. Existing valid legacy receipts remain usable with a coverage warning.",
+    "review-qa": "Added a Linux CI workflow, SDL dummy ROM and battery checks, process-level watcher lifecycle tests, USB discovery/lock, timeout and reset fault checks. Hosted execution is pending."
+  },
+  "human_interventions": [],
+  "limitations_and_next_steps": "No physical probe, flash, save restore, device diagnosis or live FPGA reset. Original hardware and Chromatic verification remain pending.",
+  "publication_notes": [
+    "The full 4 MiB readback includes untouched sectors.",
+    "A reset must not be sent after the player or adapter moves."
+  ],
+  "publication": "private draft only",
+  "artifacts": [
+    "../P15/BLOG.md",
+    "../P15/PROVENANCE.md",
+    "../P16/replay.json",
+    "../P18/artifacts.json"
+  ]
+}

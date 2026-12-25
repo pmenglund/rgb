@@ -17,11 +17,22 @@ if [ "$#" -eq 1 ] && [ "$1" = --build-only ]; then
     exec sh tools/rom-tool inspect --release "$rom"
 fi
 case "${1-}" in
+    --build-report)
+        prepare
+        cargo gb build >&2
+        sh tools/rom-tool inspect --release "$rom" >&2
+        printf '%s\n' "$rom"
+        exit ;;
     --preview)
         prepare
         cargo gb build >&2
         printf '%s\n' "$rom"
         exit ;;
+    --debug-build)
+        prepare
+        export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }--cfg rgb_inspect"
+        cargo gb build >&2
+        exec sh tools/rom-tool inspect "$rom" ;;
     --test)
         shift
         prepare

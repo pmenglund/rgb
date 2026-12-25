@@ -2,6 +2,7 @@
 mod assets;
 #[path = "../project.rs"]
 mod project;
+use rgb_rom::studio;
 
 use rgb_rom::{bind, compiled, digest, global_sum, header_sum, pretty, replace, run, Result};
 use std::{env, fs, path::PathBuf, process::Command};
@@ -13,6 +14,16 @@ fn main() -> Result<()> {
         use std::io::Write;
         let path = PathBuf::from(args.next().ok_or("missing reference PNG")?);
         std::io::stdout().write_all(&assets::screenshot(&path)?)?;
+        return Ok(());
+    }
+    if first == "--check-studio" {
+        use std::io::Read;
+        let mut data = Vec::new();
+        std::io::stdin().take(65537).read_to_end(&mut data)?;
+        if data.len() > 65536 {
+            return Err("studio document too large".into());
+        }
+        studio::compile(&data)?;
         return Ok(());
     }
     if first == "--configure" {

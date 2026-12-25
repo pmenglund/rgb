@@ -1,0 +1,12 @@
+{
+  "task_id": "P21",
+  "baseline_commit": "d16fd6d07bd575f5722e261aac1fdf39b7da8d37",
+  "window_start_utc": "2026-12-25T06:45:18+00:00",
+  "window_end_utc": "2026-12-25T07:31:48+00:00",
+  "elapsed_seconds": 2790,
+  "active_seconds": null,
+  "measured_total_tokens": null,
+  "status": "unavailable",
+  "source": "No per-response token count. Excluded from the pilot subtotal.",
+  "runs": []
+}

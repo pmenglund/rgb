@@ -2,6 +2,23 @@
 
 RGB aims to make the ModRetro Chromatic a Rust and Cargo game-development target. The pilot compares a Rust port with the GBVM shipped by GB Studio 4.3.3. Follow each active step from the [pilot backlog](PILOT.md). [Intent](INTENT.md) · [Architecture](ARCHITECTURE.md) · [F01 progress](docs/journal/F01/PROGRESS.md)
 
+## Try the native Rust CLI
+
+From a checkout, build the [native command](tools/native/README.md) and make it available in this terminal.
+
+```sh
+cargo build --locked --release --manifest-path tools/native/Cargo.toml
+export PATH="$PWD/tools/native/target/release:$PATH"
+rgb setup
+rgb doctor
+rgb new --template relay beacon
+cd beacon
+rgb test
+rgb edit
+```
+
+The native CLI runs the editor, debugger, recorder and tests in Rust. Use `rgb setup --pyboy` and `rgb test --compare` for an independent check. On Linux the native player uses SDL2. On macOS it opens RGB Pocket. The source release below uses the original CLI and its PyBoy test runner.
+
 ## Install from a source release
 
 The public package is `rgb-source.tar.gz`. Verify it against the trusted release checksum before extracting into an empty directory. Run `python3 -IB rgb/install.py`, then `~/.local/bin/rgb setup --pyboy` and `~/.local/bin/rgb doctor --pyboy`. [Host requirements and first game](docs/SOURCE_INSTALL.md)
@@ -10,7 +27,7 @@ The [release workflow](.github/workflows/release.yml) builds the source archive 
 
 ## Install from a local archive
 
-A trusted local RGB archive contains the CLI, project generator, all four templates, the pinned native `cargo-gb` packager and the sources needed by setup. No RGB clone is needed on the destination computer. The archives are for local testing while the [startup logo redistribution question](THIRD_PARTY_NOTICES.md) remains open.
+A trusted local RGB archive contains the CLI, project generator, all five templates, the pinned native `cargo-gb` packager and the sources needed by setup. No RGB clone is needed on the destination computer. The archives are for local testing while the [startup logo redistribution question](THIRD_PARTY_NOTICES.md) remains open.
 
 Verify the archive against a trusted SHA-256 before extracting it in an empty directory. Use the matching filename for your machine.
 
@@ -120,9 +137,20 @@ rgb play --inspect
 rgb load --dry-run
 ```
 
-Choose a starting point with `rgb new my-game --template blank`, `--template top-down`, `--template platformer` or `--template dungeon`. The default is the top-down Pressure Plate puzzle. Blank gives you an empty room with directional movement. In Platformer, hold Left or Right to run and press A to jump.
+Choose a starting point with `rgb new my-game --template blank`, `--template top-down`, `--template platformer`, `--template dungeon` or `--template relay`. The default is the top-down Pressure Plate puzzle. Blank gives you an empty room with directional movement. In Platformer, hold Left or Right to run and press A to jump.
 
-Run `rgb edit` inside a game to paint a room in your browser. Choose **Fill** for a connected area or right-click a tile to sample it. In a new dungeon, pick an object and click its new position. **Save room** updates the room JSON. Use `rgb edit --no-open` to print the private local URL. Keep the terminal running and press Ctrl-C to close the editor.
+For **[Beacon Shift](examples/pressure-plate-rom/templates/relay/README.md)**, start with `rgb new --template relay beacon`. Enter `beacon` and run `rgb edit`. Connect ten lighthouse decks, place switches and sentries, draw sprites, adjust animation timing and script the keeper's quest. Run `rgb dev` alongside the editor. The top lamps show your current power and the bottom lamps show the goal. Press A on a switch to change the circuit.
+
+New starters support these tools.
+
+| Command | What to try |
+| --- | --- |
+| `rgb record crossing` | Play, pause, add a checkpoint and save a new `tests/crossing.json` with state and screenshot assertions. Run `rgb setup --pyboy` for independent replay. |
+| `rgb test tests/crossing.json` | Replay the recorded route with the same test clock, including room transitions. |
+| `rgb debug` | Step frames in the RGB Pocket core, break on a game variable, inspect registers and browse memory in a local web page. |
+| `rgb stats --frames 300 --json` | Measure a production build. `rgb build` also prints a 120-frame summary. Static RAM excludes the stack. Sprite and timing peaks reflect the sampled frames. |
+
+Existing projects retain their original launchers and data formats. The new world and pixel tools use the relay template's `assets/studio.json`. For other templates, run `rgb edit` inside a game to paint a room in your browser. Choose **Fill** for a connected area or right-click a tile to sample it. In a new dungeon, pick an object and click its new position. **Save room** updates the room JSON. Use `rgb edit --no-open` to print the private local URL. Keep the terminal running and press Ctrl-C to close the editor.
 
 Run `rgb dev` in a second terminal inside the game. Save a Rust file, project setting, map or PNG to rebuild and restart the player. If the build fails, the last working player stays open. Fix the error and save again. Press Ctrl-C to stop. Use `rgb dev --pyboy` to select PyBoy on macOS.
 
@@ -140,7 +168,9 @@ After `rgb setup --pyboy`, use `rgb test` to run all scenarios in `tests/*.json`
 
 In new projects, `"expect_screenshot":"hall"` compares the frame with `tests/golden/hall.png`. A mismatch writes `failure.png` and a red `diff.png` alongside the captures. [Creating a reference](examples/pressure-plate-rom/templates/authoring.md#check-the-screen) · [Dungeon walkthrough test](examples/pressure-plate-rom/templates/dungeon/tests/smoke.json)
 
-Projects carry their own test runner. To add screenshot checks to a previous editable starter, compare and port `tools/game_test.py`, `tools/rom/src/assets.rs` and `tools/rom/src/bin/inspect.rs` from a newly generated project. Preserve any local edits.
+Hybrid cartridges use the original Game Boy (DMG) profile for playback, recording and replay, matching [RGB Pocket](compatibility/rgb-pocket/README.md#game-boy-color). Color-only cartridges select the CGB profile.
+
+Projects carry their own test runner. To update an older starter for hybrid PyBoy playback and tests, compare and port `tools/game_inspection.py`, `tools/game_test.py` and `tools/rgb_screen.py` together from a newly generated project. For screenshot support, also compare the project's `tools/rom` sources and launcher. Preserve any local edits.
 
 The dev and test commands leave `target/cartridge/` alone.
 

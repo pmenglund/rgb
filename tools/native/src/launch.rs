@@ -1,0 +1,223 @@
+// SPDX-License-Identifier: MIT
+use crate::{
+    common::*,
+    project::{self, Mode},
+    scenario, toolchain,
+};
+use anyhow::{ensure, Context, Result};
+use signal_hook::{
+    consts::{SIGINT, SIGTERM},
+    flag,
+};
+use std::{
+    collections::BTreeMap,
+    env, fs,
+    os::unix::fs::MetadataExt,
+    path::{Path, PathBuf},
+    process::{Child, Command},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    },
+    thread::sleep,
+    time::{Duration, SystemTime},
+};
+use wait_timeout::ChildExt;
+
+pub fn entry(dest: &Path) -> Result<()> {
+    let play = dest.join("play");
+    fs::rename(&play, dest.join("play-legacy"))?;
+    // env passes the script path to the native dispatcher. No project path
+    // or private installation path is embedded in generated sources.
+    let mut f = tempfile::NamedTempFile::new_in(dest)?;
+    use std::{io::Write, os::unix::fs::PermissionsExt};
+    writeln!(f, "#!/usr/bin/env -S rgb launch")?;
+    f.as_file()
+        .set_permissions(fs::Permissions::from_mode(0o755))?;
+    f.persist_noclobber(play)?;
+    Ok(())
+}
+#[derive(clap::Args)]
+pub struct Launch {
+    script: PathBuf,
+    #[arg(long,conflicts_with_all=["test","inspect","pyboy","preview"])]
+    build_only: bool,
+    #[arg(long,conflicts_with_all=["test","inspect","pyboy"])]
+    preview: bool,
+    #[arg(long, conflicts_with = "inspect")]
+    test: bool,
+    #[arg(long)]
+    inspect: bool,
+    #[arg(long)]
+    pyboy: bool,
+    #[arg(long, requires = "test", conflicts_with = "pyboy")]
+    compare: bool,
+    #[arg(requires = "test")]
+    scripts: Vec<PathBuf>,
+}
+impl Launch {
+    pub fn run(self) -> Result<()> {
+        let path = self.script.canonicalize()?;
+        env::set_current_dir(path.parent().context("missing game directory")?)?;
+        if self.build_only {
+            project::build(Mode::Release)?;
+        } else if self.preview {
+            println!("{}", project::build(Mode::Preview)?.display());
+        } else if self.test {
+            scenario::test(self.scripts, self.pyboy, self.compare)?
+        } else {
+            play(self.inspect, self.pyboy)?
+        }
+        Ok(())
+    }
+}
+fn command(path: &Path, pyboy: bool, watch: bool) -> Result<Command> {
+    if pyboy {
+        let mut c = Command::new(toolchain::python()?);
+        c.args(["-B", "tools/rgb_screen.py"]).arg(path);
+        Ok(c)
+    } else if cfg!(target_os = "macos") {
+        let app = toolchain::app()?;
+        let mut c = if watch {
+            Command::new(app.join("Contents/MacOS/RGBPocket"))
+        } else {
+            let mut c = Command::new("open");
+            c.arg("-n").arg(app).arg("--args");
+            c
+        };
+        c.arg("--rom").arg(path);
+        Ok(c)
+    } else {
+        let mut c = Command::new(env::current_exe()?);
+        c.arg("player").arg(path);
+        Ok(c)
+    }
+}
+pub fn play(inspect: bool, pyboy: bool) -> Result<()> {
+    let path = project::build(if inspect {
+        Mode::Inspect
+    } else {
+        Mode::Preview
+    })?;
+    run(&mut command(&path, pyboy, false)?)
+}
+type Inputs = BTreeMap<PathBuf, (SystemTime, u64, u64)>;
+fn scan(root: &Path, p: &Path, files: &mut Inputs) -> Result<()> {
+    if matches!(
+        p.to_str(),
+        Some("assets/tiles.bin" | "assets/cells.bin" | "assets/objects.bin")
+    ) || p.file_name().is_some_and(|s| s == "target")
+    {
+        return Ok(());
+    }
+    let path = root.join(p);
+    let m = match path.symlink_metadata() {
+        Ok(m) => m,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e.into()),
+    };
+    if m.is_dir() {
+        for e in fs::read_dir(path)? {
+            scan(root, &p.join(e?.file_name()), files)?
+        }
+    } else if m.is_file() {
+        files.insert(p.into(), (m.modified()?, m.len(), m.ino()));
+    }
+    Ok(())
+}
+fn snapshot(root: &Path) -> Result<Inputs> {
+    let mut files = Inputs::new();
+    for p in [
+        "rgb.toml",
+        "Cargo.toml",
+        "header.toml",
+        "build.rs",
+        "assets",
+        "src",
+        "crates",
+    ] {
+        scan(root, p.as_ref(), &mut files)?
+    }
+    Ok(files)
+}
+struct Player(Child);
+impl Drop for Player {
+    fn drop(&mut self) {
+        use rustix::process::{kill_process, Pid, Signal};
+        if let Ok(None) = self.0.try_wait() {
+            if let Some(id) = Pid::from_raw(self.0.id() as i32) {
+                let _ = kill_process(id, Signal::TERM);
+            }
+            if !matches!(self.0.wait_timeout(Duration::from_secs(3)), Ok(Some(_))) {
+                let _ = self.0.kill();
+                let _ = self.0.wait();
+            }
+        }
+    }
+}
+pub fn interrupted() -> Result<Arc<AtomicBool>> {
+    let stop = Arc::new(AtomicBool::new(false));
+    for sig in [SIGINT, SIGTERM] {
+        flag::register(sig, stop.clone())?;
+    }
+    Ok(stop)
+}
+pub fn watch(pyboy: bool) -> Result<()> {
+    project::version()?;
+    let stop = interrupted()?;
+    let mut player: Option<Player> = None;
+    let mut last = None;
+    let root = Path::new(".");
+    println!("Watching game files. Press Ctrl-C to stop.");
+    while !stop.load(Ordering::Relaxed) {
+        let current = snapshot(root)?;
+        if last.as_ref() != Some(&current) {
+            sleep(Duration::from_millis(200));
+            if snapshot(root)? != current {
+                continue;
+            }
+            last = Some(current);
+            println!("Building preview…");
+            match project::build(Mode::Preview) {
+                Err(e) => eprintln!("Build failed: {e:#}. Save a change to retry."),
+                Ok(rom) => {
+                    ensure!(rom.is_file(), "missing preview ROM");
+                    let mut cmd = command(&rom, pyboy, true)?;
+                    drop(player.take());
+                    if stop.load(Ordering::Relaxed) {
+                        break;
+                    }
+                    player = Some(Player(cmd.spawn()?));
+                    println!("Started {}", rom.display());
+                }
+            }
+        }
+        if let Some(p) = &mut player {
+            if let Some(status) = p.0.try_wait()? {
+                println!("Player exited ({status}). Save to restart.");
+                player = None
+            }
+        }
+        sleep(Duration::from_millis(250));
+    }
+    Ok(())
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn watch_inputs() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let d = dir.path();
+        fs::create_dir_all(d.join("assets/rooms"))?;
+        let p = d.join("assets/rooms/hall.json");
+        fs::write(&p, "a")?;
+        let old = snapshot(d)?;
+        fs::write(d.join("assets/tiles.bin"), "b")?;
+        assert_eq!(snapshot(d)?, old);
+        fs::write(d.join("swap"), "b")?;
+        fs::rename(d.join("swap"), &p)?;
+        assert_ne!(snapshot(d)?, old);
+        Ok(())
+    }
+}

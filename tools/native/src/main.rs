@@ -1,0 +1,211 @@
+// SPDX-License-Identifier: MIT
+mod cartridge;
+mod common;
+mod distribution;
+mod editor;
+mod launch;
+mod managed;
+mod picker;
+mod player;
+mod prebuilt;
+mod project;
+mod protocol;
+mod rooms;
+mod scenario;
+mod setup;
+mod studio;
+mod toolchain;
+mod usb;
+#[rustfmt::skip]
+#[path="../../../crates/xtask/src/starter.rs"]
+mod starter;
+use anyhow::{ensure, Result};
+use clap::{Parser, Subcommand};
+use std::{path::PathBuf, process::ExitCode};
+
+#[derive(Parser)]
+#[command(
+    name = "rgb",
+    about = "Build and play RGB games. Cartridge writes require explicit confirmation."
+)]
+struct Cli {
+    #[command(subcommand)]
+    task: Task,
+}
+
+#[derive(Subcommand)]
+enum Task {
+    /// Prepare pinned compilers and optional independent emulator
+    Setup {
+        #[arg(long)]
+        offline: bool,
+        #[arg(long)]
+        from_source: bool,
+        /// Enroll a legacy sysroot only against an independently trusted digest
+        #[arg(long, conflicts_with = "from_source")]
+        adopt_sha256: Option<String>,
+        #[arg(long)]
+        pyboy: bool,
+    },
+    /// Check development prerequisites without accessing USB
+    Doctor {
+        #[arg(long)]
+        json: bool,
+        #[arg(long)]
+        pyboy: bool,
+        #[arg(long, conflicts_with = "pyboy")]
+        hardware: bool,
+    },
+    #[command(flatten)]
+    Cartridge(cartridge::Action),
+    /// Create a standalone project
+    New {
+        directory: PathBuf,
+        #[arg(long)]
+        name: Option<String>,
+        #[arg(long, default_value = "top-down")]
+        template: String,
+    },
+    /// Run inspected gameplay scenarios and exact PNG comparisons
+    Test {
+        #[arg(long, conflicts_with = "compare")]
+        pyboy: bool,
+        #[arg(long)]
+        compare: bool,
+        scripts: Vec<PathBuf>,
+    },
+    /// Assemble a local source or host archive
+    Package {
+        directory: PathBuf,
+        #[arg(long)]
+        source: bool,
+        #[arg(long)]
+        offline: bool,
+    },
+    /// Install an extracted bundle without replacing an existing installation
+    Install {
+        #[arg(long)]
+        prefix: Option<PathBuf>,
+    },
+    /// Produce a validated production cartridge
+    Build,
+    #[command(hide = true)]
+    Player { rom: PathBuf },
+    /// Build and run in RGB Pocket on macOS or the native Linux player
+    Play {
+        #[arg(long)]
+        inspect: bool,
+        #[arg(long)]
+        pyboy: bool,
+    },
+    /// Rebuild and restart the player on changes
+    Dev {
+        #[arg(long)]
+        pyboy: bool,
+    },
+    /// Record a new gameplay test with PNG and state checkpoints
+    Record {
+        name: String,
+        #[arg(long)]
+        no_open: bool,
+    },
+    /// Inspect frames, memory and game state in the RGB Pocket core
+    Debug {
+        #[arg(long)]
+        no_open: bool,
+    },
+    /// Sample cartridge, memory, sprite and frame timing budgets
+    Stats {
+        #[arg(long, default_value_t=120,value_parser=clap::value_parser!(u16).range(1..=3600))]
+        frames: u16,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Edit game rooms, world links and artwork on loopback
+    Edit {
+        #[arg(long)]
+        no_open: bool,
+    },
+    #[command(hide = true)]
+    Launch(launch::Launch),
+}
+fn execute(task: Task) -> Result<bool> {
+    let root = common::root()?;
+    match task {
+        Task::Setup {
+            offline,
+            from_source,
+            adopt_sha256,
+            pyboy,
+        } => {
+            setup::setup(&root, offline, from_source, pyboy, adopt_sha256.as_deref())?;
+            let ready = toolchain::doctor(&root, pyboy, false)?;
+            if ready {
+                managed::check(true)?
+            }
+            return Ok(ready);
+        }
+        Task::Cartridge(action) => cartridge::execute(action, &root)?,
+        Task::Doctor { hardware: true, .. } => return usb::doctor(),
+        Task::Doctor { json, pyboy, .. } => return toolchain::doctor(&root, pyboy, json),
+        Task::New {
+            directory,
+            name,
+            template,
+        } => {
+            let dest = std::path::absolute(directory)?;
+            ensure!(dest.file_name().is_some(), "missing directory name");
+            let name = name.unwrap_or_else(|| project::slug(&dest));
+            starter::create(&root, &dest, Some(&name), &template)?;
+            launch::entry(&dest)?;
+            println!("Created {}. Run rgb dev inside the game.", dest.display());
+        }
+        Task::Test {
+            pyboy,
+            compare,
+            scripts,
+        } => scenario::test(scripts, pyboy, compare)?,
+        Task::Launch(a) => a.run()?,
+        Task::Play { inspect, pyboy } => launch::play(inspect, pyboy)?,
+        Task::Dev { pyboy } => launch::watch(pyboy)?,
+        Task::Debug { no_open } => editor::start(
+            no_open,
+            editor::Page::Player(Box::new(studio::Player::new(None)?)),
+        )?,
+        Task::Record { name, no_open } => editor::start(
+            no_open,
+            editor::Page::Player(Box::new(studio::Player::new(Some(name))?)),
+        )?,
+        Task::Stats { frames, json } => {
+            studio::report(&project::build(project::Mode::Preview)?, frames, json)?
+        }
+        Task::Edit { no_open } => editor::serve(no_open)?,
+        Task::Package {
+            directory,
+            source,
+            offline,
+        } => distribution::package(&root, &std::path::absolute(directory)?, source, offline)?,
+        Task::Install { prefix } => distribution::install(
+            &root,
+            &std::path::absolute(prefix.unwrap_or(common::home()?.join(".local")))?,
+        )?,
+        Task::Player { rom } => player::play(&rom.canonicalize()?)?,
+        Task::Build => {
+            let rom = project::build(project::Mode::Release)?;
+            if let Err(e) = studio::report(&rom, 120, false) {
+                eprintln!("Built the cartridge. Performance sampling unavailable: {e}");
+            }
+        }
+    }
+    Ok(true)
+}
+fn main() -> ExitCode {
+    match execute(Cli::parse().task) {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::FAILURE,
+        Err(e) => {
+            eprintln!("RGB error: {e:#}");
+            ExitCode::FAILURE
+        }
+    }
+}

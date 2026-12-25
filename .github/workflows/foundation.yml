@@ -26,7 +26,10 @@ jobs:
           python3 -B tools/pocket/test-live-workflow.py
       - name: Exercise the map editor in headless Chrome
         run: |
+          cargo fetch --locked --manifest-path tools/rom/Cargo.toml
           node --check tools/editor.js
+          node --check tools/studio/world.js
+          node --check tools/studio/play.js
           python3 -B tools/test-editor.py
       - name: Prepare Linux build environment
         run: docker build -t rgb-verify - < tools/Dockerfile.verify

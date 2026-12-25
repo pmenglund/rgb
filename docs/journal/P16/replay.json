@@ -1,0 +1,128 @@
+{
+  "scenarios": [
+    {
+      "template": "blank",
+      "scenario": "smoke.json",
+      "script_sha256": "287152c79d5662857850239c2b8171eed98675272330f61103c26031c42bbf54",
+      "inspected_rom_sha256": "0a1f3b8f8c806361f2db8f13721f32824f74166e06bf47fa0cdf0fcf2cecbba2",
+      "steps": 2,
+      "frame_periods": 8,
+      "observations": 2,
+      "golden_checks": 0,
+      "native_vs_pyboy": "pass"
+    },
+    {
+      "template": "platformer",
+      "scenario": "smoke.json",
+      "script_sha256": "a89fcef760f886638dc8b07eeb356653dc05bd44b99315393f4eccac16110031",
+      "inspected_rom_sha256": "64e0a85685dfb5b1681400d5be929da1c013e4be92b65f8037f812139989c412",
+      "steps": 5,
+      "frame_periods": 69,
+      "observations": 5,
+      "golden_checks": 0,
+      "native_vs_pyboy": "pass"
+    },
+    {
+      "template": "top-down",
+      "scenario": "smoke.json",
+      "script_sha256": "92a7024938c795c60f0300103c4d62012fcbb65fd0850f672143fcc8df5681b5",
+      "inspected_rom_sha256": "215d5f9f669024ea8352b1db02613b18ddd72113f2859121516b5ed04d0b7578",
+      "steps": 3,
+      "frame_periods": 12,
+      "observations": 3,
+      "golden_checks": 0,
+      "native_vs_pyboy": "pass"
+    },
+    {
+      "template": "dungeon",
+      "scenario": "ambush.json",
+      "script_sha256": "4085145f765d4d14c2ddd39df8bd906bc9c03118a528b4dd1c4b48097866d9d1",
+      "inspected_rom_sha256": "5d2eb30f82621a954ceee7304e7b913a971526c027e8e5b6527eb7b0a5492922",
+      "steps": 7,
+      "frame_periods": 320,
+      "observations": 1,
+      "golden_checks": 0,
+      "native_vs_pyboy": "pass"
+    },
+    {
+      "template": "dungeon",
+      "scenario": "patrol.json",
+      "script_sha256": "7a62d8d3f30304f37434c26c234d1ab808ab010534553ecaca3af7ab3ba206c5",
+      "inspected_rom_sha256": "5d2eb30f82621a954ceee7304e7b913a971526c027e8e5b6527eb7b0a5492922",
+      "steps": 9,
+      "frame_periods": 421,
+      "observations": 2,
+      "golden_checks": 0,
+      "native_vs_pyboy": "pass"
+    },
+    {
+      "template": "dungeon",
+      "scenario": "smoke.json",
+      "script_sha256": "1526ae99f6f9b987d49044f37c59d0b6c15471b302e295fc208f2cdc4180a524",
+      "inspected_rom_sha256": "5d2eb30f82621a954ceee7304e7b913a971526c027e8e5b6527eb7b0a5492922",
+      "steps": 17,
+      "frame_periods": 773,
+      "observations": 9,
+      "golden_checks": 9,
+      "native_vs_pyboy": "pass"
+    }
+  ],
+  "golden_files": {
+    "crypt.png": {
+      "bytes": 2343,
+      "sha256": "549ee9a5caa4e0613cd10c1d3457314297ef618be38ff833dd2c5c4107deae96"
+    },
+    "hall.png": {
+      "bytes": 2539,
+      "sha256": "c9b77281043e5829092b491e80be87e8975050bf50d365c69f705cfc8c107308"
+    },
+    "locked.png": {
+      "bytes": 2516,
+      "sha256": "e748bd8b980a4b239abc50841e421bc21528e5234771dff88db4e89298331980"
+    },
+    "pickup.png": {
+      "bytes": 2349,
+      "sha256": "a5f5e294dc51457c2d2982c9ccd09620267ad1c930b731b42794909876e3222f"
+    },
+    "return.png": {
+      "bytes": 2518,
+      "sha256": "a9479ee4eb62d07b48aab3604c3dc2fac3f2f0a7a14ff5ce3b2acd94bb6a0bbd"
+    },
+    "vault.png": {
+      "bytes": 2456,
+      "sha256": "7fe7e82d60f6fbaba35b53b53a75b26ab4df95760daac05dc522867218dc49f2"
+    },
+    "walk.png": {
+      "bytes": 2311,
+      "sha256": "aa4898bd54ca1de2efffed0f7509eda622eaaf4e5fe5485a889a5744d4db1583"
+    },
+    "win.png": {
+      "bytes": 2482,
+      "sha256": "251a6aab8cc17f1f74930e5106bd1af6887d683aa7122f3ebcacd542c5fbfcc2"
+    }
+  },
+  "negative_test": {
+    "expected": "win",
+    "observed": "hall",
+    "frame": 37,
+    "different_pixels": 3556,
+    "first_xy": [
+      18,
+      25
+    ],
+    "artifacts": {
+      "diff.png": {
+        "bytes": 2964,
+        "sha256": "ae8265261ed2f6a0ec62f25a34568a37e38c94e515a8d3c71b7483bb74ba9d68"
+      },
+      "failure.png": {
+        "bytes": 2795,
+        "sha256": "edb8ac3db76469616f1aacc207ceb0c283ef88bf6caad200ac758fcfa96d3b9f"
+      },
+      "mismatch.json": {
+        "bytes": 41,
+        "sha256": "373e729afb7f313665e0c371eb6033d5a872c7a674811db98f9eb616f55e38b7"
+      }
+    }
+  }
+}

@@ -56,6 +56,7 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
         "tools/rom/src/lib.rs",
         "tools/rom/src/project.rs",
         "tools/rom/src/assets.rs",
+        "tools/rom/src/studio.rs",
         "tools/rom/src/identity.rs",
         "tools/rom/src/bin/inspect.rs",
         "tools/rgb_screen.py",
@@ -77,7 +78,10 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
     if let Some(name) = identity {
         identity::validate("name", name)
             .map_err(|error| io::Error::new(ErrorKind::InvalidInput, error))?;
-        if !matches!(template, "top-down" | "blank" | "platformer" | "dungeon") {
+        if !matches!(
+            template,
+            "top-down" | "blank" | "platformer" | "dungeon" | "relay"
+        ) {
             return Err(io::Error::new(ErrorKind::InvalidInput, "unknown template"));
         }
         fs::create_dir(dest.join("assets/rooms"))?;
@@ -86,8 +90,8 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
             root.join("tools/game_test.py"),
             dest.join("tools/game_test.py"),
         )?;
-        if template == "dungeon" {
-            dungeon(root, dest)?;
+        if matches!(template, "dungeon" | "relay") {
+            adventure(root, dest, template)?;
         } else {
             starter_room(&game, dest, template)?;
         }
@@ -101,7 +105,7 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
                 text.replace("name = \"pressure-plate\"", &format!("name = \"{name}\"")),
             )?;
         }
-        let mapper = if template == "dungeon" {
+        let mapper = if matches!(template, "dungeon" | "relay") {
             "\"MBC5+RAM+BATTERY\"\nram_size = 2"
         } else {
             "\"Rom\""
@@ -164,8 +168,10 @@ fn starter_room(game: &Path, dest: &Path, template: &str) -> io::Result<()> {
     Ok(())
 }
 
-fn dungeon(root: &Path, dest: &Path) -> io::Result<()> {
-    let src = root.join("examples/pressure-plate-rom/templates/dungeon");
+fn adventure(root: &Path, dest: &Path, template: &str) -> io::Result<()> {
+    let src = root
+        .join("examples/pressure-plate-rom/templates")
+        .join(template);
     fs::create_dir_all(dest.join("crates/rgb-game/src"))?;
     for file in ["crates/rgb-game/Cargo.toml", "crates/rgb-game/src/lib.rs"] {
         fs::copy(root.join(file), dest.join(file))?;
@@ -179,29 +185,50 @@ fn dungeon(root: &Path, dest: &Path) -> io::Result<()> {
         fs::remove_file(dest.join(file))?;
     }
     fs::create_dir(dest.join("tests/golden"))?;
+    // Both adventures use the same run loop and SDK lock.
+    for file in ["Cargo.lock", "src/lib.rs"] {
+        fs::copy(src.with_file_name("dungeon").join(file), dest.join(file))?;
+    }
     for file in [
         "README.md",
         "AGENTS.md",
-        "src/lib.rs",
         "src/game.rs",
         "src/inspect_fields.rs",
-        "assets/tiles.png",
-        "assets/sprites.png",
-        "assets/world.json",
-        "assets/rooms/hall.json",
-        "assets/rooms/crypt.json",
-        "assets/rooms/vault.json",
         "tests/smoke.json",
-        "tests/patrol.json",
-        "tests/ambush.json",
     ] {
         fs::copy(src.join(file), dest.join(file))?;
     }
-    for name in [
-        "hall", "locked", "walk", "crypt", "pickup", "return", "vault", "win",
-    ] {
-        let path = format!("tests/golden/{name}.png");
-        fs::copy(src.join(&path), dest.join(&path))?;
+    let files: &[&str] = if template == "relay" {
+        &[
+            "assets/studio.json",
+            "tests/route.json",
+            "tests/golden/dock.png",
+            "tests/golden/keeper.png",
+            "tests/golden/Sounding.png",
+            "tests/golden/lit.png",
+        ]
+    } else {
+        &[
+            "assets/tiles.png",
+            "assets/sprites.png",
+            "assets/world.json",
+            "assets/rooms/hall.json",
+            "assets/rooms/crypt.json",
+            "assets/rooms/vault.json",
+            "tests/patrol.json",
+            "tests/ambush.json",
+            "tests/golden/hall.png",
+            "tests/golden/locked.png",
+            "tests/golden/walk.png",
+            "tests/golden/crypt.png",
+            "tests/golden/pickup.png",
+            "tests/golden/return.png",
+            "tests/golden/vault.png",
+            "tests/golden/win.png",
+        ]
+    };
+    for file in files {
+        fs::copy(src.join(file), dest.join(file))?;
     }
     let manifest = dest.join("Cargo.toml");
     fs::write(
@@ -211,7 +238,6 @@ fn dungeon(root: &Path, dest: &Path) -> io::Result<()> {
             "[dependencies]\nrgb-game = { path = \"crates/rgb-game\" }",
         ),
     )?;
-    fs::copy(src.join("Cargo.lock"), dest.join("Cargo.lock"))?;
     Ok(())
 }
 

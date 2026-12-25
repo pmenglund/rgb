@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RGB Studio · World</title><link rel="stylesheet" href="/theme.css"><script defer src="/ui.js"></script></head>
+<body>
+<header><div class="brand">RGB</div><h1>World studio</h1><span class="space"></span><span id="status" role="status">Loading project…</span><button id="undo">Undo</button><button id="redo">Redo</button><button class="primary" id="save">Save world</button></header>
+<main>
+<aside class="panel">
+<section><div class="row"><h3>Rooms</h3><span class="space"></span><small id="count"></small></div><div id="rooms"></div><button id="add">+ New room</button></section>
+<section><h3>Connections</h3><div id="connections"></div><button id="rename">Rename room</button><button id="remove">Delete room</button></section>
+</aside>
+<div class="panel">
+<section><div class="row"><h2 id="heading"></h2><span class="space"></span><button id="world">Map</button><button id="art">Pixel art</button></div>
+<div id="mapTools" class="row"><button id="paint">Paint</button><button id="spawn">Set spawn</button><button id="select">Move object</button><span class="space"></span><button id="grid">Grid</button></div>
+<canvas id="board" class="screen" width="640" height="576" aria-label="Room. Arrows move the cursor, space applies the tool." tabindex="0"></canvas>
+<div id="artpad" hidden><canvas id="pixels" class="screen" width="320" height="320" aria-label="Edit selected tile pixels with arrows and space" tabindex="0"></canvas>
+<div class="tools"><h3>Hero preview</h3><canvas id="preview" width="8" height="8"></canvas><label>Frames (1–4)<input id="frames" type="number" min="1" max="4"></label><label>Ticks per frame<input id="ticks" type="number" min="1" max="32"></label><small>Sprite tiles 32–35 form the walk cycle. White is transparent on sprites.</small></div></div>
+<div class="row"><span id="position" class="mono"></span><span class="space"></span><span class="hint" id="tip"></span></div></section>
+<section><div class="row"><h3>Tile bank</h3><span class="space"></span><select id="bank" style="width:auto" aria-label="Tile bank"><option value="0">Background · 0–31</option><option value="32">Sprites · 32–39</option><option value="40">Dialogue · 40–71</option></select></div><div class="swatches" id="palette"></div>
+<div id="ink" class="row" hidden></div></section></div>
+<aside class="panel"><section><div class="row"><h3>Objects</h3><span class="space"></span><small id="used"></small></div><div id="objects"></div><div class="row"><label>New object<select id="kind"><option>door</option><option>switch</option><option>pickup</option><option>npc</option><option>enemy</option><option>beacon</option></select></label><button id="place">Place…</button></div></section>
+<section id="details" hidden><div class="row"><h2 id="object"></h2><span class="space"></span><button id="erase">Remove</button></div>
+<label id="destination">Door destination<select id="target"></select></label>
+<label id="appearance">First tile (off, on)<input id="tile" type="number" min="0" max="30"></label>
+<div id="bits"></div>
+<div id="conversation" class="tools">
+<label>On success<textarea rows="2" maxlength="160" id="text" placeholder="Optional dialogue"></textarea></label>
+<label>If locked<textarea rows="2" maxlength="160" id="locked" placeholder="Optional dialogue"></textarea></label>
+<small>Use | between pages of two 16-character rows. Use A–Z, spaces and . ! ? - : . Press A on the object to run its action.</small>
+</div><p id="objectTip"></p></section>
+</aside>
+</main><footer>Arrow keys move the cursor · Space applies the active tool · ⌘ / Ctrl + S saves all rooms and art</footer>
+</body></html>

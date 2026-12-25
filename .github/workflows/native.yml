@@ -1,0 +1,39 @@
+name: Native RGB
+on:
+  pull_request:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [rgb-owner-merged]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tools/native
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Prepare SDL2 and the locked Rust dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libsdl2-2.0-0
+          cargo fetch --locked
+      - name: Check the native CLI without hardware
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets --locked --offline -- -D warnings
+          cargo test --locked --offline
+      - name: Build the extracted source archive and install in a temporary prefix
+        run: |
+          cargo run --offline --locked -- package --source "$RUNNER_TEMP/dist"
+          tar -xzf "$RUNNER_TEMP/dist/rgb-source.tar.gz" -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/rgb"
+          cargo run --locked --offline --manifest-path tools/native/Cargo.toml -- install --prefix "$RUNNER_TEMP/prefix"
+          "$RUNNER_TEMP/prefix/bin/rgb" new --template dungeon "$RUNNER_TEMP/game"
+          "$RUNNER_TEMP/prefix/bin/rgb" new --template relay "$RUNNER_TEMP/beacon"
+          test -s "$RUNNER_TEMP/beacon/assets/studio.json"

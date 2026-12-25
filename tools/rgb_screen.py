@@ -11,7 +11,7 @@ from tempfile import NamedTemporaryFile
 from time import monotonic
 
 from frame_png import read_inspection, write_capture
-from game_inspection import load_layout, read_state
+from game_inspection import cgb_only, load_layout, read_state
 
 
 @contextmanager
@@ -69,17 +69,20 @@ def play(rom, directory):
         cartridge = str(rom)
         save = None
         ram = None
+        with rom.open("rb") as source:
+            header = source.read(0x14a)
         if descriptor.is_file():
             data = rom.read_bytes()
             layout = load_layout(descriptor, data)
             cartridge = io.BytesIO(data)
-        elif rom.stat().st_size == 32768 and rom.read_bytes()[0x147:0x14a] == bytes([0x1b, 0, 2]):
+        elif rom.stat().st_size == 32768 and header[0x147:0x14a] == bytes([0x1b, 0, 2]):
             cartridge = io.BytesIO(rom.read_bytes())
             save = Path(str(rom) + ".ram")
             if save.is_symlink() or (save.exists() and (not save.is_file() or save.stat().st_size != 8192)):
                 raise ValueError("Expected an 8 KiB battery file beside the ROM")
             ram = io.BytesIO(save.read_bytes() if save.exists() else bytes([255]) * 8192)
-        gb = PyBoy(cartridge, ram_file=ram, window="SDL2", log_level="ERROR", color_palette=(0xffffff, 0xaaaaaa, 0x555555, 0))
+        gb = PyBoy(cartridge, ram_file=ram, window="SDL2", cgb=cgb_only(header),
+                   log_level="ERROR", color_palette=(0xffffff, 0xaaaaaa, 0x555555, 0))
         stopping = False
 
         def stop(*_):
