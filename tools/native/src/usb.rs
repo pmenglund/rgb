@@ -361,11 +361,14 @@ mod tests {
             b.read_exact(&mut r).unwrap();
             b.write_all(&r[..2]).unwrap();
             sleep(Duration::from_millis(2));
-            b.write_all(&r[2..]).unwrap()
+            b.write_all(&r[2..]).unwrap();
+            // Keep the peer connected until the reader has collected both
+            // fragments. Only the second exchange should race a closed port.
+            b
         });
         let f = File::from(std::os::fd::OwnedFd::from(a));
         assert_eq!(exchange(&f, b"test")?, b"test");
-        worker.join().unwrap();
+        drop(worker.join().unwrap());
         assert!(exchange(&f, b"test").is_err());
         Ok(())
     }
