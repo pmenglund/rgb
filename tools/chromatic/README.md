@@ -32,7 +32,7 @@ To skip the backup for a single load, run `rgb load games --no-backup`. You can 
 
 RGB still checks the selected file against its preview, reads the save and untouched sectors into memory, and verifies the full cartridge after writing. The flag conflicts with `--backup` and applies only to `load`. Both `flash --apply` and `restore-save --apply` still require a backup directory.
 
-The interactive command refuses piped confirmation. For scripts, use `rgb flash` with the explicit options below. Every `cargo xtask chromatic` subcommand also works directly after `rgb`.
+The interactive command refuses piped confirmation. For scripts, use `rgb flash` with the explicit options below. For cartridge diagnostics use `rgb doctor --hardware` or `cargo xtask chromatic doctor`. Plain `rgb doctor` checks [game development tools](../../README.md#set-up-game-development). The other cartridge subcommands work directly after `rgb`.
 
 ## Setup
 

@@ -4,12 +4,12 @@ Walk onto the square switch and the barred door opens. The game rules are in [sr
 
 ## Build and play
 
-Install the pinned SM83 Rust compiler and `cargo-gb`. Follow `docs/journal/T01/BUILD.md` in the RGB checkout that created this game, including the PATH export. [Toolchain setup at the pilot revision](https://github.com/pmenglund/rgb/blob/c4374cdba4cd87fee966485c384011e7e3880a5c/docs/journal/T01/BUILD.md)
+Run `rgb setup` once, then `rgb doctor` to check the compiler, packager and player. If you use the checkout launcher, run `tools/rgb setup` and `tools/rgb doctor` from the RGB checkout that created this game. See the setup section in that checkout’s README for prerequisites.
 
-- **macOS** — Build and run RGB Pocket once following `apps/RGBPocket/README.md` in RGB. The launcher opens a new instance of the registered app. To choose a particular build, set `RGB_POCKET_APP` to the full path of `RGBPocket.app`. Inspection also needs Python 3 and the SM83 LLVM tools.
-- **Linux** — Follow the PyBoy setup in the same toolchain guide and set `RGB_EMULATOR_PYTHON` to the emulator environment’s Python. On macOS you can use that setup with `./play --pyboy` for an independent check.
+- **macOS** — The launcher opens RGB Pocket. To select another build, set `RGB_POCKET_APP` to the absolute path of `RGBPocket.app`. Run `rgb setup --pyboy` once to enable `./play --pyboy` for an independent check.
+- **Linux** — Setup includes the pinned PyBoy environment.
 
-Cargo resolves the pinned Rust-GB runtime from the included lockfile. With a new dependency cache, run `cargo fetch --locked` once while online.
+The launcher discovers the tools under `~/.local/share/rgb/sm83` and checks them against this project’s `reference/rust-target.json`. No shell exports are needed. You can still use an existing pinned toolchain on PATH.
 
 Run the following command from this directory to build and play.
 
@@ -17,7 +17,7 @@ Run the following command from this directory to build and play.
 ./play
 ```
 
-To build the cartridge on its own, run `cargo gb build`. The ROM is `target/pressure-plate.gb`. Use the arrow keys. Release each direction before pressing it again.
+To build the cartridge on its own, run `./play --build-only`. The ROM is `target/pressure-plate.gb`. Use the arrow keys. Release each direction before pressing it again.
 
 In the original game, press **Right, Down** to open the door. Press **Up, Right, Right, Right** to pass through.
 
@@ -28,7 +28,7 @@ Close the game and run `./play --inspect`. Ask Codex “Where is the player, and
 - **RGB Pocket** — Choose **Game → Copy Session Path** and attach the read-only MCP observer described in `pocket/mcp/README.md` in the RGB checkout. The `game` object contains `player_x`, `player_y`, `door_open` and `game_update`. The observer can also see the screen in ordinary play. You only need to grant control for input.
 - **PyBoy** — Use `./play --pyboy --inspect` to select this mode explicitly. From the game directory, `./tools/rgb-emulator --inspect` saves a PNG and prints its path with the matching game state and emulator frame. In either PyBoy mode, `./tools/rgb-emulator --screen` locates the live PNG. Closing the window ends sharing.
 
-The game publishes the state for the completed display frame. Its next update can already be queued for the following scanout. A one-byte selector commits the finished snapshot in work RAM. The host reads those bytes and the completed display between emulator ticks. The inspection cartridge and its ROM-specific field layout are saved together in `target/inspection/`. A plain `cargo gb build` creates the regular cartridge without the snapshot. [Game publisher](src/inspection.rs)
+The game publishes the state for the completed display frame. Its next update can already be queued for the following scanout. A one-byte selector commits the finished snapshot in work RAM. The host reads those bytes and the completed display between emulator ticks. The inspection cartridge and its ROM-specific field layout are saved together in `target/inspection/`. A plain `./play --build-only` creates the regular cartridge without the snapshot. [Game publisher](src/inspection.rs)
 
 ### Ask about your own game rules
 

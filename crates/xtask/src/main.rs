@@ -222,6 +222,7 @@ fn verify() -> io::Result<()> {
         "--offline",
     ]))?;
     run(Command::new("python3").args(["-B", "tools/chromatic/test_chromatic.py"]))?;
+    run(Command::new("python3").args(["-B", "tools/test_development.py"]))?;
     run(Command::new("python3").args(["-B", "tools/test-starter.py", "--launchers"]))?;
     run(Command::new("python3").args(["-B", "tools/test-multicart-layout.py"]))?;
     run(Command::new("python3").args(["-B", "tools/test-inspection-contract.py"]))?;
@@ -332,9 +333,23 @@ fn main() -> io::Result<()> {
             "verify-vm" => verify_vm()?,
             name => match SCRIPT_TASKS.iter().find(|(task, _)| *task == name) {
                 Some((_, script)) if matches!(name, "verify-pilot" | "verify-profile") => {
-                    run(Command::new("python3").args(["tools/reproduce-pilot.py", script]))?;
+                    run(Command::new("sh").args([
+                        "tools/run-target.sh",
+                        "python3",
+                        "tools/reproduce-pilot.py",
+                        script,
+                    ]))?;
                 }
-                Some((_, script)) => run(Command::new("sh").arg(script))?,
+                // Pocket and Arcade coordinate their own host and target subprocesses.
+                Some((_, script))
+                    if name.starts_with("verify-pocket")
+                        || name.starts_with("verify-multicart") =>
+                {
+                    run(Command::new("sh").arg(script))?;
+                }
+                Some((_, script)) => {
+                    run(Command::new("sh").args(["tools/run-target.sh", "sh", script]))?
+                }
                 None => {
                     eprintln!("Unknown task '{name}'. Run cargo xtask --help to list tasks.");
                     process::exit(2);

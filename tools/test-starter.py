@@ -41,6 +41,9 @@ def verify_players(tmp, game, env, *, build):
 
     rom = game / "target/pressure-plate.gb"
     if not build:
+        from test_development import installation
+        installation(tmp)
+        env = dict(env, HOME=str(tmp))
         executable("cargo", 'test "$*" = "gb run" || exit 1\nexec "$EMULATOR" "$PWD/target/pressure-plate.gb"')
     executable("uname", 'echo "$TEST_SYSTEM"')
     log = tmp / "launch"
@@ -48,7 +51,8 @@ def verify_players(tmp, game, env, *, build):
     executable("open", record + '\nexit "${TEST_EXIT:-0}"')
     player = executable("pyboy-python", record)
     env = dict(env, PATH=f"{tmp}:{env['PATH']}", TEST_LOG=str(log),
-               RGB_EMULATOR_PYTHON=player, RGB_POCKET_APP="", TEST_EXIT="0")
+               RGB_EMULATOR_PYTHON=player, RGB_POCKET_APP=env.get("RGB_POCKET_APP", "") if build else "",
+               TEST_EXIT="0")
 
     def play(system, *args, **settings):
         log.unlink(missing_ok=True)
@@ -57,7 +61,12 @@ def verify_players(tmp, game, env, *, build):
         return log.read_text().splitlines()
 
     production = rom.read_bytes() if build else None
-    if play("Darwin") != ["-n", "-b", "org.rgb.pocket", "--args", "--rom", str(rom)]:
+    selection = ["-b", "org.rgb.pocket"]
+    if env["RGB_POCKET_APP"]:
+        selection = [env["RGB_POCKET_APP"]]
+    elif os.access("/Applications/RGBPocket.app/Contents/MacOS/RGBPocket", os.X_OK):
+        selection = ["/Applications/RGBPocket.app"]
+    if play("Darwin") != ["-n", *selection, "--args", "--rom", str(rom)]:
         raise ValueError("macOS did not open the production game in Pocket")
     if build:
         app = str(tmp / "My Apps/RGBPocket.app")
@@ -109,7 +118,7 @@ def verify(tmp, output):
     if any(not Path(p["manifest_path"]).resolve().is_relative_to(game)
            for p in graph["packages"] if p["source"] is None):
         raise ValueError("a path dependency points outside the new game")
-    cargo("gb", "build")
+    subprocess.run([game / "play", "--build-only"], cwd=tmp, env=env, check=True)
     rom = game / "target/pressure-plate.gb"
     verify_players(tmp, game, env, build=True)
     baseline = tmp / "baseline"

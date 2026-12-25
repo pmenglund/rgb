@@ -1,0 +1,188 @@
+"""Host-only setup and launcher tests with a disposable, space-containing home."""
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import development
+
+ROOT = Path(__file__).resolve().parents[1]
+LOCK = json.loads((ROOT / "reference/rust-target.json").read_text())
+HOST = "x86_64-unknown-linux-gnu"
+
+
+def executable(path, body):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("#!/bin/sh\n" + body + "\n")
+    path.chmod(0o700)
+
+
+def installation(home):
+    """Minimal toolchain that exercises the real pin and checksum checks."""
+    base = home / ".local/share/rgb/sm83"
+    build = base / "rust-z80/build" / HOST
+    stage = build / "stage1"
+    executable(home / "rustc", f"echo 'host: {HOST}'")
+    library = stage / "lib/rustlib" / LOCK["target"] / "lib"
+    library.mkdir(parents=True)
+    (library / "libcore-test.rlib").touch()
+    compiler = stage / "bin/rustc"
+    executable(compiler, f"""if [ "$1" = -vV ]; then
+    echo 'host: {HOST}'
+    echo 'commit-hash: {LOCK["rust"]["commit"]}'
+else
+    echo {shlex.quote(str(stage))}
+fi""")
+    (stage / "rgb-toolchain.json").write_text(json.dumps(dict(
+        rust=LOCK["rust"]["commit"], llvm=LOCK["llvm"]["commit"],
+        checksums=f"{sha256(compiler.read_bytes()).hexdigest()}  bin/rustc\n")))
+    for name in ("llvm-nm", "llvm-size"):
+        executable(build / "llvm/bin" / name, "exit 0")
+    executable(base / "packager/bin/cargo-gb", "exit 0")
+    revision = LOCK["rust_gb"]["commit"]
+    (base / "packager/.crates2.json").write_text(json.dumps(
+        {"installs": {f"cargo-gb 0.2.0 (git+test#{revision})": {"bins": ["cargo-gb"]}}}))
+    executable(home / "cargo", 'case "$1" in metadata|fetch|--version) exit 0 ;; *) exit 1 ;; esac')
+    return base
+
+
+class DeveloperTools(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="RGB home ")
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name).resolve()
+        self.base = installation(self.home)
+        self.env = dict(HOME=str(self.home), PATH=f"{self.home}:{os.environ['PATH']}")
+        self.env["RGB_POCKET_APP"] = str(self.home / "Pocket.app")
+        executable(self.home / "Pocket.app/Contents/MacOS/RGBPocket", "exit 0")
+        executable(self.base / "emulator/bin/python", "echo 2.9.0 2.5.5 0.9.17 2.32.10")
+        executable(self.base / "emulator/bin/python3", "echo 3.13.0")
+
+    def rgb(self, *args, success=True):
+        result = subprocess.run([ROOT / "tools/rgb", *args], cwd=self.home, env=self.env,
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0 if success else 1, result.stdout + result.stderr)
+        return result.stdout
+
+    def test_setup_reuses_tools_offline(self):
+        for _ in range(2):
+            self.assertIn("Ready to build", self.rgb("setup", "--offline", "--pyboy"))
+        status = json.loads(self.rgb("doctor", "--json"))
+        self.assertTrue(status["ready"])
+        self.assertIn(str(self.base), status["checks"]["SM83"]["detail"])
+        self.assertNotIn("USB", status["checks"])
+
+    def test_reject_changed_inputs_and_preserve_files(self):
+        rustc = self.base / "rust-z80/build" / HOST / "stage1/bin/rustc"
+        rustc.write_text(rustc.read_text() + "# changed\n")
+        contents = rustc.read_bytes()
+        status = json.loads(self.rgb("doctor", "--json", success=False))
+        self.assertFalse(status["checks"]["SM83"]["ok"])
+        self.rgb("setup", "--offline", success=False)
+        self.assertEqual(rustc.read_bytes(), contents)
+
+    def test_separate_record_survives_local_metadata_replacement(self):
+        self.rgb("setup", "--offline", "--pyboy")
+        stage = self.base / "rust-z80/build" / HOST / "stage1"
+        rustc = stage / "bin/rustc"
+        rustc.write_text(rustc.read_text() + "# changed\n")
+        manifest = stage / "rgb-toolchain.json"
+        record = json.loads(manifest.read_text())
+        record["checksums"] = f"{sha256(rustc.read_bytes()).hexdigest()}  bin/rustc\n"
+        manifest.write_text(json.dumps(record))
+        self.rgb("doctor", "--json", success=False)
+        self.rgb("setup", "--offline", success=False)
+
+    def test_untrusted_managed_directories(self):
+        packager = self.base / "packager"
+        packager.chmod(0o777)
+        self.rgb("doctor", "--json", success=False)
+        packager.chmod(0o700)
+        moved = packager.rename(self.home / "other")
+        packager.symlink_to(moved)
+        self.rgb("setup", "--offline", success=False)
+
+    def test_wrong_packager_missing_llvm_and_explicit_python(self):
+        (self.base / "packager/.crates2.json").write_text('{"installs":{}}')
+        self.env.update(RGB_EMULATOR_PYTHON=str(self.home / "absent"), RGB_LLVM_BIN=str(self.home))
+        status = json.loads(self.rgb("doctor", "--json", "--pyboy", success=False))
+        for key in ("SM83", "LLVM", "PyBoy"):
+            self.assertFalse(status["checks"][key]["ok"])
+
+    def test_offline_missing_compiler_no_download(self):
+        (self.base / "rust-z80").rename(self.base / "previous")
+        self.rgb("setup", "--offline", success=False)
+        self.assertFalse((self.base / "rust-z80").exists())
+
+    def test_fresh_install_uses_pins_and_recovers_from_failed_fetch(self):
+        # Keep a local fixture for each artifact. No network, compiler or device.
+        tools = self.base.rename(self.home / "fixtures")
+        for name in ("cmake", "ninja", "cc", "c++"):
+            executable(self.home / name, "exit 0")
+        executable(self.home / "git", """echo "$@" >> "$HOME/log"
+case "$1" in
+    init) mkdir "$3" ;;
+    -C) if [ "$3" = fetch ] && [ ! -e "$HOME/online" ]; then exit 1; fi ;;
+esac""")
+        executable(self.home / "cargo", """echo "$@" >> "$HOME/log"
+if [ "$1" = install ]; then cp -R "$HOME/fixtures/packager" "$4"; fi""")
+        executable(self.home / "python3.13", """echo "$@" >> "$HOME/log"
+cp -R "$HOME/fixtures/emulator/bin" "$3/" """)
+        executable(tools / "emulator/bin/python", 'echo "$@" >> "$HOME/log"\necho 2.9.0 2.5.5 0.9.17 2.32.10')
+        # Substitute only the expensive compiler build and keep the actual checker.
+        root = self.home / "checkout"
+        (root / "tools").mkdir(parents=True)
+        for name in ("target-env.sh", "managed_tools.py", "check-target-toolchain.sh", "emulator-requirements.txt"):
+            shutil.copyfile(ROOT / "tools" / name, root / "tools" / name)
+        (root / "reference").symlink_to(ROOT / "reference")
+        executable(root / "tools/build-sm83-toolchain.sh", 'cp -R "$HOME/fixtures/rust-z80/build" "$1/"')
+        with patch.dict(os.environ, self.env, clear=True):
+            with self.assertRaises(subprocess.CalledProcessError):
+                development.setup(root, LOCK, True, False)
+            self.assertFalse((self.base / "rust-z80").exists())
+            (self.home / "online").touch()
+            development.setup(root, LOCK, True, False)
+        commands = (self.home / "log").read_text()
+        self.assertIn(LOCK["rust"]["commit"], commands)
+        self.assertIn("--rev " + LOCK["rust_gb"]["commit"], commands)
+        self.assertIn("pip install --require-hashes --only-binary=:all:", commands)
+        self.assertFalse((self.base / "emulator/.rgb-installing").exists())
+
+    def test_old_artwork_interpreter_fails_without_pyboy(self):
+        (self.base / "emulator").rename(self.home / "saved")
+        # Supply a minimal PATH with the system Python only, even on 3.13 hosts.
+        for name in ("sh", "sed", "jq", "grep", "dirname", "shasum"):
+            (self.home / name).symlink_to(shutil.which(name))
+        executable(self.home / "python3", 'echo 3.9.6')
+        with patch.dict(os.environ, dict(self.env, PATH=str(self.home)), clear=True), \
+                patch.object(sys, "platform", "darwin"):
+            checks = development.diagnose(ROOT, LOCK, False)
+        self.assertTrue(checks["Artwork"]["required"])
+        self.assertFalse(checks["Artwork"]["ok"])
+        self.assertIn("Python 3.9.6", checks["Artwork"]["detail"])
+
+    def test_wrong_emulator_dependency(self):
+        python = self.home / "custom-python"
+        executable(python, "echo 2.9.0 2.5.4 0.9.17 2.32.10")
+        self.env["RGB_EMULATOR_PYTHON"] = str(python)
+        checks = json.loads(self.rgb("doctor", "--json", "--pyboy", success=False))["checks"]
+        self.assertIn("numpy 2.5.4", checks["PyBoy"]["detail"])
+
+    def test_mac_optional_pyboy(self):
+        with patch.dict(os.environ, dict(self.env, RGB_EMULATOR_PYTHON="/missing"), clear=True), \
+                patch.object(sys, "platform", "darwin"):
+            status = development.diagnose(ROOT, LOCK, False)
+        self.assertFalse(status["PyBoy"]["ok"])
+        self.assertFalse(status["PyBoy"]["required"])
+        self.assertTrue(status["RGB Pocket"]["ok"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -42,7 +42,7 @@ def find_game(name):
 def parse(argv, prog="cargo xtask chromatic"):
     parser = argparse.ArgumentParser(
         prog=prog, allow_abbrev=False,
-        description="RGB Codex cartridge tools. Finish playing before a live operation. "
+        description="RGB development and cartridge tools. Finish playing before a live operation. "
                     "Flash and restore are offline previews until --apply is supplied.",
         epilog=f"Try {prog} list or {prog} load starforge --dry-run")
     tasks = parser.add_subparsers(dest="action", required=True)
@@ -57,7 +57,17 @@ def parse(argv, prog="cargo xtask chromatic"):
     backups.add_argument("--backup", type=Path, help="new backup directory (default under ~/RGB Backups)")
     backups.add_argument("--no-backup", action="store_true",
                          help="skip the game and save backup for this load only")
-    tasks.add_parser("doctor", help="check USB, loader and cached image without interrupting play")
+    if prog == "rgb":
+        setup = tasks.add_parser("setup", allow_abbrev=False, help="prepare the pinned game development tools")
+        setup.add_argument("--offline", action="store_true", help="use only installed tools and cached Cargo inputs")
+        diagnose = tasks.add_parser("doctor", allow_abbrev=False, help="check development tools without using USB")
+        diagnose.add_argument("--json", action="store_true", help="print machine-readable checks")
+        mode = diagnose.add_mutually_exclusive_group()
+        mode.add_argument("--hardware", action="store_true", help="run the original cartridge diagnostics only")
+        for command in (setup, mode):
+            command.add_argument("--pyboy", action="store_true", help="require PyBoy also on macOS")
+    else:
+        tasks.add_parser("doctor", help="check USB, loader and cached image without interrupting play")
     tasks.add_parser("probe", help="temporarily start Cart Clinic and identify the cartridge")
     tasks.add_parser("backup", help="back up the full ROM and save twice and compare").add_argument(
         "directory", type=Path, help="new private directory")
@@ -273,7 +283,11 @@ def execute(args, *, show_json=True):
 
 def main(prog="cargo xtask chromatic"):
     try:
-        return execute(parse(sys.argv[1:] or ["--help"], prog))
+        args = parse(sys.argv[1:] or ["--help"], prog)
+        if prog == "rgb" and args.action in ("setup", "doctor") and not getattr(args, "hardware", False):
+            from development import run
+            return run(GAMES.parent, args)
+        return execute(args)
     except (OSError, ValueError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
         sys.exit(f"Chromatic error: {exc}")
 

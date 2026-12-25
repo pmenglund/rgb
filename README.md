@@ -2,13 +2,33 @@
 
 RGB aims to make the ModRetro Chromatic a Rust and Cargo game-development target. The pilot compares a Rust port with the GBVM shipped by GB Studio 4.3.3. Follow each active step from the [pilot backlog](PILOT.md). [Intent](INTENT.md) · [Architecture](ARCHITECTURE.md) · [F01 progress](docs/journal/F01/PROGRESS.md)
 
+## Set up game development
+
+On Apple Silicon macOS or x86-64 Linux, run these commands from the RGB checkout. If you already have the [short command](tools/chromatic/README.md#load-a-game-from-the-terminal), use `rgb` in place of `tools/rgb`.
+
+```sh
+tools/rgb setup
+tools/rgb doctor
+```
+
+Setup reuses the pinned SM83 compiler and `cargo-gb` under `~/.local/share/rgb/sm83`. It builds missing tools from the [pinned sources](reference/rust-target.json) and fetches locked game dependencies. A first compiler build needs network access and can take several minutes. Install Rust and Cargo, Git, a C/C++ toolchain, CMake, Ninja, Python 3.13, jq and shasum first. [Manual bootstrap details](docs/journal/T01/BUILD.md)
+
+- **macOS** — Setup uses an existing RGB Pocket app under `~/Applications` or `/Applications`, or builds a private copy with Xcode and [Pocket’s host Rust toolchain](apps/RGBPocket/README.md). Run `tools/rgb setup --pyboy` to add independent replay tests.
+- **Linux** — Setup creates a private PyBoy environment from [hash-pinned wheels](tools/emulator-requirements.txt). Install Python 3.13 with venv support.
+
+Run `tools/rgb setup --offline` to use existing tools and cached dependencies. If a pin or checksum fails, inspect the reported installation before moving it aside and rerunning setup. RGB leaves shell profiles alone. New starters and target tasks select the tools for each build, preserving a pinned compiler already on PATH and explicit `RGB_LLVM_BIN`, `RGB_EMULATOR_PYTHON` and `RGB_POCKET_APP` settings. Host builds keep using the host compiler.
+
+Use a trusted checkout and inspect any pre-existing installation before first setup. Setup records local hashes for the managed compiler, packager, LLVM tools and player entry points in `~/.config/rgb/sm83.json`. Later builds check for changes before using them. This detects local changes after setup and does not authenticate the original build. If you intentionally replace a recorded tool, verify the replacement and move the old record aside before rerunning setup.
+
+`tools/rgb doctor` checks the development environment without downloading tools or accessing a cartridge. Use `--json` for scripts, `--pyboy` to require the independent player on macOS, or `--hardware` for the original USB, loader and image checks.
+
 ## Chromatic cartridges
 
 Run `tools/rgb load` to select a local game, `tools/rgb load ~/Downloads/ROMs` to browse a directory, or `tools/rgb load starforge` to choose by name. Review the selected file before confirming installation. RGB backs up the current game and save by default. Use `rgb load games --no-backup` to skip that copy for one load. Add `--dry-run` to preview offline. [Install the short `rgb` command, check USB, and restore backups](tools/chromatic/README.md)
 
 ## Play RGB Arcade
 
-Choose **The Lost Raven**, **Pressure Plate** or **Lantern Room** from one Game Boy Color cartridge. Install the [SM83 tools](docs/journal/T01/BUILD.md) under `~/.local/share/rgb/sm83` or put them on your PATH, then run the following command.
+Choose **The Lost Raven**, **Pressure Plate** or **Lantern Room** from one Game Boy Color cartridge. After [setup](#set-up-game-development), run the following command.
 
 ```sh
 cargo xtask multicart lost-raven pressure-plate lantern-room
@@ -18,7 +38,7 @@ Open `target/multicart/rgb-multicart.gbc` in RGB Pocket. Press Up or Down to cho
 
 ## Play The Lost Raven
 
-Odin has lost a raven. Cross three realms with Huginn, light the beacon and listen for Muninn’s reply. Each of the six optional runes adds to the score. With the [SM83 tools](docs/journal/T01/BUILD.md) on your path, run `cargo xtask lost-raven` and open `target/lost-raven/lost-raven.gbc` in RGB Pocket on macOS or PyBoy on Linux. [Controls, build and verification](examples/lost-raven-rom/README.md)
+Odin has lost a raven. Cross three realms with Huginn, light the beacon and listen for Muninn’s reply. Each of the six optional runes adds to the score. After [setup](#set-up-game-development), run `cargo xtask lost-raven` and open `target/lost-raven/lost-raven.gbc` in RGB Pocket on macOS or PyBoy on Linux. [Controls, build and verification](examples/lost-raven-rom/README.md)
 
 ## GBVM instruction coverage
 
@@ -61,12 +81,7 @@ Build the Rust demo with `cargo xtask demo` using the pinned SM83 toolchain. Ope
 
 ## Create your own Rust game
 
-New games open in **RGB Pocket on macOS** and **PyBoy on Linux**. Install the [SM83 compiler and cargo-gb](docs/journal/T01/BUILD.md) and set up your player once.
-
-- **macOS** — Build and run [RGBPocket.app](apps/RGBPocket/README.md) once so macOS can find it. If you have several builds, macOS may choose one from another checkout. To use the Release app built by `cargo xtask pocket`, run `export RGB_POCKET_APP="$PWD/target/rgb-pocket/DerivedData/Build/Products/Release/RGBPocket.app"` from the RGB root. Inspection uses Python 3 and the SM83 LLVM tools.
-- **Linux** — Install [PyBoy and set `RGB_EMULATOR_PYTHON`](docs/journal/T01/BUILD.md#prepare-the-rom-packager-and-emulator).
-
-From the RGB checkout with the SM83 tools on your PATH, create and play a standalone copy of Pressure Plate.
+After [setup](#set-up-game-development), create and play a standalone copy of Pressure Plate from the RGB checkout. New games open in **RGB Pocket on macOS** and **PyBoy on Linux**.
 
 ```sh
 cargo xtask new-game ../my-game
@@ -74,9 +89,9 @@ cd ../my-game
 ./play
 ```
 
-In Pocket, choose **Game → Copy Session Path** and [attach an MCP observer](pocket/mcp/README.md) so Codex can see the game. PyBoy shares a live PNG with local Codex sessions. Run `./play --pyboy` to choose PyBoy explicitly on macOS. To build just the cartridge, run `cargo gb build`.
+In Pocket, choose **Game → Copy Session Path** and [attach an MCP observer](pocket/mcp/README.md) so Codex can see the game. PyBoy shares a live PNG with local Codex sessions. Run `./play --pyboy` to choose PyBoy explicitly on macOS. To build just the cartridge, run `./play --build-only`.
 
-Open `src/game.rs` in your new game and move `PLATE` from `(7, 9)` to `(7, 8)`. Close the emulator and run `./play` again. One press of Right now opens the door. For an independent replay of the original and edited game, install the pinned PyBoy on either platform and run `cargo xtask verify-starter` from RGB. [Starter guide](examples/pressure-plate-rom/starter-guide.md)
+Open `src/game.rs` in your new game and move `PLATE` from `(7, 9)` to `(7, 8)`. Close the emulator and run `./play` again. One press of Right now opens the door. For an independent replay of the original and edited game, run `tools/rgb setup --pyboy` and `cargo xtask verify-starter` from RGB. [Starter guide](examples/pressure-plate-rom/starter-guide.md)
 
 In a generated game, `./play --inspect` also exposes the player coordinates and door state. Ask Codex whether the door’s appearance matches its internal latch. The starter verification includes the normal and deliberately missed redraw. Declare your own inspectable values in the starter’s `src/inspect_fields.rs`. The key pickup example verifies inventory before pickup and after returning to the starting tile. Run these experiments with `cargo xtask verify-game-state`. [Paired captures](docs/journal/P05/PROGRESS.md)
 

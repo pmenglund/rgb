@@ -18,7 +18,7 @@ case "$inspect:$save:${RGB_ARCADE_TEST_MISSED_DOOR:-0}" in
     *) echo 'Invalid multicart profile or inspect-only door test' >&2; exit 2 ;;
 esac
 out=${RGB_MULTICART_OUT:-target/multicart$profile}
-. tools/multicart-env.sh
+. tools/target-env.sh
 sh tools/check-target-toolchain.sh
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -38,7 +38,7 @@ if [ "$save" = 1 ]; then
 fi
 RGB_MULTICART_GAMES=$(IFS=,; printf '%s' "$*")
 export RGB_MULTICART_GAMES
-python3 -B tools/package-multicart.py prepare "$work"
+"${RGB_BUILD_PYTHON:-python3}" -B tools/package-multicart.py prepare "$work"
 game="$work/examples/multicart-rom"
 (cd "$game" && cargo metadata --locked --offline --format-version=1 >/dev/null && cargo gb build)
 cmp examples/multicart-rom/Cargo.lock "$work/Cargo.lock"
@@ -46,4 +46,4 @@ llvm=${RGB_LLVM_BIN:-$(rustc --print sysroot)/../llvm/bin}
 case ",$RGB_MULTICART_GAMES," in
     *,lost-raven,*) rustc --edition=2021 examples/lost-raven-rom/export.rs -o "$work/export" ;;
 esac
-python3 -B tools/package-multicart.py pack "$work" "$llvm" "$out"
+"${RGB_BUILD_PYTHON:-python3}" -B tools/package-multicart.py pack "$work" "$llvm" "$out"
