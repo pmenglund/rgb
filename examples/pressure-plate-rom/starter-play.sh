@@ -3,10 +3,18 @@ set -eu
 cd "$(dirname "$0")"
 . ./tools/target-env.sh
 unset RGB_INSPECT_BUILD
-if [ "$#" -eq 1 ] && [ "$1" = --build-only ]; then
+prepare() {
     sh tools/check-target-toolchain.sh
+    case "$(cat .rgb-project)" in
+        rgb-starter-v1) rom=target/pressure-plate.gb ;;
+        rgb-starter-v2) rom=$(sh tools/rom-tool inspect --configure) ;;
+        *) echo "Unrecognized RGB project" >&2; exit 1 ;;
+    esac
+}
+if [ "$#" -eq 1 ] && [ "$1" = --build-only ]; then
+    prepare
     cargo gb build
-    exec sh tools/rom-tool inspect --release target/pressure-plate.gb
+    exec sh tools/rom-tool inspect --release "$rom"
 fi
 export EMULATOR="$PWD/tools/rgb-emulator"
 if [ "${1-}" = --pyboy ]; then
@@ -21,5 +29,5 @@ case "$#:${1-}" in
         export RGB_INSPECT_BUILD=1 ;;
     *) echo "Usage: ./play [--pyboy] [--inspect] | ./play --build-only" >&2; exit 2 ;;
 esac
-sh tools/check-target-toolchain.sh
+prepare
 exec cargo gb run

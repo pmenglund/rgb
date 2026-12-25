@@ -315,8 +315,17 @@ fn main() -> io::Result<()> {
         return Ok(());
     }
     if tasks.peek().map(String::as_str) == Some("new-game") {
-        let destination = single_path(tasks.skip(1), "new-game <directory>")?;
-        if let Err(error) = starter::create(&root, &destination) {
+        tasks.next();
+        let identity = if tasks.peek().map(String::as_str) == Some("--name") {
+            tasks.next();
+            Some(tasks.next().ok_or_else(|| {
+                io::Error::new(io::ErrorKind::InvalidInput, "missing project name")
+            })?)
+        } else {
+            None
+        };
+        let destination = single_path(tasks, "new-game [--name NAME] <directory>")?;
+        if let Err(error) = starter::create(&root, &destination, identity.as_deref()) {
             eprintln!(
                 "Could not create the game at {}: {error}",
                 destination.display()

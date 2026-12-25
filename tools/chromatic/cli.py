@@ -4,6 +4,7 @@ import argparse
 from datetime import datetime, timezone
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -60,6 +61,7 @@ def parse(argv, prog="cargo xtask chromatic"):
     if prog == "rgb":
         new = tasks.add_parser("new", allow_abbrev=False, help="create a standalone Rust game")
         new.add_argument("directory", type=Path)
+        new.add_argument("--name", help="package name (default derived from the directory)")
         tasks.add_parser("build", help="build the current game for the cartridge")
         play = tasks.add_parser("play", allow_abbrev=False, help="build and play the current game")
         play.add_argument("--inspect", action="store_true", help="publish game state for inspection")
@@ -128,6 +130,8 @@ def load_game(args):
     data = read(path, CAPACITY)
     validate_rom(data)
     sha = digest(data)
+    if getattr(args, "project_hash", None) is not None and args.project_hash != sha:
+        raise ValueError("Cartridge changed since the build. Run rgb build")
     directory = None
     if not args.no_backup:
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%fZ")
@@ -291,15 +295,51 @@ def project():
     marker = Path(".rgb-project")
     if not os.path.lexists(marker):
         return False
-    if read(marker, 64) != b"rgb-starter-v1\n":
+    version = read(marker, 64)
+    if version not in (b"rgb-starter-v1\n", b"rgb-starter-v2\n"):
         raise ValueError("Unrecognized .rgb-project format")
-    return True
+    return 2 if version == b"rgb-starter-v2\n" else 1
+
+
+def project_cartridge(version):
+    # Only consume a bounded, fixed-location receipt. Never execute project code on load.
+    target = Path("target")
+    if target.is_symlink():
+        raise ValueError("Refusing a symlinked target")
+    if version == 1:
+        rom = target / "cartridge.gb"
+        expected = None
+    else:
+        folder = target / "cartridge"
+        if folder.is_symlink():
+            raise ValueError("Refusing a symlinked cartridge directory")
+        try:
+            info = json.loads(read(folder / "build.json", 1024), object_pairs_hook=unique_fields)
+            config = read(Path("rgb.toml"), 65536)
+        except FileNotFoundError:
+            raise ValueError("No production cartridge. Run rgb build in this game first") from None
+        if (not isinstance(info, dict) or info.get("project_sha256") != digest(config)
+                or not isinstance(info.get("file"), str)
+                or not re.fullmatch(r"[a-z][a-z0-9_-]{0,63}\.gbc?", info["file"])
+                or not isinstance(info.get("rom_sha256"), str)):
+            raise ValueError("Stale or invalid build record. Run rgb build")
+        rom, expected = folder / info["file"], info["rom_sha256"]
+    if rom.is_symlink() or not rom.is_file():
+        raise ValueError("No production cartridge. Run rgb build in this game first")
+    return str(rom), expected
 
 
 def development_command(args):
     if args.action == "new":
         dest = args.directory.expanduser().absolute()
-        return subprocess.run(["cargo", "xtask", "new-game", dest], cwd=GAMES.parent).returncode
+        name = args.name
+        if name is None:
+            name = re.sub("[^a-z0-9]+", "-", dest.name.lower()).strip("-")
+            if not name or name[0].isdigit():
+                name = "game-" + name if name else "game"
+            name = name[:64].rstrip("-")
+        return subprocess.run(["cargo", "xtask", "new-game", "--name", name, dest],
+                              cwd=GAMES.parent).returncode
     if not project():
         raise ValueError("Run this inside a game created with rgb new DIRECTORY")
     if args.action == "build":
@@ -316,12 +356,10 @@ def main(prog="cargo xtask chromatic"):
             return run(GAMES.parent, args)
         if prog == "rgb" and args.action in ("new", "build", "play"):
             return development_command(args)
-        if prog == "rgb" and args.action == "load" and args.game is None and project():
-            # No automatic builds or project-supplied paths on the device path.
-            rom = Path("target/cartridge.gb")
-            if rom.parent.is_symlink() or rom.is_symlink() or not rom.is_file():
-                raise ValueError("No production cartridge. Run rgb build in this game first")
-            args.game = str(rom)
+        if prog == "rgb" and args.action == "load" and args.game is None:
+            version = project()
+            if version:
+                args.game, args.project_hash = project_cartridge(version)
         return execute(args)
     except (OSError, ValueError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
         sys.exit(f"{'RGB' if prog == 'rgb' else 'Chromatic'} error: {exc}")

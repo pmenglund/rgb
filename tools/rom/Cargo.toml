@@ -12,3 +12,4 @@ license = "MIT"
 libc = "=0.2.191"
 serde_json = { version = "=1.0.157", features = ["preserve_order"] }
 sha2 = "=0.11.3"
+toml_edit = { version = "=0.25.21", default-features = false, features = ["parse"] }

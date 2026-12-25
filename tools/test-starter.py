@@ -104,10 +104,85 @@ def verify_players(tmp, game, env, *, build):
     print("Checked macOS and Linux defaults, PyBoy override and missing Pocket.")
 
 
+def verify_identity(tmp):
+    game = tmp / "Moon Jump"
+    env = dict(os.environ, CARGO_NET_OFFLINE="true")
+    env.pop("CARGO_TARGET_DIR", None)
+    rejected = subprocess.run([RGB, "new", game, "--name", "../unsafe"], env=env, capture_output=True)
+    if not rejected.returncode or game.exists():
+        raise ValueError("invalid package name published a starter")
+    subprocess.run([RGB, "new", game], env=env, check=True)
+    game = game.rename(tmp / "Relocated")
+    config = game / "rgb.toml"
+    header = game / "header.toml"
+    header.write_text(header.read_text() + "# Keep this comment.\n")
+    folder = game / "target/cartridge"
+    record = folder / "build.json"
+
+    def command(*args, ok=True):
+        result = subprocess.run([RGB, *args], env=env, cwd=game, text=True, capture_output=True)
+        if (result.returncode == 0) != ok:
+            raise ValueError(f"unexpected {args} result: {result.stdout} {result.stderr}")
+        return result.stdout
+
+    def check(filename, title, flag):
+        command("build")
+        rom = (folder / filename).read_bytes()
+        if rom[0x134:0x144] != title.ljust(15, b"\0") + bytes([flag]):
+            raise ValueError("wrong cartridge identity")
+        if sha256(rom).hexdigest() not in command("load", "--dry-run"):
+            raise ValueError("did not select the latest build")
+
+    def check_package(name):
+        graph = json.loads(subprocess.check_output(
+            ["cargo", "metadata", "--locked", "--offline", "--format-version=1"], env=env, cwd=game))
+        package = next(p for p in graph["packages"] if p["id"] == graph["resolve"]["root"])
+        if package["name"] != name or f'name = "{name}"' not in (game / "Cargo.lock").read_text():
+            raise ValueError("package name and lockfile differ")
+
+    check_package("moon-jump")
+    check("moon-jump.gb", b"MOON JUMP", 0)
+    for target, flag in (("hybrid", 128), ("cgb", 192)):
+        config.write_text(f'[game]\nname = "voyager"\ntitle = "Space! 12345678"\noutput = "probe"\ntarget = "{target}"\n')
+        command("load", "--dry-run", ok=False)
+        check("probe.gbc", b"Space! 12345678", flag)
+    check_package("voyager")
+    if 'name = "voyager"' not in (game / "Cargo.toml").read_text() or "# Keep" not in header.read_text():
+        raise ValueError("project configuration lost edits")
+    # Use a stub player to check the renamed inspection ROM and descriptor.
+    player = tmp / "player"
+    player.write_text('#!/bin/sh\nprintf "%s" "$3" > "$PWD/launched"\n')
+    player.chmod(0o700)
+    env["RGB_EMULATOR_PYTHON"] = str(player)
+    command("play", "--pyboy", "--inspect")
+    inspected = game / "target/inspection/voyager.gbc"
+    if Path((game / "launched").read_text()) != inspected:
+        raise ValueError("wrong inspection cartridge")
+    load_layout(inspected.with_suffix(".inspect.json"), inspected.read_bytes())
+    command("load", "--dry-run")
+    info = json.loads(record.read_bytes())
+    record.write_text(json.dumps(dict(info, file="../voyager.gbc")))
+    command("load", "--dry-run", ok=False)
+    record.write_text(json.dumps(dict(info, rom_sha256="0" * 64)))
+    command("load", "--dry-run", ok=False)
+    valid = config.read_text()
+    for invalid in (valid + 'unknown = "extra"\n', valid.replace('title = "Space! 12345678"', '')):
+        config.write_text(invalid)
+        command("build", ok=False)
+    for field, value in (("title", "too many characters"), ("name", "gb-rt"), ("output", "../unsafe"),
+                         ("target", "unknown")):
+        settings = dict(name="valid", title="VALID", output="valid", target="dmg")
+        settings[field] = value
+        config.write_text('[game]\n' + ''.join(f'{k} = "{v}"\n' for k, v in settings.items()))
+        command("build", ok=False)
+
+
 def verify(tmp, output):
+    verify_identity(tmp)
     dest = tmp / "First game"
     dest.mkdir()
-    create = [RGB, "new", dest.name]
+    # Preserve the canonical name for byte-for-byte comparisons with P02.
+    create = [RGB, "new", dest.name, "--name", "pressure-plate"]
     subprocess.run(create, cwd=tmp, check=True)
     rules = dest / "src/game.rs"
     original = rules.read_text()

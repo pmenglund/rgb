@@ -93,6 +93,8 @@ rgb play --inspect
 rgb load --dry-run
 ```
 
+The directory supplies the default package name. For example, `rgb new "Moon Jump"` creates `moon-jump`. Use `--name` to choose a different package name. Change the four fields in `rgb.toml` to rename the game, set its cartridge title, choose an output filename or select the hardware. The starter above builds `target/cartridge/my-game.gb`. [Project settings](examples/pressure-plate-rom/starter-guide.md#project-settings)
+
 Run `rgb build` again after edits you want to put on a cartridge. Inside a new starter, `rgb load` previews the last successful production build and asks for confirmation before backing up and writing the device. Playing or inspecting the game leaves that copy alone. An explicit file, folder or game name still overrides the default.
 
 Without the short command, use `tools/rgb new my-game` from this checkout and run `./play` in the new directory. The game includes its own launcher and Rust inspection tool. Build and play only projects you trust, since these commands run the project’s code.

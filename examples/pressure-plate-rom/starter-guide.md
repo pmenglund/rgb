@@ -18,11 +18,30 @@ rgb build
 rgb play
 ```
 
-You can also run `./play --build-only` and `./play` directly. Each production build saves `target/cartridge.gb`. Run `rgb load --dry-run` to check it offline or `rgb load` to preview it and confirm a cartridge write. Play and inspection leave this copy alone, so remember to rebuild after edits. Keep `.rgb-project` when moving this directory.
+You can also run `./play --build-only` and `./play` directly. Each production build saves a ROM in `target/cartridge/`. Older projects without `rgb.toml` use `target/cartridge.gb`. Run `rgb load --dry-run` to check it offline or `rgb load` to preview it and confirm a cartridge write. Play and inspection leave this copy alone, so remember to rebuild after edits. Keep `.rgb-project` when moving this directory.
 
 Use the arrow keys. Release each direction before pressing it again.
 
 In the original game, press **Right, Down** to open the door. Press **Up, Right, Right, Right** to pass through.
+
+## Project settings
+
+For a game created with `rgb new my-game`, edit `rgb.toml` and run `rgb build`.
+
+```toml
+[game]
+name = "my-game"
+title = "MY GAME"
+output = "my-game"
+target = "dmg"
+```
+
+- `name` sets the Rust package name. Moving the folder leaves it unchanged.
+- `title` sets the cartridge header. Use 1–15 printable ASCII characters. The generated title uses the first 15 characters of the uppercased package name with spaces for separators.
+- `output` sets the production filename without the extension, here `target/cartridge/my-game.gb`. Both `name` and `output` start with a lowercase letter and allow up to 64 lowercase letters, digits, underscores or hyphens.
+- `target` sets the hardware flag and extension. Use `dmg` for Game Boy (`.gb`), `hybrid` for both models (`.gbc`) or `cgb` for Game Boy Color only (`.gbc`). This changes the header. You implement any color features in your game.
+
+Build and play update the package name in `Cargo.toml` and the title and color flag in `header.toml` from these settings. The inspection ROM uses the package name. Only a production build updates `target/cartridge/build.json`. If you edit the settings or replace the saved ROM, `rgb load` asks for a fresh build.
 
 ## Inspect game state with Codex
 

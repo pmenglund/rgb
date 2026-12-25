@@ -1,8 +1,11 @@
+#[path = "../../../tools/rom/src/identity.rs"]
+mod identity;
+
 use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
-fn populate(root: &Path, dest: &Path) -> io::Result<()> {
+fn populate(root: &Path, dest: &Path, identity: Option<&str>) -> io::Result<()> {
     let game = root.join("examples/pressure-plate-rom");
     for dir in [
         "src",
@@ -51,6 +54,8 @@ fn populate(root: &Path, dest: &Path) -> io::Result<()> {
         "tools/rom/Cargo.toml",
         "tools/rom/Cargo.lock",
         "tools/rom/src/lib.rs",
+        "tools/rom/src/project.rs",
+        "tools/rom/src/identity.rs",
         "tools/rom/src/bin/inspect.rs",
         "tools/rgb_screen.py",
         "tools/frame_png.py",
@@ -68,7 +73,29 @@ fn populate(root: &Path, dest: &Path) -> io::Result<()> {
     fs::copy(game.join("starter-play.sh"), dest.join("play"))?;
     fs::copy(game.join("starter-agents.md"), dest.join("AGENTS.md"))?;
     fs::copy(game.join("starter-guide.md"), dest.join("README.md"))?;
-    fs::write(dest.join(".rgb-project"), "rgb-starter-v1\n")?;
+    if let Some(name) = identity {
+        identity::validate("name", name)
+            .map_err(|error| io::Error::new(ErrorKind::InvalidInput, error))?;
+        let title = name.replace(['-', '_'], " ").to_ascii_uppercase();
+        let title = title[..title.len().min(15)].trim();
+        for file in ["Cargo.toml", "Cargo.lock"] {
+            let path = dest.join(file);
+            let text = fs::read_to_string(&path)?;
+            fs::write(
+                path,
+                text.replace("name = \"pressure-plate\"", &format!("name = \"{name}\"")),
+            )?;
+        }
+        fs::write(
+            dest.join("header.toml"),
+            format!("title = \"{title}\"\ncgb_flag = \"None\"\ncartridge_type = \"Rom\"\n"),
+        )?;
+        let config = format!("[game]\nname = \"{name}\"\ntitle = \"{title}\"\noutput = \"{name}\"\ntarget = \"dmg\"\n");
+        fs::write(dest.join("rgb.toml"), config)?;
+        fs::write(dest.join(".rgb-project"), "rgb-starter-v2\n")?;
+    } else {
+        fs::write(dest.join(".rgb-project"), "rgb-starter-v1\n")?;
+    }
     fs::write(dest.join(".gitignore"), "/target/\n")
 }
 
@@ -87,7 +114,7 @@ fn staging_directory(parent: &Path, destination: &Path) -> io::Result<PathBuf> {
     unreachable!()
 }
 
-pub fn create(root: &Path, destination: &Path) -> io::Result<()> {
+pub fn create(root: &Path, destination: &Path, identity: Option<&str>) -> io::Result<()> {
     let permissions = match fs::symlink_metadata(destination) {
         Ok(meta) if meta.is_dir() && fs::read_dir(destination)?.next().is_none() => {
             Some(meta.permissions())
@@ -105,7 +132,7 @@ pub fn create(root: &Path, destination: &Path) -> io::Result<()> {
         .parent()
         .ok_or_else(|| io::Error::new(ErrorKind::InvalidInput, "missing parent directory"))?;
     let stage = staging_directory(parent, destination)?;
-    let result = populate(root, &stage).and_then(|()| {
+    let result = populate(root, &stage, identity).and_then(|()| {
         if let Some(mode) = permissions {
             fs::set_permissions(&stage, mode)?;
         }

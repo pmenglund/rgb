@@ -186,6 +186,22 @@ cp -R "$HOME/fixtures/emulator/bin" "$3/" """)
         self.assertIn("pip install --require-hashes --only-binary=:all:", commands)
         self.assertFalse((self.base / "emulator/.rgb-installing").exists())
 
+    def test_project_rejects_invalid_records(self):
+        (self.home / ".rgb-project").write_text("rgb-starter-v2\n")
+        executable(self.home / "play", 'touch "$HOME/launched"')
+        folder = self.home / "target/cartridge"
+        folder.mkdir(parents=True)
+        record = folder / "build.json"
+        record.write_text("{}")
+        self.rgb("load", "--dry-run", success=False)
+        (self.home / "rgb.toml").write_text("[game]\n")
+        record.write_text('{"file":"a.gb","file":"b.gb"}')
+        self.rgb("load", "--dry-run", success=False)
+        record.unlink()
+        record.symlink_to(self.home / "rgb.toml")
+        self.rgb("load", "--dry-run", success=False)
+        self.assertFalse((self.home / "launched").exists())
+
     def test_system_python_suffices_without_pyboy(self):
         (self.base / "emulator").rename(self.home / "saved")
         # Supply a minimal PATH with the system Python only, even on 3.13 hosts.

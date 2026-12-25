@@ -1,9 +1,15 @@
+#[path = "../project.rs"]
+mod project;
+
 use rgb_rom::{bind, compiled, digest, global_sum, header_sum, pretty, replace, run, Result};
 use std::{env, fs, path::PathBuf, process::Command};
 
 fn main() -> Result<()> {
     let mut args = env::args_os().skip(1);
     let first = args.next().ok_or("missing ROM")?;
+    if first == "--configure" {
+        return project::Project::read()?.configure();
+    }
     let release = first == "--release";
     let named = first == "--named";
     let rom = PathBuf::from(if release || named {
@@ -32,8 +38,13 @@ fn main() -> Result<()> {
         {
             return Err("expected a production starter cartridge with valid checksums".into());
         }
-        let path = target.join("cartridge.gb");
-        replace(&path, &data)?;
+        let path = if fs::read_to_string(".rgb-project")? == "rgb-starter-v2\n" {
+            project::Project::read()?.publish(&rom, &data)?
+        } else {
+            let path = target.join("cartridge.gb");
+            replace(&path, &data)?;
+            path
+        };
         println!("Built {} ({})", path.display(), digest(&data));
     } else {
         let mut layout = if named {
