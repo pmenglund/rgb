@@ -1,0 +1,16 @@
+name: PR activity
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, ready_for_review, synchronize]
+
+# Wake the default-branch policy even when both CI runs finished in draft.
+# Never check out the PR, pass secrets, or send data to the policy.
+permissions: {}
+jobs:
+  signal:
+    if: github.repository == 'pmenglund/rgb' && !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps:
+      - run: echo "Requesting a fresh check of the pull request's status."

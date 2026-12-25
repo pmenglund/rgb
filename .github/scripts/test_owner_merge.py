@@ -1,10 +1,11 @@
 """Offline tests. All GitHub reads and writes use an in-memory fake."""
 
 from copy import deepcopy
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from owner_merge import process
+from owner_merge import ACTIVITY, process, request_review
 
 
 class Policy(unittest.TestCase):
@@ -12,14 +13,16 @@ class Policy(unittest.TestCase):
         self.pr = dict(number=11, state="open", draft=False, mergeable_state="clean",
                        user={"id": 2}, requested_reviewers=[], requested_teams=[],
                        created_at="2026-12-10T18:30:00Z",
-                       head=dict(sha="abc", repo={"id": 1}), base=dict(ref="main", sha="base"))
-        repo = dict(id=1, owner={"id": 2}, full_name="pmenglund/rgb", default_branch="main")
+                       head=dict(sha="abc", ref="topic", repo={"id": 1}), base=dict(ref="main", sha="base"))
+        repo = dict(id=1, owner={"id": 2, "login": "pmenglund"}, full_name="pmenglund/rgb", default_branch="main")
         self.runs = [dict(id=i, event="pull_request", status="completed", conclusion="success",
                           actor={"id": 2}, head_sha="abc", head_repository={"id": 1},
                           created_at="2026-12-10T18:31:00Z", pull_requests=[deepcopy(self.pr)],
                           path=f".github/workflows/{name}.yml")
                      for i, name in enumerate(("foundation", "rgb-pocket"), start=1)]
         self.event = dict(repository=repo, workflow_run=deepcopy(self.runs[-1]))
+        self.run = self.event["workflow_run"]
+        self.run.update(head_branch="topic", head_repository={"id": 1, "full_name": "pmenglund/rgb"})
         self.jobs = {1: dict(name="reference", conclusion="success"),
                      2: dict(name="scripted", conclusion="success")}
         self.writes = []
@@ -64,10 +67,79 @@ class Policy(unittest.TestCase):
         self.assertEqual([path for _, path, _ in self.writes], ["pulls/11/merge", "dispatches"])
 
     def test_ready_after_checks(self):
-        self.event["pull_request"] = deepcopy(self.pr)
-        del self.event["workflow_run"]
+        self.run["path"] = ACTIVITY
         process(self.event, self.api)
-        self.assertEqual(self.writes[0][0], "PUT")
+        self.assertEqual(self.writes[0], ("PUT", "pulls/11/merge", {"sha": "abc", "merge_method": "merge"}))
+
+    def test_signal_cannot_replace_a_check(self):
+        self.run["path"] = ACTIVITY
+        self.runs[-1]["path"] = ACTIVITY
+        self.assert_held()
+
+    def test_signal_requires_a_trusted_link_and_current_pr(self):
+        self.run["path"] = ACTIVITY
+        for field, value in (("path", ".github/workflows/impostor.yml"), ("event", "push"),
+                             ("actor", {"id": 3}), ("head_repository", {"id": 4}),
+                             ("head_repository", None), ("head_sha", "old"), ("conclusion", "skipped"),
+                             ("pull_requests", []), ("pull_requests", [self.pr, self.pr])):
+            with self.subTest(field=field), patch.dict(self.run, {field: value}):
+                self.assert_held()
+        self.assertEqual(self.reads, 0)
+        self.pr["draft"] = True
+        self.assert_held()
+        self.pr.update(draft=False, requested_reviewers=[{"id": 3}])
+        self.assert_held()
+        self.pr.update(requested_reviewers=[], requested_teams=[{"id": 4}])
+        self.assert_held()
+
+    def test_no_direct_pull_request_event(self):
+        self.event = dict(repository=self.event["repository"], pull_request=self.pr)
+        self.assert_held()
+        self.assertEqual(self.reads, 0)
+
+    def test_review_a_fork_without_run_links(self):
+        branch = "topic/one&base=other"
+        self.run.update(path=ACTIVITY, head_repository={"id": 4, "full_name": "other/rgb"},
+                        head_branch=branch, pull_requests=[], actor={"id": 3})
+        self.pr.update(user={"id": 3}, head=dict(sha="abc", ref=branch, repo={"id": 4}))
+        results = [self.pr]
+
+        def review_api(path, method="GET", **body):
+            if method == "GET":
+                self.assertEqual(path, "pulls?state=open&base=main&head=other%3Atopic%2Fone%26base%3Dother")
+                return results
+            return self.api(path, method, **body)
+
+        request_review(self.event, review_api)
+        self.assertEqual(self.writes, [
+            ("POST", "pulls/11/requested_reviewers", {"reviewers": ["pmenglund"]})])
+        self.writes.clear()
+        self.assert_held()
+        for change in (dict(draft=True), dict(state="closed"), dict(base={"ref": "other"}),
+                       dict(user={"id": 2}), dict(requested_reviewers=[{"id": 2}]),
+                       dict(head=dict(self.pr["head"], sha="new")), dict(head=dict(self.pr["head"], repo=None)),
+                       dict(head=dict(self.pr["head"], ref="other")), dict(head=dict(self.pr["head"], repo={"id": 5}))):
+            with self.subTest(change=change), patch.dict(self.pr, change):
+                request_review(self.event, review_api)
+                self.assertEqual(self.writes, [])
+        results.append(self.pr)
+        request_review(self.event, review_api)
+        self.assertEqual(self.writes, [])
+
+    def test_review_only_for_activity(self):
+        for change in (dict(), dict(path=ACTIVITY, event="push"), dict(path=ACTIVITY, conclusion="failure"),
+                       dict(path=ACTIVITY, head_repository=None), dict(path=ACTIVITY, head_branch=None)):
+            with self.subTest(change=change), patch.dict(self.run, change):
+                request_review(self.event, self.api)
+                self.assertEqual(self.writes, [])
+
+    def test_activity_in_another_repository_or_branch(self):
+        self.run["path"] = ACTIVITY
+        for change in (dict(full_name="someone/rgb"), dict(default_branch="other")):
+            with patch.dict(self.event["repository"], change):
+                request_review(self.event, self.api)
+                self.assert_held()
+                self.assertEqual(self.reads, 0)
 
     @patch("owner_merge.time.sleep")
     def test_ineligible(self, sleep):
@@ -122,6 +194,35 @@ class Policy(unittest.TestCase):
         self.event["workflow_run"]["pull_requests"] = []
         self.assert_held()
         self.assertEqual(self.reads, 0)
+
+
+class Workflows(unittest.TestCase):
+    def test_activity_and_policy_are_separate(self):
+        workflows = Path(__file__).resolve().parents[1] / "workflows"
+        signal = (workflows / Path(ACTIVITY).name).read_text()
+        policy = (workflows / "pr-policy.yml").read_text()
+        self.assertNotIn("pull_request_target", signal + policy)
+        self.assertIn("  pull_request:\n    branches: [main]", signal)
+        self.assertIn("types: [opened, reopened, ready_for_review, synchronize]", signal)
+        self.assertIn("!github.event.pull_request.draft", signal)
+        self.assertIn("permissions: {}", signal)
+        self.assertEqual(signal.count("permissions:"), 1)
+        for forbidden in ("uses:", "secrets.", "github.token", "write-all"):
+            self.assertNotIn(forbidden, signal)
+        self.assertIn("on:\n  workflow_run:\n    workflows: [Foundation, RGB Pocket, PR activity]", policy)
+        self.assertIn("name: PR activity\n", signal)
+        self.assertNotIn("  pull_request:", policy)
+        self.assertIn(ACTIVITY, policy)
+        review, merge = policy.split("  owner-merge:\n")
+        for job in (review, merge):
+            self.assertIn("ref: ${{ github.sha }}", job)
+            self.assertIn("persist-credentials: false", job)
+            self.assertNotIn("download-artifact", job)
+        self.assertIn("pull-requests: write", review)
+        self.assertNotIn("contents: write", review)
+        self.assertIn("owner_merge.py --request-review", review)
+        self.assertIn("contents: write", merge)
+        self.assertNotIn("pull-requests: write", merge)
 
 
 if __name__ == "__main__":
