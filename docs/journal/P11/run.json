@@ -1,0 +1,65 @@
+{
+  "task": "P11",
+  "run": "public-pr-policy",
+  "agent": "Codex",
+  "model": null,
+  "start_utc": "2026-12-25T03:14:46+00:00",
+  "end_utc": "2026-12-25T03:29:23+00:00",
+  "elapsed_seconds": 877,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "baseline": "9cad544e59cea9eb1a1db9720f52ba7b60285d62",
+  "result_commit": "de9ab8455d835a0e99330ddc85b7b74067668ad0",
+  "goal": "Restore owner auto-merge when a draft is marked ready after both CI checks.",
+  "hypothesis": "A permissionless PR notification can wake the default-branch policy without relaxing public repository restrictions.",
+  "tools": {
+    "python": "3.9.6",
+    "go": "1.27.1",
+    "actionlint": "1.7.12 (built from cached source)"
+  },
+  "commands": [
+    "python3 -B .github/scripts/test_owner_merge.py",
+    "python3 -B tools/pocket/test-live-workflow.py",
+    "actionlint .github/workflows/*.yml",
+    "git diff --check"
+  ],
+  "results": {
+    "owner_tests": 17,
+    "workflow_tests": "passed",
+    "actionlint": "passed",
+    "review": "QA and security found no blockers",
+    "ready_at_open": "auto-merged after both required checks",
+    "benchmark": null
+  },
+  "runs": {
+    "startup_failure": "https://github.com/pmenglund/rgb/actions/runs/51714264735",
+    "signal": "https://github.com/pmenglund/rgb/actions/runs/51716154424",
+    "foundation": "https://github.com/pmenglund/rgb/actions/runs/51716154428",
+    "pocket": "https://github.com/pmenglund/rgb/actions/runs/51716154326",
+    "held_for_pocket": "https://github.com/pmenglund/rgb/actions/runs/51716526451",
+    "automatic_merge": "https://github.com/pmenglund/rgb/actions/runs/51717143368",
+    "dispatch": "https://github.com/pmenglund/rgb/actions/runs/51717171652"
+  },
+  "failures": [
+    "GitHub rejected pull_request_target at startup under the default public repository policy.",
+    "The local Go cache was restricted. Built the cached actionlint source offline in the worktree.",
+    "The read-only replay initially used a trailing slash on the repo endpoint. After correcting it the closed PR lacked run links. Restored the associations recorded before #10 merged in the simulation only."
+  ],
+  "decisions": [
+    "Keep public restrictions and both independent CI gates. Run both privileged jobs against the default branch only.",
+    "Resolve external review requests by repository, URL-encoded branch and current head commit without consuming PR artifacts."
+  ],
+  "human_interventions": [
+    "Owner requested diagnosis and repair after the manual merge of #10."
+  ],
+  "observations": [
+    "A run without jobs can still have a useful annotation on its summary page.",
+    "Marking a draft ready can reuse the two completed CI checks when the head and base are unchanged."
+  ],
+  "limitations": [
+    "The initial repair PR used the previously installed policy. The follow-up documentation PR tests the new ready signal after deployment.",
+    "Fork workflow approval and merge conflicts can delay ordinary pull request events."
+  ],
+  "next": "Allow both CI runs on the documentation draft to complete, mark it ready and confirm automatic merge and dispatch."
+}
