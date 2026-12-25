@@ -1,0 +1,174 @@
+{
+  "task_id": "P13",
+  "run_id": "P13-20261225T044114Z",
+  "branch": "task/P13-dungeon-sdk",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "d4ad4adda14c58824d7500714ec0b23e0a685b05",
+  "result_commit": "6e307aa05e7155f2867558d26121063e75e6c271",
+  "started_at_utc": "2026-12-25T04:41:14+00:00",
+  "ended_at_utc": "2026-12-25T05:12:04+00:00",
+  "elapsed_seconds": 1850,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "measurement": "One UTC window through local verification, including concurrent reviews and waiting. Excludes final journal commit and handoff.",
+  "environment": {
+    "native": "Darwin 27.3.0 arm64",
+    "linux": "x86_64 Debian Bookworm in offline Docker on Apple Silicon, cached local setup image",
+    "rustc": "1.100.1",
+    "cargo": "1.100.1",
+    "python": "3.9.6",
+    "emulator_python": "3.13.15",
+    "pyboy": "2.9.0",
+    "numpy": "2.5.5",
+    "sm83_rustc": "1.101.0-nightly",
+    "sm83": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+    "rust_gb": "1f4c0856e13ec4d71f801899e0c64f78cd94e924"
+  },
+  "goal": "Build the game SDK, sprites and multi-room support together using Ember Vault, with exact screenshot assertions.",
+  "hypothesis": "FrameIo can support a smooth, allocation-free adventure without changing the VM or hardware adapter.",
+  "verification": [
+    "cargo fmt --all -- --check",
+    "rustfmt --edition 2021 --config skip_children=true --check examples/pressure-plate-rom/templates/dungeon/src/*.rs examples/pressure-plate-rom/src/inspection.rs",
+    "cargo clippy --workspace --all-targets --locked --offline -- -D warnings",
+    "cargo test --locked --offline -p rgb-game",
+    "cargo fmt --manifest-path tools/rom/Cargo.toml -- --check",
+    "cargo clippy --manifest-path tools/rom/Cargo.toml --locked --offline --all-targets -- -D warnings",
+    "cargo test --manifest-path tools/rom/Cargo.toml --locked --offline --lib --bins",
+    "python3 -B tools/test_development.py",
+    "RGB_ARCHIVE_DIR=<pinned-inputs> cargo xtask verify",
+    "cargo xtask verify-starter verify-live-screen verify-target",
+    "cargo xtask verify-rom-tools",
+    "sh tools/run-target.sh sh tools/pocket/build-fixtures.sh <fresh-directory>",
+    "RGB_POCKET_FIXTURES=<fresh-directory>/fixtures sh tools/pocket/verify-games.sh",
+    "python3 -B tools/pocket/test-pr-workflow.py",
+    "python3 -B tools/package-rgb.py <fresh-directory>",
+    "python3 -IB rgb/install.py",
+    "rgb doctor --pyboy --json",
+    "sh tools/pocket/verify-authoring.sh",
+    "rgb new --template dungeon 'Ember Vault'",
+    "rgb build",
+    "rgb test",
+    "rgb load --dry-run",
+    "rgb test <checkout>/docs/journal/P13/return-trip.json",
+    "python -B docs/journal/P13/observe.py <game>",
+    "python3 -B tools/pocket/test-dungeon.py <game> pocket/target/release/rgb-pocket",
+    "python -B docs/journal/P13/pickup.py",
+    "python3 -B tools/pilot-effort.py <output-directory>"
+  ],
+  "checks": {
+    "sdk_host_tests": 4,
+    "development_tests": 22,
+    "chromatic_simulations": 55,
+    "pressure_plate_checkpoints": 20,
+    "lantern_frames": 66,
+    "mac_templates": {
+      "top-down": "50692b0c5b47b470c18da51aed9fcaa0435b1d01eea5dd139cedcf6b91b2136d",
+      "blank": "c5822d194ac997c4fb6340a19cf4039e5438682d4a056aceb7362e91cd7df805",
+      "platformer": "28f020128f2e07e316029849fefedd07e2c47ed91a9bb3915af4940cb4646256",
+      "dungeon": "d77a4ffe17938d853e6c3f4181bc10fc58acf85fd0152f3b3b3c5b22e2925839"
+    },
+    "linux_templates": {
+      "top-down": "50692b0c5b47b470c18da51aed9fcaa0435b1d01eea5dd139cedcf6b91b2136d",
+      "blank": "c5822d194ac997c4fb6340a19cf4039e5438682d4a056aceb7362e91cd7df805",
+      "platformer": "28f020128f2e07e316029849fefedd07e2c47ed91a9bb3915af4940cb4646256",
+      "dungeon": "d77a4ffe17938d853e6c3f4181bc10fc58acf85fd0152f3b3b3c5b22e2925839"
+    },
+    "unchanged_prior_templates": 3,
+    "smoke_steps": 17,
+    "patrol_steps": 9,
+    "ambush_steps": 7,
+    "extra_return_trip_steps": 15,
+    "screenshot_assertions": 9,
+    "distinct_references": 8,
+    "deliberate_mismatch": {
+      "frame": 102,
+      "pixels": 3524,
+      "first_xy": [
+        18,
+        25
+      ],
+      "actual": "hall.png",
+      "diff": "diff.png"
+    },
+    "published_frame_records": "observation.json",
+    "inspected_ticks_after_boot": 773,
+    "unavailable_ticks": 52,
+    "repeated_updates": 0,
+    "pocket_pictures": 994,
+    "pocket_sha256": "ddffc1c16536efc3518f02681d39f633ca60c7a91ac968b18642e313cc5caf68",
+    "controlled_pickup": "pickup.json",
+    "prior_pilot_effort": "unchanged",
+    "hardware": "pending",
+    "hosted_ci": "pending"
+  },
+  "cartridge": {
+    "name": "ember-vault",
+    "capacity": 32768,
+    "production_used": 7199,
+    "inspection_used": 7642,
+    "production_sha256": "4ab406928a6dc495db8b8e9fb3ade623ccc012af876d01ec941a706ee91fa6f4",
+    "inspection_sha256": "e4a137474274b3bb6a228f0a69d6d1cf5a0643e2bed7b74f31f57e4fe84ec5fd"
+  },
+  "local_package_sha256": {
+    "mac": "a9dfc9a232401aa3008ca60c8ce49f260a950c5eb61741d39a6dc71997881c39",
+    "linux": "52eb0a8f7464220618fa431d84c72f3293464afddd6cc920dd2e4836ece5cae2"
+  },
+  "decisions": [
+    "Use software collision tests and persistent hardware objects. Keep game state across scenes in RAM.",
+    "Use the pinned Rust PNG decoder to compare decoded RGB pixels without a new image dependency.",
+    "Keep separate timed inputs for PyBoy ticks and Pocket completed images."
+  ],
+  "attempts": [
+    "Initial redraw held the update counter during pickup. Changed two cells and cached sprite writes.",
+    "The identical numeric replay missed the chest on Pocket. The LCD-off interval advances PyBoy ticks without producing Pocket pictures.",
+    "Using update deltas alone still left intermediate positions different. Kept all reference images and verified a separate Pocket route.",
+    "The first controlled uncached run reached x=120 instead of x=119. Both deliberate slow variants retain that smoke failure in pickup.json.",
+    "Clippy flagged manual ceiling division and constant chunking. Replaced both and repeated the checks."
+  ],
+  "review": {
+    "review-qa": "Blocked overlap with the locked gate, added a reference, pre-key hit, stale-diff regression and Pocket CI replay.",
+    "review-architecture": "Moved overlay into templates, made the screen authoritative for LCD restarts and cleared stale failure images before parsing."
+  },
+  "interventions": [
+    "Owner selected a combined dungeon-driven implementation with screenshot checks and requested blog tracking. Existing hardware deferral retained."
+  ],
+  "observations": [
+    "Only two background cells change on key pickup.",
+    "A correct room ID can coexist with 3,524 wrong pixels.",
+    "A Pocket picture and a PyBoy tick differ during LCD-off transitions."
+  ],
+  "artifacts": {
+    "crypt.png": "151da6b41e5f7f027249950badfc5e8323a586642216d10f69f86da2168384d6",
+    "diff.png": "5961398df1c28920431746af4174c60dd3109b71115e56862868c7fa23b4d5d9",
+    "hall.png": "cc5059ae8a21c630efdfa26c299cb2d5a62a35b5ac3ed00d450762a577724da4",
+    "locked.png": "dd17ce65f35ff0279118bc8d378574437882023e67ca5919a24f3ef9badf81f4",
+    "observation.json": "308fdc79812770393d5f1a84094279a7426d3dc2a11ab6f9050485911cd4e413",
+    "observe.py": "bbd0a7cbc92709a40e04f6dbd3af0b8f49b37442970540e634ac5fce39b5c45c",
+    "pickup.json": "bc9d37242f8af93cc480416d7bf02cc047830a6f40249969260db1215dead266",
+    "pickup.png": "999fb2a14c416c197f0afb1fc86dd048324bb254c5d3f0c212e00f3f2e20482b",
+    "pickup.py": "c5a2707acecfebf2e14b5c798ca22ca41e54bd427b6f040dedf37073350e9ce4",
+    "pocket.json": "9e37e2f061665686bfc8023fd84dcc2fc5bed8ebf184f8a42c192bf0f35bf83d",
+    "prototype/crypt.png": "1d6f53a8849950c54b475dab73ac5271ba4ecb28e7a4c1c2cb28cc53dcdfa030",
+    "prototype/hall.png": "bb60fc02fd896a4624b9d282f16626e3abbe3be1f43588f12c3bc81890cd785b",
+    "prototype/observation.json": "00ce3e9d594b20f362aa80edf5ddc8f8ba06bcd1268c5fb203c47d1650696df8",
+    "prototype/pickup.png": "1c5f38ea4f6a13a4edfe910a85cb729aca5a023ad4962a3593d52d4d7dcb7d40",
+    "prototype/pocket.json": "70f0b731fb6ab94dbaba8da2fd6b830c261afa954f706ade8bb29a2b5ff1bb6a",
+    "prototype/return.png": "ced3d517901d687895dd78bbe45382d6e07f474a859310dd54a12992bd1d5eba",
+    "prototype/vault.png": "22cf579d76610329f626e1e2e1217ad3e44d6585882b710e5c7b119385cfc507",
+    "prototype/walk.png": "2e8eddfc28381bf35e2eace681333318864d5ad072e304c6bfc45e3188132f70",
+    "prototype/win.png": "6de7f7b6be39b450a9627d1de731615d600548001d5010f1784d8a1761a6038e",
+    "return-trip.json": "40036d17c4abc80c1f1d0a11f2d1dd80f542f4ac8bfe7e0cb9906c06d5c3b115",
+    "return.png": "d8b97d8bda05b7088afaed4c119af96af47e3557caadc5ec468e7c8e3bae3ff3",
+    "token-usage.json": "d7feb1afd39973ec14bc8ab820a7c6a0f6989edb2d025b8ff7c5c02905c3bdb4",
+    "vault.png": "3864299cf2c599f738a271d769784cd87dba590dd69f408e0e41302a02c3456c",
+    "walk.png": "434b3423ba977d0681be527cea1656173b046cc52f266d1cb899d6724ffb05b2",
+    "win.png": "6e263b5d90dff0b6801f8f1ea4f6e5b62b68bce4c4df102e54af780c82584322"
+  },
+  "next_steps": [
+    "Run hosted integration checks on a pull request.",
+    "Keep hardware verification pending until specifically authorized."
+  ],
+  "publication": "Local source, original captures, hashes and draft only. No device access, binary distribution or public post."
+}

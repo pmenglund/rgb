@@ -1,0 +1,17 @@
+[
+  {"frames": 4},
+  {"frames": 86, "buttons": ["right"]},
+  {"frames": 4},
+  {"frames": 147, "buttons": ["left"]},
+  {"frames": 8},
+  {"frames": 88, "buttons": ["left"]},
+  {"frames": 38},
+  {"frames": 125, "buttons": ["right"]},
+  {"frames": 8},
+  {"frames": 130, "buttons": ["right"]},
+  {"frames": 8, "expect": {"room_id": 2, "has_key": false, "unlocked": true}, "expect_screenshot": "vault"},
+  {"buttons": ["left"], "frames": 26},
+  {"frames": 10, "expect": {"room_id": 0, "has_key": false, "unlocked": true}},
+  {"buttons": ["right"], "frames": 29},
+  {"frames": 8, "expect": {"room_id": 2, "has_key": false, "unlocked": true}, "expect_screenshot": "vault"}
+]

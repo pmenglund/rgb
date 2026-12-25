@@ -1,0 +1,100 @@
+{
+  "cartridge": {
+    "rom_sha256": "4ab406928a6dc495db8b8e9fb3ade623ccc012af876d01ec941a706ee91fa6f4",
+    "checked": {
+      "2": "hall",
+      "98": "locked",
+      "968": "win",
+      "996": "hall"
+    },
+    "map_checks": {
+      "484": [
+        11,
+        3,
+        4,
+        9
+      ],
+      "680": [
+        11,
+        9,
+        4,
+        9
+      ],
+      "884": [
+        19,
+        9,
+        12,
+        2
+      ]
+    },
+    "transitions": [
+      {
+        "frame": 224,
+        "cycles": 892788
+      },
+      {
+        "frame": 617,
+        "cycles": 883552
+      },
+      {
+        "frame": 732,
+        "cycles": 880040
+      },
+      {
+        "frame": 970,
+        "cycles": 880176
+      }
+    ],
+    "pictures_after_boot": 994,
+    "rgb_sha256": "ddffc1c16536efc3518f02681d39f633ca60c7a91ac968b18642e313cc5caf68"
+  },
+  "inspection": {
+    "rom_sha256": "e4a137474274b3bb6a228f0a69d6d1cf5a0643e2bed7b74f31f57e4fe84ec5fd",
+    "checked": {
+      "2": "hall",
+      "98": "locked",
+      "968": "win",
+      "996": "hall"
+    },
+    "map_checks": {
+      "484": [
+        11,
+        3,
+        4,
+        9
+      ],
+      "680": [
+        11,
+        9,
+        4,
+        9
+      ],
+      "884": [
+        19,
+        9,
+        12,
+        2
+      ]
+    },
+    "transitions": [
+      {
+        "frame": 224,
+        "cycles": 892784
+      },
+      {
+        "frame": 617,
+        "cycles": 883540
+      },
+      {
+        "frame": 732,
+        "cycles": 880052
+      },
+      {
+        "frame": 970,
+        "cycles": 880192
+      }
+    ],
+    "pictures_after_boot": 994,
+    "rgb_sha256": "ddffc1c16536efc3518f02681d39f633ca60c7a91ac968b18642e313cc5caf68"
+  }
+}

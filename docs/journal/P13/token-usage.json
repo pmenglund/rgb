@@ -1,0 +1,12 @@
+{
+  "task_id": "P13",
+  "baseline_commit": "d4ad4adda14c58824d7500714ec0b23e0a685b05",
+  "window_start_utc": "2026-12-25T04:41:14+00:00",
+  "window_end_utc": "2026-12-25T05:12:04+00:00",
+  "elapsed_seconds": 1850,
+  "active_seconds": null,
+  "measured_total_tokens": null,
+  "status": "unavailable",
+  "source": "Per-response usage for this task and its reviews was unavailable. No estimate enters the pilot subtotal.",
+  "runs": []
+}
