@@ -13,13 +13,38 @@ workflow = Path(".github/workflows/rgb-pocket.yml").read_text()
 # Only reviewed preparation can fetch the archive. The untrusted checkout
 # arrives after preparation, and its offline build gets no Actions credential.
 prepare = workflow.split("        id: prepare\n", 1)[1].split("      - name:", 1)[0]
-if (prepare != """        env:
+if (prepare != r"""        env:
           GH_TOKEN: ${{ github.repository == 'pmenglund/rgb' && github.event.repository.private && github.token || '' }}
-        run: sh tools/pocket/prepare-pr.sh "$RUNNER_TEMP/pocket"
-""" or workflow.count("github.token") != 1 or workflow.count("GH_TOKEN") != 1
+        run: |
+          if [ -n "$GH_TOKEN" ]; then
+            exec sh tools/pocket/prepare-pr.sh "$RUNNER_TEMP/pocket"
+          fi
+          unset GH_TOKEN
+          archive="$RUNNER_TEMP/sm83-linux-amd64.tar.gz"
+          curl -q -fsSL --proto '=https' --proto-redir '=https' --retry 3 --max-time 600 --max-filesize 281305230 \
+            -o "$archive" https://github.com/pmenglund/rgb/releases/download/pocket-sm83-linux-09f8570-v1/sm83-linux-amd64.tar.gz
+          # The reviewed restore checks the input key and SHA-256 before extraction.
+          sh tools/pocket/ci.sh prepare "$RUNNER_TEMP/pocket" "$archive"
+""" or workflow.count("github.token") != 1 or workflow.count("GH_TOKEN") != 3
         or "permissions:\n  contents: read\njobs:" not in workflow
         or not re.search(r"ref: [a-f0-9]{40}\n          path: reviewed\n          persist-credentials: false", workflow)):
     raise ValueError("compiler download must stay in reviewed, read-only preparation")
+
+snapshot = workflow.split('cat > "$RUNNER_TEMP/snapshot" <<\'SH\'\n', 1)[1].split('          SH\n', 1)[0]
+snapshot = "".join(line[10:] for line in snapshot.splitlines(True))
+if snapshot not in Path("tools/pocket/ci.sh").read_text() or workflow.index("RUNNER_TEMP/snapshot") > workflow.index("id: prepare"):
+    raise ValueError("PR snapshot must match local preparation before checkout")
+with tempfile.TemporaryDirectory() as tmp:
+    image = Path(tmp) / "image/tools/pocket/Dockerfile"
+    image.parent.mkdir(parents=True)
+    subprocess.run(["sh", "-ec", snapshot], env=dict(os.environ, work=tmp), check=True)
+    original = Path("tools/pocket/Dockerfile").read_text()
+    rendered = image.read_text()
+    if (rendered.count("https://snapshot.debian.org/archive/") != 2
+            or rendered.count("20261209T000000Z") != 2
+            or re.sub(r"^RUN sed -i .*debian.sources\n", "", rendered, flags=re.M).replace(
+                "apt-get -o Acquire::Check-Valid-Until=false update", "apt-get update") != original):
+        raise ValueError("snapshot must preserve both full dpkg checks and base images")
 
 cache = workflow.split("        id: rom_cache\n", 1)[1].split("      - name:", 1)[0]
 if (workflow.index("id: rom_cache") > workflow.index("id: candidate")

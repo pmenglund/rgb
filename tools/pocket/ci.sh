@@ -42,6 +42,16 @@ case "${1:-}" in
         mount="$work/inputs"
         mkdir -p "$work/image/tools/pocket" "$work/tools" "$work/cache" "$work/builds" "$work/out"
         cp tools/pocket/Dockerfile tools/pocket/contract-requirements.txt "$work/image/tools/pocket"
+        # Resolve the exact signed package lists expected by both dpkg checks.
+        awk '
+            /^RUN apt-get update/ {
+                print "RUN sed -i \"s|http://deb.debian.org/|https://snapshot.debian.org/archive/|g; /^URIs:/s|.*|&/20261209T000000Z/|\" /etc/apt/sources.list.d/debian.sources"
+                sub(/apt-get update/, "apt-get -o Acquire::Check-Valid-Until=false update")
+                count++
+            }
+            { print }
+            END { if (count != 2) exit 1 }
+        ' tools/pocket/Dockerfile > "$work/image/tools/pocket/Dockerfile"
         for stage in host target; do
             docker build --platform linux/amd64 --target "$stage" -t "rgb-pocket-$stage" \
                 -f "$work/image/tools/pocket/Dockerfile" "$work/image"
