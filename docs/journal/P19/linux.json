@@ -1,0 +1,264 @@
+{
+  "task_id": "P19",
+  "run_id": "linux-20261225-182522",
+  "branch": "task/P15-native-migration",
+  "baseline_commit": "3eab65b7ce92cddda919fe8ff1ba176d599038e3",
+  "start_utc": "2026-12-25T18:25:22+00:00",
+  "end_utc": "2026-12-25T18:41:10+00:00",
+  "wall_elapsed_seconds": 948,
+  "active_seconds": null,
+  "token_total": null,
+  "environment": {
+    "platform": "linux/amd64 on macOS arm64 via Docker Desktop",
+    "docker_engine": "29.8.0",
+    "image": "rgb-p10-setup:local",
+    "image_id": "sha256:06c8f48d863d4a47ed68922c38e18f17dfba884dda81c0903364d9c9eff44ea2",
+    "distribution": "Debian 12.15",
+    "rustc": "1.100.1",
+    "cargo": "1.100.1",
+    "python": "3.13.18",
+    "pyboy": "2.9.0",
+    "sdl2": "2.26.5+dfsg-1",
+    "video_driver": "dummy",
+    "audio_driver": "dummy",
+    "host_mounts": [],
+    "forwarded_devices": []
+  },
+  "reproduction": [
+    "Use a fresh copy of the tested tree with the listed compiler, Python, SDL2 and the native workflow prerequisites. Set CARGO_TARGET_DIR=/tmp/build for the initial CLI build.",
+    "Run native commands in tools/native. Extract each tarball into its own directory, run the corresponding install command from its rgb directory and put the selected prefix/bin first on PATH. Unset CARGO_TARGET_DIR for starter builds.",
+    "Use the source installation for the four templates. Name each game after its template except dungeon, named ember-vault. Run the remaining commands inside each generated game with CARGO_NET_OFFLINE=true. Repeat the dungeon checks with the host bundle.",
+    "Use the managed PyBoy environment for Python game tests and the hash-locked Pocket contract requirements for schema checks. Prepare both production ROMs with tools/build-demo.sh and tools/build-pressure-plate.sh under the pinned target compiler. Generate Pocket fixtures there, then run Pocket checks with host Rust. Use the CPU input revision in docs/journal/RP01/sources.json."
+  ],
+  "commands": {
+    "native": [
+      "cargo fetch --locked",
+      "cargo build --locked --offline",
+      "cargo fmt --check",
+      "cargo clippy --all-targets --offline --locked -- -D warnings",
+      "cargo test --offline --locked",
+      "/tmp/build/debug/rgb setup --pyboy",
+      "cargo run --offline --locked -- package --source /tmp/check-source/dist",
+      "cargo run --offline --locked -- package --offline /tmp/check-host/dist"
+    ],
+    "extracted_source": [
+      "cargo run --offline --locked --manifest-path tools/native/Cargo.toml -- install --prefix /tmp/check-source/prefix"
+    ],
+    "extracted_host": [
+      "bin/rgb install --prefix /tmp/check-host/prefix",
+      "rgb setup --offline --pyboy",
+      "rgb doctor --json --pyboy"
+    ],
+    "each_template": [
+      "rgb new --template <template> --name <slug> <directory>",
+      "./play --build-only",
+      "rgb load --dry-run",
+      "rgb test",
+      "rgb test --pyboy",
+      "./play --test --compare"
+    ],
+    "host_ember_vault": [
+      "rgb play --inspect",
+      "./play --inspect --pyboy",
+      "rgb build",
+      "rgb load --dry-run",
+      "rgb test --compare"
+    ],
+    "additional_checks": [
+      "cargo test --locked --offline",
+      "cargo test --locked --offline --manifest-path tools/rom/Cargo.toml",
+      "python3 -B tools/chromatic/test_chromatic.py",
+      "python -B tools/test_adventure.py /tmp/games/dungeon ember-vault",
+      "python -B tools/test-authoring.py",
+      "python -B tools/test-starter.py /tmp/starter",
+      "sh tools/verify-game-state.sh",
+      "sh tools/pocket/verify-cpu.sh",
+      "sh tools/pocket/verify-games.sh",
+      "python3 -B tools/pocket/test-dungeon.py /tmp/games/dungeon /tmp/build/release/rgb-pocket ember-vault",
+      "sh tools/pocket/verify-session.sh",
+      "cargo test --locked --offline --workspace --manifest-path pocket/Cargo.toml",
+      "sh tools/pocket/fixtures.sh",
+      "sh tools/pocket/verify-inspect.sh",
+      "sh tools/pocket/verify-mcp.sh"
+    ]
+  },
+  "verification": {
+    "format": "pass",
+    "clippy": "pass",
+    "native": {
+      "passed": 37,
+      "ignored": 0
+    },
+    "root_default_members": {
+      "passed": 101,
+      "ignored": 1
+    },
+    "rom_tools": {
+      "passed": 5,
+      "ignored": 0
+    },
+    "pocket_workspace": {
+      "passed": 29,
+      "ignored": 3
+    },
+    "pocket_fixture_tests_run_separately": [
+      "production_session",
+      "transition",
+      "door_images"
+    ],
+    "cpu_cases_separate_run": 498000,
+    "offline_legacy_cartridge_tests": 55,
+    "cold_setup": "pass",
+    "offline_setup": "pass",
+    "doctor": "pass",
+    "source_install": "pass",
+    "host_install": "pass",
+    "duplicate_install": "refused",
+    "player": {
+      "player": {
+        "frames": [
+          36,
+          42
+        ],
+        "updates": [
+          4,
+          10
+        ],
+        "clean_exit": true,
+        "inspection_save_absent": true
+      },
+      "fallback": {
+        "frames": [
+          101,
+          109
+        ],
+        "updates": [
+          4,
+          12
+        ],
+        "clean_exit": true,
+        "inspection_save_absent": true
+      }
+    },
+    "save_recovery_and_audio_peaks": "pass",
+    "legacy_authoring": "pass",
+    "relocated_starter": "pass",
+    "live_inspection_fault_controls": "pass",
+    "replay_modes": [
+      "native",
+      "pyboy",
+      "compare"
+    ],
+    "scenarios": [
+      {
+        "template": "blank",
+        "scenario": "smoke.json",
+        "steps": 2,
+        "observations": 2,
+        "golden_checks": 0
+      },
+      {
+        "template": "top-down",
+        "scenario": "smoke.json",
+        "steps": 3,
+        "observations": 3,
+        "golden_checks": 0
+      },
+      {
+        "template": "platformer",
+        "scenario": "smoke.json",
+        "steps": 5,
+        "observations": 5,
+        "golden_checks": 0
+      },
+      {
+        "template": "dungeon",
+        "scenario": "ambush.json",
+        "steps": 7,
+        "observations": 1,
+        "golden_checks": 0
+      },
+      {
+        "template": "dungeon",
+        "scenario": "patrol.json",
+        "steps": 9,
+        "observations": 2,
+        "golden_checks": 0
+      },
+      {
+        "template": "dungeon",
+        "scenario": "smoke.json",
+        "steps": 17,
+        "observations": 9,
+        "golden_checks": 9
+      }
+    ],
+    "per_mode": {
+      "steps": 43,
+      "observations": 22,
+      "golden_checks": 9
+    },
+    "distinct_reference_pngs": 8,
+    "matched_mac_inspection_roms": 4,
+    "matched_mac_negative_pngs": 2,
+    "negative_changed_pixels": 3556,
+    "pocket": {
+      "inspection_publications": 156,
+      "mcp_calls": 691,
+      "mcp_tools": 14,
+      "lantern_frames": 66,
+      "pressure_plate_checkpoints": 20,
+      "faults_rejected": [
+        "shifted input",
+        "changed pixel"
+      ],
+      "ember_vault": {
+        "pictures_after_boot": 994,
+        "rgb_sha256": "ddffc1c16536efc3518f02681d39f633ca60c7a91ac968b18642e313cc5caf68"
+      },
+      "validated_replays": 6,
+      "validated_observations": 32
+    },
+    "hosted_ci": "pending",
+    "physical_input_display_audio": "pending",
+    "chromatic": "pending",
+    "original_hardware": "pending"
+  },
+  "archives": {
+    "rgb-source.tar.gz": {
+      "bytes": 298562,
+      "sha256": "cfa7adb79f0e40812a93a489d518881234a8a29dcdd8a997f7f7d3524b533210"
+    },
+    "rgb-x86_64-unknown-linux-gnu.tar.gz": {
+      "bytes": 3684010,
+      "sha256": "6db020a69a5497d04575af2c9f321fc958419a03e6f06a894a97a2e618ca9680"
+    }
+  },
+  "rom_sha256": {
+    "blank": {
+      "production": "c5822d194ac997c4fb6340a19cf4039e5438682d4a056aceb7362e91cd7df805",
+      "inspection": "0a1f3b8f8c806361f2db8f13721f32824f74166e06bf47fa0cdf0fcf2cecbba2"
+    },
+    "top-down": {
+      "production": "66e05f0bb799a735f7f563e9514a49d20ed9ca7df8854d303e43d264ca884168",
+      "inspection": "215d5f9f669024ea8352b1db02613b18ddd72113f2859121516b5ed04d0b7578"
+    },
+    "platformer": {
+      "production": "28f020128f2e07e316029849fefedd07e2c47ed91a9bb3915af4940cb4646256",
+      "inspection": "64e0a85685dfb5b1681400d5be929da1c013e4be92b65f8037f812139989c412"
+    },
+    "dungeon": {
+      "production": "724aeb49eaf42b47da0af87704d4563d1cb0739b2f173954d828c9f5d1aadf9f",
+      "inspection": "5d2eb30f82621a954ceee7304e7b913a971526c027e8e5b6527eb7b0a5492922"
+    }
+  },
+  "attempts_and_failures": [
+    "During setup Cargo warned that the pinned upstream cargo-gb lockfile includes yanked pin-project-lite 0.2.17. The locked build succeeded without dependency changes.",
+    "The image's Debian snapshot was expired. Installed the SDL2 runtime from signed Bookworm repositories in the disposable container.",
+    "Used the image's configured Cargo target directory after the default relative path missed the built executable.",
+    "The initial cold live inspection missed its 45-second deadline during concurrent compilation. Warmed a dedicated Cargo target directory and reran the unmodified check.",
+    "Installed the missing JSON Schema validator from the hash-locked Pocket contract requirements in a separate virtual environment and reran the session suite."
+  ],
+  "human_interventions": [],
+  "publication": "Local only. Retain hashes, keep binaries and raw logs private."
+}
