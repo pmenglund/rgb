@@ -90,6 +90,7 @@ Each step links to its dated journal and machine-readable evidence. These follow
 | **P11** | [Restore automatic PR handling](docs/journal/P11/PROGRESS.md) | [Run record](docs/journal/P11/run.json) |
 | **P12** | [Edit games and verify them offline](docs/journal/P12/PROGRESS.md) | [Run record](docs/journal/P12/run.json) |
 | **P13** | [Build Ember Vault with the Rust SDK and screenshot assertions](docs/journal/P13/PROGRESS.md) | [Run record](docs/journal/P13/run.json) |
+| **P14** | [Edit, play, save and package Ember Vault](docs/journal/P14/PROGRESS.md) · [Blog notes](docs/journal/P14/BLOG.md) | [Run record](docs/journal/P14/run.json) |
 
 ## Gate rules
 Proposed pilot thresholds: all in-scope opcode cases and deterministic fixtures pass; zero unexplained divergence; all defined performance budgets pass or explicitly report no-go; device automation goal above is proposed, not yet demonstrated. Distinguish infrastructure unavailable from failed and passed. No complete feature claims based solely on code presence. Use a single entry command (e.g. `cargo xtask verify`) to run build/test/report; define `cargo xtask verify-hardware` separately for trusted runner. Run `cargo xtask verify-pilot` to reproduce the original pilot package. Use `cargo xtask verify-demo verify-benchmark verify-compact-benchmark verify-viability` for the optimized VM.

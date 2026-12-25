@@ -50,7 +50,7 @@ pub struct Dmg {
 }
 
 impl Dmg {
-    /// Take exclusive ownership of the monochrome LCD and joypad registers.
+    /// Take exclusive ownership of the monochrome LCD, joypad, audio and cartridge registers.
     ///
     /// # Safety
     /// Call only on DMG-compatible hardware. The caller must own the MMIO
@@ -507,6 +507,61 @@ _rgb_music_call:
     ret
 "#
 );
+
+fn battery_slot(second: bool) -> Option<*mut u8> {
+    // MBC5 with a single 8 KiB RAM bank. Do not touch other mappers.
+    unsafe {
+        if read_volatile(0x147 as *const u8) != 0x1b || read_volatile(0x149 as *const u8) != 2 {
+            return None;
+        }
+        write_volatile(0x1000 as *mut u8, 0x0a);
+        write_volatile(0x4000 as *mut u8, 0);
+    }
+    Some(if second { 0xa010 } else { 0xa000 } as *mut u8)
+}
+
+impl rgb_hal::GameIo for Dmg {
+    fn pulse(&mut self, period: u16, envelope: u8) {
+        unsafe {
+            write_volatile(0xff26 as *mut u8, 0x80);
+            write_volatile(0xff24 as *mut u8, 0x77);
+            let pan = 0xff25 as *mut u8;
+            write_volatile(pan, read_volatile(pan) | 0x22);
+            write_volatile(0xff16 as *mut u8, 0x80);
+            write_volatile(0xff17 as *mut u8, envelope);
+            write_volatile(0xff18 as *mut u8, period as u8);
+            write_volatile(0xff19 as *mut u8, 0x80 | ((period >> 8) as u8 & 7));
+        }
+    }
+
+    fn read_slot(&mut self, second: bool) -> [u8; 10] {
+        let mut data = [0xff; 10];
+        if let Some(slot) = battery_slot(second) {
+            unsafe {
+                for (i, byte) in data.iter_mut().enumerate() {
+                    *byte = read_volatile(slot.wrapping_add(i));
+                }
+                write_volatile(0x1000 as *mut u8, 0);
+            }
+        }
+        data
+    }
+
+    fn write_slot(&mut self, second: bool, data: &[u8; 10]) -> bool {
+        let Some(slot) = battery_slot(second) else {
+            return false;
+        };
+        unsafe {
+            write_volatile(slot, 0);
+            for (i, &byte) in data.iter().enumerate().skip(1) {
+                write_volatile(slot.wrapping_add(i), byte);
+            }
+            write_volatile(slot, data[0]);
+            write_volatile(0x1000 as *mut u8, 0);
+        }
+        true
+    }
+}
 
 #[cfg(test)]
 mod tests {

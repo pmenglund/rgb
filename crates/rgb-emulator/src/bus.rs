@@ -716,9 +716,13 @@ mod battery_tests {
     use crate::{LoadError, Machine, SaveRamError, CGB_ENTRY, SAVE_RAM_BYTES};
 
     fn rom() -> Vec<u8> {
-        let mut rom = vec![0; crate::MAX_ROM_BYTES];
-        rom[0x143] = 0xc0;
-        rom[0x147..=0x149].copy_from_slice(&[0x1b, 4, 2]);
+        battery_rom(0xc0, 4)
+    }
+
+    fn battery_rom(flag: u8, size: u8) -> Vec<u8> {
+        let mut rom = vec![0; 32768 << size];
+        rom[0x143] = flag;
+        rom[0x147..=0x149].copy_from_slice(&[0x1b, size, 2]);
         rom[0x14d] = rom[0x134..=0x14c]
             .iter()
             .fold(0u8, |sum, &byte| sum.wrapping_sub(byte).wrapping_sub(1));
@@ -727,6 +731,28 @@ mod battery_tests {
             .fold(0u16, |sum, &byte| sum.wrapping_add(u16::from(byte)));
         rom[0x14e..0x150].copy_from_slice(&global.to_be_bytes());
         rom
+    }
+
+    #[test]
+    fn small_dmg_checkpoint_survives_reopening() {
+        let mut machine = Machine::load(battery_rom(0, 0), crate::DMG_ENTRY).unwrap();
+        machine.bus.write(0x1000, 10);
+        machine.bus.write(0xa010, 0xb6);
+        assert_eq!(machine.committed_save().unwrap().0, 0);
+        machine.bus.write(0x1000, 0);
+        let (generation, raw) = machine.committed_save().unwrap();
+        assert_eq!(generation, 1);
+        let mut fresh = Machine::load(battery_rom(0, 0), crate::DMG_ENTRY).unwrap();
+        fresh.import_save_ram(&raw[..]).unwrap();
+        assert_eq!(fresh.peek(0xa010), 0xff);
+        fresh.bus.write(0x1000, 10);
+        assert_eq!(fresh.peek(0xa010), 0xb6);
+        let mut damaged = battery_rom(0, 0);
+        damaged[30000] = 1;
+        assert!(matches!(
+            Machine::load(damaged, crate::DMG_ENTRY),
+            Err(LoadError::GlobalChecksum)
+        ));
     }
 
     #[test]

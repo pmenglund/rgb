@@ -1,0 +1,191 @@
+// SPDX-License-Identifier: MIT
+"use strict";
+const el = id => document.getElementById(id);
+const board = el("board"), ctx = board.getContext("2d");
+const key = location.hash.slice(1);
+let project, tiles, sprites, current, room, tool = "paint", tile = "0", actor;
+let undo = [], redo = [], cursor = [9, 9], stroke, saving = false;
+const dirty = () => current && JSON.stringify(current.room) !== JSON.stringify(room);
+const message = text => el("status").textContent = text;
+const pressed = (button, value) => button.setAttribute("aria-pressed", value);
+
+async function request(edit) {
+  const response = await fetch("/rooms", {
+    method: edit ? "POST" : "GET", headers: {"X-RGB": key, "Content-Type":"application/json"},
+    body: edit && JSON.stringify(edit)
+  });
+  const data = await response.json();
+  if (!response.ok) throw Error(data);
+  return data;
+}
+async function image(url) {
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  return img;
+}
+function stamp(c, source, index, x, y, scale) {
+  c.imageSmoothingEnabled = false;
+  c.drawImage(source, index * 8, 0, 8, 8, x * scale, y * scale, scale, scale);
+}
+function icon(name) {
+  return ({key:[tiles,11], chest:[tiles,12], hero:[sprites,0], bat:[sprites,2]})[name] || [tiles,0];
+}
+function draw() {
+  if (!room) return;
+  room.rows.forEach((line,y) => [...line].forEach((id,x) => stamp(ctx,tiles,parseInt(id,32),x,y,32)));
+  if (el("grid").checked) {
+    ctx.fillStyle = "#25252b44";
+    for (let i=0; i<20; i++) {
+      ctx.fillRect(32*i,0,1,576);
+      ctx.fillRect(0,32*i,640,1);
+    }
+  }
+  for (const [name,[x,y]] of Object.entries(room.objects || {})) {
+    stamp(ctx,...icon(name),x,y,32);
+    ctx.strokeStyle = name === actor ? "#cbef86" : "#faab45";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(32*x+1.5,32*y+1.5,29,29);
+  }
+  const [x,y] = cursor;
+  ctx.strokeStyle = "#83eafe";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x*32+1,y*32+1,30,30);
+  el("position").textContent = "X " + x + " · Y " + y + " · Tile " + room.rows[y][x];
+}
+function update() {
+  el("undo").disabled = saving || !undo.length;
+  el("redo").disabled = saving || !redo.length;
+  el("save").disabled = saving || !dirty();
+  for (const id of ["paint","fill","pick"]) pressed(el(id), !actor && tool === id);
+  for (const b of el("palette").children) pressed(b, !actor && b.value === tile);
+  for (const b of el("objects").children) pressed(b, b.value === actor);
+  for (const b of el("rooms").querySelectorAll("button")) pressed(b, b.value === current.name);
+  el("selection").textContent = actor ? "Move " + actor : "Tile " + tile + " · " +
+    ("17".includes(tile) ? "solid" : "walkable");
+  message(saving ? "Saving…" : dirty() ? "Unsaved changes" : "Up to date");
+  draw();
+}
+function button(parent, label, action, art) {
+  const b = document.createElement("button");
+  b.value = label;
+  b.onclick = action;
+  if (art) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 8;
+    stamp(c.getContext("2d"),...art,0,0,8);
+    b.append(c);
+  }
+  if (parent !== "palette") b.append(label);
+  b.title = parent === "palette" ? "Tile " + label : label;
+  b.setAttribute("aria-label", b.title);
+  el(parent).append(b);
+}
+function openRoom(doc) {
+  if (saving || (dirty() && !confirm("Discard unsaved changes to " + current.name + "?"))) return;
+  current = doc;
+  room = structuredClone(doc.room);
+  undo = []; redo = []; actor = stroke = null;
+  el("objects").replaceChildren();
+  for (const name of Object.keys(room.objects || {})) {
+    button("objects",name,() => {actor = name; update();}, icon(name));
+  }
+  el("actors").hidden = !el("objects").childElementCount;
+  update();
+}
+function history(from, to) {
+  if (!saving && from.length) {
+    to.push(room);
+    room = from.pop();
+    update();
+  }
+}
+function choose(id) {
+  tile = id.toLowerCase();
+  actor = null;
+  if (tool === "pick") tool = "paint";
+  update();
+}
+function apply(x,y, sample=false) {
+  if (!room || saving) return;
+  const old = room.rows[y][x];
+  if (sample || (!actor && tool === "pick")) return choose(old);
+  if (!actor && old === tile) return;
+  const next = structuredClone(room);
+  if (actor) next.objects[actor] = [x,y];
+  else {
+    const cells = [[x,y]];
+    while (cells.length) {
+      const [a,b] = cells.pop();
+      const line = next.rows[b];
+      if (!line || line[a] !== old) continue;
+      next.rows[b] = line.slice(0,a) + tile + line.slice(a+1);
+      if (tool === "fill") cells.push([a-1,b],[a+1,b],[a,b-1],[a,b+1]);
+    }
+  }
+  if (!stroke || !stroke.changed) {
+    if (undo.length >= 100) undo.shift();
+    undo.push(room);
+    redo = [];
+    if (stroke) stroke.changed = true;
+  }
+  room = next;
+  update();
+}
+function point(event) {
+  const r = board.getBoundingClientRect();
+  cursor = [Math.min(19,Math.max(0,Math.floor((event.clientX-r.left)*20/r.width))),
+            Math.min(17,Math.max(0,Math.floor((event.clientY-r.top)*18/r.height)))];
+  draw();
+}
+board.oncontextmenu = event => event.preventDefault();
+board.onpointerdown = event => {
+  point(event);
+  board.setPointerCapture(event.pointerId);
+  if (!actor && tool === "paint" && event.button === 0) stroke = {};
+  apply(...cursor,event.button === 2);
+};
+board.onpointermove = event => {point(event); if (stroke && event.buttons === 1) apply(...cursor);};
+board.onlostpointercapture = () => stroke = null;
+board.onkeydown = event => {
+  const [x,y] = cursor;
+  const moves = {ArrowLeft:[Math.max(0,x-1),y],ArrowRight:[Math.min(19,x+1),y],
+    ArrowUp:[x,Math.max(0,y-1)],ArrowDown:[x,Math.min(17,y+1)]};
+  if (event.key === " ") apply(x,y);
+  else if (moves[event.key]) cursor = moves[event.key];
+  else return;
+  event.preventDefault();
+  draw();
+};
+el("undo").onclick = () => history(undo,redo);
+el("redo").onclick = () => history(redo,undo);
+el("grid").onchange = draw;
+el("save").onclick = async () => {
+  saving = true; update();
+  try {
+    const result = await request({...current,room});
+    current.room = room;
+    current.revision = result.revision;
+    saving = false; update(); message("Saved " + current.name);
+  } catch (err) {
+    saving = false; update(); message(err.message);
+  }
+};
+window.onbeforeunload = event => {
+  if (dirty()) { event.preventDefault(); event.returnValue = ""; }
+};
+async function start() {
+  project = await request();
+  tiles = await image(project.tiles);
+  if (project.sprites) sprites = await image(project.sprites);
+  for (const doc of project.rooms) button("rooms",doc.name,() => openRoom(doc));
+  for (const id of ["paint","fill","pick"]) {
+    el(id).onclick = () => {tool = id; actor = null; update();};
+  }
+  for (const id of sprites ? "0123456789abcdefghijklmnopqrstuv" : "0134567") {
+    button("palette",id,() => choose(id),[tiles,parseInt(id,32)]);
+  }
+  openRoom(project.rooms[0]);
+}
+const ready = start();
+ready.catch(err => message(err.message));

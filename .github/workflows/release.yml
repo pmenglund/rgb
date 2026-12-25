@@ -1,0 +1,87 @@
+name: RGB source release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: New version tag (vMAJOR.MINOR.PATCH)
+        required: true
+        type: string
+      publish:
+        description: Publish the verified source release publicly
+        type: boolean
+        default: false
+permissions: {}
+concurrency:
+  group: rgb-source-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'pmenglund/rgb' && github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      checksum: ${{ steps.package.outputs.checksum }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Require successful checks on both parents and main
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B .github/scripts/release.py
+      - name: Verify a repeatable source archive and install its generator
+        id: package
+        run: |
+          set -eu
+          python3 -B .github/scripts/test_owner_merge.py
+          python3 -B tools/package-rgb.py --source dist > "$RUNNER_TEMP/SHA256SUMS"
+          python3 -B tools/package-rgb.py --source repeat
+          cmp dist/rgb-source.tar.gz repeat/rgb-source.tar.gz
+          cp "$RUNNER_TEMP/SHA256SUMS" dist/
+          (cd dist && sha256sum -c SHA256SUMS)
+          tar -xzf dist/rgb-source.tar.gz -C "$RUNNER_TEMP"
+          export HOME="$RUNNER_TEMP/home" RUSTUP_HOME="$HOME/.rustup"
+          python3 -IB "$RUNNER_TEMP/rgb/install.py"
+          "$HOME/.local/bin/rgb" new --template dungeon "$RUNNER_TEMP/ember-vault"
+          echo "checksum=$(cut -d' ' -f1 dist/SHA256SUMS)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rgb-source-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: verify
+    if: inputs.publish && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: release
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Create a new tag and release from the verified archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA256: ${{ needs.verify.outputs.checksum }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -eu
+          gh run download "$GITHUB_RUN_ID" -n "rgb-source-$GITHUB_RUN_ATTEMPT"
+          printf '%s  rgb-source.tar.gz\n' "$SHA256" | sha256sum -c -
+          printf '%s  rgb-source.tar.gz\n' "$SHA256" > SHA256SUMS
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh api -X POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
+          gh release create "$TAG" --verify-tag --title "RGB $TAG" \
+            --notes "Download rgb-source.tar.gz and verify SHA-256 $SHA256 before extraction. See README.md inside for installation. Built from $GITHUB_SHA." \
+            rgb-source.tar.gz SHA256SUMS

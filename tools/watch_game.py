@@ -25,7 +25,7 @@ def snapshot():
     return result
 
 
-GENERATED = {Path("assets/tiles.bin"), Path("assets/cells.bin")}
+GENERATED = {Path("assets/tiles.bin"), Path("assets/cells.bin"), Path("assets/objects.bin")}
 
 
 def command(pyboy, rom, env):

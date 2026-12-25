@@ -20,7 +20,7 @@ if [ -d "$rgb_home" ]; then
     fi
 fi
 if [ -z "${RGB_POCKET_APP:-}" ]; then
-    for rgb_app in "$rgb_home/RGBPocket.app" "$HOME/Applications/RGBPocket.app" /Applications/RGBPocket.app; do
+    for rgb_app in "$rgb_home/RGBPocket-v2.app" "$rgb_home/RGBPocket.app" "$HOME/Applications/RGBPocket.app" /Applications/RGBPocket.app; do
         if [ -x "$rgb_app/Contents/MacOS/RGBPocket" ]; then
             export RGB_POCKET_APP="$rgb_app"
             break

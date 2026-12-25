@@ -323,3 +323,77 @@ impl<P: FrameIo> Screen<P> {
         restarted
     }
 }
+
+/// Channel two square wave with a hardware volume fade. Period is the
+/// 11-bit DMG register value. Decay is measured in 1/64 second steps.
+#[derive(Clone, Copy)]
+pub struct Effect {
+    pub period: u16,
+    pub volume: u8,
+    pub decay: u8,
+}
+
+impl<P: FrameIo + rgb_hal::GameIo> Screen<P> {
+    pub fn play(&mut self, effect: Effect) {
+        self.port.pulse(
+            effect.period.min(2047),
+            (effect.volume.min(15) << 4) | effect.decay.clamp(1, 7),
+        );
+    }
+
+    /// Read the most recent intact checkpoint. Use a distinct version for
+    /// incompatible layouts. Keep the returned file for subsequent writes.
+    pub fn open_save(&mut self, version: u8) -> (SaveFile, Option<[u8; 6]>) {
+        SaveFile::open(&mut self.port, version)
+    }
+
+    pub fn save(&mut self, file: &mut SaveFile, payload: [u8; 6]) -> bool {
+        file.store(&mut self.port, payload)
+    }
+}
+
+pub struct SaveFile {
+    version: u8,
+    generation: u8,
+}
+
+fn check(bytes: &[u8]) -> u8 {
+    bytes
+        .iter()
+        .fold(0x73u8, |sum, byte| sum.rotate_left(1).wrapping_add(*byte))
+}
+
+impl SaveFile {
+    fn open(io: &mut impl rgb_hal::GameIo, version: u8) -> (Self, Option<[u8; 6]>) {
+        let mut file = Self {
+            version,
+            generation: 0,
+        };
+        let mut latest = None;
+        for second in [false, true] {
+            let data = io.read_slot(second);
+            if data[0] == 0xb6
+                && data[1] == version
+                && data[2] & 1 == second as u8
+                && data[9] == check(&data[1..9])
+                && (latest.is_none() || data[2].wrapping_sub(file.generation) < 128)
+            {
+                file.generation = data[2];
+                latest = Some(data[3..9].try_into().unwrap());
+            }
+        }
+        (file, latest)
+    }
+
+    fn store(&mut self, io: &mut impl rgb_hal::GameIo, payload: [u8; 6]) -> bool {
+        let next = self.generation.wrapping_add(1);
+        let mut data = [0xb6, self.version, next, 0, 0, 0, 0, 0, 0, 0];
+        data[3..9].copy_from_slice(&payload);
+        data[9] = check(&data[1..9]);
+        if !io.write_slot(next & 1 != 0, &data) {
+            return false;
+        }
+        self.generation = next;
+        true
+    }
+}

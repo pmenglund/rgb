@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import platform
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -16,7 +17,7 @@ def install():
     bundle = json.loads(manifest)
     host = {("Darwin", "arm64"): "aarch64-apple-darwin",
             ("Linux", "x86_64"): "x86_64-unknown-linux-gnu"}.get((platform.system(), platform.machine()))
-    if not host or bundle["host"] != host:
+    if not host or bundle["host"] not in (host, "source"):
         raise ValueError("Choose the RGB archive for this host")
     prefix = Path.home() / ".local"
     link = prefix / "bin/rgb"
@@ -39,6 +40,10 @@ def install():
                 raise ValueError(f"Checksum mismatch for {name}")
             target.chmod(0o700 if os.access(src, os.X_OK) else 0o600)
         (stage / "bundle.json").write_bytes(manifest)
+        if bundle["host"] == "source":
+            (stage / "bin").mkdir()
+            subprocess.run(["rustc", "--edition=2021", "-O", "tools/new-game.rs",
+                            "-o", "bin/rgb-new"], check=True, cwd=stage)
         stage.rename(dest)
     link.symlink_to(dest / "tools/rgb")
     print(f"Installed {link}. Run {link} setup, then {link} doctor.")
@@ -47,5 +52,5 @@ def install():
 if __name__ == "__main__":
     try:
         install()
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
         sys.exit(f"Installation failed: {error}")

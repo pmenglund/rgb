@@ -101,9 +101,14 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
                 text.replace("name = \"pressure-plate\"", &format!("name = \"{name}\"")),
             )?;
         }
+        let mapper = if template == "dungeon" {
+            "\"MBC5+RAM+BATTERY\"\nram_size = 2"
+        } else {
+            "\"Rom\""
+        };
         fs::write(
             dest.join("header.toml"),
-            format!("title = \"{title}\"\ncgb_flag = \"None\"\ncartridge_type = \"Rom\"\n"),
+            format!("title = \"{title}\"\ncgb_flag = \"None\"\ncartridge_type = {mapper}\n"),
         )?;
         let config = format!("[game]\nname = \"{name}\"\ntitle = \"{title}\"\noutput = \"{name}\"\ntarget = \"dmg\"\n");
         fs::write(dest.join("rgb.toml"), config)?;

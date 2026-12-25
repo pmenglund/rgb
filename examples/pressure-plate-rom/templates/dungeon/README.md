@@ -2,15 +2,17 @@
 
 Run `rgb play` or `./play`. Head west from the hall. Watch the bat cross the central aisle and move as it flies away. Pick up the key, then return east through the hall. The key opens the vault. Walk onto the chest and press **A** to win. Press **Start** after winning to restart.
 
-A hit sends you to the crypt entrance or back to the key if you have it. Your inventory and the unlocked door survive room changes until you restart or power off.
+A hit sends you to the crypt entrance or back to the key if you have it. Press **Select** to save the room, exact position, key, unlocked door, hits and best score. Listen for the save chirp. The bat restarts its patrol when you resume. Victory saves automatically. Start after victory clears the quest and keeps your record. Hold **B** to count the keys along the top edge. A perfect run scores nine. Each hit costs one point down to a minimum of one.
+
+Use the same player to resume. RGB Pocket keeps a private battery file per ROM digest, so a changed build can start fresh. PyBoy writes an 8 KiB `.gb.ram` beside the game in `target/` on exit. Back it up before cleaning that directory. Tests always start fresh. The cartridge uses MBC5 and an 8 KiB battery-backed RAM bank.
 
 ## Change the game
 
-Use `rgb dev` while editing. Run `rgb build` for a production cartridge and `rgb load --dry-run` to preview it offline.
+Run `rgb edit` and select a room. Choose a tile to paint or fill, or choose the hero, key, bat or chest and click a destination. Keep routes to the arches and spawns clear. Leave room for the bat to fly down eight cells and the hero to stand right of the chest. **Save room** updates one JSON file. Use `rgb dev` in a second terminal for live preview. Run `rgb build` for a production cartridge and `rgb load --dry-run` to preview it offline.
 
 - In `src/game.rs`, try changing the bat's speed or the walk animation's ticks. The two sprites occupy slots 0 and 1. White is transparent in the sprite strip. Frame 0 of the hero is tile 32 and the bat starts at tile 34.
-- Paint opaque 8×8 tiles in a single row. Use 32 background tiles in `assets/tiles.png` and eight sprite tiles in `assets/sprites.png`. RGB converts them to four shades and regenerates `assets/tiles.bin` and `assets/cells.bin` on build.
-- Each entry in `assets/world.json` names a file in `assets/rooms/` without the extension. The order assigns room IDs starting at zero. Use 1–32 unique names with ASCII letters, digits, hyphens or underscores. Keep the room count, map array and IDs in `src/game.rs` in sync.
+- Paint opaque 8×8 tiles in a single row. Use 32 background tiles in `assets/tiles.png` and eight sprite tiles in `assets/sprites.png`. RGB converts them to four shades and regenerates `assets/tiles.bin` and `assets/cells.bin` on build. Object coordinates compile to `assets/objects.bin` in the order specified in `assets/world.json`. The four names are `hero`, `bat`, `key` and `chest`. Keep these names in sync with the constants in `src/game.rs`.
+- Each entry in `assets/world.json` is a room name or an array with the room name followed by its required object names. The room name identifies a file in `assets/rooms/` without the extension. The order assigns room IDs starting at zero. Use 1–32 unique names with ASCII letters, digits, hyphens or underscores. Keep the room count, map array and IDs in `src/game.rs` in sync.
 - Each map contains 18 rows of 20 characters. Use 0–9 and a–v for tiles 0–31. Tiles 1 and 7 block movement and must enclose the room. Keep exits and spawns walkable. Moving an arch also means updating its trigger and destination in Rust.
 
 ## Use the SDK
@@ -18,6 +20,10 @@ Use `rgb dev` while editing. Run `rgb build` for a production cartridge and `rgb
 The generated game includes `crates/rgb-game`. The cart needs no heap. `Screen::new` owns the display and uploads tiles. `draw_room` replaces a whole map with the LCD off. Use `draw_tile` for smaller changes. Call `sprite(slot, Some(actor))` to place or update a persistent object or pass `None` to hide it. The display has 40 slots and can show up to ten objects per scanline. `present` flushes the writes and samples input. A batch holds 16 writes and a large update can span multiple frames.
 
 `Input::held` handles continuous actions. `pressed` fires once per press. `Point` uses top-left pixel coordinates and `Cell` uses zero-based tile coordinates. `move_by` checks an 8×8 footprint one pixel at a time. `Scene::enter` checks the trigger under the sprite's center and the destination spawn before changing rooms. Keep inventory in the game so a room load leaves it intact.
+
+Use `screen.play(Effect { period: 1900, volume: 10, decay: 1 })` for a short pulse. Channel two takes a period from 0 to 2047, volume from 0 to 15 and a fade step from 1 to 7 in units of 1/64 second. New effects replace the current one. The adapter sets master volume and routes the channel to both speakers.
+
+Open one save file at startup with `let (mut file, data) = screen.open_save(1);`. Use `screen.save(&mut file, payload)` to write six game-defined bytes. Bump the version for an incompatible layout. Two alternating records at RAM offsets 0 and 16 store the generation, version, payload and checksum. The marker is written last so an interrupted update leaves the prior checkpoint usable.
 
 ## Test a route
 

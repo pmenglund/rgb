@@ -1,0 +1,585 @@
+{
+  "production_sha256": "724aeb49eaf42b47da0af87704d4563d1cb0739b2f173954d828c9f5d1aadf9f",
+  "inspection_sha256": "5d2eb30f82621a954ceee7304e7b913a971526c027e8e5b6527eb7b0a5492922",
+  "script_sha256": "1526ae99f6f9b987d49044f37c59d0b6c15471b302e295fc208f2cdc4180a524",
+  "steps": [
+    {
+      "step": 1,
+      "frames": 4,
+      "buttons": [],
+      "unavailable": 0,
+      "repeated": 0,
+      "frame": 102,
+      "state": {
+        "game_update": 5,
+        "room_id": 0,
+        "player_x": 72,
+        "player_y": 72,
+        "has_key": false,
+        "unlocked": false,
+        "won": false,
+        "hits": 0,
+        "bat_x": 80,
+        "bat_y": 40,
+        "best": 0,
+        "clock": 5
+      },
+      "oam": [
+        88,
+        80,
+        32,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "capture": "hall.png",
+      "sha256": "913d21a7bfe8a4b2d3bcfcc32590b778b28696c18a6d06e654231aae80a60197"
+    },
+    {
+      "step": 2,
+      "frames": 86,
+      "buttons": [
+        "right"
+      ],
+      "unavailable": 0,
+      "repeated": 0,
+      "frame": 188,
+      "state": {
+        "game_update": 91,
+        "room_id": 0,
+        "player_x": 136,
+        "player_y": 72,
+        "has_key": false,
+        "unlocked": false,
+        "won": false,
+        "hits": 0,
+        "bat_x": 80,
+        "bat_y": 40,
+        "best": 0,
+        "clock": 91
+      },
+      "oam": [
+        88,
+        144,
+        32,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "step": 3,
+      "frames": 4,
+      "buttons": [],
+      "unavailable": 0,
+      "repeated": 0,
+      "frame": 192,
+      "state": {
+        "game_update": 95,
+        "room_id": 0,
+        "player_x": 136,
+        "player_y": 72,
+        "has_key": false,
+        "unlocked": false,
+        "won": false,
+        "hits": 0,
+        "bat_x": 80,
+        "bat_y": 40,
+        "best": 0,
+        "clock": 95
+      },
+      "oam": [
+        88,
+        144,
+        32,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "capture": "locked.png",
+      "sha256": "1ea02a2cc03ab514aee31c4c4e771ef7669abf04003af591bf8088ca35e5a63f"
+    },
+    {
+      "step": 4,
+      "frames": 147,
+      "buttons": [
+        "left"
+      ],
+      "unavailable": 13,
+      "repeated": 0,
+      "frame": 339,
+      "state": {
+        "game_update": 231,
+        "room_id": 1,
+        "player_x": 119,
+        "player_y": 72,
+        "has_key": false,
+        "unlocked": false,
+        "won": false,
+        "hits": 0,
+        "bat_x": 80,
+        "bat_y": 49,
+        "best": 0,
+        "clock": 9
+      },
+      "oam": [
+        88,
+        126,
+        33,
+        32,
+        66,
+        88,
+        35,
+        0
+      ],
+      "capture": "walk.png",
+      "sha256": "89c242a66592995744ff3a01ed21d22669f690fecb84525556178593e5a10e3e"
+    },
+    {
+      "step": 5,
+      "frames": 8,
+      "buttons": [],
+      "unavailable": 0,
+      "repeated": 0,
+      "frame": 347,
+      "state": {
+        "game_update": 239,
+        "room_id": 1,
+        "player_x": 117,
+        "player_y": 72,
+        "has_key": false,
+        "unlocked": false,
+        "won": false,
+        "hits": 0,
+        "bat_x": 80,
+        "bat_y": 57,
+        "best": 0,
+        "clock": 17
+      },
+      "oam": [
+        88,
+        125,
+        32,
+        32,
+        74,
+        88,
+        34,
+        0
+      ],
+      "capture": "crypt.png",
+      "sha256": "b5f1d5164e956b705ece58e44f56fcc0d0f0014b4bd10025e603f27eb6bd3473"
+    },
+    {
+      "step": 6,
+      "frames": 88,
+      "buttons": [
+        "left"
+      ],
+      "unavailable": 0,
+      "repeated": 0,
+      "frame": 435,
+      "state": {
+        "game_update": 327,
+        "room_id": 1,
+        "player_x": 31,
+        "player_y": 72,
+        "has_key": true,
+        "unlocked": false,
+        "won": false,
+        "hits": 0,
+        "bat_x": 80,
+        "bat_y": 62,
+        "best": 0,
+        "clock": 105
+      },
+      "oam": [
+        88,
+        38,
+        33,
+        32,
+        77,
+        88,
+        35,
+        0
+      ]
+    },
+    {
+      "step": 7,
+      "frames": 38,
+      "buttons": [],
+      "unavailable": 0,
+      "repeated": 0,
+      "frame": 473,
+      "state": {
+        "game_update": 365,
+        "room_id": 1,
+        "player_x": 29,
+        "player_y": 72,
+        "has_key": true,
+        "unlocked": false,
+        "won": false,
+        "hits": 0,
+        "bat_x": 80,
+        "bat_y": 55,
+        "best": 0,
+        "clock": 143
+      },
+      "oam": [
+        88,
+        37,
+        32,
+        32,
+        72,
+        88,
+        34,
+        0
+      ],
+      "capture": "pickup.png",
+      "sha256": "3add2bf5a313add3d604f7fd9fc6069c132232af628874e8cb65746f4b8edeec"
+    },
+    {
+      "step": 8,
+      "frames": 125,
+      "buttons": [
+        "right"
+      ],
+      "unavailable": 13,
+      "repeated": 0,
+      "frame": 598,
+      "state": {
+        "game_update": 479,
+        "room_id": 0,
+        "player_x": 25,
+        "player_y": 72,
+        "has_key": true,
+        "unlocked": false,
+        "won": false,
+        "hits": 0,
+        "bat_x": 80,
+        "bat_y": 40,
+        "best": 0,
+        "clock": 1
+      },
+      "oam": [
+        88,
+        34,
+        32,
+        0,
+        0,
+        88,
+        35,
+        0
+      ]
+    },
+    {
+      "step": 9,
+      "frames": 8,
+      "buttons": [],
+      "unavailable": 0,
+      "repeated": 0,
+      "frame": 606,
+      "state": {
+        "game_update": 487,
+        "room_id": 0,
+        "player_x": 27,
+        "player_y": 72,
+        "has_key": true,
+        "unlocked": false,
+        "won": false,
+        "hits": 0,
+        "bat_x": 80,
+        "bat_y": 40,
+        "best": 0,
+        "clock": 9
+      },
+      "oam": [
+        88,
+        35,
+        32,
+        0,
+        0,
+        88,
+        35,
+        0
+      ],
+      "capture": "return.png",
+      "sha256": "b649e0c590c0754e14f25075b9dbe1dc90b0ed46f939036aea3c38cf376ca05a"
+    },
+    {
+      "step": 10,
+      "frames": 130,
+      "buttons": [
+        "right"
+      ],
+      "unavailable": 13,
+      "repeated": 0,
+      "frame": 736,
+      "state": {
+        "game_update": 606,
+        "room_id": 2,
+        "player_x": 28,
+        "player_y": 72,
+        "has_key": false,
+        "unlocked": true,
+        "won": false,
+        "hits": 0,
+        "bat_x": 80,
+        "bat_y": 40,
+        "best": 0,
+        "clock": 4
+      },
+      "oam": [
+        88,
+        37,
+        32,
+        0,
+        0,
+        88,
+        35,
+        0
+      ]
+    },
+    {
+      "step": 11,
+      "frames": 8,
+      "buttons": [],
+      "unavailable": 0,
+      "repeated": 0,
+      "frame": 744,
+      "state": {
+        "game_update": 614,
+        "room_id": 2,
+        "player_x": 30,
+        "player_y": 72,
+        "has_key": false,
+        "unlocked": true,
+        "won": false,
+        "hits": 0,
+        "bat_x": 80,
+        "bat_y": 40,
+        "best": 0,
+        "clock": 12
+      },
+      "oam": [
+        88,
+        38,
+        32,
+        0,
+        0,
+        88,
+        35,
+        0
+      ],
+      "capture": "vault.png",
+      "sha256": "75e25b5dcb906008914b6d0f2714fa8a20c9c5394162c4987eb86360abc60246"
+    },
+    {
+      "step": 12,
+      "frames": 82,
+      "buttons": [
+        "right"
+      ],
+      "unavailable": 0,
+      "repeated": 0,
+      "frame": 826,
+      "state": {
+        "game_update": 696,
+        "room_id": 2,
+        "player_x": 110,
+        "player_y": 72,
+        "has_key": false,
+        "unlocked": true,
+        "won": false,
+        "hits": 0,
+        "bat_x": 80,
+        "bat_y": 40,
+        "best": 0,
+        "clock": 94
+      },
+      "oam": [
+        88,
+        119,
+        33,
+        0,
+        0,
+        88,
+        35,
+        0
+      ]
+    },
+    {
+      "step": 13,
+      "frames": 4,
+      "buttons": [],
+      "unavailable": 0,
+      "repeated": 0,
+      "frame": 830,
+      "state": {
+        "game_update": 700,
+        "room_id": 2,
+        "player_x": 112,
+        "player_y": 72,
+        "has_key": false,
+        "unlocked": true,
+        "won": false,
+        "hits": 0,
+        "bat_x": 80,
+        "bat_y": 40,
+        "best": 0,
+        "clock": 98
+      },
+      "oam": [
+        88,
+        120,
+        32,
+        0,
+        0,
+        88,
+        35,
+        0
+      ]
+    },
+    {
+      "step": 14,
+      "frames": 6,
+      "buttons": [
+        "a"
+      ],
+      "unavailable": 0,
+      "repeated": 1,
+      "frame": 836,
+      "state": {
+        "game_update": 706,
+        "room_id": 2,
+        "player_x": 120,
+        "player_y": 72,
+        "has_key": false,
+        "unlocked": true,
+        "won": true,
+        "hits": 0,
+        "bat_x": 80,
+        "bat_y": 40,
+        "best": 9,
+        "clock": 101
+      },
+      "oam": [
+        88,
+        128,
+        32,
+        0,
+        0,
+        88,
+        35,
+        0
+      ]
+    },
+    {
+      "step": 15,
+      "frames": 8,
+      "buttons": [],
+      "unavailable": 0,
+      "repeated": 0,
+      "frame": 844,
+      "state": {
+        "game_update": 714,
+        "room_id": 2,
+        "player_x": 120,
+        "player_y": 72,
+        "has_key": false,
+        "unlocked": true,
+        "won": true,
+        "hits": 0,
+        "bat_x": 80,
+        "bat_y": 40,
+        "best": 9,
+        "clock": 101
+      },
+      "oam": [
+        88,
+        128,
+        32,
+        0,
+        0,
+        88,
+        35,
+        0
+      ],
+      "capture": "win.png",
+      "sha256": "066d5e51c2981d21a465b5e3af59bff61470b1d2cb8db5ee3c89711dc0011fc3"
+    },
+    {
+      "step": 16,
+      "frames": 22,
+      "buttons": [
+        "start"
+      ],
+      "unavailable": 13,
+      "repeated": 0,
+      "frame": 866,
+      "state": {
+        "game_update": 725,
+        "room_id": 0,
+        "player_x": 72,
+        "player_y": 72,
+        "has_key": false,
+        "unlocked": false,
+        "won": false,
+        "hits": 0,
+        "bat_x": 80,
+        "bat_y": 40,
+        "best": 9,
+        "clock": 8
+      },
+      "oam": [
+        88,
+        80,
+        32,
+        0,
+        0,
+        88,
+        35,
+        0
+      ]
+    },
+    {
+      "step": 17,
+      "frames": 5,
+      "buttons": [],
+      "unavailable": 0,
+      "repeated": 0,
+      "frame": 871,
+      "state": {
+        "game_update": 730,
+        "room_id": 0,
+        "player_x": 72,
+        "player_y": 72,
+        "has_key": false,
+        "unlocked": false,
+        "won": false,
+        "hits": 0,
+        "bat_x": 80,
+        "bat_y": 40,
+        "best": 9,
+        "clock": 13
+      },
+      "oam": [
+        88,
+        80,
+        32,
+        0,
+        0,
+        88,
+        35,
+        0
+      ]
+    }
+  ],
+  "boot_frame": 98,
+  "ticks_after_boot": 773
+}

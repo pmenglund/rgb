@@ -1,4 +1,4 @@
-//! Translate the editable starter art into the two byte arrays consumed on SM83.
+//! Translate the editable starter art into the byte arrays consumed on SM83.
 use rgb_rom::{replace, Result};
 use std::{fs, io::Cursor, path::Path};
 
@@ -49,11 +49,11 @@ fn image(data: &[u8], width: u32) -> Result<Vec<u8>> {
     Ok(tiles)
 }
 
-fn terrain(data: &[u8], world: bool) -> Result<Vec<u8>> {
+fn terrain(data: &[u8], world: bool, roles: &[String], objects: &mut Vec<u8>) -> Result<Vec<u8>> {
     let room: serde_json::Value = serde_json::from_slice(data)?;
     let rows = room
         .as_object()
-        .filter(|obj| obj.len() == 1)
+        .filter(|obj| obj.len() == 1 || (world && obj.len() == 2 && obj.contains_key("objects")))
         .and_then(|obj| obj.get("rows"))
         .and_then(|rows| rows.as_array())
         .filter(|rows| rows.len() == 18)
@@ -81,6 +81,35 @@ fn terrain(data: &[u8], world: bool) -> Result<Vec<u8>> {
             cells.push(tile);
         }
     }
+    if let Some(value) = room.get("objects") {
+        let entries = value.as_object().ok_or("expected named objects")?;
+        let mut positions = std::collections::HashSet::new();
+        if entries.len() != roles.len() || roles.iter().any(|role| !entries.contains_key(role)) {
+            return Err("object names must match world.json".into());
+        }
+        for name in roles {
+            let [x, y]: [u8; 2] = serde_json::from_value(entries[name].clone())?;
+            let clear = |x: u8, y: u8| {
+                x < 20 && y < 18 && !matches!(cells[y as usize * 20 + x as usize], 1 | 7)
+            };
+            if !clear(x, y)
+                || !positions.insert((x, y))
+                || (name == "bat" && y > 8)
+                || (name == "chest" && !clear(x + 1, y))
+                || (x, y) == (17, 1)
+                || (y == 9
+                    && matches!(
+                        (name.as_str(), x),
+                        ("hero", 1 | 18) | ("key", 18) | ("chest", 1)
+                    ))
+            {
+                return Err(format!("invalid or occupied {name} position ({x}, {y})").into());
+            }
+            objects.extend([x, y]);
+        }
+    } else if !roles.is_empty() {
+        return Err("missing objects from world.json".into());
+    }
     Ok(cells)
 }
 
@@ -102,12 +131,38 @@ pub fn compile(dir: &Path) -> Result<()> {
     let manifest = dir.join("world.json");
     let world = manifest.try_exists()?;
     let (mut tiles, rooms) = if world {
-        let names: Vec<String> = serde_json::from_slice(&read(&manifest)?)?;
+        let entries: Vec<serde_json::Value> = serde_json::from_slice(&read(&manifest)?)?;
+        let mut names = Vec::new();
+        for entry in entries {
+            let (name, roles) = if let Some(name) = entry.as_str() {
+                (name.to_owned(), Vec::new())
+            } else {
+                let mut fields: Vec<String> = serde_json::from_value(entry)?;
+                if fields.is_empty() {
+                    return Err("expected a room name before object names".into());
+                }
+                (fields.remove(0), fields)
+            };
+            names.push((name, roles));
+        }
         if !(1..=32).contains(&names.len()) {
             return Err("world.json needs 1..32 room names".into());
         }
         let mut seen = std::collections::HashSet::new();
-        for name in &names {
+        for (name, roles) in &names {
+            let mut unique = std::collections::HashSet::new();
+            if roles.len() > 360
+                || roles.iter().any(|role| {
+                    role.len() > 32
+                        || !role.starts_with(|c: char| c.is_ascii_lowercase())
+                        || !role
+                            .bytes()
+                            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+                        || !unique.insert(role)
+                })
+            {
+                return Err(format!("invalid or duplicate object names for room {name}").into());
+            }
             if name.is_empty()
                 || name.len() > 64
                 || !name
@@ -120,7 +175,10 @@ pub fn compile(dir: &Path) -> Result<()> {
         }
         (load("tiles.png", 256)?, names)
     } else {
-        (load("tiles.png", 64)?, vec!["start".to_owned()])
+        (
+            load("tiles.png", 64)?,
+            vec![("start".to_owned(), Vec::new())],
+        )
     };
     if world {
         tiles.extend(load("sprites.png", 64)?);
@@ -128,15 +186,20 @@ pub fn compile(dir: &Path) -> Result<()> {
         tiles[32..48].copy_from_slice(&load("player.png", 8)?);
     }
     let mut cells = Vec::new();
-    for room in rooms {
+    let mut objects = Vec::new();
+    for (room, roles) in rooms {
         let map = dir.join("rooms").join(format!("{room}.json"));
         cells.extend(
             read(&map)
-                .and_then(|data| terrain(&data, world))
+                .and_then(|data| terrain(&data, world, &roles, &mut objects))
                 .map_err(|e| format!("{}: {e}", map.display()))?,
         );
     }
-    for (name, bytes) in [("tiles.bin", tiles), ("cells.bin", cells)] {
+    for (name, bytes) in [
+        ("tiles.bin", tiles),
+        ("cells.bin", cells),
+        ("objects.bin", objects),
+    ] {
         let path = dir.join(name);
         if read(&path).ok().as_ref() != Some(&bytes) {
             replace(&path, &bytes)?;
@@ -173,7 +236,9 @@ mod tests {
             rows[1] = row;
             assert!(terrain(
                 serde_json::json!({"rows":rows}).to_string().as_bytes(),
-                false
+                false,
+                &[],
+                &mut Vec::new()
             )
             .is_err());
         }
