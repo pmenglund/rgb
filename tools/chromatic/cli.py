@@ -66,6 +66,8 @@ def parse(argv, prog="cargo xtask chromatic"):
         new.add_argument("directory", type=Path)
         new.add_argument("--name", help="package name (default derived from the directory)")
         new.add_argument("--template", choices=("top-down", "blank", "platformer", "dungeon"), default="top-down")
+        edit = tasks.add_parser("edit", allow_abbrev=False, help="paint tiles and place game objects")
+        edit.add_argument("--no-open", action="store_true", help="print the local URL without opening a browser")
         dev = tasks.add_parser("dev", allow_abbrev=False, help="rebuild and restart the player on edits")
         dev.add_argument("--pyboy", action="store_true", help="use PyBoy even on macOS")
         test = tasks.add_parser("test", allow_abbrev=False, help="run headless PyBoy scenarios")
@@ -353,6 +355,9 @@ def development_command(args):
                                "--template", args.template, dest], cwd=ROOT).returncode
     if not project():
         raise ValueError("Run this inside a game created with rgb new DIRECTORY")
+    if args.action == "edit":
+        from map_editor import serve
+        return serve(args.no_open)
     if args.action in ("dev", "test"):
         if not Path("tools/game_test.py").is_file():
             raise ValueError("This project predates dev and test. Create a new starter with rgb new")
@@ -372,7 +377,7 @@ def main(prog="cargo xtask chromatic"):
         if prog == "rgb" and args.action in ("setup", "doctor") and not getattr(args, "hardware", False):
             from development import run
             return run(ROOT, args)
-        if prog == "rgb" and args.action in ("new", "build", "play", "dev", "test"):
+        if prog == "rgb" and args.action in ("new", "build", "play", "edit", "dev", "test"):
             return development_command(args)
         if prog == "rgb" and args.action == "load" and args.game is None:
             version = project()

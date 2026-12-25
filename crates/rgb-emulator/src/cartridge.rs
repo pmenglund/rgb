@@ -1,4 +1,4 @@
-//! DMG and CGB ROM-only, RAM-less MBC5 and the CGB Arcade battery profile.
+//! DMG and CGB ROM-only, RAM-less MBC5 and 32 KiB and Arcade battery profiles.
 use std::{fmt, sync::Arc};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -121,6 +121,7 @@ impl Cartridge {
             0 => (false, 0, 32768),
             0x19 if rom[0x148] == 4 => (true, 4, MAX_ROM_BYTES),
             0x19 => (true, 2, 131072),
+            0x1b if rom[0x148] == 0 && rom[0x143] != 0xc0 => (true, 0, 32768),
             0x1b if cgb && rom[0x143] == 0xc0 => (true, 4, MAX_ROM_BYTES),
             0x1b => return Err(LoadError::UnsupportedProfile),
             id => return Err(LoadError::UnsupportedMapper(id)),

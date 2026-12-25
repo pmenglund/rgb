@@ -9,5 +9,6 @@ inspect_fields! {
     hits: u8 = room.hits,
     bat_x: u8 = room.bat.x,
     bat_y: u8 = room.bat.y,
+    best: u8 = room.best,
     clock: u8 = room.clock,
 }

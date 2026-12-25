@@ -11,6 +11,7 @@ import time
 
 import numpy as np
 from frame_png import read_inspection, write_capture
+from test_adventure import verify_player, verify_saves
 
 ROOT = Path(__file__).resolve().parents[1]
 RGB = Path(sys.argv[1]).resolve() if len(sys.argv) >= 2 else ROOT / "tools/rgb"
@@ -88,6 +89,43 @@ exec sleep 120
         raise ValueError("dev left a player running")
 
 
+def verify_editor(game):
+    import urllib.error
+    import urllib.request
+
+    proc = subprocess.Popen([RGB, "edit", "--no-open"], cwd=game, env=ENV, stdout=subprocess.PIPE, text=True)
+    try:
+        origin, token = proc.stdout.readline().strip().split("/#")
+        def request(body=None, *, key=token, site=origin, status=200):
+            headers = {"Content-Type": "application/json", "X-RGB": key, "Origin": site}
+            data = None if body is None else json.dumps(body).encode()
+            req = urllib.request.Request(origin + "/rooms", data=data, headers=headers)
+            try:
+                with urllib.request.urlopen(req, timeout=5) as response:
+                    assert response.status == status
+                    return json.load(response)
+            except urllib.error.HTTPError as err:
+                assert err.code == status, err.read()
+        request(key="bad", status=403)
+        doc = request()["rooms"][0]
+        request(doc, site="https://invalid.example", status=403)
+        request(dict(doc, name="../hall"), status=400)
+        doc["room"]["objects"]["hero"] = [0, 0]
+        request(doc, status=400)
+        doc["room"]["objects"]["hero"] = [8, 9]
+        rows = doc["room"]["rows"]
+        rows[1] = "17" + rows[1][2:]
+        request(doc)
+        request(doc, status=409)
+    finally:
+        proc.terminate()
+        proc.wait(timeout=10)
+    scenario = game / "tests/edited.json"
+    scenario.write_text('[{"frames":4,"expect":{"player_x":64,"player_y":72}}]')
+    call(game, "test", scenario)
+    assert (game / "assets/cells.bin").read_bytes()[21] == 7
+
+
 def verify_dungeon(game, capture):
     if not capture["state"]["won"]:
         raise ValueError("vault did not open")
@@ -123,6 +161,18 @@ def verify_dungeon(game, capture):
     wrong.write_text(json.dumps(route[:3] + [{"frames": 132, "buttons": ["left"]},
                                              dict(route[3], frames=15)]))
     call(game, "test", wrong)
+    objects = game / "assets/objects.bin"
+    positions = objects.read_bytes()
+    for name, role in [("hall", "hero"), ("crypt", "bat"), ("crypt", "key"), ("vault", "chest")]:
+        path = game / "assets/rooms" / (name + ".json")
+        original = path.read_bytes()
+        doc = json.loads(original)
+        doc["objects"]["renamed"] = doc["objects"].pop(role)
+        path.write_text(json.dumps(doc))
+        call(game, "build", failure="object names")
+        assert objects.read_bytes() == positions
+        path.write_bytes(original)
+    verify_editor(game)
     world = game / "assets/world.json"
     cells = game / "assets/cells.bin"
     before = cells.read_bytes()
@@ -156,6 +206,8 @@ def verify(tmp):
             if len(sys.argv) == 3:
                 subprocess.run([sys.executable, "-B", ROOT / "tools/pocket/test-dungeon.py",
                                 game, sys.argv[2], slug], cwd=ROOT, check=True, timeout=180)
+            verify_saves(game, slug)
+            verify_player(game, slug)
             verify_dungeon(game, capture)
         if name == "blank":
             bad = game / "tests/bad.json"

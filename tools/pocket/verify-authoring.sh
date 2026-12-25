@@ -16,6 +16,26 @@ SH
     chmod 700 "$work/shasum"
     export PATH="$work:$PATH"
 fi
+# Prove that the public source bundle installs on a clean host without a
+# bundled packager. Keep the native package check independent.
+(
+    export HOME="$work/source-home"
+    mkdir -m 700 "$HOME"
+    python3 -B tools/package-rgb.py --source "$work/source"
+    python3 -B tools/package-rgb.py --source "$work/repeat"
+    cmp "$work/source/rgb-source.tar.gz" "$work/repeat/rgb-source.tar.gz"
+    tar -xzf "$work/source/rgb-source.tar.gz" -C "$work/source"
+    python3 -IB "$work/source/rgb/install.py"
+    base="$HOME/.local/share/rgb/sm83"
+    mkdir -m 700 "$base"
+    cp -R /tools/rust-z80 "$base/"
+    "$HOME/.local/bin/rgb" setup --offline
+    "$HOME/.local/bin/rgb" doctor --pyboy
+    "$HOME/.local/bin/rgb" new --template dungeon "$work/source-game"
+    cd "$work/source-game"
+    unset CARGO_TARGET_DIR
+    "$HOME/.local/bin/rgb" test
+)
 python3 -B tools/package-rgb.py "$work/dist"
 tar -xzf "$work/dist/rgb-x86_64-unknown-linux-gnu.tar.gz" -C "$work"
 python3 -IB "$work/rgb/install.py"

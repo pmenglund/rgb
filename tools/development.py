@@ -117,6 +117,8 @@ def diagnose(root, lock, require_pyboy):
     if sys.platform == "darwin":
         def pocket():
             app = env.get("RGB_POCKET_APP")
+            if not os.environ.get("RGB_POCKET_APP") and app == str(Path.home() / ".local/share/rgb/sm83/RGBPocket.app"):
+                raise ValueError("Run rgb setup to add support for dungeon saves")
             if not app or not Path(app).is_absolute() or not os.access(Path(app) / "Contents/MacOS/RGBPocket", os.X_OK):
                 raise ValueError(f"RGBPocket.app unavailable at {app or 'the standard locations'}")
             return app
@@ -177,12 +179,12 @@ def setup(root, lock, require_pyboy, offline, from_source=False):
     bundle = root / "bundle.json"
     packager = home / "packager"
     if not (packager / "bin/cargo-gb").is_file():
-        fresh(packager, cached=bundle.is_file())
+        info = json.loads(bundle.read_bytes()) if bundle.is_file() else None
+        fresh(packager, cached=info is not None)
         gb = lock["rust_gb"]
         with tempfile.TemporaryDirectory(dir=home) as work:
             staged = Path(work) / "packager"
-            if bundle.is_file():
-                info = json.loads(bundle.read_bytes())
+            if info is not None and info["host"] != "source":
                 if info["host"] != host:
                     raise ValueError("Choose the RGB archive for this host")
                 (staged / "bin").mkdir(parents=True)
@@ -191,7 +193,7 @@ def setup(root, lock, require_pyboy, offline, from_source=False):
                     if managed_tools.digest(staged / filename) != info["files"][filename]:
                         raise ValueError(f"Bundled packager checksum mismatch for {filename}")
             else:
-                command("cargo", "install", "--locked", "--root", staged, "--git", gb["repository"],
+                command("cargo", "install", "--locked", *(["--offline"] if offline else []), "--root", staged, "--git", gb["repository"],
                         "--rev", gb["commit"], "cargo-gb")
             staged.rename(packager)
     env = target_environment(root)
@@ -226,8 +228,10 @@ def setup(root, lock, require_pyboy, offline, from_source=False):
         pyboy_version(root, venv / "bin/python", lock["emulator"]["version"])
         pending.unlink()
 
-    if sys.platform == "darwin" and not env.get("RGB_POCKET_APP"):
-        app = home / "RGBPocket.app"
+    legacy = home / "RGBPocket.app"
+    upgrade = not os.environ.get("RGB_POCKET_APP") and env.get("RGB_POCKET_APP") == str(legacy)
+    if sys.platform == "darwin" and (upgrade or not env.get("RGB_POCKET_APP")):
+        app = home / "RGBPocket-v2.app"
         if os.path.lexists(app):
             raise ValueError(f"Check the existing app at {app} before retrying")
         if not shutil.which("xcodebuild"):
@@ -242,6 +246,7 @@ def setup(root, lock, require_pyboy, offline, from_source=False):
             staged = Path(work) / app.name
             shutil.copytree(derived / "Build/Products/Release/RGBPocket.app", staged)
             staged.rename(app)
+            managed_tools.check_pocket(home, record=True)
 
 
 def run(root, args):

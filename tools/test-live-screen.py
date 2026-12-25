@@ -33,7 +33,7 @@ def drive(script, rom):
             else:
                 action, key = name.split()
                 event.type = sdl2.SDL_KEYDOWN if action == "press" else sdl2.SDL_KEYUP
-                event.key.keysym.sym = getattr(sdl2, "SDLK_" + key.upper())
+                event.key.keysym.sym = getattr(sdl2, "SDLK_" + (key if len(key) == 1 else key.upper()))
             sdl2.SDL_PushEvent(ctypes.byref(event))
 
     threading.Thread(target=keyboard, daemon=True).start()

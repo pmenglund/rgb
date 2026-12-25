@@ -164,3 +164,63 @@ fn actor_animation_changes_only_dirty_oam_bytes_and_hides_on_request() {
     screen.present();
     assert_eq!(port.borrow().writes.last(), Some(&(0xfe08, 0)));
 }
+
+#[test]
+fn save_versions_wraparound_failed_writes_and_torn_records() {
+    use rgb_game::Effect;
+    use std::cell::RefCell;
+
+    #[derive(Default)]
+    struct Memory {
+        slots: [[u8; 10]; 2],
+        available: bool,
+        effect: (u16, u8),
+    }
+
+    struct Device<'a>(&'a RefCell<Memory>);
+    impl FrameIo for Device<'_> {
+        fn joypad(&self) -> u8 {
+            0
+        }
+        fn end_frame(&mut self, writes: &[VideoWrite]) -> usize {
+            writes.len()
+        }
+    }
+    impl rgb_hal::GameIo for Device<'_> {
+        fn pulse(&mut self, period: u16, envelope: u8) {
+            self.0.borrow_mut().effect = (period, envelope);
+        }
+        fn read_slot(&mut self, second: bool) -> [u8; 10] {
+            self.0.borrow().slots[second as usize]
+        }
+        fn write_slot(&mut self, second: bool, data: &[u8; 10]) -> bool {
+            if !self.0.borrow().available {
+                return false;
+            }
+            self.0.borrow_mut().slots[second as usize] = *data;
+            true
+        }
+    }
+    let memory = RefCell::new(Memory::default());
+    let mut screen = Screen::new(Device(&memory), &[]);
+    screen.play(Effect {
+        period: 4096,
+        volume: 17,
+        decay: 0,
+    });
+    assert_eq!(memory.borrow().effect, (2047, 0xf1));
+    let (mut file, empty) = screen.open_save(7);
+    assert_eq!(empty, None);
+    assert!(!screen.save(&mut file, [3; 6]));
+    memory.borrow_mut().available = true;
+    for count in 1..=256 {
+        let payload = [count as u8; 6];
+        assert!(screen.save(&mut file, payload));
+        assert_eq!(screen.open_save(7).1, Some(payload));
+    }
+    assert_eq!(screen.open_save(8).1, None);
+    memory.borrow_mut().slots[0][0] = 0;
+    assert_eq!(screen.open_save(7).1, Some([255; 6]));
+    memory.borrow_mut().slots[1][4] ^= 1;
+    assert_eq!(screen.open_save(7).1, None);
+}

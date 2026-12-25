@@ -1,5 +1,6 @@
 """Assemble a native, relocatable RGB installation from reviewed sources."""
 # SPDX-License-Identifier: MIT
+import gzip
 import json
 import os
 from pathlib import Path
@@ -19,7 +20,7 @@ def inputs(mac):
                 "LICENSES/SM83-builtins.txt", "LICENSES/chromatic-cli-MIT.txt", "THIRD_PARTY_NOTICES.md",
                 "reference/rust-target.json", "reference/prebuilt.json")
     for name in ("rgb", "managed_tools.py", "development.py", "prebuilt.py", "game_test.py",
-                 "watch_game.py", "chromatic/cli.py", "chromatic/usb.py", "chromatic/cartridge.py",
+                 "watch_game.py", "map_editor.py", "editor.html", "editor.js", "chromatic/cli.py", "chromatic/usb.py", "chromatic/cartridge.py",
                  "chromatic/inputs.py", "chromatic/picker.py", "target-env.sh", "rom-tool",
                  "check-target-toolchain.sh", "build-sm83-toolchain.sh", "rgb-emulator", "rgb-pocket",
                  "frame_png.py", "rgb_screen.py", "game_inspection.py", "generate-inspection.py",
@@ -96,15 +97,48 @@ def build(out):
         publish(root, out / f"rgb-{host}.tar.gz")
 
 
+def source(out):
+    """Only reviewed source inputs and original art. Build both tools locally."""
+    out.mkdir(mode=0o700, parents=True, exist_ok=True)
+    owned(out)
+    names = [*inputs(True), "tools/new-game.rs", "crates/xtask/src/starter.rs",
+             "tools/install-rgb.py", "docs/SOURCE_INSTALL.md"]
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp) / "rgb"
+        files = {}
+        for name in sorted(names):
+            original = ROOT / name
+            if original.resolve() != original or not original.is_file():
+                raise ValueError(f"Expected regular source input {name}")
+            data = original.read_bytes()
+            if name.endswith((".gb", ".gbc", ".ram", ".sav", ".dylib", ".so", ".a")) or any(
+                    prefix in data for prefix in (b"/Users/", b"/var/folders/", b"/home/")):
+                raise ValueError(f"Unexpected distribution input {name}")
+            if not name.endswith((".png", ".bin")):
+                data.decode("utf-8")
+                if b"\x00" in data:
+                    raise ValueError(f"Unexpected binary {name}")
+            name = {"tools/install-rgb.py": "install.py", "docs/SOURCE_INSTALL.md": "README.md"}.get(name, name)
+            dest = root / name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(data)
+            dest.chmod(0o755 if original.stat().st_mode & 0o111 else 0o644)
+            files[name] = digest(dest)
+        (root / "bundle.json").write_text(json.dumps(dict(host="source", files=files), sort_keys=True) + "\n")
+        publish(root, out / "rgb-source.tar.gz")
+
+
 def publish(root, archive):
     # Atomic, no-clobber publication, even if another build races this one.
     owned(archive.parent)
     with TemporaryDirectory(dir=archive.parent) as work:
         pending = Path(work) / archive.name
-        with tarfile.open(pending, "x:gz") as tar:
+        with pending.open("xb") as stream, gzip.GzipFile(filename="", fileobj=stream, mode="wb", mtime=0) as zipped, \
+                tarfile.open(fileobj=zipped, mode="w") as tar:
             def neutral(info):
                 info.uid = info.gid = info.mtime = 0
                 info.uname = info.gname = ""
+                info.mode = 0o755 if info.isdir() or info.mode & 0o111 else 0o644
                 return info
             tar.add(root, "rgb", filter=neutral)
         checksum = digest(pending)
@@ -113,4 +147,9 @@ def publish(root, archive):
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]).absolute())
+    if len(sys.argv) == 3 and sys.argv[1] == "--source":
+        source(Path(sys.argv[2]).absolute())
+    elif len(sys.argv) == 2 and not sys.argv[1].startswith("-"):
+        build(Path(sys.argv[1]).absolute())
+    else:
+        sys.exit("usage: package-rgb.py [--source] DIRECTORY")

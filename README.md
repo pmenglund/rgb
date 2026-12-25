@@ -2,6 +2,12 @@
 
 RGB aims to make the ModRetro Chromatic a Rust and Cargo game-development target. The pilot compares a Rust port with the GBVM shipped by GB Studio 4.3.3. Follow each active step from the [pilot backlog](PILOT.md). [Intent](INTENT.md) · [Architecture](ARCHITECTURE.md) · [F01 progress](docs/journal/F01/PROGRESS.md)
 
+## Install from a source release
+
+The public package is `rgb-source.tar.gz`. Verify it against the trusted release checksum before extracting into an empty directory. Run `python3 -IB rgb/install.py`, then `~/.local/bin/rgb setup --pyboy` and `~/.local/bin/rgb doctor --pyboy`. [Host requirements and first game](docs/SOURCE_INSTALL.md)
+
+The [release workflow](.github/workflows/release.yml) builds the source archive twice from a tested main merge and compares the bytes. It checks the installer and generator before publication. The repository owner can run it with a new version such as `v1.0.0`. Leave **Publish** off to inspect the artifact. Public releases exclude native tools, cartridges and the startup logo. Build the same package locally with `python3 -B tools/package-rgb.py --source target/dist`.
+
 ## Install from a local archive
 
 A trusted local RGB archive contains the CLI, project generator, all four templates, the pinned native `cargo-gb` packager and the sources needed by setup. No RGB clone is needed on the destination computer. The archives are for local testing while the [startup logo redistribution question](THIRD_PARTY_NOTICES.md) remains open.
@@ -116,11 +122,13 @@ rgb load --dry-run
 
 Choose a starting point with `rgb new my-game --template blank`, `--template top-down`, `--template platformer` or `--template dungeon`. The default is the top-down Pressure Plate puzzle. Blank gives you an empty room with directional movement. In Platformer, hold Left or Right to run and press A to jump.
 
-Run `rgb dev` inside a new game. Save a Rust file, project setting, map or PNG to rebuild and restart the player. If the build fails, the last working player stays open. Fix the error and save again. Press Ctrl-C to stop. Use `rgb dev --pyboy` to select PyBoy on macOS.
+Run `rgb edit` inside a game to paint a room in your browser. Choose **Fill** for a connected area or right-click a tile to sample it. In a new dungeon, pick an object and click its new position. **Save room** updates the room JSON. Use `rgb edit --no-open` to print the private local URL. Keep the terminal running and press Ctrl-C to close the editor.
+
+Run `rgb dev` in a second terminal inside the game. Save a Rust file, project setting, map or PNG to rebuild and restart the player. If the build fails, the last working player stays open. Fix the error and save again. Press Ctrl-C to stop. Use `rgb dev --pyboy` to select PyBoy on macOS.
 
 For the three single-room starters, edit the 20×18 map in `assets/rooms/start.json`, the 64×8 tile strip in `assets/tiles.png` and the 8×8 player in `assets/player.png`. RGB compiles them to Game Boy tile data on each build. [Map format and controls](examples/pressure-plate-rom/templates/authoring.md)
 
-Try **[Ember Vault](examples/pressure-plate-rom/templates/dungeon/README.md)** for a three-room adventure. Take the west door, dodge the bat, bring the key east and press A at the chest. The project includes the [allocation-free Rust SDK](crates/rgb-game/src/lib.rs), editable rooms, hardware sprites and three replay scripts. [Development journal](docs/journal/P13/PROGRESS.md)
+Try **[Ember Vault](examples/pressure-plate-rom/templates/dungeon/README.md)** for a three-room adventure. Take the west door, dodge the bat, bring the key east and press A at the chest. The project includes the [allocation-free Rust SDK](crates/rgb-game/src/lib.rs), editable rooms, hardware sprites, sound effects and three replay scripts. Press **Select** to save, hold **B** to see your best score and press **Start** after a win to play again. Run `rgb setup` to upgrade an older managed Mac player. Existing projects keep their own SDK and source files. [Original journal](docs/journal/P13/PROGRESS.md) · [Editor, audio, saves and distribution](docs/journal/P14/PROGRESS.md)
 
 ```sh
 rgb new --template dungeon "Ember Vault"

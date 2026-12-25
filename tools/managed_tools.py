@@ -24,14 +24,37 @@ def digest(path):
     return result.hexdigest()
 
 
+def check_pocket(base, *, record=False):
+    # Older projects validate every key in sm83.json against a fixed list.
+    # Pin the newer player separately so those projects remain usable.
+    player = base / "RGBPocket-v2.app/Contents/MacOS/RGBPocket"
+    receipt = Path.home() / ".config/rgb/pocket-v2.sha256"
+    if os.path.lexists(receipt):
+        owned(receipt, directory=False)
+        if not player.is_file() or receipt.read_text().strip() != digest(player):
+            raise ValueError("Managed RGB Pocket v2 changed or disappeared")
+    elif record:
+        receipt.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        owned(receipt.parent)
+        with tempfile.NamedTemporaryFile("w", dir=receipt.parent, delete=False) as tmp:
+            tmp.write(digest(player) + "\n")
+        try:
+            os.link(tmp.name, receipt)
+        finally:
+            os.unlink(tmp.name)
+    elif os.path.lexists(base / "RGBPocket-v2.app"):
+        raise ValueError(f"Missing RGB Pocket v2 record at {receipt}. Inspect the app before reinstalling")
+
+
 def check(*, record=False):
     home = Path.home()
     base = home / ".local/share/rgb/sm83"
     receipt = home / ".config/rgb/sm83.json"
     for path in (base.parent, base, *(base / name for name in
-                 ("rust-z80", "packager", "emulator", "RGBPocket.app")), receipt.parent):
+                 ("rust-z80", "packager", "emulator", "RGBPocket.app", "RGBPocket-v2.app")), receipt.parent):
         if os.path.lexists(path):
             owned(path)
+    check_pocket(base)
     expected = {}
     if os.path.lexists(receipt):
         owned(receipt, directory=False)

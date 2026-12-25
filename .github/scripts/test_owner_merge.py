@@ -44,6 +44,42 @@ class Policy(unittest.TestCase):
             return {"jobs": [self.jobs[int(path.split("/")[2])]]}
         self.fail(path)
 
+    def test_release_requires_tested_merge_and_current_post_merge_success(self):
+        from release import verify
+
+        repo = self.event["repository"]
+        main = dict(sha="new", parents=[dict(sha="base"), dict(sha="abc")])
+        pr = dict(self.pr, merge_commit_sha="new", merged_at="today")
+        check = dict(id=3, created_at="today", status="completed", conclusion="success",
+                     event="repository_dispatch", head_sha="new", head_branch="main")
+
+        reference = dict(name="reference", status="completed", conclusion="success")
+        result = dict(total_count=1, jobs=[reference])
+
+        def get(path):
+            if path == "actions/runs/3/jobs?filter=latest&per_page=100":
+                return result
+            if path == "commits/main":
+                return main
+            if path == "commits/new/pulls":
+                return [pr]
+            if path == "actions/workflows/foundation.yml/runs?head_sha=new&per_page=100":
+                return dict(total_count=1, workflow_runs=[check])
+            return self.api(path)
+
+        self.assertEqual(verify(repo, "new", "v1.0.0", get), ("base", "abc"))
+        for revision, tag in [("old", "v1.0.0"), ("new", "-bad"), ("new", "v1.0.0/next")]:
+            with self.assertRaises(ValueError):
+                verify(repo, revision, tag, get)
+        for obj, field, value in [(check, "conclusion", "failure"), (check, "status", "in_progress"),
+                                  (self.jobs[2], "conclusion", "skipped"), (pr, "merged_at", None),
+                                  (reference, "name", "renamed"), (reference, "conclusion", "skipped"),
+                                  (result, "jobs", []), (result, "total_count", 2),
+                                  (main["parents"][0], "sha", "untested")]:
+            with patch.dict(obj, {field: value}), self.assertRaises(ValueError):
+                verify(repo, "new", "v1.0.0", get)
+        self.assertFalse(self.writes)
+
     def assert_held(self):
         result = process(self.event, self.api)
         self.assertEqual(self.writes, [], result)

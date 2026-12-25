@@ -1,6 +1,7 @@
 # Edit your game
 
-Run `rgb dev` to rebuild and restart the player when you save. Press Ctrl-C to stop.
+Run `rgb edit` to paint the room in your browser. Save with **Save room**.
+Run `rgb dev` in another terminal to rebuild and restart the player when you save. Press Ctrl-C to stop.
 Use `rgb play` for a single run. Run `rgb build` and `rgb load --dry-run` to preview the production cartridge offline.
 
 - Edit `assets/rooms/start.json`. Each of the 18 rows contains 20 tile numbers. Use 1 or 7 for solid walls and the border. Use 0 or 3 through 6 for walkable ground. Keep the starting position clear.

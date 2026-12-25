@@ -15,6 +15,7 @@ import unittest
 from unittest.mock import patch
 
 import development
+import map_editor
 import prebuilt
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -153,6 +154,49 @@ class DeveloperTools(unittest.TestCase):
         (self.base / "rust-z80").rename(self.base / "previous")
         self.rgb("setup", "--offline", success=False)
         self.assertFalse((self.base / "rust-z80").exists())
+
+    def test_editor_rejects_symlinked_room_and_parent(self):
+        assets = self.home / "assets"
+        rooms = assets / "rooms"
+        rooms.mkdir(parents=True)
+        (assets / "tiles.png").write_bytes(b"image")
+        original = self.home / "original"
+        original.write_text(json.dumps(dict(rows=["1" * 20] * 18)))
+        room = rooms / "start.json"
+        room.write_bytes(original.read_bytes())
+        previous = os.getcwd()
+        self.addCleanup(os.chdir, previous)
+        os.chdir(self.home)
+        doc = map_editor.snapshot()["rooms"][0]
+        room.unlink()
+        room.symlink_to(original)
+        with self.assertRaises(OSError):
+            map_editor.save(doc)
+        other = rooms.rename(self.home / "other")
+        rooms.symlink_to(other)
+        with self.assertRaises(OSError):
+            map_editor.snapshot()
+        self.assertTrue(room.is_symlink())
+        self.assertEqual(sha256(original.read_bytes()).hexdigest(), doc["revision"])
+
+    def test_source_release_is_repeatable_and_excludes_native_artifacts(self):
+        package = runpy.run_path(str(ROOT / "tools/package-rgb.py"))
+        for name in ("first", "second"):
+            package["source"](self.home / name)
+        archive = self.home / "first/rgb-source.tar.gz"
+        self.assertEqual(archive.read_bytes(), (self.home / "second/rgb-source.tar.gz").read_bytes())
+        with tarfile.open(archive) as tar:
+            info = json.load(tar.extractfile("rgb/bundle.json"))
+            self.assertEqual(info["host"], "source")
+            allowed = set(package["inputs"](True)) | {
+                "README.md", "install.py", "tools/new-game.rs", "crates/xtask/src/starter.rs"}
+            self.assertEqual(set(info["files"]), allowed)
+            self.assertEqual({m.name for m in tar if not m.isdir()},
+                             {"rgb/" + n for n in allowed} | {"rgb/bundle.json"})
+            for name, checksum in info["files"].items():
+                self.assertFalse(name.startswith("bin/") or name.endswith((".gb", ".gbc", ".ram", ".sav")))
+                data = tar.extractfile("rgb/" + name).read()
+                self.assertEqual(sha256(data).hexdigest(), checksum)
 
     def test_package_publication_never_overwrites_archives_or_links(self):
         publish = runpy.run_path(str(ROOT / "tools/package-rgb.py"))["publish"]
@@ -402,6 +446,29 @@ fi''')
         self.env["RGB_EMULATOR_PYTHON"] = str(python)
         checks = json.loads(self.rgb("doctor", "--json", "--pyboy", success=False))["checks"]
         self.assertIn("numpy 2.5.4", checks["PyBoy"]["detail"])
+
+    def test_mac_managed_pocket_upgrade_preserves_old_app(self):
+        legacy = self.base / "RGBPocket.app/Contents/MacOS/RGBPocket"
+        current = self.base / "RGBPocket-v2.app/Contents/MacOS/RGBPocket"
+        executable(legacy, "exit 0")
+        self.env.pop("RGB_POCKET_APP")
+        with patch.dict(os.environ, self.env, clear=True), patch.object(sys, "platform", "darwin"):
+            self.assertFalse(development.diagnose(ROOT, LOCK, False)["RGB Pocket"]["ok"])
+            development.managed_tools.check(record=True)
+            receipt = self.home / ".config/rgb/sm83.json"
+            before = receipt.read_bytes()
+            executable(current, "exit 0")
+            with self.assertRaises(ValueError):
+                development.managed_tools.check()
+            development.managed_tools.check_pocket(self.base, record=True)
+            development.managed_tools.check(record=True)
+            self.assertEqual(before, receipt.read_bytes())
+            self.assertEqual(Path(development.target_environment(ROOT)["RGB_POCKET_APP"]), current.parents[2])
+            self.assertTrue(development.diagnose(ROOT, LOCK, False)["RGB Pocket"]["ok"])
+            self.assertTrue(legacy.exists())
+            current.write_text("changed")
+            with self.assertRaises(ValueError):
+                development.managed_tools.check()
 
     def test_mac_optional_pyboy(self):
         with patch.dict(os.environ, dict(self.env, RGB_EMULATOR_PYTHON="/missing"), clear=True), \

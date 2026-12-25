@@ -306,3 +306,11 @@ impl CodeBanks {
         result
     }
 }
+
+/// Optional pulse channel and two fixed battery records. A write commits
+/// byte zero last. Unavailable RAM reads as erased and rejects writes.
+pub trait GameIo {
+    fn pulse(&mut self, period: u16, envelope: u8);
+    fn read_slot(&mut self, second: bool) -> [u8; 10];
+    fn write_slot(&mut self, second: bool, data: &[u8; 10]) -> bool;
+}

@@ -5,6 +5,7 @@ import fcntl
 import io
 import json
 import os
+import signal
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from time import monotonic
@@ -66,18 +67,33 @@ def play(rom, directory):
         descriptor = rom.with_suffix(".inspect.json")
         layout = None
         cartridge = str(rom)
+        save = None
+        ram = None
         if descriptor.is_file():
             data = rom.read_bytes()
             layout = load_layout(descriptor, data)
             cartridge = io.BytesIO(data)
-        gb = PyBoy(cartridge, window="SDL2", log_level="ERROR", color_palette=(0xffffff, 0xaaaaaa, 0x555555, 0))
+        elif rom.stat().st_size == 32768 and rom.read_bytes()[0x147:0x14a] == bytes([0x1b, 0, 2]):
+            cartridge = io.BytesIO(rom.read_bytes())
+            save = Path(str(rom) + ".ram")
+            if save.is_symlink() or (save.exists() and (not save.is_file() or save.stat().st_size != 8192)):
+                raise ValueError("Expected an 8 KiB battery file beside the ROM")
+            ram = io.BytesIO(save.read_bytes() if save.exists() else bytes([255]) * 8192)
+        gb = PyBoy(cartridge, ram_file=ram, window="SDL2", log_level="ERROR", color_palette=(0xffffff, 0xaaaaaa, 0x555555, 0))
+        stopping = False
+
+        def stop(*_):
+            nonlocal stopping
+            stopping = True
+
+        previous_handler = signal.signal(signal.SIGTERM, stop)
         try:
             if layout is not None:
                 print("Game state enabled. Run ./tools/rgb-emulator --inspect for a paired capture.", flush=True)
             print(f"Playing {rom.name}. Ask Codex to read {screen}", flush=True)
             previous = None
             next_capture = 0
-            while gb.tick():
+            while not stopping and gb.tick():
                 now = monotonic()
                 if now < next_capture:
                     continue
@@ -96,7 +112,17 @@ def play(rom, directory):
                     previous = current
         finally:
             screen.unlink(missing_ok=True)
-            gb.stop()
+            signal.signal(signal.SIGTERM, previous_handler)
+            if save is None:
+                gb.stop(save=layout is None)
+            else:
+                result = io.BytesIO()
+                gb.stop(ram_file=result)
+                if len(result.getvalue()) != 8192:
+                    raise ValueError("Unexpected battery size. Existing save left intact")
+                with NamedTemporaryFile(dir=save.parent, delete=False) as tmp:
+                    tmp.write(result.getvalue())
+                os.replace(tmp.name, save)
 
 
 if __name__ == "__main__":
