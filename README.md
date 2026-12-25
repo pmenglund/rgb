@@ -168,7 +168,9 @@ After `rgb setup --pyboy`, use `rgb test` to run all scenarios in `tests/*.json`
 
 In new projects, `"expect_screenshot":"hall"` compares the frame with `tests/golden/hall.png`. A mismatch writes `failure.png` and a red `diff.png` alongside the captures. [Creating a reference](examples/pressure-plate-rom/templates/authoring.md#check-the-screen) · [Dungeon walkthrough test](examples/pressure-plate-rom/templates/dungeon/tests/smoke.json)
 
-Projects carry their own test runner. To add screenshot checks to a previous editable starter, compare and port `tools/game_test.py`, `tools/rom/src/assets.rs` and `tools/rom/src/bin/inspect.rs` from a newly generated project. Preserve any local edits.
+Hybrid cartridges use the original Game Boy (DMG) profile for playback, recording and replay, matching [RGB Pocket](compatibility/rgb-pocket/README.md#game-boy-color). Color-only cartridges select the CGB profile.
+
+Projects carry their own test runner. To update an older starter for hybrid PyBoy playback and tests, compare and port `tools/game_inspection.py`, `tools/game_test.py` and `tools/rgb_screen.py` together from a newly generated project. For screenshot support, also compare the project's `tools/rom` sources and launcher. Preserve any local edits.
 
 The dev and test commands leave `target/cartridge/` alone.
 

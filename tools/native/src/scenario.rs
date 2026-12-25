@@ -3,6 +3,7 @@ use crate::{common::*, project, toolchain};
 use anyhow::{bail, ensure, Context, Result};
 use rgb_emulator::{Machine, FRAME_CYCLES};
 use rgb_rom::digest;
+pub use rgb_studio::machine;
 use serde_json::{json, Value};
 use std::{
     collections::HashSet,
@@ -12,14 +13,6 @@ use std::{
     process::Command,
 };
 
-pub fn machine(rom: Vec<u8>) -> Result<Machine> {
-    let profile = if matches!(rom.get(0x143), Some(0x80 | 0xc0)) {
-        rgb_emulator::CGB_ENTRY
-    } else {
-        rgb_emulator::DMG_ENTRY
-    };
-    Ok(Machine::load(rom, profile)?)
-}
 pub fn tick(m: &mut Machine, buttons: u8) -> Result<()> {
     // A room load can turn the display off. Account for elapsed frame periods
     // separately from completed pictures, just as the external replay does.
@@ -410,6 +403,17 @@ pub fn test(mut scripts: Vec<PathBuf>, pyboy: bool, compare: bool) -> Result<()>
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn playback_and_recording_match_pocket_profiles() -> Result<()> {
+        for (flag, color) in [(0, false), (0x80, false), (0xc0, true)] {
+            let mut cart = vec![0; 32768];
+            cart[0x143] = flag;
+            cart[0x14d] = rgb_rom::header_sum(&cart);
+            assert_eq!(machine(cart)?.is_cgb(), color, "header {flag:#x}");
+        }
+        Ok(())
+    }
+
     #[test]
     fn script_limits() {
         for s in [

@@ -9,6 +9,13 @@ from tempfile import NamedTemporaryFile
 WIDTH = {"u8": 1, "u16le": 2, "bool": 1}
 
 
+def cgb_only(header):
+    """Use Pocket's DMG session profile for dual-mode cartridges."""
+    if len(header) <= 0x143:
+        raise ValueError("Incomplete cartridge header")
+    return header[0x143] & 0xc0 == 0xc0
+
+
 def validate(layout):
     stride = layout["slot_size"]
     base = layout["address"]

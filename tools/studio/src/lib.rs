@@ -6,13 +6,14 @@ use std::{fs, path::Path};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-fn machine(bytes: Vec<u8>) -> Result<Machine> {
-    let profile = if bytes.get(0x143) == Some(&0xc0) {
+/// Match RGB Pocket sessions. Dual-mode cartridges retain the DMG profile.
+pub fn machine(bytes: Vec<u8>) -> std::result::Result<Machine, rgb_emulator::LoadError> {
+    let profile = if bytes.get(0x143).is_some_and(|v| v & 0xc0 == 0xc0) {
         CGB_ENTRY
     } else {
         DMG_ENTRY
     };
-    Machine::load(bytes, profile).map_err(|e| format!("unsupported cartridge: {e:?}").into())
+    Machine::load(bytes, profile)
 }
 
 fn picture(m: &Machine) -> Result<Vec<u8>> {

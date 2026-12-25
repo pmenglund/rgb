@@ -92,6 +92,15 @@ def exercise(game, rgb, env):
     assert [s["frames"] for s in route] == [4, 10]
     assert route[1]["buttons"] == ["right"] and route[1]["expect"]["column"] > 2
     run("test", "tests/operator.json")
+    # Replay the same recording and unchanged dock reference in dual-mode.
+    config = game / "rgb.toml"
+    original_config = config.read_text()
+    try:
+        config.write_text(original_config.replace('target = "dmg"', 'target = "hybrid"'))
+        run("test", "tests/operator.json", "tests/smoke.json")
+        assert (game / f"target/inspection/{slug}.gbc").read_bytes()[0x143] == 0x80
+    finally:
+        config.write_text(original_config)
     with session(game, rgb, env, "record", "reserved") as send:
         send(dict(frames=4))
         occupied = game/"tests/golden/reserved-4.png"

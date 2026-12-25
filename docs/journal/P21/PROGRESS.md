@@ -37,3 +37,7 @@
 07:31 UTC. Local implementation bf346b5 passed the Mac and offline Linux checks. Both source formats were reproducible. The standard and native commands share the same game and reference images. The separate workflow check ran on the earlier main revision. Hosted branch CI, release authorization and physical verification remain pending.
 
 [Run record](run.json) · [Token accounting](token-usage.json) · [Blog notes](BLOG.md) · [Release draft](RELEASE.md)
+
+2026-12-25 18:35 UTC. Reviewed [PR #16](https://github.com/pmenglund/rgb/pull/16) at 2edcd5f. A review comment identified different startup modes for hybrid cartridges. The [Pocket contract](../../../compatibility/rgb-pocket/README.md#game-boy-color) and `pocket/session/src/worker.rs` both specify DMG for dual-mode. With a fresh Beacon Shift hybrid project, the native smoke test differed at 5,643 pixels on the dock. Default PyBoy differed at all 23,040 pixels. Explicit DMG mode passed the same reference.
+
+18:38 UTC. Shared the Studio machine loader with the native player and runner. New starters select the same mode for PyBoy playback and tests. The native suite passed 42 checks. The 214-step hybrid route, 23-step smoke test and two newly recorded checkpoints all passed `rgb test --compare`. The installed source CLI also passed the hybrid replay exercise. No golden image changed. Existing starters retain their local scripts.
