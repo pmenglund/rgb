@@ -324,8 +324,20 @@ fn main() -> io::Result<()> {
         } else {
             None
         };
-        let destination = single_path(tasks, "new-game [--name NAME] <directory>")?;
-        if let Err(error) = starter::create(&root, &destination, identity.as_deref()) {
+        let template =
+            if identity.is_some() && tasks.peek().map(String::as_str) == Some("--template") {
+                tasks.next();
+                tasks.next().ok_or_else(|| {
+                    io::Error::new(io::ErrorKind::InvalidInput, "missing template")
+                })?
+            } else {
+                "top-down".to_string()
+            };
+        let destination = single_path(
+            tasks,
+            "new-game [--name NAME [--template TEMPLATE]] <directory>",
+        )?;
+        if let Err(error) = starter::create(&root, &destination, identity.as_deref(), &template) {
             eprintln!(
                 "Could not create the game at {}: {error}",
                 destination.display()

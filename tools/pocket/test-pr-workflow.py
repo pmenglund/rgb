@@ -78,6 +78,9 @@ if ("working-directory: ${{ runner.temp }}" not in config
 fixtures = steps.split("        id: fixtures\n", 1)[1].split("        id: checks\n", 1)[0]
 smoke, summary = fixtures.split("rgb-pocket-host python3 -I -c '")
 code, upload = summary.split("' > \"$RUNNER_TEMP/pocket/multicart.json\"")
+if ("sh tools/pocket/verify-authoring.sh" not in smoke or "pocket/tools:/tools:ro" not in smoke
+        or "RGB_EMULATOR_PYTHON=/tmp/emu/bin/python" not in smoke):
+    raise ValueError("authoring must use the offline compiler and pinned PyBoy")
 if (smoke.count("--network none") != 2 or "sh tools/verify-multicart.sh --ci" not in smoke
         or "tools/test-arcade-switch.py saves /tmp/saves /builds/pocket/arcade/rgb-multicart.gbc" not in smoke
         or "if: github.event.repository.private && steps.fixtures.outcome == 'success'" not in upload
