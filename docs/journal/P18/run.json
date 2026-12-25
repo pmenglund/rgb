@@ -1,0 +1,67 @@
+{
+  "task_id": "P18",
+  "run_id": "native-20261225-064556",
+  "agent": "Codex",
+  "model": null,
+  "branch": "task/P15-native-migration",
+  "baseline_commit": "d16fd6d07bd575f5722e261aac1fdf39b7da8d37",
+  "implementation_commit": "07f49a63fd020218205f43a924746c79296a3ba3",
+  "result_commit": "51ad898cb6c909cdf6141b6dce646f7928fee636",
+  "timing_scope": "Shared P15 through P20 observation window. Count once. Separate task elapsed times unavailable.",
+  "start_utc": "2026-12-25T06:45:56+00:00",
+  "end_utc": "2026-12-25T07:12:40+00:00",
+  "wall_elapsed_seconds": 1604,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "token_total": null,
+  "usage_source": null,
+  "goal": "Package and install a native command in a disposable prefix",
+  "hypothesis": "An explicit source list and staged hash checks can preserve distribution safeguards.",
+  "dependencies": "P08 through P14, D03 through D08, existing RGB emulator and starter generator",
+  "environment": {
+    "os": "macOS arm64",
+    "rustc": "1.100.1 (20ddd0171)",
+    "cargo": "1.100.1 (3acc79c0c)",
+    "pyboy": "2.9.0"
+  },
+  "commands": [
+    "cargo fmt --check --manifest-path tools/native/Cargo.toml",
+    "cargo clippy --all-targets --locked --offline --manifest-path tools/native/Cargo.toml -- -D warnings",
+    "cargo test --locked --offline --manifest-path tools/native/Cargo.toml",
+    "rgb package --source OUT",
+    "rgb package --offline OUT",
+    "bin/rgb install --prefix TEMP_PREFIX",
+    "cargo run --locked --offline --manifest-path tools/native/Cargo.toml -- install --prefix TEMP_PREFIX"
+  ],
+  "verification": {
+    "host": "pass",
+    "rust_unit_tests": 32,
+    "rust_integration_tests": 5,
+    "lint": "pass",
+    "format": "pass",
+    "ci": "pending",
+    "linux": "pending",
+    "chromatic": "pending",
+    "original_hardware": "pending",
+    "benchmark": null
+  },
+  "outcome": "Both the final source archive and arm64 macOS host archive installed locally. The host command built the same production ROM, previewed it and passed three independent comparisons. Source archives matched across two outputs. Tampering and duplicate installation were refused. See artifacts.json.",
+  "attempts_and_failures": "macOS initially kept the symlink in the executable path. Canonicalizing it before bundle lookup fixed the installed command. An offline metadata query for the entire external Rust-GB tools workspace lacked aligned. The pinned cargo-gb build succeeded and emitted the actual compiler artifact list.",
+  "reviews": {
+    "review-security": "Added a native full-tree receipt with trusted adoption, target library checksums for source builds, cooperative directory locking and documentation of external write races. Existing valid legacy receipts remain usable with a coverage warning.",
+    "review-qa": "Added a Linux CI workflow, SDL dummy ROM and battery checks, process-level watcher lifecycle tests, USB discovery/lock, timeout and reset fault checks. Hosted execution is pending."
+  },
+  "human_interventions": [],
+  "limitations_and_next_steps": "No publication. Review number_prefix 0.4.0 MIT notice availability and the full distribution inventory before release. Linux archive testing remains pending.",
+  "publication_notes": [
+    "Running an installed link caught a path issue missed in the checkout.",
+    "Host bundles include the manifests and available license files of actual dependency builds."
+  ],
+  "publication": "private draft only",
+  "artifacts": [
+    "../P15/BLOG.md",
+    "../P15/PROVENANCE.md",
+    "../P16/replay.json",
+    "../P18/artifacts.json"
+  ]
+}
