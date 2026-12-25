@@ -65,7 +65,7 @@ def parse(argv, prog="cargo xtask chromatic"):
         new = tasks.add_parser("new", allow_abbrev=False, help="create a standalone Rust game")
         new.add_argument("directory", type=Path)
         new.add_argument("--name", help="package name (default derived from the directory)")
-        new.add_argument("--template", choices=("top-down", "blank", "platformer"), default="top-down")
+        new.add_argument("--template", choices=("top-down", "blank", "platformer", "dungeon"), default="top-down")
         dev = tasks.add_parser("dev", allow_abbrev=False, help="rebuild and restart the player on edits")
         dev.add_argument("--pyboy", action="store_true", help="use PyBoy even on macOS")
         test = tasks.add_parser("test", allow_abbrev=False, help="run headless PyBoy scenarios")

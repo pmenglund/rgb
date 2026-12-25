@@ -9,6 +9,12 @@ use std::{env, fs, path::PathBuf, process::Command};
 fn main() -> Result<()> {
     let mut args = env::args_os().skip(1);
     let first = args.next().ok_or("missing ROM")?;
+    if first == "--pixels" {
+        use std::io::Write;
+        let path = PathBuf::from(args.next().ok_or("missing reference PNG")?);
+        std::io::stdout().write_all(&assets::screenshot(&path)?)?;
+        return Ok(());
+    }
     if first == "--configure" {
         let project = project::Project::read()?;
         assets::compile(std::path::Path::new("assets"))?;

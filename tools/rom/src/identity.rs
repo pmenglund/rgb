@@ -11,7 +11,7 @@ pub fn validate(key: &str, slug: &str) -> Result<(), &'static str> {
     if key == "name"
         && matches!(
             slug.replace('-', "_").as_str(),
-            "rgb_hal" | "rgb_target" | "gb_rt"
+            "rgb_game" | "rgb_hal" | "rgb_target" | "gb_rt"
         )
     {
         return Err("choose a name that does not conflict with a starter dependency");
@@ -37,7 +37,9 @@ mod tests {
         ] {
             assert!(validate("output", invalid).is_err());
         }
-        for reserved in ["rgb-hal", "rgb_hal", "gb-rt", "gb_rt"] {
+        for reserved in [
+            "rgb-game", "rgb_game", "rgb-hal", "rgb_hal", "gb-rt", "gb_rt",
+        ] {
             assert!(validate("name", reserved).is_err());
             assert!(validate("output", reserved).is_ok());
         }
