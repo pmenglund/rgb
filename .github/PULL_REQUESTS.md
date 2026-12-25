@@ -3,6 +3,16 @@
 Open a draft to keep a change out of automatic merging. Mark it ready when
 it can ship. Foundation and RGB Pocket run on pull requests as before.
 
+[PR activity](workflows/pr-activity.yml) runs on open, reopen, push and
+ready-for-review events targeting main. Its signal job skips drafts. It
+has no token permissions and checks out no code. This keeps GitHub’s
+default public repository restriction on `pull_request_target` in place.
+
+[PR policy](workflows/pr-policy.yml) runs from main when the signal or
+either CI workflow finishes. A successful signal prompts a fresh check
+even when CI finished while the PR was a draft. It never counts as a
+required CI result. Changes to the policy take effect once merged into main.
+
 - For new PRs opened by @pmenglund from this repository, the PR policy
   checks the latest Foundation and RGB Pocket runs and the individual
   `reference` and `scripted` jobs. Both must pass for the PR head and
@@ -11,7 +21,11 @@ it can ship. Foundation and RGB Pocket run on pull requests as before.
   the head SHA. Runs triggered by another account do not qualify.
 - Everyone else's ready PRs request review from @pmenglund and stay open
   for manual review and merge, even after approval. A new push requests
-  review again if the owner is no longer a requested reviewer.
+  review again if the owner is no longer a requested reviewer. The review
+  job matches the open PR by source repository, branch and commit, including
+  forks where the workflow event can omit the PR number. If GitHub requires
+  approval to run a fork workflow, first approve the run. Resolve merge
+  conflicts before relying on a pull request event.
 - PRs opened before the policy workflow was registered remain manual.
   If main moved or a check is stale, update the branch and let CI run
   again. Resolve any conflicts before marking the change ready.
@@ -19,10 +33,8 @@ it can ship. Foundation and RGB Pocket run on pull requests as before.
   merge job uses only trusted main and GitHub metadata. The review job
   can request review but cannot merge.
 
-GitHub Free on a private personal repository cannot enforce branch
-protection. Anyone with write access could still merge manually or push
-directly. Keep write access limited to the owner. If protection becomes
-available, configure a server-side rule before granting others write access.
+This automation does not enforce branch protection. Keep write access
+limited to the owner and use server-side rules to enforce merge requirements.
 
 Merges made with the workflow token do not fire push workflows. The policy
 sends the PR number and merge commit in the `rgb-owner-merged` repository
@@ -35,6 +47,21 @@ Run `python3 -B .github/scripts/test_owner_merge.py` and
 `python3 -B tools/pocket/test-live-workflow.py` to test the policy and
 revision checks offline. Run `actionlint .github/workflows/*.yml` to
 check the workflows.
+
+## Check a draft marked ready after CI
+
+If the draft already has green Foundation and RGB Pocket runs, mark it
+ready once. Look for a new **PR activity** run on the same head commit
+and then a **PR policy** run on main. The latter runs under the default
+branch, so use the repository’s Actions tab to find it. The owner-merge
+job log explains a hold or records the merge commit. A second push or
+a new run of either expensive check is unnecessary when the successful
+runs still match both revisions.
+
+If no signal starts, check the PR for merge conflicts or pending workflow
+approval. If the policy reports stale checks, compare the head and base
+of each CI run with the current PR before retrying. Keep the public
+repository restrictions enabled.
 
 ## Recover a missing dispatch
 
