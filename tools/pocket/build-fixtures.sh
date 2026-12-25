@@ -4,6 +4,15 @@ set -eu
 out=${1:?supply a fresh output directory}
 mkdir "$out"
 export RGB_POCKET_BUILDS="$out" RGB_POCKET_FIXTURES="$out/fixtures" CARGO_NET_OFFLINE=true
+# The Pocket target image supplies Clippy and rustdoc through host rustup.
+# Use the pinned SM83 PATH again for parity against Python's reference packers.
+(
+    export PATH="/usr/local/cargo/bin:$PATH"
+    cargo fmt --manifest-path tools/rom/Cargo.toml -- --check
+    cargo clippy --offline --locked --manifest-path tools/rom/Cargo.toml --all-targets -- -D warnings
+    cargo test --offline --locked --manifest-path tools/rom/Cargo.toml --lib --bins
+)
+python3 -B tools/test-rom-tools.py
 sh tools/build-demo.sh "$out/p01/rust"
 sh tools/build-pressure-plate.sh "$out/p02"
 # The offline target container has no emulator. Bind this build to the exact

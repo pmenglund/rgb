@@ -5,7 +5,7 @@ case "${1:---full}" in
     *) echo 'expected --smoke, --full or --ci' >&2; exit 2 ;;
 esac
 if [ "$mode" != --ci ]; then
-    . tools/multicart-env.sh
+    . tools/target-env.sh
     sh tools/check-target-toolchain.sh
 fi
 python=${RGB_EMULATOR_PYTHON:?set RGB_EMULATOR_PYTHON to the pinned PyBoy interpreter}

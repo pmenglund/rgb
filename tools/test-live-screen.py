@@ -62,7 +62,7 @@ def session(tmp, game, *args):
     driver.chmod(0o700)
     env = dict(os.environ, RGB_EMULATOR_PYTHON=str(driver), SDL_VIDEODRIVER="dummy",
                SDL_AUDIODRIVER="dummy", CARGO_NET_OFFLINE="true")
-    proc = subprocess.Popen(["./play", *args], cwd=game, env=env, stdin=subprocess.PIPE,
+    proc = subprocess.Popen(["./play", "--pyboy", *args], cwd=game, env=env, stdin=subprocess.PIPE,
                             text=True, start_new_session=True)
     try:
         yield proc

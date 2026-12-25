@@ -4,37 +4,53 @@ Walk onto the square switch and the barred door opens. The game rules are in [sr
 
 ## Build and play
 
-Install the pinned SM83 Rust compiler, `cargo-gb` and PyBoy once. Follow `docs/journal/T01/BUILD.md` from the RGB checkout that created this game, including its shell exports. [Toolchain setup at the pilot revision](https://github.com/pmenglund/rgb/blob/c4374cdba4cd87fee966485c384011e7e3880a5c/docs/journal/T01/BUILD.md)
+Run `rgb setup` once, then `rgb doctor` to check the compiler, packager and player. If you use the checkout launcher, run `tools/rgb setup` and `tools/rgb doctor` from the RGB checkout that created this game. See the setup section in that checkout’s README for prerequisites.
 
-Cargo resolves the pinned Rust-GB runtime from the included lockfile. With a new dependency cache, run `cargo fetch --locked` once while online.
+- **macOS** — The launcher opens RGB Pocket. To select another build, set `RGB_POCKET_APP` to the absolute path of `RGBPocket.app`. Run `rgb setup --pyboy` once to enable `./play --pyboy` for an independent check.
+- **Linux** — Setup includes the pinned PyBoy environment.
 
-From this directory:
+The launcher discovers the tools under `~/.local/share/rgb/sm83` and checks them against this project’s `reference/rust-target.json`. No shell exports are needed. You can still use an existing pinned toolchain on PATH.
+
+From this directory, run the following commands to build and play.
 
 ```sh
-./play
+rgb build
+rgb play
 ```
 
-On macOS and Linux, `./play` builds the game with Cargo and opens it in PyBoy. To build the cartridge on its own, run `cargo gb build`. The ROM is `target/pressure-plate.gb`. Use the arrow keys. Release each direction before pressing it again.
+You can also run `./play --build-only` and `./play` directly. Each production build saves a ROM in `target/cartridge/`. Older projects without `rgb.toml` use `target/cartridge.gb`. Run `rgb load --dry-run` to check it offline or `rgb load` to preview it and confirm a cartridge write. Play and inspection leave this copy alone, so remember to rebuild after edits. Keep `.rgb-project` when moving this directory.
 
-To play in **RGB Pocket** on macOS, build with `cargo gb build`. In the RGB checkout,
-open `apps/RGBPocket/RGBPocket.xcodeproj` and run the RGBPocket scheme.
-Choose **File → Open Cartridge** and select your game's `target/pressure-plate.gb`.
-For inspection, run `./play --inspect` once, close PyBoy and open
-`target/inspection/pressure-plate.gb` in Pocket. Keep its sibling
-`.inspect.json` file alongside it. **Game → Copy Session Path** gives you the
-path for the MCP observer described in the RGB checkout's `pocket/mcp/README.md`.
-Only grant control when you want Codex to operate the game. Use **Reclaim Control**
-and Command-P to resume playing yourself.
-
-While playing in PyBoy, ask a local Codex chat with access to this project, “What’s on the game screen?” The launcher prints the path to `target/rgb-emulator/screen.png`. Codex can open it again after you move. Run `./tools/rgb-emulator --screen` to check that this project is sharing a live image. Closing the window ends sharing.
+Use the arrow keys. Release each direction before pressing it again.
 
 In the original game, press **Right, Down** to open the door. Press **Up, Right, Right, Right** to pass through.
 
+## Project settings
+
+For a game created with `rgb new my-game`, edit `rgb.toml` and run `rgb build`.
+
+```toml
+[game]
+name = "my-game"
+title = "MY GAME"
+output = "my-game"
+target = "dmg"
+```
+
+- `name` sets the Rust package name. Moving the folder leaves it unchanged.
+- `title` sets the cartridge header. Use 1–15 printable ASCII characters. The generated title uses the first 15 characters of the uppercased package name with spaces for separators.
+- `output` sets the production filename without the extension, here `target/cartridge/my-game.gb`. Both `name` and `output` start with a lowercase letter and allow up to 64 lowercase letters, digits, underscores or hyphens.
+- `target` sets the hardware flag and extension. Use `dmg` for Game Boy (`.gb`), `hybrid` for both models (`.gbc`) or `cgb` for Game Boy Color only (`.gbc`). This changes the header. You implement any color features in your game.
+
+Build and play update the package name in `Cargo.toml` and the title and color flag in `header.toml` from these settings. The inspection ROM uses the package name. Only a production build updates `target/cartridge/build.json`. If you edit the settings or replace the saved ROM, `rgb load` asks for a fresh build.
+
 ## Inspect game state with Codex
 
-Close any running game and start `./play --inspect`. Ask Codex “Where is the player, and does the door look the way the game thinks it should?” From the game directory, `./tools/rgb-emulator --inspect` prints the player’s tile coordinates, the door latch, a game update counter, an emulator frame number and the path to a saved PNG. That PNG stays fixed as you keep playing. Each explicit capture is saved under `target/rgb-emulator/`.
+Close the game and run `rgb play --inspect` or `./play --inspect`. Ask Codex “Where is the player, and does the door look the way the game thinks it should?”
 
-The game publishes the state for the completed display frame. Its next update can already be queued for the following scanout. A one-byte selector commits the finished snapshot in work RAM. The host reads those bytes and the completed display between emulator ticks. The inspection cartridge and its ROM-specific field layout are saved together in `target/inspection/`. A plain `cargo gb build` creates the regular cartridge without the snapshot. [Game publisher](src/inspection.rs)
+- **RGB Pocket** — Choose **Game → Copy Session Path** and attach the read-only MCP observer described in `pocket/mcp/README.md` in the RGB checkout. The `game` object contains `player_x`, `player_y`, `door_open` and `game_update`. The observer can also see the screen in ordinary play. You only need to grant control for input.
+- **PyBoy** — Use `./play --pyboy --inspect` to select this mode explicitly. From the game directory, `./tools/rgb-emulator --inspect` saves a PNG and prints its path with the matching game state and emulator frame. In either PyBoy mode, `./tools/rgb-emulator --screen` locates the live PNG. Closing the window ends sharing.
+
+The game publishes the state for the completed display frame. Its next update can already be queued for the following scanout. A one-byte selector commits the finished snapshot in work RAM. The host reads those bytes and the completed display between emulator ticks. The inspection cartridge and its ROM-specific field layout are saved together in `target/inspection/`. A plain `./play --build-only` creates the regular cartridge without the snapshot. [Game publisher](src/inspection.rs)
 
 ### Ask about your own game rules
 
@@ -68,4 +84,4 @@ Close the emulator and run `./play` again. From the start, **Right** now opens t
 
 The game and bundled RGB crates use the MIT license in your generated project’s `LICENSE` file. Cargo fetches the [pinned Rust-GB runtime](https://github.com/zlfn/rust-gb/tree/1f4c0856e13ec4d71f801899e0c64f78cd94e924) separately. The linked runtime, Rust core and compiler builtins retain their notices. Build the cartridge for local play. Rights to redistribute the logo in the pinned startup header remain unresolved. You can find the notices in your game’s `LICENSES/` directory.
 
-The host-side play command uses the separately installed PyBoy 2.9.0 (LGPL-3.0-only). [PyBoy framebuffer API](https://docs.pyboy.dk/api/screen.html)
+The PyBoy launcher uses the separately installed PyBoy 2.9.0 (LGPL-3.0-only). [PyBoy framebuffer API](https://docs.pyboy.dk/api/screen.html)

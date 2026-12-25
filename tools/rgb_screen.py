@@ -10,7 +10,7 @@ from tempfile import NamedTemporaryFile
 from time import monotonic
 
 from frame_png import read_inspection, write_capture
-from game_inspection import load_layout, package, read_state
+from game_inspection import load_layout, read_state
 
 
 @contextmanager
@@ -63,8 +63,6 @@ def play(rom, directory):
         except BlockingIOError:
             raise SystemExit("An emulator is already sharing this project's screen.")
         screen.unlink(missing_ok=True)
-        if os.environ.get("RGB_INSPECT_BUILD") == "1":
-            rom = package(rom)
         descriptor = rom.with_suffix(".inspect.json")
         layout = None
         cartridge = str(rom)

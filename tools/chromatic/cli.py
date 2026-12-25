@@ -4,6 +4,7 @@ import argparse
 from datetime import datetime, timezone
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -42,7 +43,7 @@ def find_game(name):
 def parse(argv, prog="cargo xtask chromatic"):
     parser = argparse.ArgumentParser(
         prog=prog, allow_abbrev=False,
-        description="RGB Codex cartridge tools. Finish playing before a live operation. "
+        description="RGB development and cartridge tools. Finish playing before a live operation. "
                     "Flash and restore are offline previews until --apply is supplied.",
         epilog=f"Try {prog} list or {prog} load starforge --dry-run")
     tasks = parser.add_subparsers(dest="action", required=True)
@@ -51,13 +52,31 @@ def parse(argv, prog="cargo xtask chromatic"):
                             description="Check the game offline, then ask before replacing the "
                                         "cartridge. A full backup is made by default.", allow_abbrev=False)
     load.add_argument("game", nargs="?", metavar="GAME_OR_FOLDER",
-                      help="game name, ROM file, or directory to browse (default: games/)")
+                      help="game name, ROM file or directory (defaults to the project build or games/)")
     load.add_argument("--dry-run", action="store_true", help="preview without USB access")
     backups = load.add_mutually_exclusive_group()
     backups.add_argument("--backup", type=Path, help="new backup directory (default under ~/RGB Backups)")
     backups.add_argument("--no-backup", action="store_true",
                          help="skip the game and save backup for this load only")
-    tasks.add_parser("doctor", help="check USB, loader and cached image without interrupting play")
+    if prog == "rgb":
+        new = tasks.add_parser("new", allow_abbrev=False, help="create a standalone Rust game")
+        new.add_argument("directory", type=Path)
+        new.add_argument("--name", help="package name (default derived from the directory)")
+        tasks.add_parser("build", help="build the current game for the cartridge")
+        play = tasks.add_parser("play", allow_abbrev=False, help="build and play the current game")
+        play.add_argument("--inspect", action="store_true", help="publish game state for inspection")
+        play.add_argument("--pyboy", action="store_true", help="use PyBoy even on macOS")
+        setup = tasks.add_parser("setup", allow_abbrev=False, help="prepare the pinned game development tools")
+        setup.add_argument("--from-source", action="store_true", help="build a missing compiler from pinned sources")
+        setup.add_argument("--offline", action="store_true", help="use only installed tools and cached inputs")
+        diagnose = tasks.add_parser("doctor", allow_abbrev=False, help="check development tools without using USB")
+        diagnose.add_argument("--json", action="store_true", help="print machine-readable checks")
+        mode = diagnose.add_mutually_exclusive_group()
+        mode.add_argument("--hardware", action="store_true", help="run the original cartridge diagnostics only")
+        for command in (setup, mode):
+            command.add_argument("--pyboy", action="store_true", help="require PyBoy also on macOS")
+    else:
+        tasks.add_parser("doctor", help="check USB, loader and cached image without interrupting play")
     tasks.add_parser("probe", help="temporarily start Cart Clinic and identify the cartridge")
     tasks.add_parser("backup", help="back up the full ROM and save twice and compare").add_argument(
         "directory", type=Path, help="new private directory")
@@ -112,6 +131,8 @@ def load_game(args):
     data = read(path, CAPACITY)
     validate_rom(data)
     sha = digest(data)
+    if getattr(args, "project_hash", None) is not None and args.project_hash != sha:
+        raise ValueError("Cartridge changed since the build. Run rgb build")
     directory = None
     if not args.no_backup:
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%fZ")
@@ -271,11 +292,78 @@ def execute(args, *, show_json=True):
     return 0
 
 
+def project():
+    marker = Path(".rgb-project")
+    if not os.path.lexists(marker):
+        return False
+    version = read(marker, 64)
+    if version not in (b"rgb-starter-v1\n", b"rgb-starter-v2\n"):
+        raise ValueError("Unrecognized .rgb-project format")
+    return 2 if version == b"rgb-starter-v2\n" else 1
+
+
+def project_cartridge(version):
+    # Only consume a bounded, fixed-location receipt. Never execute project code on load.
+    target = Path("target")
+    if target.is_symlink():
+        raise ValueError("Refusing a symlinked target")
+    if version == 1:
+        rom = target / "cartridge.gb"
+        expected = None
+    else:
+        folder = target / "cartridge"
+        if folder.is_symlink():
+            raise ValueError("Refusing a symlinked cartridge directory")
+        try:
+            info = json.loads(read(folder / "build.json", 1024), object_pairs_hook=unique_fields)
+            config = read(Path("rgb.toml"), 65536)
+        except FileNotFoundError:
+            raise ValueError("No production cartridge. Run rgb build in this game first") from None
+        if (not isinstance(info, dict) or info.get("project_sha256") != digest(config)
+                or not isinstance(info.get("file"), str)
+                or not re.fullmatch(r"[a-z][a-z0-9_-]{0,63}\.gbc?", info["file"])
+                or not isinstance(info.get("rom_sha256"), str)):
+            raise ValueError("Stale or invalid build record. Run rgb build")
+        rom, expected = folder / info["file"], info["rom_sha256"]
+    if rom.is_symlink() or not rom.is_file():
+        raise ValueError("No production cartridge. Run rgb build in this game first")
+    return str(rom), expected
+
+
+def development_command(args):
+    if args.action == "new":
+        dest = args.directory.expanduser().absolute()
+        name = args.name
+        if name is None:
+            name = re.sub("[^a-z0-9]+", "-", dest.name.lower()).strip("-")
+            if not name or name[0].isdigit():
+                name = "game-" + name if name else "game"
+            name = name[:64].rstrip("-")
+        return subprocess.run(["cargo", "xtask", "new-game", "--name", name, dest],
+                              cwd=GAMES.parent).returncode
+    if not project():
+        raise ValueError("Run this inside a game created with rgb new DIRECTORY")
+    if args.action == "build":
+        return subprocess.run(["./play", "--build-only"]).returncode
+    flags = [flag for flag in ("--pyboy", "--inspect") if getattr(args, flag[2:])]
+    return subprocess.run(["./play", *flags]).returncode
+
+
 def main(prog="cargo xtask chromatic"):
     try:
-        return execute(parse(sys.argv[1:] or ["--help"], prog))
+        args = parse(sys.argv[1:] or ["--help"], prog)
+        if prog == "rgb" and args.action in ("setup", "doctor") and not getattr(args, "hardware", False):
+            from development import run
+            return run(GAMES.parent, args)
+        if prog == "rgb" and args.action in ("new", "build", "play"):
+            return development_command(args)
+        if prog == "rgb" and args.action == "load" and args.game is None:
+            version = project()
+            if version:
+                args.game, args.project_hash = project_cartridge(version)
+        return execute(args)
     except (OSError, ValueError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
-        sys.exit(f"Chromatic error: {exc}")
+        sys.exit(f"{'RGB' if prog == 'rgb' else 'Chromatic'} error: {exc}")
 
 
 if __name__ == "__main__":

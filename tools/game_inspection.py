@@ -124,3 +124,9 @@ def read_state(gb, layout):
             raise ValueError("invalid Boolean in the published game state")
         values[field["name"]] = bool(value) if kind == "bool" else value
     return {"rom_sha256": layout["rom_sha256"], "emulator_frame": gb.frame_count, "state": values}
+
+
+if __name__ == "__main__":
+    import sys
+
+    print(package(Path(sys.argv[1])))

@@ -31,7 +31,6 @@ if [ "$example" = demo-rom ]; then
     mkdir -p "$dir/demo" "$dir/tools"
     cp "$src/build.rs" "$dir/$src/"
     cp demo/room.json "$dir/demo/"
-    cp tools/room-assets.py "$dir/tools/"
 fi
 
 if [ "${3-}" = named ]; then

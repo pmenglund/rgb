@@ -3,6 +3,8 @@
 set -eu
 output=${1:-target/p01/rust}
 sh tools/check-target-toolchain.sh
+RGB_ROM_TOOL=$(sh tools/rom-tool --path)
+export RGB_ROM_TOOL
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 trap 'exit 1' HUP INT TERM
@@ -15,5 +17,5 @@ else
 fi
 (cd "$workspace/examples/demo-rom" && CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="$workspace/target" cargo gb build)
 cmp "$workspace/Cargo.lock" examples/demo-rom/Cargo.lock
-python3 tools/package-demo.py "$workspace/examples/demo-rom/target" "$llvm" "$output"
+"$RGB_ROM_TOOL" demo "$workspace/examples/demo-rom/target" "$llvm" "$output"
 echo "$output/lantern-room.gb"

@@ -23,6 +23,9 @@ case "${1:-}" in
         cp reference/rust-target.json "$mount/reference/"
         cp tools/build-sm83-toolchain.sh "$mount/tools/"
         cp tools/pocket/prepare-target.sh tools/pocket/export_toolchain.py "$mount/tools/pocket/"
+        mkdir -p "$mount/tools/rom/src"
+        cp tools/rom/Cargo.toml tools/rom/Cargo.lock "$mount/tools/rom/"
+        touch "$mount/tools/rom/src/lib.rs"
         cp pocket/Cargo.toml pocket/Cargo.lock "$mount/pocket/"
         for package in pocket/ffi pocket/session pocket/mcp crates/rgb-emulator crates/rgb-hal \
             crates/rgb-target crates/rgb-vm examples/demo-rom examples/pressure-plate-rom; do
@@ -39,12 +42,23 @@ case "${1:-}" in
         mount="$work/inputs"
         mkdir -p "$work/image/tools/pocket" "$work/tools" "$work/cache" "$work/builds" "$work/out"
         cp tools/pocket/Dockerfile tools/pocket/contract-requirements.txt "$work/image/tools/pocket"
+        # Resolve the exact signed package lists expected by both dpkg checks.
+        awk '
+            /^RUN apt-get update/ {
+                print "RUN sed -i \"s|http://deb.debian.org/|https://snapshot.debian.org/archive/|g; /^URIs:/s|.*|&/20261209T000000Z/|\" /etc/apt/sources.list.d/debian.sources"
+                sub(/apt-get update/, "apt-get -o Acquire::Check-Valid-Until=false update")
+                count++
+            }
+            { print }
+            END { if (count != 2) exit 1 }
+        ' tools/pocket/Dockerfile > "$work/image/tools/pocket/Dockerfile"
         for stage in host target; do
             docker build --platform linux/amd64 --target "$stage" -t "rgb-pocket-$stage" \
                 -f "$work/image/tools/pocket/Dockerfile" "$work/image"
         done
         run -v "$work/cache:/cache" -e CARGO_HOME=/cache rgb-pocket-host \
             cargo fetch --locked --manifest-path pocket/Cargo.toml
+        run -v "$work/tools:/tools" rgb-pocket-target cargo fetch --locked --manifest-path tools/rom/Cargo.toml
         mkdir "$work/wheels"
         cp tools/emulator-requirements.txt "$mount/tools/"
         run -v "$work/wheels:/wheels" rgb-pocket-host python3 -m pip download --no-cache-dir \

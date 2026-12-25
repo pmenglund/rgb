@@ -23,9 +23,10 @@ class Toolchain(unittest.TestCase):
             tools = root / "tools"
             tools.mkdir()
             shutil.copyfile("tools/build-multicart.sh", tools / "build-multicart.sh")
-            for script in ("multicart-env.sh", "check-target-toolchain.sh"):
+            for script in ("target-env.sh", "check-target-toolchain.sh"):
                 (tools / script).touch()
-            (tools / "package-multicart.py").write_text("""
+            (tools / "rom-tool").write_text('echo "$PWD/tools/fake-rom"\n')
+            (tools / "fake-rom").write_text("""#!/usr/bin/env python3
 import json, os, pathlib, sys
 work = pathlib.Path(sys.argv[2])
 if sys.argv[1] == "prepare":
@@ -35,6 +36,7 @@ else:
     print(json.dumps([sys.argv[4], os.environ["RUSTFLAGS"],
                       os.environ.get("CARGO_ENCODED_RUSTFLAGS")]))
 """)
+            (tools / "fake-rom").chmod(0o700)
             example = root / "examples/multicart-rom"
             example.mkdir(parents=True)
             (example / "Cargo.lock").touch()
@@ -73,7 +75,7 @@ else:
             pin = json.loads(Path("reference/rust-target.json").read_text())["rust"]["commit"]
             env = dict(HOME=tmp, PATH=f"{home}:{os.environ['PATH']}")
             script = """
-                . tools/multicart-env.sh
+                . tools/target-env.sh
                 command -v rustc
                 printf '%s\\n' "${RGB_EMULATOR_PYTHON:-unset}"
             """
@@ -94,7 +96,7 @@ else:
             (emulator / "python").symlink_to(host)
             self.assertEqual(selected(), [str(stage / "rustc"), str(emulator / "python")])
             rejected = subprocess.run(
-                ["sh", "-eu", "-c", ". tools/multicart-env.sh; sh tools/check-target-toolchain.sh"],
+                ["sh", "-eu", "-c", ". tools/target-env.sh; sh tools/check-target-toolchain.sh"],
                 env=env,
                 text=True,
                 capture_output=True,

@@ -1,6 +1,6 @@
 # Reproduce the T01 boot test
 
-Run the commands from the RGB repository root with Git, jq, a current stable Cargo and rustc, a C/C++ build toolchain, CMake, Ninja and CPython 3.13. Build outside the checkout. For a persistent installation used automatically by `cargo xtask multicart` and `cargo xtask verify-multicart`, replace the `BUILD=$(mktemp -d)` line below with `BUILD="$HOME/.local/share/rgb/sm83"` and run `mkdir -p "$BUILD"`. Use an empty directory for a fresh setup. Other target tasks still use the PATH exports below. F01's host check remains available through `cargo xtask verify`.
+Run the commands from the RGB repository root with Git, jq, stable Cargo and rustc 1.89 or later, a C/C++ build toolchain, CMake, Ninja and CPython 3.13. Build outside the checkout. For a persistent installation used by target tasks and generated games, replace the `BUILD=$(mktemp -d)` line below with `BUILD="$HOME/.local/share/rgb/sm83"` and run `mkdir -p "$BUILD"`. Use an empty directory for a fresh setup. Use the exports below for custom locations and direct `cargo gb` commands. [Automated setup](../../../README.md#set-up-game-development) handles the default installation. F01's host check remains available through `cargo xtask verify`.
 
 ## Build the existing compiler
 
@@ -20,6 +20,7 @@ The upstream bootstrap verifies its stage-zero compiler downloads and builds its
 ```sh
 cargo install --locked --root "$BUILD/packager" --git https://github.com/zlfn/rust-gb --rev "$(jq -r .rust_gb.commit reference/rust-target.json)" cargo-gb
 cargo fetch --locked --manifest-path examples/boot-rom/Cargo.toml
+cargo fetch --locked --manifest-path tools/rom/Cargo.toml
 python3.13 -m venv "$BUILD/emulator"
 "$BUILD/emulator/bin/python" -m pip install --require-hashes --only-binary=:all: -r tools/emulator-requirements.txt
 ```

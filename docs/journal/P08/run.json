@@ -1,0 +1,72 @@
+{
+  "task": "P08",
+  "run_id": "20261225-005559",
+  "agent": "Codex",
+  "model": null,
+  "started_utc": "2026-12-25T00:55:59Z",
+  "ended_utc": "2026-12-25T01:11:22Z",
+  "elapsed_seconds": 923,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "branch": "task/P08-setup-doctor",
+  "baseline": "c41305e147d321320d6a1761325d3ed86d9a7705",
+  "result_commit": null,
+  "goal": "Prepare and diagnose game development from a host shell without configuring toolchain exports.",
+  "hypothesis": "The same per-command tool discovery can serve the checkout and a relocated game with no global changes to PATH.",
+  "environment": [
+    "macOS arm64",
+    "Xcode 27.3",
+    "Rust and Cargo 1.100.1",
+    "Python 3.9.6, 3.13.15 and 3.14.3",
+    "PyBoy 2.9.0",
+    "PyInstaller 6.22.3"
+  ],
+  "commands": [
+    "tools/rgb setup --offline --pyboy",
+    "tools/rgb doctor --json",
+    "cargo xtask verify with the pinned reference archives in RGB_ARCHIVE_DIR",
+    "cargo xtask verify-starter verify-live-screen verify-target",
+    "cargo xtask pressure-plate demo lost-raven",
+    "cargo xtask multicart lost-raven pressure-plate lantern-room",
+    "cargo xtask new-game followed by ./play --build-only and ./play --inspect in a fresh game",
+    "python3 -B tools/test_development.py",
+    "python3 -B tools/test-starter.py --launchers",
+    "cargo fmt --all -- --check, shell syntax checks and git diff --check",
+    "Rebuild the local one-file CLI using the D08 PyInstaller spec and hook with the checkout location",
+    "rgb doctor --pyboy",
+    "rgb setup --offline --pyboy"
+  ],
+  "tests": {
+    "workspace": "Passed, including Clippy, rustfmt, Rust and Python tests and pinned C reference digest.",
+    "target": "Passed original and edited games, inspection fault control, live screen and boot tests.",
+    "setup": "Reused existing pinned compiler, cargo-gb and PyBoy. Built Pocket from the cached host dependencies, then repeated offline setup.",
+    "launch": "Verified the running macOS instance selected the installed app and the inspected cartridge. Closed the test instance.",
+    "usb_sessions": 0,
+    "development_tests": 10,
+    "chromatic_tests": 55,
+    "installed": "Backed up the prior CLI and verified the replacement signature, 34 game entries, doctor and offline setup from outside the checkout."
+  },
+  "sha256": {
+    "pressure-plate.gb": "50692b0c5b47b470c18da51aed9fcaa0435b1d01eea5dd139cedcf6b91b2136d",
+    "inspection/pressure-plate.gb": "2484ebc17c462c963d1516568204134b168157a5de58aa763a2d3907cfde6f7a",
+    "lantern-room.gb": "69b2fee70729be3af7cf4d55bb99a90eade4ccc0a55ad2dfb9680268e12d7fd3",
+    "lost-raven.gbc": "e5f1a5863121febd98a69d7e029f7c14724bfa0f52a3ec48634aa28867be7f78",
+    "rgb-multicart.gbc": "76680fc019a6efd2dd673b7c08a4b646638912720be2de98bdce296744f16258",
+    "installed_cli": "5601d3c859c74d3031e4dcb8825b56e7c0ee9995b474e784eafa74f3a1e5019b"
+  },
+  "failed_attempts": [
+    "Fetching the unprepared Arcade manifest with --locked failed. Its generated workspace uses the three standalone games' locked external packages.",
+    "Artwork used the system Python without strict zip support. Selected the available newer interpreter.",
+    "A simulated venv nested its bin directory incorrectly. Corrected the fixture and reran it.",
+    "Sandbox blocked the packaged CLI startup semaphore. Repeated outside it with scoped approval.",
+    "Strict bundle signing validation does not apply successfully to the local Pocket build with CODE_SIGNING_ALLOWED=NO. The app launched locally."
+  ],
+  "human_interventions": [],
+  "limitations": "No fresh compiler download, native Linux run or hosted CI. Existing starters retain their original launchers. Direct cargo gb commands still depend on PATH.",
+  "publication": "One target environment serves both launchers. A real artwork build exposed a Python mismatch. Keep private paths, CLI binary, app and cartridges local.",
+  "review": {
+    "review-qa": "Required a compatible artwork interpreter and verified every pinned PyBoy environment version. Added tests for both mismatches.",
+    "review-security": "Checked ownership and write permissions of managed roots. Saved hashes outside the tool directory on trusted setup and tested detection of changed tools even with replaced metadata. This is local change detection. No signed upstream compiler manifest is available here."
+  }
+}

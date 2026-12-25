@@ -1,0 +1,109 @@
+{
+  "task": "P10",
+  "run": "2026-12-25-game-projects",
+  "agent": "Codex",
+  "model": null,
+  "start_utc": "2026-12-25T02:02:10+00:00",
+  "end_utc": "2026-12-25T02:33:08+00:00",
+  "elapsed_seconds": 1858,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "baseline": "6152c40ef19deee696dfd1606d4564f04838d029",
+  "combined_starter": "514579ef2422e40033fbdd1a679e4113e1ba29c7",
+  "ci_fix": "97039a84132f617a8e2a3e778f2281a8ed295f9b",
+  "identity": "c9d9afd87be0ee73d4a53bb4a442f8dffa443b80",
+  "result_commit": null,
+  "branch": "task/P10-game-projects",
+  "pull_request": "https://github.com/pmenglund/rgb/pull/10",
+  "goal": "Validate the combined CLI on hosted Linux, give new games their own identity and ship authenticated prebuilt compilers.",
+  "hypotheses": [
+    "The two archive layouts can use one verifier.",
+    "The target header can be configured without changing the Pressure Plate oracle."
+  ],
+  "host": "Darwin 27.3.0 arm64",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)",
+  "bootstrap": {
+    "jobs": 8,
+    "cmake": "3.31.6",
+    "ninja": "1.11.1.4",
+    "reported_seconds": 710
+  },
+  "pins": {
+    "rust": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+    "llvm": "3363179afe9a06272d1da3036476767a0232f4ba",
+    "x86_64-unknown-linux-gnu": {
+      "release": "pocket-sm83-linux-09f8570-v1",
+      "file": "sm83-linux-amd64.tar.gz",
+      "bytes": 281305230,
+      "sha256": "7905fb290ded8b150851b38635e0d83ae3f4276086243a102571ef7b7ccb9ce4"
+    },
+    "aarch64-apple-darwin": {
+      "release": "sm83-macos-09f8570-v1",
+      "file": "sm83-macos-arm64.tar.gz",
+      "bytes": 223187687,
+      "sha256": "fe872b62ba1ca40da8af894f7c2d155e1fae5e45884d6bca1ab2b0b25bdfbc4a"
+    }
+  },
+  "mac_archive_files": 111,
+  "commands": [
+    "cargo fmt --all -- --check",
+    "cargo clippy --workspace --all-targets --offline --locked -- -D warnings",
+    "cargo test --workspace --locked --offline",
+    "cargo xtask verify",
+    "cargo xtask verify-starter verify-live-screen verify-target",
+    "cargo xtask verify-rom-tools",
+    "python3 -B tools/test_development.py",
+    "python3 -B tools/pocket/test-pr-workflow.py",
+    "python3 -B tools/pocket/test-live-workflow.py",
+    "python3 -B tools/pocket/test-compiler-cache.py",
+    "sh tools/run-target.sh sh tools/pocket/build-fixtures.sh OUTPUT",
+    "RGB_BUILD_JOBS=8 sh tools/build-sm83-toolchain.sh SOURCE",
+    "python3 -B tools/pocket/pack-compiler.py --macos SOURCE ARCHIVE",
+    "tools/rgb setup --offline --pyboy",
+    "tools/rgb doctor --json",
+    "tools/rgb new \"Moon Jump\"",
+    "rgb build",
+    "rgb load --dry-run"
+  ],
+  "linux_container": [
+    "tools/rgb setup",
+    "tools/rgb setup --offline",
+    "tools/rgb doctor --json",
+    "tools/rgb new \"Moon Jump\"",
+    "rgb build",
+    "rgb load --dry-run"
+  ],
+  "results": {
+    "local": "passed",
+    "developer_tests": 18,
+    "mac_boot_sha256": "41b491ae0f444715533d30b414fe01907ed18e4257ad1efda412c3300180275a",
+    "linux_and_mac_moon_jump_sha256": "791e934cf3860a8653e519cdbb35a53814ec8676f9dd7844ff38fc87c0321050",
+    "hardware": null,
+    "benchmark": null,
+    "foundation": "https://github.com/pmenglund/rgb/actions/runs/51708050498",
+    "pocket": "https://github.com/pmenglund/rgb/actions/runs/51708050489"
+  },
+  "failures": [
+    "Debian mirror drift stopped Pocket before checkout. A signed snapshot reproduced the two full package hashes.",
+    "Fixed test padding escaping and selected Python 3.13 on PATH for child processes.",
+    "Rejected the old local compiler for publication. Omitted unrelated bootstrap sanitizer runtimes with upstream runner paths."
+  ],
+  "human_interventions": [
+    "Owner chose a clean Mac rebuild with neutral paths before publication."
+  ],
+  "decisions": [
+    "Keep the legacy generated project contract for existing games. Derive new CLI project names from the directory.",
+    "Authenticate the full archive before extraction. Retain source builds behind an explicit flag."
+  ],
+  "limits": [
+    "The release packages the compiler and LLVM tools. cargo-gb still builds locally.",
+    "The Apple Silicon package is ad hoc signed and not notarized."
+  ],
+  "next": "Verify the published asset and final branch checks in PR 10. The workflow requires owner review before integration.",
+  "observations": [
+    "A Linux x86-64 download and a fresh Apple Silicon build emitted identical game bytes.",
+    "A dated package mirror recovered the exact reviewed CI environment without changing an oracle."
+  ]
+}

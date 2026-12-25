@@ -20,7 +20,9 @@ rgb load starforge
 rgb load "games/My Game.gbc"
 ```
 
-Run `rgb load` to browse the checkout's `games/` folder, or `rgb load "/path/to/My Games"` to browse another directory. The picker shows regular `.gb` and `.gbc` files directly in that folder. It skips symlinks and subdirectories. Type to narrow the list, use Up/Down or Page Up/Page Down to move, and press Enter to preview the selected game. Backspace edits the filter, Ctrl-U clears it, and Esc cancels. Small or basic terminals show a numbered list instead. Press Return on an empty answer to cancel there.
+Inside a game created with `rgb new`, `rgb load` defaults to the cartridge saved by `rgb build`. For projects with `rgb.toml`, it checks the settings and the saved ROM against `target/cartridge/build.json`. It never builds or starts the project. Rebuild after edits, then use `rgb load --dry-run` to preview the production copy offline. A game name or path overrides this default.
+
+Outside a game, run `rgb load` to browse the checkout's `games/` folder, or `rgb load "/path/to/My Games"` to browse another directory. The picker shows regular `.gb` and `.gbc` files directly in that folder. It skips symlinks and subdirectories. Type to narrow the list, use Up/Down or Page Up/Page Down to move, and press Enter to preview the selected game. Backspace edits the filter, Ctrl-U clears it, and Esc cancels. Small or basic terminals show a numbered list instead. Press Return on an empty answer to cancel there.
 
 Selecting a file does not authorize a write. You still get the confirmation below. Add `--dry-run` to stop at the preview. Both menus need a terminal. For scripts, pass a specific ROM path.
 
@@ -32,7 +34,7 @@ To skip the backup for a single load, run `rgb load games --no-backup`. You can 
 
 RGB still checks the selected file against its preview, reads the save and untouched sectors into memory, and verifies the full cartridge after writing. The flag conflicts with `--backup` and applies only to `load`. Both `flash --apply` and `restore-save --apply` still require a backup directory.
 
-The interactive command refuses piped confirmation. For scripts, use `rgb flash` with the explicit options below. Every `cargo xtask chromatic` subcommand also works directly after `rgb`.
+The interactive command refuses piped confirmation. For scripts, use `rgb flash` with the explicit options below. For cartridge diagnostics use `rgb doctor --hardware` or `cargo xtask chromatic doctor`. Plain `rgb doctor` checks [game development tools](../../README.md#set-up-game-development). The other cartridge subcommands work directly after `rgb`.
 
 ## Setup
 

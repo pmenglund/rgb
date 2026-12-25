@@ -9,7 +9,7 @@ run=$(mktemp -d "$root/verification/$check.XXXXXXXX")
 run=$(CDPATH= cd "$run" && pwd)
 echo "Arcade $check evidence: $run"
 python=${RGB_EMULATOR_PYTHON:-$(
-    . tools/multicart-env.sh
+    . tools/target-env.sh
     printf '%s\n' "${RGB_EMULATOR_PYTHON:-}"
 )}
 : "${python:?set RGB_EMULATOR_PYTHON to the pinned PyBoy interpreter}"

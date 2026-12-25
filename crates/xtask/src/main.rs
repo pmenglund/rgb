@@ -27,6 +27,7 @@ const SCRIPT_TASKS: &[(&str, &str)] = &[
     ("pressure-plate", "tools/build-pressure-plate.sh"),
     ("verify-game-state", "tools/verify-game-state.sh"),
     ("verify-live-screen", "tools/verify-live-screen.sh"),
+    ("verify-rom-tools", "tools/verify-rom-tools.sh"),
     ("verify-starter", "tools/verify-starter.sh"),
     ("verify-pocket-cpu", "tools/pocket/verify-cpu.sh"),
     ("verify-pocket-compat", "tools/pocket/verify-compat.sh"),
@@ -222,6 +223,8 @@ fn verify() -> io::Result<()> {
         "--offline",
     ]))?;
     run(Command::new("python3").args(["-B", "tools/chromatic/test_chromatic.py"]))?;
+    run(Command::new("python3").args(["-B", "tools/test_development.py"]))?;
+    run(Command::new("python3").args(["-B", "tools/test-starter.py", "--launchers"]))?;
     run(Command::new("python3").args(["-B", "tools/test-multicart-layout.py"]))?;
     run(Command::new("python3").args(["-B", "tools/test-inspection-contract.py"]))?;
     run(Command::new("python3").args(["-B", "tools/test-compact-benchmark.py"]))?;
@@ -312,8 +315,17 @@ fn main() -> io::Result<()> {
         return Ok(());
     }
     if tasks.peek().map(String::as_str) == Some("new-game") {
-        let destination = single_path(tasks.skip(1), "new-game <directory>")?;
-        if let Err(error) = starter::create(&root, &destination) {
+        tasks.next();
+        let identity = if tasks.peek().map(String::as_str) == Some("--name") {
+            tasks.next();
+            Some(tasks.next().ok_or_else(|| {
+                io::Error::new(io::ErrorKind::InvalidInput, "missing project name")
+            })?)
+        } else {
+            None
+        };
+        let destination = single_path(tasks, "new-game [--name NAME] <directory>")?;
+        if let Err(error) = starter::create(&root, &destination, identity.as_deref()) {
             eprintln!(
                 "Could not create the game at {}: {error}",
                 destination.display()
@@ -321,7 +333,7 @@ fn main() -> io::Result<()> {
             process::exit(1);
         }
         let directory = destination.display().to_string().replace('\'', "'\\''");
-        println!("Build and play your new game with\n  cd '{directory}'\n  ./play");
+        println!("Build and play your new game with\n  cd '{directory}'\n  rgb build\n  rgb play\nOr use ./play directly.");
         return Ok(());
     }
     env::set_current_dir(root)?;
@@ -331,9 +343,24 @@ fn main() -> io::Result<()> {
             "verify-vm" => verify_vm()?,
             name => match SCRIPT_TASKS.iter().find(|(task, _)| *task == name) {
                 Some((_, script)) if matches!(name, "verify-pilot" | "verify-profile") => {
-                    run(Command::new("python3").args(["tools/reproduce-pilot.py", script]))?;
+                    run(Command::new("sh").args([
+                        "tools/run-target.sh",
+                        "python3",
+                        "tools/reproduce-pilot.py",
+                        script,
+                    ]))?;
                 }
-                Some((_, script)) => run(Command::new("sh").arg(script))?,
+                // Host tools, Pocket and Arcade coordinate their own host and target subprocesses.
+                Some((_, script))
+                    if name == "verify-rom-tools"
+                        || name.starts_with("verify-pocket")
+                        || name.starts_with("verify-multicart") =>
+                {
+                    run(Command::new("sh").arg(script))?;
+                }
+                Some((_, script)) => {
+                    run(Command::new("sh").args(["tools/run-target.sh", "sh", script]))?
+                }
                 None => {
                     eprintln!("Unknown task '{name}'. Run cargo xtask --help to list tasks.");
                     process::exit(2);

@@ -1,0 +1,15 @@
+[package]
+name = "rgb-rom"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+publish = false
+license = "MIT"
+
+[workspace]
+
+[dependencies]
+libc = "=0.2.191"
+serde_json = { version = "=1.0.157", features = ["preserve_order"] }
+sha2 = "=0.11.3"
+toml_edit = { version = "=0.25.21", default-features = false, features = ["parse"] }

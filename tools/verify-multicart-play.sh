@@ -10,7 +10,7 @@ case "$1" in
 esac
 umask 077
 python=${RGB_EMULATOR_PYTHON:-$(
-    . tools/multicart-env.sh
+    . tools/target-env.sh
     printf '%s\n' "${RGB_EMULATOR_PYTHON:-}"
 )}
 : "${python:?set RGB_EMULATOR_PYTHON to the pinned PyBoy interpreter}"
