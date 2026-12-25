@@ -1,0 +1,117 @@
+{
+  "task_id": "P14",
+  "run_id": "P14-20261225T053136Z",
+  "branch": "task/P14-complete-adventure",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "7685e6087e3b8dddcd0387caecea7bdafb44f42e",
+  "result_commit": "0883ad1dd66e2132463c8c698050e8046afb8cff",
+  "started_at_utc": "2026-12-25T05:31:36+00:00",
+  "ended_at_utc": "2026-12-25T05:57:52+00:00",
+  "elapsed_seconds": 1576,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "measurement": "UTC window through local implementation, review, installation and verification. Excludes journal commit and handoff.",
+  "environment": {
+    "native": "Darwin 27.3.0 arm64",
+    "linux": "x86_64 Debian Bookworm, offline Docker on Apple Silicon",
+    "rustc": "1.100.1",
+    "cargo": "1.100.1",
+    "python": "3.9.6",
+    "pyboy": "2.9.0",
+    "emulator_python": "3.13",
+    "rust_z80": "09f85704203cf15f2cd1da7f033a2ce1eb540d0d",
+    "rust_gb": "1f4c0856e13ec4d71f801899e0c64f78cd94e924"
+  },
+  "commands": [
+    "cargo xtask verify",
+    "cargo xtask verify-starter verify-live-screen verify-target",
+    "cargo xtask verify-rom-tools",
+    "cargo fmt --all -- --check",
+    "cargo clippy --workspace --all-targets --locked --offline -- -D warnings",
+    "cargo clippy --offline --locked --manifest-path tools/rom/Cargo.toml --all-targets -- -D warnings",
+    "cargo test --manifest-path tools/rom/Cargo.toml --offline --locked --lib --bins",
+    "cargo test --manifest-path pocket/Cargo.toml --offline --locked -p rgb-pocket-session --test saves",
+    "python3 -B .github/scripts/test_owner_merge.py",
+    "python3 -B tools/test_development.py",
+    "sh tools/pocket/verify-authoring.sh",
+    "python3 -B tools/package-rgb.py --source target/dist",
+    "rgb setup --offline --pyboy",
+    "rgb doctor --pyboy",
+    "rgb new --template dungeon \"Ember Vault\"",
+    "rgb build",
+    "rgb test",
+    "rgb load --dry-run"
+  ],
+  "smoke": {
+    "scripts": 3,
+    "steps": 33,
+    "exact_images": 9,
+    "distinct_references": 8,
+    "room_reloads": 4,
+    "post_boot_frames": 994,
+    "production_sha256": "724aeb49eaf42b47da0af87704d4563d1cb0739b2f173954d828c9f5d1aadf9f",
+    "inspection_sha256": "5d2eb30f82621a954ceee7304e7b913a971526c027e8e5b6527eb7b0a5492922",
+    "display_sha256": "ddffc1c16536efc3518f02681d39f633ca60c7a91ac968b18642e313cc5caf68",
+    "editor": {
+      "tile_index": 21,
+      "tile_id": 7,
+      "hero_x_before": 72,
+      "hero_x_after": 64,
+      "hero_y": 72
+    },
+    "pyboy_peaks": {
+      "pickup": 10,
+      "unlock": 9,
+      "victory": 12,
+      "hit": 12
+    },
+    "pocket": {
+      "pickup_peak": 4800,
+      "save_peak": 3360,
+      "generation": 1,
+      "oam_x": 16,
+      "inventory_tile": 11
+    }
+  },
+  "artifacts": {
+    "rgb-aarch64-apple-darwin.tar.gz": {
+      "sha256": "5c8d2e5fb9e6830a83c4b5fb39286d874cb7e57855332f1a452200fea1acbf8b",
+      "bytes": 1293703
+    },
+    "rgb-source.tar.gz": {
+      "sha256": "046974ff26e93c85f803ed3d16524c5a3a4078f699bf5f55a87204b279ee8060",
+      "bytes": 235777
+    },
+    "editor.png": {
+      "sha256": "5d18c9b97937e71f332d0b56d3636b5ab27b1f016f44bcc536df6e5b934eba56",
+      "bytes": 65315
+    },
+    "pocket.json": {
+      "sha256": "6e2c65acf8b23826744b66511481927622548b2f441e167a5a3637c869cfc95e",
+      "bytes": 1692
+    },
+    "observation.json": {
+      "sha256": "fe1aaecbb7444add1c1be8cbb6eb5222e8ecebfa39702f969bf87a56af05211f",
+      "bytes": 10781
+    },
+    "checkpoint.json": {
+      "sha256": "d2090bf667292d2eb51cda92273da249fbb3067461563764b6bf47a4628c2997",
+      "bytes": 84
+    }
+  },
+  "attempts": [
+    "A redundant score redraw shifted the pickup by one pixel. Restored only on B release and retained the P13 oracles.",
+    "A resumed crossing hit the bat because the patrol resets. Tested the cold-start route after a 12-frame pause.",
+    "Sandbox denied loopback bind. Integration checks passed on rerun with loopback access.",
+    "Kept Pocket v2 checksum separate so earlier generated projects continue to recognize the shared tool receipt."
+  ],
+  "hardware": "pending by owner request. Offline cartridge preview only",
+  "human_interventions": [],
+  "publication": "No release or push. Hosted workflow and real cartridge pending.",
+  "reviews": [
+    "QA: bound object names to the manifest and added real browser and SDL save tests.",
+    "Security: require the actual post-merge reference job and test skipped, renamed and missing jobs."
+  ]
+}
