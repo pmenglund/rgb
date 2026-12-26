@@ -16,7 +16,7 @@ SH
     chmod 700 "$work/shasum"
     export PATH="$work:$PATH"
 fi
-# Prove that the public source bundle installs on a clean host without a
+# Prove that the legacy Python source bundle installs offline without a
 # bundled packager. Keep the native package check independent.
 (
     export HOME="$work/source-home"

@@ -334,11 +334,19 @@ pub fn doctor(root: &Path, required: bool, json: bool) -> Result<bool> {
         )
     }
     if cfg!(target_os = "linux") {
-        check("Linux player", crate::player::available(), !required)
+        check("SDL2 player", crate::player::available(), !required)
     }
     check(
         "PyBoy",
-        managed::check(false).and_then(|_| pyboy(root)),
+        managed::check(false).and_then(|_| {
+            if !required
+                && override_path("RGB_EMULATOR_PYTHON").is_none()
+                && !executable(&managed::base()?.join("emulator/bin/python"))
+            {
+                anyhow::bail!("run rgb setup --pyboy for independent comparisons");
+            }
+            pyboy(root)
+        }),
         required,
     );
     let ready = checks

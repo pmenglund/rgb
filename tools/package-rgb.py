@@ -86,7 +86,7 @@ def build(out):
         for name in inputs(host.endswith("darwin")):
             dest = root / name
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(ROOT / name, dest)
+            shutil.copy(ROOT / ("tools/rgb-legacy" if name == "tools/rgb" else name), dest)
         shutil.copy(ROOT / "tools/install-rgb.py", root / "install.py")
         (root / "bin").mkdir()
         subprocess.run(["rustc", "--edition=2021", "-O", "--remap-path-prefix", f"{ROOT}=/rgb",
@@ -114,12 +114,12 @@ def source(out):
     out.mkdir(mode=0o700, parents=True, exist_ok=True)
     owned(out)
     names = [*inputs(True), "tools/new-game.rs", "crates/xtask/src/starter.rs",
-             "tools/install-rgb.py", "docs/SOURCE_INSTALL.md"]
+             "tools/install-rgb.py", "tools/legacy-install.md"]
     with TemporaryDirectory() as tmp:
         root = Path(tmp) / "rgb"
         files = {}
         for name in sorted(names):
-            original = ROOT / name
+            original = ROOT / ("tools/rgb-legacy" if name == "tools/rgb" else name)
             if original.resolve() != original or not original.is_file():
                 raise ValueError(f"Expected regular source input {name}")
             data = original.read_bytes()
@@ -130,7 +130,7 @@ def source(out):
                 data.decode("utf-8")
                 if b"\x00" in data:
                     raise ValueError(f"Unexpected binary {name}")
-            name = {"tools/install-rgb.py": "install.py", "docs/SOURCE_INSTALL.md": "README.md"}.get(name, name)
+            name = {"tools/install-rgb.py": "install.py", "tools/legacy-install.md": "README.md"}.get(name, name)
             dest = root / name
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(data)

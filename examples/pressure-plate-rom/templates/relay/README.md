@@ -4,7 +4,7 @@ Ten decks stand between the dock and a dark lighthouse. The eight lamps along th
 
 Run `rgb play`. Walk onto a relay and press **A** to flip its lamps. Try the two relays on the dock's horizontal cable, then press **A** on the east lift. Some switches flip more than one lamp. Watch which lights change. Use **A** to talk to a keeper, collect a cell or advance a scene. **B** skips a conversation or resets this deck to its entry state. Sentries patrol three cells and reset the deck on contact. **Select** checkpoints the game. **Start** starts a new run. A new run only replaces a checkpoint when you save.
 
-In RGB Pocket, the arrow keys move, X is A, Z is B, Space is Select and Return is Start. Run `rgb setup --pyboy` for Linux playback and independent testing. Test, record and debug sessions use fresh battery memory.
+In RGB Pocket, the arrow keys move, X is A, Z is B, Space is Select and Return is Start. Linux setup includes PyBoy. For independent verification on macOS run `rgb setup --pyboy`. Use `rgb test --compare` on either platform. Test, record and debug sessions use fresh battery memory.
 
 ## Build another deck
 

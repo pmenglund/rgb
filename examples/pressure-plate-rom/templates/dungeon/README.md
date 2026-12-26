@@ -27,7 +27,7 @@ Open one save file at startup with `let (mut file, data) = screen.open_save(1);`
 
 ## Test a route
 
-Run `rgb setup --pyboy` once, then `rgb test`. The smoke test tries the locked door, wins and restarts. The ambush test checks the entrance respawn before pickup. The patrol test crosses early and checks that a hit preserves the key.
+Run `rgb test`. The smoke test tries the locked door, wins and restarts. The ambush test checks the entrance respawn before pickup. The patrol test crosses early and checks that a hit preserves the key.
 
 Each JSON file in `tests/` starts at the first inspected frame. Each step holds its buttons for the given frame count. Omit buttons to release them. End an assertion on a stable frame after the room loads. State names come from `src/inspect_fields.rs` and `game_update`.
 

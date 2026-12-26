@@ -4,7 +4,7 @@ on:
     branches: [main]
     types: [opened, reopened, ready_for_review, synchronize]
 
-# Wake the default-branch policy even when both CI runs finished in draft.
+# Wake the default-branch policy even when all CI runs finished in draft.
 # Never check out the PR, pass secrets, or send data to the policy.
 permissions: {}
 jobs:

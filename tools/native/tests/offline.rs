@@ -188,6 +188,18 @@ fn bundle_checks() -> Result<()> {
     assert_eq!(outputs[0], outputs[1]);
     let mut ar = tar::Archive::new(flate2::read::GzDecoder::new(&outputs[0][..]));
     ar.unpack(root)?;
+    assert_eq!(
+        fs::read(root.join("rgb/README.md"))?,
+        fs::read(root.join("rgb/docs/SOURCE_INSTALL.md"))?
+    );
+    for excluded in [
+        "install.py",
+        "bin",
+        "tools/chromatic/cli.py",
+        "tools/development.py",
+    ] {
+        assert!(!root.join("rgb").join(excluded).exists());
+    }
     let path = root.join("rgb/bin");
     fs::create_dir(&path)?;
     fs::copy(RGB, path.join("rgb"))?;
@@ -200,11 +212,77 @@ fn bundle_checks() -> Result<()> {
     assert!(install("prefix")?.status.success());
     assert!(!install("prefix")?.status.success());
     let cli = root.join("prefix/bin/rgb");
-    assert!(Command::new(cli)
+    assert!(Command::new(&cli)
         .arg("new")
         .arg(root.join("test-game"))
         .status()?
         .success());
+    // Recreate the versioned link used by the Python installer.
+    use std::os::unix::fs::{symlink, PermissionsExt};
+    let prefix = root.join("home/.local");
+    let link = prefix.join("bin/rgb");
+    let upgrade = || {
+        Command::new(path.join("rgb"))
+            .args(["install", "--upgrade", "--prefix"])
+            .arg(&prefix)
+            .output()
+    };
+    fs::create_dir_all(link.parent().unwrap())?;
+    fs::write(&link, "keep")?;
+    assert!(!upgrade()?.status.success());
+    assert_eq!(fs::read(&link)?, b"keep");
+    fs::remove_file(&link)?;
+    symlink(&cli, &link)?;
+    assert!(!upgrade()?.status.success());
+    assert_eq!(fs::read_link(&link)?, cli);
+    fs::remove_file(&link)?;
+    let launcher = b"#!/bin/sh\nexit 42\n";
+    let info = serde_json::to_vec(&serde_json::json!({
+        "host": "source", "files":{"tools/rgb":rgb_rom::digest(launcher)}
+    }))?;
+    let old = prefix.join(format!("share/rgb/cli-{}", &rgb_rom::digest(&info)[..16]));
+    fs::create_dir_all(old.join("tools"))?;
+    let legacy = old.join("tools/rgb");
+    fs::write(&legacy, "changed")?;
+    fs::set_permissions(&legacy, fs::Permissions::from_mode(0o700))?;
+    fs::write(old.join("bundle.json"), &info)?;
+    symlink(&legacy, &link)?;
+    assert!(!install("home/.local")?.status.success());
+    assert!(!upgrade()?.status.success());
+    assert_eq!(fs::read_link(&link)?, legacy);
+    fs::write(&legacy, launcher)?;
+    let input = root.join("rgb/tools/editor.js");
+    let original = fs::read(&input)?;
+    fs::write(&input, "bad")?;
+    assert!(!upgrade()?.status.success());
+    assert_eq!(fs::read_link(&link)?, legacy);
+    fs::write(&input, original)?;
+    let result = upgrade()?;
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert_eq!(fs::read(&legacy)?, launcher);
+    let first = fs::read_link(&link)?;
+    assert!(first.ends_with("bin/rgb"));
+    assert!(!upgrade()?.status.success());
+    // Simulate a second source version, then launch the original project
+    // through the default prefix without adding anything to PATH.
+    let receipt = root.join("rgb/bundle.json");
+    let mut bytes = fs::read(&receipt)?;
+    bytes.push(b'\n');
+    fs::write(receipt, bytes)?;
+    assert!(upgrade()?.status.success());
+    assert_ne!(fs::read_link(&link)?, first);
+    assert!(first.is_file());
+    let play = Command::new(root.join("test-game/play"))
+        .env("PATH", "")
+        .env_remove("RGB_CLI")
+        .env("HOME", root.join("home"))
+        .arg("--help")
+        .output()?;
+    assert!(play.status.success() && String::from_utf8(play.stdout)?.contains("--compare"));
     fs::write(root.join("rgb/tools/editor.js"), "modified")?;
     assert!(String::from_utf8(install("second")?.stderr)?.contains("checksum mismatch"));
     assert!(!root.join("second/bin/rgb").exists());
@@ -360,6 +438,42 @@ fn toolchain(root: &Path) -> Result<Command> {
         .env_remove("RGB_LLVM_BIN")
         .env("TEST_PIN", pins["rust"]["commit"].as_str().unwrap());
     Ok(cmd)
+}
+
+#[test]
+fn platform_player_and_pyboy_override() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path().canonicalize()?;
+    let mut cmd = toolchain(&root)?;
+    let game = root.join("game");
+    fs::write(game.join("src/a"), "ok")?;
+    let app = root.join("Test Pocket.app");
+    fs::create_dir_all(app.join("Contents/MacOS"))?;
+    for dest in [root.join("bin/open"), app.join("Contents/MacOS/RGBPocket")] {
+        fs::hard_link(root.join("bin/rustc"), dest)?;
+    }
+    cmd.arg("play")
+        .env("TEST_LAUNCH", "1")
+        .env("RGB_POCKET_APP", &app)
+        .env_remove("RGB_LINUX_PLAYER");
+    let rom = game.join("target/test.gb");
+    let pyboy = format!("-B\ntools/rgb_screen.py\n{}", rom.display());
+    let args = game.join("player-args");
+    assert!(cmd.status()?.success());
+    let expected = if cfg!(target_os = "macos") {
+        format!("-n\n{}\n--args\n--rom\n{}", app.display(), rom.display())
+    } else {
+        pyboy.clone()
+    };
+    assert_eq!(fs::read_to_string(&args)?, expected);
+    fs::remove_file(&args)?;
+    assert!(cmd
+        .arg("--pyboy")
+        .env("RGB_LINUX_PLAYER", "sdl")
+        .status()?
+        .success());
+    assert_eq!(fs::read_to_string(&args)?, pyboy);
+    Ok(())
 }
 
 #[test]

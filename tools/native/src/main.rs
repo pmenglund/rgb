@@ -35,7 +35,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Task {
-    /// Prepare pinned compilers and optional independent emulator
+    /// Prepare the pinned toolchain and platform player
     Setup {
         #[arg(long)]
         offline: bool,
@@ -82,16 +82,19 @@ enum Task {
         #[arg(long)]
         offline: bool,
     },
-    /// Install an extracted bundle without replacing an existing installation
+    /// Install this checkout or extracted bundle
     Install {
         #[arg(long)]
         prefix: Option<PathBuf>,
+        /// Switch a verified RGB installation to this version, keeping the old files
+        #[arg(long)]
+        upgrade: bool,
     },
     /// Produce a validated production cartridge
     Build,
     #[command(hide = true)]
     Player { rom: PathBuf },
-    /// Build and run in RGB Pocket on macOS or the native Linux player
+    /// Build and run in RGB Pocket on macOS or PyBoy on Linux
     Play {
         #[arg(long)]
         inspect: bool,
@@ -138,6 +141,7 @@ fn execute(task: Task) -> Result<bool> {
             adopt_sha256,
             pyboy,
         } => {
+            let pyboy = launch::use_pyboy(pyboy)?;
             setup::setup(&root, offline, from_source, pyboy, adopt_sha256.as_deref())?;
             let ready = toolchain::doctor(&root, pyboy, false)?;
             if ready {
@@ -147,7 +151,9 @@ fn execute(task: Task) -> Result<bool> {
         }
         Task::Cartridge(action) => cartridge::execute(action, &root)?,
         Task::Doctor { hardware: true, .. } => return usb::doctor(),
-        Task::Doctor { json, pyboy, .. } => return toolchain::doctor(&root, pyboy, json),
+        Task::Doctor { json, pyboy, .. } => {
+            return toolchain::doctor(&root, launch::use_pyboy(pyboy)?, json)
+        }
         Task::New {
             directory,
             name,
@@ -185,9 +191,10 @@ fn execute(task: Task) -> Result<bool> {
             source,
             offline,
         } => distribution::package(&root, &std::path::absolute(directory)?, source, offline)?,
-        Task::Install { prefix } => distribution::install(
+        Task::Install { prefix, upgrade } => distribution::install(
             &root,
             &std::path::absolute(prefix.unwrap_or(common::home()?.join(".local")))?,
+            upgrade,
         )?,
         Task::Player { rom } => player::play(&rom.canonicalize()?)?,
         Task::Build => {

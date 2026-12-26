@@ -7,7 +7,7 @@ Use `rgb play` for a single run. Run `rgb build` and `rgb load --dry-run` to pre
 - Edit `assets/rooms/start.json`. Each of the 18 rows contains 20 tile numbers. Use 1 or 7 for solid walls and the border. Use 0 or 3 through 6 for walkable ground. Keep the starting position clear.
 - Edit `assets/tiles.png` as eight 8×8 tiles in a row, numbered from zero. Tile 2 comes from the separate 8×8 `assets/player.png`. Save opaque PNGs. RGB rounds brightness to white, light gray, dark gray or black. The player occupies a background tile.
 - Builds regenerate `assets/cells.bin` and `assets/tiles.bin`. Edit the PNGs and JSON instead of the generated files.
-- Run `rgb setup --pyboy` once, then `rgb test` or `rgb test tests/smoke.json`. Each script starts after the first inspected frame. Each step holds exactly the listed buttons for the specified frame count. Omit buttons to release them all. Use up, down, left, right, a, b, start or select. Assertions use the fields in `src/inspect_fields.rs` and `game_update`. Screenshots and failure frames go under `target/tests/`.
+- Run `rgb test` or `rgb test tests/smoke.json`. Each script starts after the first inspected frame. Each step holds exactly the listed buttons for the specified frame count. Omit buttons to release them all. Use up, down, left, right, a, b, start or select. Assertions use the fields in `src/inspect_fields.rs` and `game_update`. Screenshots and failure frames go under `target/tests/`.
 
 ## Check the screen
 
