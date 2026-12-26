@@ -13,7 +13,7 @@ from game_inspection import load_layout
 
 HERE = Path(__file__).resolve()
 ROOT = HERE.parent.parent
-RGB = ROOT / "tools/rgb"
+RGB = ROOT / "tools/rgb-legacy"
 
 
 MOVED = [

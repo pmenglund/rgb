@@ -734,6 +734,32 @@ mod battery_tests {
     }
 
     #[test]
+    fn banked_starters_keep_sram_across_rom_switches() {
+        for (flag, profile) in [
+            (0, crate::DMG_ENTRY),
+            (0x80, crate::DMG_ENTRY),
+            (0xc0, CGB_ENTRY),
+        ] {
+            let mut rom = battery_rom(flag, 1);
+            rom[0x8000] = 41;
+            let sum = u16::from_be_bytes([rom[0x14e], rom[0x14f]]).wrapping_add(41);
+            rom[0x14e..0x150].copy_from_slice(&sum.to_be_bytes());
+            let mut machine = Machine::load(rom.clone(), profile).unwrap();
+            machine.bus.write(0x1000, 10);
+            machine.bus.write(0xa000, 55);
+            machine.bus.write(0x2000, 2);
+            assert_eq!(machine.peek(0x4000), 41);
+            machine.bus.write(0x2000, 1);
+            assert_eq!(machine.peek(0x4000), 0);
+            assert_eq!(machine.peek(0xa000), 55);
+            rom[0x8000] ^= 1;
+            assert!(matches!(
+                Machine::load(rom, profile),
+                Err(LoadError::GlobalChecksum)
+            ));
+        }
+    }
+    #[test]
     fn small_dmg_checkpoint_survives_reopening() {
         let mut machine = Machine::load(battery_rom(0, 0), crate::DMG_ENTRY).unwrap();
         machine.bus.write(0x1000, 10);

@@ -64,7 +64,10 @@ def generate(game, root):
     package = re.search(r'(?m)^name = "([a-zA-Z0-9_-]+)"$', manifest_text)
     if not package:
         raise ValueError("expected a named game package")
-    marker = f'name = "{package[1]}"\nversion = "0.0.0"\ndependencies = [\n "gb-rt",\n "rgb-hal",'
+    # Cargo locks the optional bank dependency even for unbanked builds.
+    # Older standalone starters lack both the declaration and the lock entry.
+    bank = ' "gb-bank",\n' if re.search(r"(?m)^gb-bank\s*=", manifest_text) else ""
+    marker = f'name = "{package[1]}"\nversion = "0.0.0"\ndependencies = [\n{bank} "gb-rt",\n "rgb-hal",'
     if locked.count(marker) != 1:
         raise ValueError("unexpected starter dependencies")
     locked = locked.replace(marker, marker + '\n "rgb-inspect",')

@@ -57,6 +57,25 @@ impl Dmg {
     /// registers and prevent interrupts or other code delaying a store across
     /// the VBlank deadline during `end_frame`.
     pub unsafe fn claim() -> Self {
+        // A Color-only starter boots with white palette RAM. Set grayscale
+        // palette zero for backgrounds and objects before the first upload.
+        // Hybrid starters retain the monochrome path on a DMG.
+        #[cfg(rgb_starter_gbc)]
+        if read_volatile(0x143 as *const u8) == 0xc0 || read_volatile(0xff4f as *const u8) != 0xff {
+            if read_volatile(LCDC) & 0x80 != 0 {
+                while read_volatile(LY) >= 144 {}
+                while read_volatile(LY) < 144 {}
+                write_volatile(LCDC.cast_mut(), 0);
+            }
+            for index in [0xff68u16, 0xff6a] {
+                write_volatile(index as *mut u8, 0x80);
+                for level in [31u16, 21, 10, 0] {
+                    for b in (level * 0x421).to_le_bytes() {
+                        write_volatile((index + 1) as *mut u8, b);
+                    }
+                }
+            }
+        }
         Self { joy: read_joypad() }
     }
 }

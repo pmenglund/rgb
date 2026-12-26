@@ -28,12 +28,62 @@ jobs:
           cargo fmt --check
           cargo clippy --all-targets --locked --offline -- -D warnings
           cargo test --locked --offline
-      - name: Build the extracted source archive and install in a temporary prefix
+      - name: Upgrade the legacy Python package and preserve its games
+        working-directory: .
         run: |
-          cargo run --offline --locked -- package --source "$RUNNER_TEMP/dist"
-          tar -xzf "$RUNNER_TEMP/dist/rgb-source.tar.gz" -C "$RUNNER_TEMP"
-          cd "$RUNNER_TEMP/rgb"
-          cargo run --locked --offline --manifest-path tools/native/Cargo.toml -- install --prefix "$RUNNER_TEMP/prefix"
-          "$RUNNER_TEMP/prefix/bin/rgb" new --template dungeon "$RUNNER_TEMP/game"
-          "$RUNNER_TEMP/prefix/bin/rgb" new --template relay "$RUNNER_TEMP/beacon"
-          test -s "$RUNNER_TEMP/beacon/assets/studio.json"
+          set -eu
+          work=$(mktemp -d)
+          python3 -B tools/package-rgb.py --source "$work/legacy"
+          cargo run --manifest-path tools/native/Cargo.toml --offline --locked -- package --source "$work/native"
+          for version in legacy native; do
+            tar -xzf "$work/$version/rgb-source.tar.gz" -C "$work/$version"
+          done
+          export RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
+          export HOME="$work/home" CARGO_NET_OFFLINE=true
+          mkdir -m 700 "$HOME"
+          cd "$work"
+          python3 -IB legacy/rgb/install.py
+          rgb="$HOME/.local/bin/rgb"
+          previous=$(readlink "$rgb")
+          "$rgb" new --template dungeon old-game
+          sha256sum old-game/play > before.sha
+          native/rgb/tools/rgb install --upgrade
+          test "$(readlink "$rgb")" != "$previous"
+          "$previous" --help
+          "$rgb" install --help | grep -F -- --upgrade
+          sha256sum -c before.sha
+
+  install:
+    name: install-${{ matrix.host }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - host: linux
+            runner: ubuntu-24.04
+          - host: macos
+            runner: macos-15
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.13'
+      - name: Select Pocket's host Rust toolchain
+        run: |
+          version=$(awk -F'"' '/^channel = /{print $2}' pocket/rust-toolchain.toml)
+          rustup toolchain install "$version" --profile minimal
+          rustup default "$version"
+          rustc -Vv
+      - name: Verify macOS launches RGB Pocket and honors the PyBoy override
+        if: matrix.host == 'macos'
+        working-directory: tools/native
+        run: cargo test --locked --test offline platform_player_and_pyboy_override -- --exact
+      - name: Install the source archive in an empty home and replay offline
+        run: |
+          ln -s "$GITHUB_WORKSPACE/tools/rgb" "$RUNNER_TEMP/rgb"
+          (cd "$RUNNER_TEMP" && ./rgb package --source dist)
+          python3 -IB .github/scripts/clean_install.py "$RUNNER_TEMP/dist/rgb-source.tar.gz"

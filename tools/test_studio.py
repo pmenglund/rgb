@@ -63,7 +63,7 @@ def exercise(game, rgb, env):
                    env=dict(env, RGB_RELAY_TEST=str(game), RGB_RELAY_SLUG=slug,
                             CARGO_TARGET_DIR=str(game/"target/studio-tests")))
     report = json.loads(run("stats", "--frames", "12", "--json"))
-    assert report["frames"] == 12 and report["cartridge"] == 32768
+    assert report["frames"] == 12 and report["cartridge"] == 65536
     assert 0 < report["static_wram"] < report["wram_max"]
     assert 0 < report["rom"] < report["fixed_max"]
     assert report["sample"]["sprites"] == report["sample"]["line"] == 1
@@ -120,7 +120,8 @@ def exercise(game, rgb, env):
         data["rooms"][0]["spawn"] = [4, 9]
         data["art"][32] = "3"*64
         data["frames"] = 1
-        data["rooms"].append(dict(data["rooms"][0], name="Annex", objects=[]))
+        data["rooms"].append(dict(data["rooms"][0], name="Annex", objects=[], id=data["next_id"]))
+        data["next_id"] += 1
         data["rooms"][0]["objects"][-1]["target"] = "Annex"
         send(doc)
         send(original, 409)

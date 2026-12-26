@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from pyboy import PyBoy
 from frame_png import write_capture
-from game_inspection import cgb_only, load_layout, read_state
+from game_inspection import cgb_only, load_layout, read_state, screen_rgb
 
 BUTTONS = {"a", "b", "start", "select", "left", "right", "up", "down"}
 
@@ -106,7 +106,7 @@ def run(script, rom, layout):
             raise ValueError(f"refusing symlink at {path}")
         with TemporaryDirectory(dir=folder) as scratch:
             staged = Path(scratch) / path.name
-            write_capture(staged, gb.screen.ndarray[:, :, :3] if pixels is None else pixels, record)
+            write_capture(staged, screen_rgb(gb, rom) if pixels is None else pixels, record)
             staged.replace(path)
         return path
 
@@ -147,7 +147,7 @@ def run(script, rom, layout):
                     expected = reference(name)
                 except ValueError as error:
                     raise ValueError(f"step {index}: {error}, actual {capture('failure', record)}") from error
-                changed = np.any(gb.screen.ndarray[:, :, :3] != expected, axis=2)
+                changed = np.any(screen_rgb(gb, rom) != expected, axis=2)
                 count = int(changed.sum())
                 if count:
                     y, x = np.argwhere(changed)[0]

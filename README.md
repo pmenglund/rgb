@@ -2,69 +2,45 @@
 
 RGB aims to make the ModRetro Chromatic a Rust and Cargo game-development target. The pilot compares a Rust port with the GBVM shipped by GB Studio 4.3.3. Follow each active step from the [pilot backlog](PILOT.md). [Intent](INTENT.md) · [Architecture](ARCHITECTURE.md) · [F01 progress](docs/journal/F01/PROGRESS.md)
 
-## Try the native Rust CLI
+## Set up game development
 
-From a checkout, build the [native command](tools/native/README.md) and make it available in this terminal.
+Install Git, Rust and Cargo. On Apple Silicon macOS use Xcode and [Pocket’s Rust version](pocket/rust-toolchain.toml). On x86-64 Linux use Rust 1.89+ and a native linker. Linux playback and independent verification on either platform need Python 3.13 with venv support.
 
-```sh
-cargo build --locked --release --manifest-path tools/native/Cargo.toml
-export PATH="$PWD/tools/native/target/release:$PATH"
-rgb setup
-rgb doctor
-rgb new --template relay beacon
-cd beacon
-rgb test
-rgb edit
-```
-
-The native CLI runs the editor, debugger, recorder and tests in Rust. Use `rgb setup --pyboy` and `rgb test --compare` for an independent check. On Linux the native player uses SDL2. On macOS it opens RGB Pocket. The source release below uses the original CLI and its PyBoy test runner.
-
-## Install from a source release
-
-The public package is `rgb-source.tar.gz`. Verify it against the trusted release checksum before extracting into an empty directory. Run `python3 -IB rgb/install.py`, then `~/.local/bin/rgb setup --pyboy` and `~/.local/bin/rgb doctor --pyboy`. [Host requirements and first game](docs/SOURCE_INSTALL.md)
-
-The [release workflow](.github/workflows/release.yml) builds the source archive twice from a tested main merge and compares the bytes. It checks the installer and generator before publication. The repository owner can run it with a new version such as `v1.0.0`. Leave **Publish** off to inspect the artifact. Public releases exclude native tools, cartridges and the startup logo. Build the same package locally with `python3 -B tools/package-rgb.py --source target/dist`.
-
-## Install from a local archive
-
-A trusted local RGB archive contains the CLI, project generator, all five templates, the pinned native `cargo-gb` packager and the sources needed by setup. No RGB clone is needed on the destination computer. The archives are for local testing while the [startup logo redistribution question](THIRD_PARTY_NOTICES.md) remains open.
-
-Verify the archive against a trusted SHA-256 before extracting it in an empty directory. Use the matching filename for your machine.
+Run these commands in a trusted checkout or inside a verified, extracted source archive. If an earlier RGB installer already created `~/.local/bin/rgb`, use `tools/rgb install --upgrade` for the first command. The previous version stays available and existing games keep their launchers.
 
 ```sh
-# Apple Silicon macOS
-tar -xzf rgb-aarch64-apple-darwin.tar.gz
-# On x86-64 Linux use rgb-x86_64-unknown-linux-gnu.tar.gz instead.
-python3 -IB rgb/install.py
+tools/rgb install
 ~/.local/bin/rgb setup
 ~/.local/bin/rgb doctor
 ```
 
-The installer verifies the bundled files and refuses to replace an existing command. Use `~/.local/bin/rgb` if that directory is outside your PATH. The archive installation looks for games in `~/RGB Games` by default. Set `RGB_GAMES_DIR` to reuse another library. It shares managed development tools with checkout installs. The first setup still needs the prerequisites below and network access for uncached dependencies.
-
-To make a local archive on each supported host, run `python3 -B tools/package-rgb.py target/dist` from a trusted RGB checkout. Keep the printed SHA-256 with your local build record.
-
-## Set up game development
-
-On Apple Silicon macOS or x86-64 Linux, run these commands from the RGB checkout. If you already have the [short command](tools/chromatic/README.md#load-a-game-from-the-terminal), use `rgb` in place of `tools/rgb`.
+From the directory where you keep your games, try Beacon Shift.
 
 ```sh
-tools/rgb setup
-tools/rgb doctor
+~/.local/bin/rgb new --template relay beacon
+cd beacon
+./play --test
+./play
 ```
 
-Install Rust and Cargo 1.89 or later, Git, a native linker, Python 3, curl, jq and shasum. Setup reuses installed tools under `~/.local/share/rgb/sm83`. On a new installation it downloads the SM83 compiler and LLVM utilities for your host. It checks the [pinned size and SHA-256](reference/prebuilt.json) before extraction, verifies the compiler and keeps the archive in `downloads/` for reuse. The compiler licenses are in `rust-z80/notices/`. Setup from a checkout builds the pinned `cargo-gb` packager and fetches locked dependencies for games and the Rust ROM tools.
+The [Rust CLI](tools/native/README.md) runs the editor, debugger, recorder and gameplay tests. New launchers find the default installation without shell changes. Use `~/.local/bin/rgb` for `rgb` below if the command is outside your PATH. For checkout development use `tools/rgb` directly. It builds the Rust command on demand. For the checkout-only demo games run `tools/rgb setup` from the checkout to cache their extra dependencies.
 
-Use `tools/rgb setup --from-source` to build a missing compiler from the [pinned sources](reference/rust-target.json) instead. This also needs a C/C++ toolchain, CMake and Ninja. [Manual bootstrap details](docs/journal/T01/BUILD.md)
+Setup downloads the SM83 compiler and LLVM tools, checks their [pinned size and SHA-256](reference/prebuilt.json), builds the pinned cargo-gb packager and fetches locked game dependencies. The first run needs network access. Subsequent builds use the local tools. Run `rgb setup --offline` to check the cache. For a source bootstrap use `rgb setup --from-source` with Python, CMake, Ninja and a C/C++ toolchain. [Manual bootstrap](docs/journal/T01/BUILD.md)
 
-- **macOS** — Setup uses an existing RGB Pocket app under `~/Applications` or `/Applications`, or builds a private copy with Xcode and [Pocket’s host Rust toolchain](apps/RGBPocket/README.md). Run `tools/rgb setup --pyboy` to add independent replay tests.
-- **Linux** — Setup creates a private PyBoy environment from [hash-pinned wheels](tools/emulator-requirements.txt). Install Python 3.13 with venv support.
+- **macOS** opens RGB Pocket. Setup finds the app or builds it with Xcode. Run `rgb setup --pyboy` for independent replay.
+- **Linux** uses a private PyBoy environment with [hash-pinned wheels](tools/emulator-requirements.txt). To use the Rust player instead, set `RGB_LINUX_PLAYER=sdl` for setup, doctor and playback and install the system SDL2 runtime.
 
-Run `tools/rgb setup --offline` to use an installed or cached compiler, existing packager and player, and cached Cargo dependencies. If a pin or checksum fails, inspect the reported installation before moving it aside and rerunning setup. RGB leaves shell profiles alone. New starters and target tasks select the tools for each build, preserving a pinned compiler already on PATH and explicit `RGB_LLVM_BIN`, `RGB_EMULATOR_PYTHON` and `RGB_POCKET_APP` settings. Host builds keep using the host compiler.
+`rgb doctor` checks local prerequisites without contacting a cartridge. Use `--json` for scripts, `--pyboy` to require independent testing or `--hardware` for USB and loader diagnostics. Managed tools live in `~/.local/share/rgb/sm83`. Setup records integrity checks under `~/.config/rgb`. Investigate unexpected changes before reinstalling. [Older compiler receipts and overrides](tools/native/README.md#integrity-and-editing)
 
-Use a trusted checkout and inspect any pre-existing installation before first setup. Setup records local hashes for the managed compiler, packager, LLVM tools and player entry points in `~/.config/rgb/sm83.json`. Later builds check for changes before using them. This detects local changes after setup and does not authenticate the original build. If you intentionally replace a recorded tool, verify the replacement and move the old record aside before rerunning setup.
+## Install from a source release
 
-`tools/rgb doctor` checks the development environment without downloading tools or accessing a cartridge. Use `--json` for scripts, `--pyboy` to require the independent player on macOS, or `--hardware` for the original USB, loader and image checks.
+Verify `rgb-source.tar.gz` against the trusted release checksum **before extraction** into an empty directory. Follow the [installation and upgrade guide](docs/SOURCE_INSTALL.md). Build a local copy from a checkout with `tools/rgb package --source target/dist`.
+
+The [release workflow](.github/workflows/release.yml) checks Foundation, RGB Pocket and Native RGB on the merged PR and the applicable checks on main. It compares two builds of the source archive and exercises the extracted installer. Leave **Publish** off to inspect the result. Public packages exclude compiled tools and cartridges.
+
+## Install from a local archive
+
+For a local host bundle run `tools/rgb package target/dist` on the target machine. Verify the SHA-256 before extracting into an empty directory. Run `bin/rgb install` inside the extracted directory, followed by setup and doctor as above. This bundle includes cargo-gb. Keep host bundles and ROMs local pending [distribution review](THIRD_PARTY_NOTICES.md).
 
 ## Chromatic cartridges
 
@@ -149,8 +125,12 @@ New starters support these tools.
 | `rgb test tests/crossing.json` | Replay the recorded route with the same test clock, including room transitions. |
 | `rgb debug` | Step frames in the RGB Pocket core, break on a game variable, inspect registers and browse memory in a local web page. |
 | `rgb stats --frames 300 --json` | Measure a production build. `rgb build` also prints a 120-frame summary. Static RAM excludes the stack. Sprite and timing peaks reflect the sampled frames. |
+| `rgb stats --scenario tests/smoke.json --json` | Replay a real test and inspect peak frame time, sprite pressure and memory use. |
+| `rgb export target/game.zip` | Build a local game package with a preview, instructions, metadata, notices and checksums. |
 
-Existing projects retain their original launchers and data formats. The new world and pixel tools use the relay template's `assets/studio.json`. For other templates, run `rgb edit` inside a game to paint a room in your browser. Choose **Fill** for a connected area or right-click a tile to sample it. In a new dungeon, pick an object and click its new position. **Save room** updates the room JSON. Use `rgb edit --no-open` to print the private local URL. Keep the terminal running and press Ctrl-C to close the editor.
+**RGB Studio** opens with `rgb edit` in all five templates. In a dungeon or single-room game, choose **Edit pixels** to change a tile, player or sprite frame. Saving artwork changes every use of that image and leaves unfinished map edits alone. Choose **Fill** for a connected area or right-click a tile to sample it. In a new dungeon, pick an object and click its new position. **Save room** updates the room JSON. Use `rgb edit --no-open` to print the private local URL. Keep the terminal running and press Ctrl-C to close the editor.
+
+New relay games use a 64 KiB MBC5 cartridge. The fixed bank holds code, bank 1 holds artwork and bank 2 holds up to 24 rooms and 128 dialogue pages. Save IDs survive room reordering. Ember Vault uses `assets/save-layout.json` to pin its room and object order. Existing projects keep their own SDK, launcher and compiler. Run `rgb setup` to refresh the managed player and cached Rust dependencies before opening a banked game. [Save compatibility and banking](examples/pressure-plate-rom/templates/relay/README.md#build-another-deck)
 
 Run `rgb dev` in a second terminal inside the game. Save a Rust file, project setting, map or PNG to rebuild and restart the player. If the build fails, the last working player stays open. Fix the error and save again. Press Ctrl-C to stop. Use `rgb dev --pyboy` to select PyBoy on macOS.
 
@@ -164,13 +144,23 @@ cd "Ember Vault"
 rgb play
 ```
 
-After `rgb setup --pyboy`, use `rgb test` to run all scenarios in `tests/*.json` headlessly. Run `rgb test tests/smoke.json` to select one. Each script starts from a fresh inspected game. A failed assertion reports the step, frame, expected and actual values, and saves a PNG with embedded state under `target/tests/`. [Example script](examples/pressure-plate-rom/templates/top-down.test.json)
+Use `rgb test` to run all scenarios in `tests/*.json` headlessly. Run `rgb test tests/smoke.json` to select one. Each script starts from a fresh inspected game. A failed assertion reports the step, frame, expected and actual values, and saves a PNG with embedded state under `target/tests/`. [Example script](examples/pressure-plate-rom/templates/top-down.test.json)
+
+To check performance in CI, create `budgets.json` beside `rgb.toml`. For example, Ember Vault can use the following limits.
+
+```json
+{"rom":11000,"static_wram":64,"line":2,"sprites":3,"longest":1050000,"missed":50}
+```
+
+Run `rgb test` or `rgb test --compare`. Each scenario writes `target/tests/<name>/stats.json` and fails if it exceeds a limit. Use `rgb stats --scenario tests/smoke.json` to investigate a failure. Scenario measurements include inspection code and LCD-off transitions. [Metric definitions and local game exports](tools/native/README.md#scenario-budgets)
+
+Edit `PLAY.md` before running `rgb export`. The default destination is a new `target/game.zip`. Keep exports local until you have reviewed rights to the game and [startup logo](THIRD_PARTY_NOTICES.md).
 
 In new projects, `"expect_screenshot":"hall"` compares the frame with `tests/golden/hall.png`. A mismatch writes `failure.png` and a red `diff.png` alongside the captures. [Creating a reference](examples/pressure-plate-rom/templates/authoring.md#check-the-screen) · [Dungeon walkthrough test](examples/pressure-plate-rom/templates/dungeon/tests/smoke.json)
 
 Hybrid cartridges use the original Game Boy (DMG) profile for playback, recording and replay, matching [RGB Pocket](compatibility/rgb-pocket/README.md#game-boy-color). Color-only cartridges select the CGB profile.
 
-Projects carry their own test runner. To update an older starter for hybrid PyBoy playback and tests, compare and port `tools/game_inspection.py`, `tools/game_test.py` and `tools/rgb_screen.py` together from a newly generated project. For screenshot support, also compare the project's `tools/rom` sources and launcher. Preserve any local edits.
+Use `rgb setup --pyboy` and `rgb test --compare` for an independent check of the same observations. Projects carry their own PyBoy test runner. To update an older starter for hybrid PyBoy playback and tests, compare and port `tools/game_inspection.py`, `tools/game_test.py` and `tools/rgb_screen.py` together from a newly generated project. For screenshot support, also compare the project's `tools/rom` sources and launcher. Preserve any local edits.
 
 The dev and test commands leave `target/cartridge/` alone.
 
@@ -178,7 +168,7 @@ The directory supplies the default package name. For example, `rgb new "Moon Jum
 
 Run `rgb build` again after edits you want to put on a cartridge. Inside a new starter, `rgb load` previews the last successful production build and asks for confirmation before backing up and writing the device. Playing or inspecting the game leaves that copy alone. An explicit file, folder or game name still overrides the default.
 
-Without the short command, use `tools/rgb new my-game` from this checkout and run `./play` in the new directory. The game includes its own launcher and Rust inspection tool. Build and play only projects you trust, since these commands run the project’s code.
+For an uninstalled checkout, use `tools/rgb new my-game` and run `RGB_CLI="$PWD/tools/rgb" ./my-game/play` from the checkout. The game includes its own launcher and Rust inspection tool. Build and play only projects you trust, since these commands run the project’s code.
 
 In Pocket, choose **Game → Copy Session Path** and [attach an MCP observer](pocket/mcp/README.md) so Codex can see the game. PyBoy shares a live PNG with local Codex sessions. Use `rgb play --pyboy` for an independent check on macOS. The standalone equivalents are `./play --pyboy` and `./play --build-only` for a cartridge build.
 
@@ -188,7 +178,7 @@ In a generated game, `rgb play --inspect` also exposes the player coordinates an
 
 ### Verify the build tools
 
-[The Rust host tools](tools/rom/src) compile room tiles, Raven scenery and the Arcade menu, package ROMs and bind inspection data to linked games. They build offline in a separate Cargo workspace. Python remains in the CLI, managed-tool checks, PyBoy and independent verification. After `rgb setup --pyboy`, run `cargo xtask verify-rom-tools` for byte comparisons with the Python reference tools and `cargo xtask verify-starter` to test a moved game.
+[The Rust host tools](tools/rom/src) compile room tiles, Raven scenery and the Arcade menu, package ROMs and bind inspection data to linked games. They build offline in a separate Cargo workspace. Python remains in PyBoy, legacy compatibility tools and independent verification. After `rgb setup --pyboy`, run `cargo xtask verify-rom-tools` for byte comparisons with the Python reference tools and `cargo xtask verify-starter` to test a moved game.
 
 ## Play Pressure Plate
 

@@ -52,7 +52,7 @@ const BAT: Animation = Animation {
 };
 
 const ROOMS: &[u8; 3 * 360] = include_bytes!("../assets/cells.bin");
-const fn map(index: usize) -> Map {
+const fn map(index: usize) -> Map<'static> {
     Map {
         tiles: &ROOMS.as_chunks::<360>().0[index],
         solid: [1, 7],

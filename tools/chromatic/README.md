@@ -4,12 +4,7 @@ Experimental support for a single macOS Chromatic Player 01 and the Codex 4 MiB 
 
 ## Load a game from the terminal
 
-Run `tools/rgb` from the root of your RGB checkout. To use `rgb` from any directory, link the launcher into a directory on your PATH. If you already have `~/bin` on PATH, run this once from the checkout.
-
-```sh
-mkdir -p "$HOME/bin"
-ln -s "$PWD/tools/rgb" "$HOME/bin/rgb"
-```
+Run `tools/rgb install` from the checkout or verified source archive. For a previous managed installation, use `tools/rgb install --upgrade`. Use `~/.local/bin/rgb` wherever the examples use `rgb` if needed. The Rust cartridge commands still await physical verification. The original Python implementation remains available in a checkout as `tools/rgb-legacy`.
 
 ```sh
 rgb load

@@ -16,6 +16,12 @@ def cgb_only(header):
     return header[0x143] & 0xc0 == 0xc0
 
 
+def screen_rgb(gb, header):
+    """Use the same RGB555 expansion as tools/pocket/comparison.py."""
+    rgb = gb.screen.ndarray[:, :, :3]
+    return (rgb & 248) | (rgb >> 5) if cgb_only(header) else rgb
+
+
 def validate(layout):
     stride = layout["slot_size"]
     base = layout["address"]

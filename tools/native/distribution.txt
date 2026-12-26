@@ -114,14 +114,7 @@ pocket/session/src/worker.rs
 reference/prebuilt.json
 reference/rgb-pocket.json
 reference/rust-target.json
-tools/build-sm83-toolchain.sh
 tools/check-target-toolchain.sh
-tools/chromatic/cartridge.py
-tools/chromatic/cli.py
-tools/chromatic/inputs.py
-tools/chromatic/picker.py
-tools/chromatic/usb.py
-tools/development.py
 tools/editor.html
 tools/editor.js
 tools/emulator-requirements.txt
@@ -130,7 +123,6 @@ tools/game_inspection.py
 tools/game_test.py
 tools/generate-inspection.py
 tools/managed_tools.py
-tools/map_editor.py
 tools/native/Cargo.lock
 tools/native/Cargo.toml
 tools/native/README.md
@@ -139,6 +131,7 @@ tools/native/src/cartridge.rs
 tools/native/src/common.rs
 tools/native/src/distribution.rs
 tools/native/src/editor.rs
+tools/native/src/export.rs
 tools/native/src/launch.rs
 tools/native/src/main.rs
 tools/native/src/managed.rs
@@ -152,7 +145,6 @@ tools/native/src/scenario.rs
 tools/native/src/setup.rs
 tools/native/src/toolchain.rs
 tools/native/src/usb.rs
-tools/prebuilt.py
 tools/rgb
 tools/rgb-emulator
 tools/rgb-pocket
@@ -166,13 +158,13 @@ tools/rom/src/identity.rs
 tools/rom/src/lib.rs
 tools/rom/src/project.rs
 tools/target-env.sh
-tools/watch_game.py
 tools/native/tests/offline.rs
 tools/native/tests/support/fake.rs
 examples/pressure-plate-rom/templates/relay/AGENTS.md
 examples/pressure-plate-rom/templates/relay/README.md
 examples/pressure-plate-rom/templates/relay/assets/studio.json
 examples/pressure-plate-rom/templates/relay/src/game.rs
+examples/pressure-plate-rom/templates/relay/src/lib.rs
 examples/pressure-plate-rom/templates/relay/src/inspect_fields.rs
 examples/pressure-plate-rom/templates/relay/tests/golden/Sounding.png
 examples/pressure-plate-rom/templates/relay/tests/golden/dock.png
@@ -191,4 +183,5 @@ tools/studio/src/main.rs
 tools/studio/theme.css
 tools/studio/world.html
 tools/studio/world.js
-tools/workbench.py
+docs/SOURCE_INSTALL.md
+tools/chromatic/README.md

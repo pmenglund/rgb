@@ -10,6 +10,9 @@ prepare() {
         rgb-starter-v2) rom=$(sh tools/rom-tool inspect --configure) ;;
         *) echo "Unrecognized RGB project" >&2; exit 1 ;;
     esac
+    case "$rom" in
+        *.gbc) export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }--cfg rgb_starter_gbc" ;;
+    esac
 }
 if [ "$#" -eq 1 ] && [ "$1" = --build-only ]; then
     prepare

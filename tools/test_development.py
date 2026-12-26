@@ -71,7 +71,7 @@ class DeveloperTools(unittest.TestCase):
         executable(self.base / "emulator/bin/python3", "echo 3.13.0")
 
     def rgb(self, *args, success=True):
-        result = subprocess.run([ROOT / "tools/rgb", *args], cwd=self.home, env=self.env,
+        result = subprocess.run([ROOT / "tools/rgb-legacy", *args], cwd=self.home, env=self.env,
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0 if success else 1, result.stdout + result.stderr)
         return result.stdout

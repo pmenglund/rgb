@@ -126,13 +126,15 @@ function properties(o) {
 }
 function render(){
   const r=room();
-  el("count").textContent=data.rooms.length+" / 12";
+  const limit=data.version===2?24:12;
+  el("count").textContent=data.rooms.length+" / "+limit;
   el("used").textContent=r.objects.length+" / 8";
   el("heading").textContent=art?"Pixel editor":r.name;
   el("rooms").replaceChildren(...data.rooms.map((v,i)=>{
     const b=button(v.name,()=>selectRoom(i),i===index);
     const n=document.createElement("small");
     n.textContent=String(i+1).padStart(2,"0");
+    b.title="Save ID "+(v.id??i);
     b.prepend(n);
     return b;
   }));
@@ -140,7 +142,11 @@ function render(){
   el("objects").replaceChildren(...r.objects.map((o,i)=>button(o.kind+"  ·  "+o.x+", "+o.y+(o.target?" → "+o.target:""),()=>{
     selected=i;cursor=[o.x,o.y];tool="select";art=false;render();
   },i===selected)));
-  el("add").disabled=data.rooms.length>=12;
+  el("add").disabled=data.rooms.length>=limit||data.next_id>=255;
+  el("reorder").hidden=data.version!==2;
+  el("earlier").disabled=index===0;
+  el("later").disabled=index===data.rooms.length-1;
+  el("identity").textContent=data.version===2?"Save ID "+r.id+(index===0?" · Starting room":""):"Legacy saves use room order";
   el("remove").disabled=data.rooms.length<=1;
   el("place").disabled=r.objects.length>=8;
   el("save").disabled=saving||!dirty();
@@ -226,6 +232,18 @@ function roomName(previous=""){
   }
   return name;
 }
+function saveRisk(previous, edited){
+  for(const [i,r] of previous.rooms.entries()){
+    const now=previous.version===2?edited.rooms.find(a=>a.id===r.id):edited.rooms[i];
+    if(!now||previous.version===1&&now.name!==r.name)
+      return "Existing checkpoints may lose their room or open in another room.";
+    if(now.rows.some((row,y)=>[...row].some((c,x)=>"17".includes(c)&&!"17".includes(r.rows[y][x]))))
+      return "New walls may block saved positions. Affected players may restart at spawn.";
+    const gates=room=>JSON.stringify(room.objects.map(o=>[o.kind,o.need,o.give]));
+    if(gates(now)!==gates(r))return "Changed objects or lamp rules may invalidate saved progress.";
+  }
+  return "";
+}
 function events(){
   controls("board",20,18);controls("pixels",8,8);
   for(const id of ["paint","spawn","select","place"])el(id).onclick=()=>{tool=id;art=false;render();};
@@ -237,9 +255,18 @@ function events(){
     const name=roomName();if(!name)return;
     change(()=>{
       const rows=Array.from({length:18},(_,i)=>i===0||i===17?"1".repeat(20):"1"+"0".repeat(18)+"1");
-      data.rooms.push({name,rows,spawn:[2,9],objects:[]});selectRoom(data.rooms.length-1);
+      const deck={name,rows,spawn:[2,9],objects:[]};
+      if(data.version===2)deck.id=data.next_id++;
+      data.rooms.push(deck);selectRoom(data.rooms.length-1);
     });
   };
+  for(const [id,offset] of [["earlier",-1],["later",1]]){
+    el(id).onclick=()=>change(()=>{
+      const to=index+offset;
+      [data.rooms[index],data.rooms[to]]=[data.rooms[to],data.rooms[index]];
+      selectRoom(to);
+    });
+  }
   el("rename").onclick=()=>{
     const old=room().name,name=roomName(old);if(!name)return;
     change(()=>{
@@ -265,9 +292,11 @@ function events(){
   el("redo").onclick=()=>restore(redo,undo);
   el("save").onclick=async()=>{
     if(saving||!dirty())return;
+    const risk=saveRisk(JSON.parse(baseline),data);
+    if(risk&&!confirm(risk+" Save anyway?"))return;
     saving=true;render();
     try{
-      const res=await request({world:data,revision});revision=res.revision;baseline=snapshot();statusText("World saved");
+      const res=await request({world:data,revision});revision=res.revision;baseline=snapshot();undo=[];redo=[];statusText("World saved");
     }catch(error){statusText(error.message);}finally{saving=false;render();}
   };
   window.onbeforeunload=e=>{if(dirty()){e.preventDefault();e.returnValue="";}};

@@ -210,9 +210,9 @@ class TestCartridge(unittest.TestCase):
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             return cli.execute(cli.parse([str(a) for a in args]))
 
-    def test_rgb_from_outside_checkout(self):
+    def test_legacy_rgb_from_outside_checkout(self):
         launcher = self.root / "rgb"
-        launcher.symlink_to(Path(__file__).resolve().parents[1] / "rgb")
+        launcher.symlink_to(Path(__file__).resolve().parents[1] / "rgb-legacy")
         def run(*args):
             return subprocess.run([str(launcher), *args], cwd=self.root, check=True,
                                   text=True, capture_output=True).stdout

@@ -12,8 +12,9 @@ from urllib.parse import urlencode
 REPO = "pmenglund/rgb"
 ACTIVITY = ".github/workflows/pr-activity.yml"
 CHECKS = {
-    ".github/workflows/foundation.yml": "reference",
-    ".github/workflows/rgb-pocket.yml": "scripted",
+    ".github/workflows/foundation.yml": ("reference",),
+    ".github/workflows/rgb-pocket.yml": ("scripted",),
+    ".github/workflows/native.yml": ("linux", "install-linux", "install-macos"),
 }
 
 
@@ -72,16 +73,30 @@ def eligible(pr, repo, sha):
             and not pr["requested_teams"])
 
 
+def jobs_passed(get, run, required):
+    result = get(f"actions/runs/{run['id']}/jobs?filter=latest&per_page=100")
+    jobs = result["jobs"]
+    if result["total_count"] != len(jobs):
+        return False
+    for name in required:
+        matches = [job for job in jobs if job["name"] == name]
+        if (len(matches) != 1 or matches[0]["status"] != "completed"
+                or matches[0]["conclusion"] != "success"):
+            return False
+    return True
+
+
 def checks_passed(pr, repo, get):
     sha = pr["head"]["sha"]
     results = get(f"actions/runs?event=pull_request&head_sha={sha}&per_page=100")
     if results["total_count"] != len(results["workflow_runs"]):
         return False
-    for path, job in CHECKS.items():
+    for path, required in CHECKS.items():
         # A rerun or newer failed attempt must supersede any earlier success.
+        # Check the association after selecting the latest attempt. An
+        # unlinked rerun must not silently fall back to an older green run.
         matches = [run for run in results["workflow_runs"]
-                   if run["path"] == path and run["event"] == "pull_request"
-                   and any(link["number"] == pr["number"] for link in run["pull_requests"])]
+                   if run["path"] == path and run["event"] == "pull_request"]
         if not matches:
             return False
         run = max(matches, key=lambda r: (r["created_at"], r["id"]))
@@ -92,8 +107,7 @@ def checks_passed(pr, repo, get):
                            and link["base"]["ref"] == "main" and link["base"]["sha"] == pr["base"]["sha"]
                            for link in run["pull_requests"])):
             return False
-        jobs = get(f"actions/runs/{run['id']}/jobs?filter=latest&per_page=100")["jobs"]
-        if not any(j["name"] == job and j["conclusion"] == "success" for j in jobs):
+        if not jobs_passed(get, run, required):
             return False
     return True
 
@@ -117,7 +131,7 @@ def process(event, request=api):
     if timestamp(pr["created_at"]) <= timestamp(started):
         return "PR predates this policy. Leave it for manual merge."
     if not checks_passed(pr, repo, request):
-        return "Waiting for both PR checks on this head and base."
+        return "Waiting for all three PR workflows on this head and base."
     # The PR status may lag the last successful workflow by a few seconds.
     for delay in (0, 2, 4, 8):
         if delay:

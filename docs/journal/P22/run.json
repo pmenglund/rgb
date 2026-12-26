@@ -1,0 +1,128 @@
+{
+  "task_id": "P22",
+  "run_id": "P22-20261226T060754Z",
+  "branch": "task/P22-native-default",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "5903b1ac020fedcc48ecb5b7585171769be017b5",
+  "result_commit": "6deae8cf769914691b0a66417b67d615fe4b6746",
+  "started_at_utc": "2026-12-26T06:07:54+00:00",
+  "ended_at_utc": "2026-12-26T06:28:14+00:00",
+  "elapsed_seconds": 1220,
+  "active_seconds": null,
+  "tokens": null,
+  "queue_seconds": null,
+  "measurement": "Wall time includes overlapping host runs and reviews. It excludes the final journal commit.",
+  "goal": "Make the Rust CLI the default, require all three workflows and verify the installed authoring path on fresh macOS and Linux homes.",
+  "hypothesis": "The same Rust installer can serve a checkout and source archive, including upgrades from managed Python installations.",
+  "environment": {
+    "mac": "Darwin 27.3.0 arm64, Xcode 27.3, Python 3.13.15",
+    "linux": "Debian 12 x86-64 in Docker on Apple Silicon, rgb-p10-setup:local, Python 3.13.18",
+    "rustc": "1.100.1",
+    "cargo": "1.100.1",
+    "pyboy": "2.9.0",
+    "actionlint": "built from cached v1.7.12 source"
+  },
+  "commands": [
+    "cargo xtask verify",
+    "cargo fmt --manifest-path tools/native/Cargo.toml --check",
+    "cargo clippy --manifest-path tools/native/Cargo.toml --locked --offline --all-targets -- -D warnings",
+    "cargo test --manifest-path tools/native/Cargo.toml --locked --offline",
+    "python3 -B .github/scripts/test_owner_merge.py",
+    "python3 -B tools/pocket/test-live-workflow.py",
+    "actionlint .github/workflows/*.yml",
+    "tools/rgb package --source target/clean",
+    "tools/rgb package --source target/repeat",
+    "cmp target/clean/rgb-source.tar.gz target/repeat/rgb-source.tar.gz",
+    "python3.13 -IB .github/scripts/clean_install.py target/clean/rgb-source.tar.gz",
+    "tools/rgb install --upgrade",
+    "rgb test --compare tests/smoke.json",
+    "cargo test --locked --test offline platform_player_and_pyboy_override -- --exact (from tools/native)",
+    "Ran the upgrade step from .github/workflows/native.yml in a temporary Mac prefix.",
+    "tools/rgb package --source target/committed",
+    "cmp target/clean/rgb-source.tar.gz target/committed/rgb-source.tar.gz"
+  ],
+  "decisions": [
+    "Require named jobs in both clean installation environments and check the latest run, including a rerun without PR metadata.",
+    "Keep old installations and games intact. Only replace a verified managed link with an explicit upgrade.",
+    "Use Python for the independent emulator and CI harness. Keep the compatibility command in the checkout."
+  ],
+  "attempts": [
+    "An unprivileged Linux container could not write a directory created by Docker. Creating the empty home as the test user fixed extraction.",
+    "The restricted environment denied local sockets and reference downloads. Repeated with those permissions.",
+    "The Python cartridge fixture expected its own help output. Retained that check through tools/rgb-legacy, added coverage for the native entry point.",
+    "Offline Go module lookup could not check deprecation status. Built actionlint directly from the cached module.",
+    "The test container initially aliased the SDL font library to the runtime. Selected the wheel library exporting SDL_Init and repeated all 43 native tests successfully."
+  ],
+  "checks": {
+    "foundation": "pass",
+    "gbvm_reference_sha256": "7cda70b06c5e2ad42e4498820ff08be7849e0dbf1390c2b95efef2f70319c8b6",
+    "mac_native_tests": 43,
+    "policy_tests": 21,
+    "live_workflow_tests": "pass",
+    "workflow_lint": "pass",
+    "upgrade": "Python to Rust bundle to Rust checkout. Prior command retained, old dungeon launcher hash preserved, 17-step PyBoy comparison passed.",
+    "linux_native_tests": 43,
+    "coverage": "Both hosts used the first smoke archive. After removing unused Python modules, repeated the full clean-install test on Mac and all native tests on Linux with the smaller archive. Cargo and pip were in offline mode during gameplay checks. Network access was available to the host.",
+    "committed_source_sha256": "5610a16dc73bf3100542eac5a44d7a203a145b78ab6ad0d0d50abccfebd2a1c1",
+    "archive_reproduction": "The two reduced builds and the source archive from the implementation commit matched byte for byte.",
+    "cross_platform": "All five production cartridge digests match on arm64 macOS and x86-64 Linux. Both replayed the recorded state and screenshot checks independently through PyBoy."
+  },
+  "artifacts": [
+    {
+      "arch": "arm64",
+      "archive": "3b267e9cb4d2d8b98a6a6440803250971755c0aa32a1d6d54b302af93827bda9",
+      "checkpoints": 2,
+      "offline": true,
+      "roms": {
+        "blank": "0afe225a8c697f6e91954611c6cff88350f6aaa623a028590b1099a2a7a61b8f",
+        "dungeon": "31e1118da610d91c96acaa160a89637da8e8d3e4e8f711d821934d8236733df3",
+        "platformer": "27bc69765fa1d42616f58c308e87086e603490cf84dbc2de13580a3238346bf0",
+        "relay": "e720e2939a006f62630bafcb7a3e7a371bd0b60f6469bfa0fcef14a7a6ebf211",
+        "top-down": "9047b3e4306711c41eb2d602902c489f8b6b725cf27bd55c5e0eb69e3a8003e1"
+      },
+      "system": "Darwin"
+    },
+    {
+      "arch": "arm64",
+      "archive": "5610a16dc73bf3100542eac5a44d7a203a145b78ab6ad0d0d50abccfebd2a1c1",
+      "checkpoints": 2,
+      "offline": true,
+      "roms": {
+        "blank": "0afe225a8c697f6e91954611c6cff88350f6aaa623a028590b1099a2a7a61b8f",
+        "dungeon": "31e1118da610d91c96acaa160a89637da8e8d3e4e8f711d821934d8236733df3",
+        "platformer": "27bc69765fa1d42616f58c308e87086e603490cf84dbc2de13580a3238346bf0",
+        "relay": "e720e2939a006f62630bafcb7a3e7a371bd0b60f6469bfa0fcef14a7a6ebf211",
+        "top-down": "9047b3e4306711c41eb2d602902c489f8b6b725cf27bd55c5e0eb69e3a8003e1"
+      },
+      "system": "Darwin"
+    },
+    {
+      "arch": "x86_64",
+      "archive": "3b267e9cb4d2d8b98a6a6440803250971755c0aa32a1d6d54b302af93827bda9",
+      "checkpoints": 2,
+      "offline": true,
+      "roms": {
+        "blank": "0afe225a8c697f6e91954611c6cff88350f6aaa623a028590b1099a2a7a61b8f",
+        "dungeon": "31e1118da610d91c96acaa160a89637da8e8d3e4e8f711d821934d8236733df3",
+        "platformer": "27bc69765fa1d42616f58c308e87086e603490cf84dbc2de13580a3238346bf0",
+        "relay": "e720e2939a006f62630bafcb7a3e7a371bd0b60f6469bfa0fcef14a7a6ebf211",
+        "top-down": "9047b3e4306711c41eb2d602902c489f8b6b725cf27bd55c5e0eb69e3a8003e1"
+      },
+      "system": "Linux"
+    }
+  ],
+  "interventions": [],
+  "hardware": "pending",
+  "publication": "No public upload or tag. CI requires a PR.",
+  "observations": [
+    "Reproducible packaging alone did not exercise the documented installer.",
+    "The two Mac source packages produced identical cartridges for all five games.",
+    "A two-column change through Studio can be checked independently against both engines."
+  ],
+  "next_steps": "Run hosted CI on a pull request. Release candidate and physical verification remain separate.",
+  "review": {
+    "review-security": "No actionable findings.",
+    "review-qa": "Added the focused macOS player selection test to install-macos. Added a complete legacy archive migration to linux. Both new step bodies passed locally."
+  }
+}

@@ -14,7 +14,7 @@ from frame_png import read_inspection, write_capture
 from test_adventure import verify_player, verify_saves
 
 ROOT = Path(__file__).resolve().parents[1]
-RGB = Path(sys.argv[1]).resolve() if len(sys.argv) >= 2 else ROOT / "tools/rgb"
+RGB = Path(sys.argv[1]).resolve() if len(sys.argv) >= 2 else ROOT / "tools/rgb-legacy"
 ENV = dict(os.environ, CARGO_NET_OFFLINE="true")
 ENV.pop("CARGO_TARGET_DIR", None)
 
