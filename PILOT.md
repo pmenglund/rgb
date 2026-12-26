@@ -99,6 +99,7 @@ Each step links to its dated journal and machine-readable evidence. These follow
 | **P20** | [Native cartridge tools](docs/journal/P20/PROGRESS.md) | [Run record](docs/journal/P20/run.json) |
 | **P21** | [Build, edit, debug and record Beacon Shift](docs/journal/P21/PROGRESS.md) · [Blog notes](docs/journal/P21/BLOG.md) | [Run record](docs/journal/P21/run.json) |
 | **P22** | [Make Rust the default and test clean installations](docs/journal/P22/PROGRESS.md) · [Blog notes](docs/journal/P22/BLOG.md) | [Run record](docs/journal/P22/run.json) |
+| **P23** | [Studio, ROM banks, save compatibility, budgets and game export](docs/journal/P23/PROGRESS.md) · [Blog notes](docs/journal/P23/BLOG.md) | [Run record](docs/journal/P23/run.json) |
 
 ## Gate rules
 Proposed pilot thresholds: all in-scope opcode cases and deterministic fixtures pass; zero unexplained divergence; all defined performance budgets pass or explicitly report no-go; device automation goal above is proposed, not yet demonstrated. Distinguish infrastructure unavailable from failed and passed. No complete feature claims based solely on code presence. Use a single entry command (e.g. `cargo xtask verify`) to run build/test/report; define `cargo xtask verify-hardware` separately for trusted runner. Run `cargo xtask verify-pilot` to reproduce the original pilot package. Use `cargo xtask verify-demo verify-benchmark verify-compact-benchmark verify-viability` for the optimized VM.
