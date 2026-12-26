@@ -148,6 +148,14 @@ fn editor_case(template: &str, endpoint: &str) -> Result<()> {
         doc["world"]["rooms"][0]["spawn"] = serde_json::json!([4, 9]);
         assert_eq!(post(&doc)?.0, 200);
         assert_eq!(post(&doc)?.0, 409);
+        let mut next = request(&host, key, &host, None, "")?.1;
+        next["world"]["rooms"][0]["id"] = 10.into();
+        next["world"]["next_id"] = 11.into();
+        assert_eq!(post(&next)?.0, 200);
+        let mut reuse = request(&host, key, &host, None, "")?.1;
+        reuse["world"]["rooms"][0]["id"] = 0.into();
+        assert_eq!(post(&reuse)?.0, 400);
+        doc = next;
         let file = game.join("assets/studio.json");
         let saved: Value = serde_json::from_slice(&fs::read(&file)?)?;
         assert_eq!(saved, doc["world"]);
@@ -157,6 +165,26 @@ fn editor_case(template: &str, endpoint: &str) -> Result<()> {
         return Ok(());
     }
     assert_eq!(data["rooms"].as_array().unwrap().len(), 3);
+    let art = serde_json::json!({"sheet":"sprites.png","tile":1,"pixels":"3".repeat(64),
+        "revision":data["art"]["sprites.png"]});
+    let paint = |d: &Value| request(&host, key, &host, Some(&d.to_string()), "");
+    let original = fs::read(game.join("assets/sprites.png"))?;
+    assert_eq!(paint(&art)?.0, 200);
+    assert_eq!(paint(&art)?.0, 409);
+    let now = fs::read(game.join("assets/sprites.png"))?;
+    let before = rgb_rom::pixels(&original, 64, 8).unwrap();
+    let after = rgb_rom::pixels(&now, 64, 8).unwrap();
+    for i in 0..512 {
+        let pixel = i * 3..i * 3 + 3;
+        assert_eq!(
+            &after[pixel.clone()],
+            if i % 64 / 8 == 1 {
+                &[0; 3]
+            } else {
+                &before[pixel]
+            }
+        );
+    }
     let mut doc = data["rooms"][0].clone();
     doc["room"]["objects"]["hero"][0] = 8.into();
     let post = |d: &Value| request(&host, key, &host, Some(&d.to_string()), "");
@@ -528,6 +556,30 @@ fn native_studio_commands() -> Result<()> {
         ),
         (Some(4), Some(288), Some(3))
     );
+    let script = "tests/profile.json";
+    fs::write(
+        game.join(script),
+        r#"[{"frames":4,"expect":{"answer":42}}]"#,
+    )?;
+    let profile = run(&["stats", "--scenario", script, "--json"]).output()?;
+    assert!(
+        profile.status.success(),
+        "{}",
+        String::from_utf8_lossy(&profile.stderr)
+    );
+    let result: Value = serde_json::from_slice(&profile.stdout)?;
+    assert_eq!(result["frames"], 4);
+    assert_eq!(result["static_wram"], 3);
+    fs::write(game.join("budgets.json"), r#"{"static_wram":2}"#)?;
+    let failure = run(&["test", script]).output()?;
+    assert!(!failure.status.success());
+    assert!(String::from_utf8_lossy(&failure.stderr).contains("static_wram 3 exceeds 2"));
+    assert_eq!(
+        result,
+        serde_json::from_slice::<Value>(&fs::read(game.join("target/tests/profile/stats.json"))?)?
+    );
+    fs::write(game.join("budgets.json"), r#"{"static_wram":3}"#)?;
+    assert!(run(&["test", script]).output()?.status.success());
     for args in [&["debug"][..], &["record", "trip"], &["record", "busy"]] {
         let mut p = Running(run(args).arg("--no-open").stdout(Stdio::piped()).spawn()?);
         let url = BufReader::new(p.0.stdout.take().unwrap())

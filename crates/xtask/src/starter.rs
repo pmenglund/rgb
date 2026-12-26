@@ -116,6 +116,19 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
         )?;
         let config = format!("[game]\nname = \"{name}\"\ntitle = \"{title}\"\noutput = \"{name}\"\ntarget = \"dmg\"\n");
         fs::write(dest.join("rgb.toml"), config)?;
+        let controls = match template {
+            "relay" => "Move with the directional pad. Press A on relays and lifts to reach the beacon. B resets the deck or skips dialogue. Select saves. Start restarts.",
+            "dungeon" => "Walk west, dodge the bat and collect the key. Return east and press A at the chest. Select saves. Start restarts after victory.",
+            "platformer" => "Hold Left or Right to run. Press A to jump between platforms.",
+            "blank" => "Use the directional pad to move.",
+            _ => "Use the directional pad to reach the pressure plate.",
+        };
+        fs::write(
+            dest.join("PLAY.md"),
+            format!(
+                "# {title}\n\nOpen the cartridge in a compatible Game Boy emulator. {controls}\n"
+            ),
+        )?;
         fs::write(dest.join(".rgb-project"), "rgb-starter-v2\n")?;
     } else {
         fs::write(dest.join(".rgb-project"), "rgb-starter-v1\n")?;
@@ -185,18 +198,32 @@ fn adventure(root: &Path, dest: &Path, template: &str) -> io::Result<()> {
         fs::remove_file(dest.join(file))?;
     }
     fs::create_dir(dest.join("tests/golden"))?;
-    // Both adventures use the same run loop and SDK lock.
-    for file in ["Cargo.lock", "src/lib.rs"] {
-        fs::copy(src.with_file_name("dungeon").join(file), dest.join(file))?;
+    fs::copy(
+        src.with_file_name("dungeon").join("Cargo.lock"),
+        dest.join("Cargo.lock"),
+    )?;
+    if template == "relay" {
+        let path = dest.join("Cargo.toml");
+        fs::write(
+            &path,
+            fs::read_to_string(&path)?.replace("[features]", "[features]\ndefault = [\"gb-bank\"]"),
+        )?;
     }
     for file in [
         "README.md",
         "AGENTS.md",
         "src/game.rs",
+        "src/lib.rs",
         "src/inspect_fields.rs",
         "tests/smoke.json",
     ] {
         fs::copy(src.join(file), dest.join(file))?;
+    }
+    if template == "dungeon" {
+        fs::copy(
+            src.join("assets/world.json"),
+            dest.join("assets/save-layout.json"),
+        )?;
     }
     let files: &[&str] = if template == "relay" {
         &[

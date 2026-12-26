@@ -10,6 +10,7 @@ import platform
 from select import select
 import subprocess
 import sys
+from zipfile import ZipFile
 from tempfile import TemporaryDirectory
 
 
@@ -43,6 +44,37 @@ def session(rgb, game, env, *args):
             yield request
         finally:
             child.kill()
+
+
+def full_bank(game, run, rgb):
+    # Exercise the last usable text page in the 24th room after reordering.
+    source = game / "assets/studio.json"
+    original = source.read_bytes()
+    world = json.loads(original)
+    rooms = world["rooms"]
+    rows = ["1"*20] + ["1"+"0"*18+"1"]*16 + ["1"*20]
+    rooms[:] = [dict(id=i, name=f"Deck {i}", spawn=[2, 9], rows=rows, objects=[])
+                for i in range(24)]
+    world["next_id"] = 24
+    npc = dict(kind="npc", x=3, y=9, tile=14, need=0, give=0, target="", text="END", locked="")
+    rooms[0]["objects"] = [dict(npc, kind="door", target="Deck 1", text=""),
+                           dict(npc, x=5, text="A|"*126+"A")]
+    rooms[1]["objects"] = [npc]
+    rooms.append(rooms.pop(1))
+    test = game / "tests/full.json"
+    try:
+        source.write_text(json.dumps(world, indent=2))
+        test.write_text(json.dumps([
+            dict(frames=6, expect=dict(room_id=0)),
+            dict(frames=3, buttons=["right"]), dict(frames=3),
+            dict(frames=3, buttons=["a"]), dict(frames=24, expect=dict(room_id=1)),
+            dict(frames=3, buttons=["right"]), dict(frames=3),
+            dict(frames=3, buttons=["a"]), dict(frames=24, expect=dict(dialogue=128))]))
+        run(rgb, "test", "--compare", test, cwd=game)
+        assert sum((game / "assets" / n).stat().st_size for n in ("cells.bin", "objects.bin")) == 14835
+    finally:
+        source.write_bytes(original)
+        test.unlink(missing_ok=True)
 
 
 def smoke(archive, root):
@@ -86,7 +118,51 @@ def smoke(archive, root):
         run(rgb, "build", cwd=game)
         rom, = (game / "target/cartridge").glob("*.gb*")
         evidence["roms"][name] = hashlib.sha256(rom.read_bytes()).hexdigest()
+        if name in ("relay", "dungeon"):
+            limits = {"rom": 11000, "static_wram": 64, "line": 2, "sprites": 3,
+                      "longest": 1050000, "missed": 230 if name == "relay" else 50}
+            (game / "budgets.json").write_text(json.dumps(limits))
         run(game / "play", "--test")
+        if name in ("platformer", "dungeon"):
+            sheet = "player.png" if name == "platformer" else "sprites.png"
+            path = game / "assets" / sheet
+            original = path.read_bytes()
+            with session(rgb, game, env, "edit") as editor:
+                rev = editor("/rooms")["art"][sheet]
+                editor("/rooms", dict(sheet=sheet, revision=rev, tile=0, pixels="2"*64))
+            assert original != path.read_bytes()
+            run(rgb, "build", cwd=game)
+            assert hashlib.sha256(rom.read_bytes()).hexdigest() != evidence["roms"][name]
+            path.write_bytes(original)
+        if name == "dungeon":
+            # Reordering the UI must preserve the save layout and ROM identity.
+            world = game / "assets/world.json"
+            world.write_text(json.dumps(json.loads(world.read_bytes())[::-1]))
+            run(rgb, "export", "vault.zip", cwd=game)
+            with ZipFile(game / "vault.zip") as bundle:
+                meta = json.loads(bundle.read("game.json"))
+                assert meta["rom_sha256"] == evidence["roms"][name]
+                assert bundle.read(meta["file"]) == rom.read_bytes()
+                assert bundle.read("preview.png").startswith(b"\x89PNG")
+                assert bundle.read("PLAY.md") == (game / "PLAY.md").read_bytes()
+                sums = bundle.read("SHA256SUMS").decode().splitlines()
+                assert len(sums) == len(bundle.namelist()) - 1
+                for line in sums:
+                    digest, entry = line.split("  ")
+                    assert hashlib.sha256(bundle.read(entry)).hexdigest() == digest
+        if name == "relay":
+            assert rom.stat().st_size == 65536
+            stats = json.loads(run(rgb, "stats", "--scenario", "tests/route.json",
+                                   "--json", cwd=game, capture=True))
+            assert stats == json.loads((game / "target/tests/route/stats.json").read_bytes())
+            assert stats["frames"] == 2982 and stats["missed"] > 0 and stats["sample"]["line"] == 2
+            evidence["route"] = stats
+            (game / "budgets.json").write_text('{"sprites":0}')
+            failed = subprocess.run([rgb, "test", "tests/smoke.json"], cwd=game, env=env,
+                                    capture_output=True, timeout=180)
+            assert failed.returncode and b"sprites 1 exceeds 0" in failed.stderr
+            (game / "budgets.json").unlink()
+            full_bank(game, run, rgb)
     # Change the visible spawn in Studio and check the rebuilt game observes it.
     with session(rgb, game, env, "edit") as edit:
         doc = edit("/world")
@@ -107,6 +183,24 @@ def smoke(archive, root):
         assert png.read_bytes().startswith(b"\x89PNG")
     run(rgb, "test", "--compare", script, cwd=game)
     assert hashlib.sha256(rom.read_bytes()).hexdigest() == evidence["roms"]["relay"]
+    # Color cartridges have 5-bit channels. Compare the two emulators on
+    # a new scenario and keep the original monochrome PNG references intact.
+    config = game / "rgb.toml"
+    config.write_text(config.read_text().replace('target = "dmg"', 'target = "cgb"'))
+    intro = game / "tests/color.json"
+    intro.write_text('[{"frames":6,"expect":{"column":4},"screenshot":"intro"}]')
+    run(rgb, "test", "--compare", intro, cwd=game)
+    stats = json.loads(run(rgb, "stats", "--scenario", intro, "--json", cwd=game, capture=True))
+    assert stats["cartridge"] == 65536 and stats["sample"]["sprites"] == 1
+    run(rgb, "export", "color.zip", cwd=game)
+    with ZipFile(game / "color.zip") as bundle:
+        meta = json.loads(bundle.read("game.json"))
+        assert meta["target"] == "cgb" and meta["file"].endswith(".gbc")
+        assert bundle.read(meta["file"])[0x143] == 0xc0
+        preview = game / "preview.png"
+        preview.write_bytes(bundle.read("preview.png"))
+        pixels = run(game / "target/rgb-tools/debug/inspect", "--pixels", preview, cwd=game, capture=True)
+        assert set(pixels) == {0, 82, 173, 255}
     print(json.dumps(dict(evidence, checkpoints=2, offline=True), sort_keys=True))
 
 

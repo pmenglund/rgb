@@ -14,7 +14,11 @@ In RGB Pocket, the arrow keys move, X is A, Z is B, Space is Select and Return i
 4. Place a switch and pick which lamps it toggles. Select the exit door and set its required on and off lamps. The bottom rail shows the first gated exit in object order. Untested lamps appear as wall tiles.
 5. Select **Save world**. This checks the whole world and atomically replaces `assets/studio.json`. If the file changed elsewhere, reconcile your edits before reloading. The Rust compiler produces `tiles.bin`, `cells.bin` and `objects.bin`. Edit the JSON or the artwork in Studio, never those generated files.
 
-The first room is the starting room. The compiler accepts 1–12 rooms and up to eight objects per room. The fixed ROM bank is 16 KiB, so a large world with extensive dialogue may need fewer rooms. Room order determines save IDs. Bump the version passed to `screen.open_save` in `src/lib.rs` when changing the meaning of stored rooms, coordinates or flags.
+The first room is the starting room. Use **Move up** and **Move down** to change order. Studio v2 allows 1–24 rooms with up to eight objects each. On this 64 KiB MBC5 cartridge the game runs in bank 0, uploads art from bank 1 and reads the maps, objects and text from bank 2. Keep those references inside the mapped bank’s callback in `src/lib.rs`.
+
+Each deck has a permanent `id` used by checkpoints and the inspection field `room_id`. Studio assigns IDs 0–254 from `next_id` and retires deleted IDs. Keep both fields intact when editing JSON. Renames and reordering preserve checkpoints. A newly blocked position resumes at the room spawn. A deleted room starts a new game. Check the warning before saving wall or lamp changes.
+
+The original ten decks keep their v1 IDs. `open_save_migrating(2, 1, …)` checks the current version first, then converts a compatible older payload in memory. Select writes the upgrade to the other slot. If you changed the original deck order or flag meanings, adapt the conversion before using an old save. Back up saves first. RGB Pocket isolates saves by ROM digest, so a rebuilt ROM can start fresh. The migration applies when the old RAM is present. It never transfers files between Pocket identities.
 
 ## Objects and dialogue
 
@@ -29,7 +33,7 @@ All eight lamp flags travel with you. A requirement succeeds if every selected l
 | Enemy | Patrols two clear cells to the right and back automatically |
 | Beacon | Ends the run |
 
-For example, the Lens keeper tests lamps one and two, grants lamp six and plays two pages of dialogue. The Crown door checks for the granted light. Inspect both objects in the editor to see the quest. Use **On success** or **If locked** to show different dialogue. Insert `|` between pages to pause the action for a short sequence. Each page fits two 16-character rows. Use uppercase letters, spaces and `. ! ? - :`. The whole game has room for 64 pages, subject to the linked ROM size. Keep the room settings in `assets/studio.json` and the action rules in `src/game.rs`.
+For example, the Lens keeper tests lamps one and two, grants lamp six and plays two pages of dialogue. The Crown door checks for the granted light. Inspect both objects in the editor to see the quest. Use **On success** or **If locked** to show different dialogue. Insert `|` between pages to pause the action for a short sequence. Each page fits two 16-character rows. Use uppercase letters, spaces and `. ! ? - :`. The whole game has room for 128 pages. Keep the room settings in `assets/studio.json` and the action rules in `src/game.rs`.
 
 ## Draw and animate
 

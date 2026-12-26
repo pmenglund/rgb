@@ -54,7 +54,7 @@ def inputs(mac):
         yield f"examples/pressure-plate-rom/templates/dungeon/{name}"
     for name in ("hall", "locked", "walk", "crypt", "pickup", "return", "vault", "win"):
         yield f"examples/pressure-plate-rom/templates/dungeon/tests/golden/{name}.png"
-    for name in ("README.md","AGENTS.md","src/game.rs","src/inspect_fields.rs","assets/studio.json",
+    for name in ("README.md","AGENTS.md","src/game.rs","src/lib.rs","src/inspect_fields.rs","assets/studio.json",
                  "tests/smoke.json","tests/route.json","tests/golden/dock.png","tests/golden/lit.png",
                  "tests/golden/keeper.png","tests/golden/Sounding.png"):
         yield f"{game}/templates/relay/{name}"

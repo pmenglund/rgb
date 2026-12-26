@@ -3,6 +3,7 @@ mod cartridge;
 mod common;
 mod distribution;
 mod editor;
+mod export;
 mod launch;
 mod managed;
 mod picker;
@@ -74,6 +75,11 @@ enum Task {
         compare: bool,
         scripts: Vec<PathBuf>,
     },
+    /// Export a production game, preview, instructions and checksums to a new ZIP
+    Export {
+        #[arg(default_value = "target/game.zip")]
+        output: PathBuf,
+    },
     /// Assemble a local source or host archive
     Package {
         directory: PathBuf,
@@ -119,6 +125,9 @@ enum Task {
     },
     /// Sample cartridge, memory, sprite and frame timing budgets
     Stats {
+        /// Replay a test with inspection enabled instead of sampling idle frames
+        #[arg(long, conflicts_with = "frames")]
+        scenario: Option<PathBuf>,
         #[arg(long, default_value_t=120,value_parser=clap::value_parser!(u16).range(1..=3600))]
         frames: u16,
         #[arg(long)]
@@ -182,10 +191,16 @@ fn execute(task: Task) -> Result<bool> {
             no_open,
             editor::Page::Player(Box::new(studio::Player::new(Some(name))?)),
         )?,
-        Task::Stats { frames, json } => {
+        Task::Stats {
+            scenario: Some(script),
+            json,
+            ..
+        } => scenario::stats(script, json)?,
+        Task::Stats { frames, json, .. } => {
             studio::report(&project::build(project::Mode::Preview)?, frames, json)?
         }
         Task::Edit { no_open } => editor::serve(no_open)?,
+        Task::Export { output } => export::export(&output)?,
         Task::Package {
             directory,
             source,

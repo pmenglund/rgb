@@ -125,8 +125,12 @@ New starters support these tools.
 | `rgb test tests/crossing.json` | Replay the recorded route with the same test clock, including room transitions. |
 | `rgb debug` | Step frames in the RGB Pocket core, break on a game variable, inspect registers and browse memory in a local web page. |
 | `rgb stats --frames 300 --json` | Measure a production build. `rgb build` also prints a 120-frame summary. Static RAM excludes the stack. Sprite and timing peaks reflect the sampled frames. |
+| `rgb stats --scenario tests/smoke.json --json` | Replay a real test and inspect peak frame time, sprite pressure and memory use. |
+| `rgb export target/game.zip` | Build a local game package with a preview, instructions, metadata, notices and checksums. |
 
-Existing projects retain their original launchers and data formats. The new world and pixel tools use the relay template's `assets/studio.json`. For other templates, run `rgb edit` inside a game to paint a room in your browser. Choose **Fill** for a connected area or right-click a tile to sample it. In a new dungeon, pick an object and click its new position. **Save room** updates the room JSON. Use `rgb edit --no-open` to print the private local URL. Keep the terminal running and press Ctrl-C to close the editor.
+**RGB Studio** opens with `rgb edit` in all five templates. In a dungeon or single-room game, choose **Edit pixels** to change a tile, player or sprite frame. Saving artwork changes every use of that image and leaves unfinished map edits alone. Choose **Fill** for a connected area or right-click a tile to sample it. In a new dungeon, pick an object and click its new position. **Save room** updates the room JSON. Use `rgb edit --no-open` to print the private local URL. Keep the terminal running and press Ctrl-C to close the editor.
+
+New relay games use a 64 KiB MBC5 cartridge. The fixed bank holds code, bank 1 holds artwork and bank 2 holds up to 24 rooms and 128 dialogue pages. Save IDs survive room reordering. Ember Vault uses `assets/save-layout.json` to pin its room and object order. Existing projects keep their own SDK, launcher and compiler. Run `rgb setup` to refresh the managed player and cached Rust dependencies before opening a banked game. [Save compatibility and banking](examples/pressure-plate-rom/templates/relay/README.md#build-another-deck)
 
 Run `rgb dev` in a second terminal inside the game. Save a Rust file, project setting, map or PNG to rebuild and restart the player. If the build fails, the last working player stays open. Fix the error and save again. Press Ctrl-C to stop. Use `rgb dev --pyboy` to select PyBoy on macOS.
 
@@ -141,6 +145,16 @@ rgb play
 ```
 
 Use `rgb test` to run all scenarios in `tests/*.json` headlessly. Run `rgb test tests/smoke.json` to select one. Each script starts from a fresh inspected game. A failed assertion reports the step, frame, expected and actual values, and saves a PNG with embedded state under `target/tests/`. [Example script](examples/pressure-plate-rom/templates/top-down.test.json)
+
+To check performance in CI, create `budgets.json` beside `rgb.toml`. For example, Ember Vault can use the following limits.
+
+```json
+{"rom":11000,"static_wram":64,"line":2,"sprites":3,"longest":1050000,"missed":50}
+```
+
+Run `rgb test` or `rgb test --compare`. Each scenario writes `target/tests/<name>/stats.json` and fails if it exceeds a limit. Use `rgb stats --scenario tests/smoke.json` to investigate a failure. Scenario measurements include inspection code and LCD-off transitions. [Metric definitions and local game exports](tools/native/README.md#scenario-budgets)
+
+Edit `PLAY.md` before running `rgb export`. The default destination is a new `target/game.zip`. Keep exports local until you have reviewed rights to the game and [startup logo](THIRD_PARTY_NOTICES.md).
 
 In new projects, `"expect_screenshot":"hall"` compares the frame with `tests/golden/hall.png`. A mismatch writes `failure.png` and a red `diff.png` alongside the captures. [Creating a reference](examples/pressure-plate-rom/templates/authoring.md#check-the-screen) · [Dungeon walkthrough test](examples/pressure-plate-rom/templates/dungeon/tests/smoke.json)
 

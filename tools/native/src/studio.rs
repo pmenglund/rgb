@@ -29,7 +29,12 @@ fn available(folder: &OwnedFd, name: &str) -> Result<bool> {
 }
 
 // Publish the JSON last so incomplete images can never be replayed as a test.
-fn write(folder: &OwnedFd, name: &str, data: &[u8], replace: Option<&[u8]>) -> Result<File> {
+pub(crate) fn write(
+    folder: &OwnedFd,
+    name: &str,
+    data: &[u8],
+    replace: Option<&[u8]>,
+) -> Result<File> {
     let tmp = format!(".studio-{}", nonce()?);
     let mut f = File::from(fs::openat(
         folder,
@@ -80,8 +85,28 @@ pub fn world(body: Option<Value>) -> Result<Option<Value>> {
     }
     let mut bytes = serde_json::to_vec_pretty(&edit["world"])?;
     bytes.push(b'\n');
-    ensure!(bytes.len() <= 65536, "Studio file exceeds 64 KiB");
+    ensure!(bytes.len() <= 131072, "Studio file exceeds 128 KiB");
     rgb_rom::studio::compile(&bytes).map_err(|e| anyhow::anyhow!("{e}"))?;
+    let old = parse(&before)?;
+    let new = &edit["world"];
+    ensure!(
+        old["version"] == new["version"],
+        "cannot change Studio schema in place"
+    );
+    if old["version"] == 2 {
+        let next = old["next_id"].as_u64().context("missing next_id")?;
+        let previous = old["rooms"].as_array().context("missing rooms")?;
+        ensure!(
+            new["next_id"].as_u64().unwrap() >= next
+                && new["rooms"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .all(|r| r["id"].as_u64().unwrap() >= next
+                        || previous.iter().any(|p| p["id"] == r["id"])),
+            "cannot reuse retired save IDs"
+        );
+    }
     write(&assets, "studio.json", &bytes, Some(&before))?;
     Ok(Some(json!({"revision":rgb_rom::digest(&bytes)})))
 }
@@ -260,18 +285,27 @@ impl Player {
 
 pub fn report(rom: &Path, frames: u16, as_json: bool) -> Result<()> {
     let report = rgb_studio::stats(rom, frames).map_err(|e| anyhow::anyhow!("{e}"))?;
+    display(&report, as_json)
+}
+pub fn display(report: &Value, as_json: bool) -> Result<()> {
     if as_json {
         println!("{report:#}");
         return Ok(());
     }
     let sample = &report["sample"];
     println!(
-        "{} byte cartridge · {frames} idle frames",
-        report["cartridge"]
+        "{} byte cartridge · {} {}",
+        report["cartridge"],
+        report["frames"],
+        if let Some(name) = report["scenario"].as_str() {
+            format!("ticks in {name} · {} without a picture", report["missed"])
+        } else {
+            "idle frames".into()
+        }
     );
     for (label, values, key, max) in [
-        ("Fixed ROM extent", &report, "rom", "fixed_max"),
-        ("Static WRAM", &report, "static_wram", "wram_max"),
+        ("Fixed ROM extent", report, "rom", "fixed_max"),
+        ("Static WRAM", report, "static_wram", "wram_max"),
         ("Active sprites", sample, "sprites", "sprites_max"),
         ("Per scanline", sample, "line", "line_max"),
         ("Longest frame", sample, "longest", "normal"),

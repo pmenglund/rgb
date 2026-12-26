@@ -264,7 +264,8 @@ fn play(
     rom: &[u8],
     layout: &Layout,
     oracle: Option<&Path>,
-) -> Result<()> {
+    mut report: Value,
+) -> Result<Value> {
     let mut gb = machine(rom.to_vec())?;
     let mut frame = 0;
     while frame < 600 {
@@ -280,10 +281,22 @@ fn play(
         png(&failure, gb.pixels().unwrap_or(&white), None)?;
         bail!("no inspected state after boot, see {}", failure.display())
     }
+    let start = frame;
+    let mut last = gb.cycles();
+    let mut missed = 0;
+    let mut budget = rgb_studio::Budget::default();
     for (i, s) in steps.iter().enumerate() {
         let mask = buttons(s)?;
         for _ in 0..s["frames"].as_u64().unwrap() {
+            let count = gb.frames();
             tick(&mut gb, mask)?;
+            gb.discard_audio();
+            if gb.frames() == count {
+                missed += 1;
+            } else {
+                budget.sample(&gb, gb.cycles() - last);
+                last = gb.cycles();
+            }
             frame += 1;
         }
         if !checkpoint(s) {
@@ -302,7 +315,7 @@ fn play(
             if let Some(n) = s["screenshot"].as_str() {
                 let p = folder.join(format!("{n}.png"));
                 png(&p, actual, Some(record))?;
-                println!("{}", p.display());
+                eprintln!("{}", p.display());
             }
             if let Some(n) = s["expect_screenshot"].as_str() {
                 ensure!(
@@ -335,9 +348,66 @@ fn play(
             )
         }
     }
+    if gb.cycles() > last {
+        // Include a trailing LCD-off interval even if the script stops mid-load.
+        budget.sample(&gb, gb.cycles() - last);
+    }
+    report["sample"] = budget.report();
+    report["frames"] = (frame - start).into();
+    report["missed"] = missed.into();
+    report["rom_sha256"] = layout.sha.clone().into();
+    report["cartridge"] = rom.len().into();
+    report["sram"] = gb.save_ram().map_or(0, |s| s.len()).into();
+    Ok(report)
+}
+
+fn check_budget(limits: &Value, report: &Value) -> Result<()> {
+    let limits = limits
+        .as_object()
+        .filter(|m| !m.is_empty())
+        .context("expected a nonempty budgets.json object")?;
+    let mut failures = vec![];
+    for (key, limit) in limits {
+        let limit = limit
+            .as_u64()
+            .with_context(|| format!("invalid budget for {key}"))?;
+        let value = match key.as_str() {
+            "rom" | "static_wram" | "cartridge" | "missed" | "frames" => &report[key],
+            "sprites" | "line" | "longest" | "stretched" | "sampled_min_sp" => {
+                &report["sample"][key]
+            }
+            _ => bail!("unknown performance budget {key}"),
+        }
+        .as_u64()
+        .with_context(|| format!("unavailable metric {key}"))?;
+        if key == "sampled_min_sp" {
+            if value < limit {
+                failures.push(format!("{key} {value} below {limit}"));
+            }
+        } else if value > limit {
+            failures.push(format!("{key} {value} exceeds {limit}"));
+        }
+    }
+    ensure!(
+        failures.is_empty(),
+        "performance budget failed: {}",
+        failures.join(", ")
+    );
     Ok(())
 }
-pub fn test(mut scripts: Vec<PathBuf>, pyboy: bool, compare: bool) -> Result<()> {
+
+pub fn test(scripts: Vec<PathBuf>, pyboy: bool, compare: bool) -> Result<()> {
+    replay(scripts, pyboy, compare, None)
+}
+pub fn stats(script: PathBuf, json: bool) -> Result<()> {
+    replay(vec![script], false, false, Some(json))
+}
+fn replay(
+    mut scripts: Vec<PathBuf>,
+    pyboy: bool,
+    compare: bool,
+    stats: Option<bool>,
+) -> Result<()> {
     let path = project::build(project::Mode::Inspect)?;
     if scripts.is_empty() {
         for e in fs::read_dir("tests")? {
@@ -360,9 +430,23 @@ pub fn test(mut scripts: Vec<PathBuf>, pyboy: bool, compare: bool) -> Result<()>
             "expected unique simple scenario names"
         )
     }
+    let limits = if stats.is_none() && exists(Path::new("budgets.json"))? {
+        Some(json_file("budgets.json", 16384)?)
+    } else {
+        None
+    };
     if pyboy {
+        ensure!(
+            limits.is_none(),
+            "budgets.json requires native replay. Use --compare to include PyBoy"
+        );
         return oracle(&path, &scripts);
     }
+    let elf = Path::new("target")
+        .join(path.file_name().context("missing ROM name")?)
+        .with_extension("elf");
+    let linked =
+        rgb_studio::sections(&read(elf, 16 * 1024 * 1024)?).map_err(|e| anyhow::anyhow!("{e}"))?;
     let data = read(&path, 524288)?;
     let layout = Layout::load(&path, &data)?;
     for script in scripts {
@@ -372,7 +456,7 @@ pub fn test(mut scripts: Vec<PathBuf>, pyboy: bool, compare: bool) -> Result<()>
             "refusing symlinked output directories"
         );
         fs::create_dir_all(&folder)?;
-        for f in ["failure.png", "diff.png"] {
+        for f in ["failure.png", "diff.png", "stats.json"] {
             let p = folder.join(f);
             if exists(&p)? {
                 fs::remove_file(p)?
@@ -388,6 +472,7 @@ pub fn test(mut scripts: Vec<PathBuf>, pyboy: bool, compare: bool) -> Result<()>
             &data,
             &layout,
             oracle.as_ref().map(|o| o.path()),
+            linked.clone(),
         )
         .with_context(|| script.display().to_string());
         if result.is_err() {
@@ -395,8 +480,30 @@ pub fn test(mut scripts: Vec<PathBuf>, pyboy: bool, compare: bool) -> Result<()>
                 eprintln!("PyBoy evidence at {}", dir.keep().display());
             }
         }
-        result?;
-        println!("PASS {} ({} steps)", script.display(), steps.len())
+        let mut report = result?;
+        report["scenario"] = script
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .into_owned()
+            .into();
+        let output = folder.join("stats.json");
+        let mut tmp = tempfile::NamedTempFile::new_in(&folder)?;
+        serde_json::to_writer_pretty(&mut tmp, &report)?;
+        tmp.persist(&output)?;
+        if let Some(json) = stats {
+            return crate::studio::display(&report, json);
+        }
+        if let Some(ref limits) = limits {
+            check_budget(limits, &report)
+                .with_context(|| format!("{} · see {}", script.display(), output.display()))?;
+        }
+        println!(
+            "PASS {} ({} steps) · {}",
+            script.display(),
+            steps.len(),
+            output.display()
+        )
     }
     Ok(())
 }
@@ -414,6 +521,26 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    fn budget_boundaries() {
+        let report = json!({"static_wram":15,"missed":2,"sample":{"line":4,"longest":70225,"sampled_min_sp":57010}});
+        assert!(check_budget(
+            &json!({"line":4,"missed":2,"static_wram":15,"sampled_min_sp":57010}),
+            &report
+        )
+        .is_ok());
+        for invalid in [
+            json!({"line":3}),
+            json!({"missed":1}),
+            json!({"longest":70224}),
+            json!({"sampled_min_sp":57011}),
+            json!({"static_wram":-1}),
+            json!({"typo":0}),
+            json!({}),
+        ] {
+            assert!(check_budget(&invalid, &report).is_err(), "{invalid}");
+        }
+    }
     #[test]
     fn script_limits() {
         for s in [

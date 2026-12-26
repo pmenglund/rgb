@@ -1,6 +1,6 @@
 # Edit your game
 
-Run `rgb edit` to paint the room in your browser. Save with **Save room**.
+Run `rgb edit` to paint the room in your browser. Save with **Save room**. Choose **Edit pixels** for the selected tile or choose Player from the list. **Save artwork** updates the PNG independently.
 Run `rgb dev` in another terminal to rebuild and restart the player when you save. Press Ctrl-C to stop.
 Use `rgb play` for a single run. Run `rgb build` and `rgb load --dry-run` to preview the production cartridge offline.
 

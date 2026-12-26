@@ -20,6 +20,16 @@ ready.then(async () => {
   function click(selector) { document.querySelector(selector).click(); }
   function key(key) { board.dispatchEvent(new KeyboardEvent("keydown", {key})); }
   click('#objects button[value="hero"]');
+  // The legacy fixture serves the same images. Native tests exercise the write endpoint.
+  if (!project.art) setupArt(null);
+  click("#editArt");
+  check(el("sheet").value === "sprites.png/0", "hero artwork");
+  click("#shades button[value='2']");
+  click("#pixels button");
+  check(!el("saveArt").disabled, "paint sprite");
+  click("#back");
+  check(el("saveArt").disabled, "undo sprite");
+  click("#cancel");
   key("ArrowLeft");
   key(" ");
   check(room.objects.hero[0] === 8 && dirty(), "hero");
@@ -60,6 +70,10 @@ ready.then(async () => {
   check(data.art[32] !== original, "pixel edit");
   el("undo").click();
   check(data.art[32] === original, "art undo");
+  el("later").click();
+  check(index===1 && room().id===0, "reorder preserves ID");
+  el("earlier").click();
+  check(index===0 && !dirty(), "restore order");
   window.prompt = () => "Balcony";
   el("add").click();
   el("place").click();
@@ -77,6 +91,10 @@ ready.then(async () => {
   window.confirm = () => true;
   el("remove").click();
   check(data.rooms.length === 10 && dirty(), "delete");
+  let warned = false;
+  window.confirm = message => {warned = message.includes("checkpoints"); return false;};
+  await el("save").onclick();
+  check(warned && dirty(), "save compatibility warning");
   return fetch("/passed");
 }).catch(() => fetch("/failed"));
 """

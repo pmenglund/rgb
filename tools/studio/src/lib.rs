@@ -16,7 +16,7 @@ pub fn machine(bytes: Vec<u8>) -> std::result::Result<Machine, rgb_emulator::Loa
     Machine::load(bytes, profile)
 }
 
-fn picture(m: &Machine) -> Result<Vec<u8>> {
+pub fn picture(m: &Machine) -> Result<Vec<u8>> {
     let mut bytes = Vec::new();
     let mut enc = png::Encoder::new(&mut bytes, 160, 144);
     enc.set_color(png::ColorType::Rgb);
@@ -82,7 +82,7 @@ fn replay_tick(m: &mut Machine, mask: u8) -> Result<u64> {
 }
 
 #[derive(Default)]
-struct Budget {
+pub struct Budget {
     sprites: usize,
     line: u8,
     longest: u64,
@@ -90,7 +90,7 @@ struct Budget {
     stack_low: Option<u16>,
 }
 impl Budget {
-    fn sample(&mut self, m: &Machine, elapsed: u64) {
+    pub fn sample(&mut self, m: &Machine, elapsed: u64) {
         let mut lines = [0u8; 144];
         let mut visible = 0;
         let height = if m.peek(0xff40) & 4 == 0 { 8 } else { 16 };
@@ -111,7 +111,7 @@ impl Budget {
         let sp = m.registers().sp;
         self.stack_low = Some(self.stack_low.map_or(sp, |s| s.min(sp)));
     }
-    fn report(&self) -> Value {
+    pub fn report(&self) -> Value {
         json!({"sprites":self.sprites,"sprites_max":40,"line":self.line,"line_max":10,
             "longest":self.longest,"normal":FRAME_CYCLES,"stretched":self.stretched,
             "sampled_min_sp":self.stack_low})
@@ -120,7 +120,7 @@ impl Budget {
 
 // Read only the allocated ELF32 sections emitted by the pinned linker. Linked
 // extent includes gaps and vectors. It does not charge the padded cartridge bank.
-fn sections(bytes: &[u8]) -> Result<Value> {
+pub fn sections(bytes: &[u8]) -> Result<Value> {
     let u16at = |i: usize| -> Result<usize> {
         Ok(u16::from_le_bytes(bytes.get(i..i + 2).ok_or("short ELF")?.try_into()?) as usize)
     };
@@ -139,7 +139,7 @@ fn sections(bytes: &[u8]) -> Result<Value> {
         }
         let a = u32at(i + 12)?;
         let len = u32at(i + 20)?;
-        if a < 0x8000 {
+        if a < 0x4000 {
             rom = rom.max(a + len);
         }
         if (0xc000..0xe000).contains(&a) {
@@ -380,6 +380,30 @@ mod route {
             }
         }
         assert_eq!((visited, win, count), (0x3ff, true, 2982));
+
+        // Boot a real v1 checkpoint with a now-blocked coordinate. Restore
+        // progress at Intake's spawn, then upgrade only on explicit Select.
+        let mut ram = [0xffu8; 8192];
+        ram[..9].copy_from_slice(&[0xb6, 1, 0, 1, 0, 0, 5, 3, 7]);
+        ram[9] = ram[1..9]
+            .iter()
+            .fold(0x73u8, |sum, b| sum.rotate_left(1).wrapping_add(*b));
+        inspected.reset();
+        inspected.import_save_ram(&ram)?;
+        production.reset();
+        boot(&mut inspected, &mut production)?;
+        let restored = state(&inspected, &layout)?;
+        assert_eq!(restored["room_id"], 1);
+        assert_eq!(restored["hits"], 7);
+        assert_eq!(restored["power"], 5);
+        assert_ne!(restored["column"], 0);
+        assert_eq!(inspected.save_ram().unwrap(), ram);
+        for _ in 0..6 {
+            replay_tick(&mut inspected, 1 << 6)?;
+        }
+        let saved = inspected.save_ram().unwrap();
+        assert_eq!(&saved[..10], &ram[..10]);
+        assert_eq!(&saved[16..20], &[0xb6, 2, 1, 1]);
         Ok(())
     }
 }

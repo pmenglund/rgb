@@ -131,6 +131,7 @@ tools/native/src/cartridge.rs
 tools/native/src/common.rs
 tools/native/src/distribution.rs
 tools/native/src/editor.rs
+tools/native/src/export.rs
 tools/native/src/launch.rs
 tools/native/src/main.rs
 tools/native/src/managed.rs
@@ -163,6 +164,7 @@ examples/pressure-plate-rom/templates/relay/AGENTS.md
 examples/pressure-plate-rom/templates/relay/README.md
 examples/pressure-plate-rom/templates/relay/assets/studio.json
 examples/pressure-plate-rom/templates/relay/src/game.rs
+examples/pressure-plate-rom/templates/relay/src/lib.rs
 examples/pressure-plate-rom/templates/relay/src/inspect_fields.rs
 examples/pressure-plate-rom/templates/relay/tests/golden/Sounding.png
 examples/pressure-plate-rom/templates/relay/tests/golden/dock.png
