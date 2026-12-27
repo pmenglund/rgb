@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: MIT
+import AppKit
+import CryptoKit
+import Foundation
+
+struct StudioError: LocalizedError {
+    let message: String
+    init(_ message: String) { self.message = message }
+    var errorDescription: String? { message }
+}
+
+extension Data {
+    var fingerprint: String { SHA256.hash(data: self).map { String(format: "%02x", $0) }.joined() }
+}
+
+func ensureStudio(_ condition: Bool, _ hint: String = "Selection changed. Select it again.") throws {
+    if !condition { throw StudioError(hint) }
+}
+
+struct SourceFile: Equatable {
+    let bytes: Data
+    let inode: UInt64
+    let device: Int32
+
+    static func read(_ name: String, in root: URL, limit: Int = 1_048_576) throws -> Self {
+        try ensureStudio(!name.contains("\0") && !name.contains("\\") &&
+            name.split(separator: "/", omittingEmptySubsequences: false).allSatisfy { !$0.isEmpty && $0 != "." && $0 != ".." },
+            "Choose a relative project file.")
+        let dir = open(root.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard dir >= 0 else { throw StudioError("Project folder is unavailable.") }
+        defer { close(dir) }
+        let fd = openat(dir, name, O_RDONLY | O_CLOEXEC | O_NOFOLLOW_ANY | O_NONBLOCK)
+        guard fd >= 0 else { throw StudioError("Missing or linked file \(name).") }
+        let f = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        var st = stat()
+        try ensureStudio(fstat(fd, &st) == 0 && st.st_mode & S_IFMT == S_IFREG && st.st_nlink == 1 &&
+            st.st_size >= 0 && st.st_size <= limit, "Unsafe file type, size or link.")
+        let data = try f.read(upToCount: limit + 1) ?? Data()
+        try ensureStudio(data.count == st.st_size)
+        return Self(bytes: data, inode: st.st_ino, device: st.st_dev)
+    }
+}
+
+struct Observation: Codable {
+    struct Field: Codable {
+        let type: String
+        let value: Int
+        enum CodingKeys: String, CodingKey { case type, value }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            type = try c.decode(String.self, forKey: .type)
+            if type == "bool" { value = try c.decode(Bool.self, forKey: .value) ? 1 : 0 }
+            else { value = try c.decode(Int.self, forKey: .value) }
+        }
+        func encode(to encoder: Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encode(type, forKey: .type)
+            if type == "bool" { try c.encode(value == 1, forKey: .value) }
+            else { try c.encode(value, forKey: .value) }
+        }
+        var text: String { type == "bool" ? String(value != 0) : String(value) }
+    }
+    struct Published: Codable {
+        let available: Bool
+        let game_update: Int?
+        let objects: [String: [String: Field]]?
+    }
+    let version: Int
+    let session, run, engine, rom: String
+    let descriptor: String?
+    let frame, first, cycle: UInt64
+    let buttons: UInt8
+    let game: Published
+    func field(_ key: String) -> Field? {
+        let path = key.components(separatedBy: ".")
+        guard game.available, path.count == 2 else { return nil }
+        return game.objects?[path[0]]?[path[1]]
+    }
+}
+
+struct Capture: Codable {
+    let state: Observation
+    let rgb: Data
+    var image: CGImage? {
+        guard rgb.count == 160 * 144 * 3, let provider = CGDataProvider(data: rgb as CFData) else { return nil }
+        return CGImage(width: 160, height: 144, bitsPerComponent: 8, bitsPerPixel: 24, bytesPerRow: 480,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: 0), provider: provider,
+            decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+    }
+    var png: Data? { image.flatMap { NSBitmapImageRep(cgImage: $0).representation(using: .png, properties: [:]) } }
+    static func pixel(_ p: CGPoint, in size: CGSize) -> CGPoint? {
+        guard size.width > 0, size.height > 0, p.x >= 0, p.y >= 0, p.x < size.width, p.y < size.height else { return nil }
+        return CGPoint(x: floor(p.x * 160 / size.width), y: floor(p.y * 144 / size.height))
+    }
+}
+
+struct SourceLink: Codable, Hashable {
+    let file, symbol, anchor: String
+}
+
+struct PickTarget: Codable, Identifiable {
+    let id, name, room, layer: String
+    let order, x, y, w, h: Int
+    let column, row, lifetime: String?
+    let scale: Int?
+    let fields: [String]
+    let links: [SourceLink]
+    func bounds(_ state: Observation) -> CGRect? {
+        guard state.game.available, (1...160).contains(w), (1...144).contains(h),
+              (0...160).contains(x), (0...144).contains(y),
+              fields.allSatisfy({state.field($0) != nil}),
+              lifetime.map({state.field($0) != nil}) ?? true else { return nil }
+        var px = x, py = y
+        if column != nil || row != nil {
+            guard let col = column, let row, let scale, (1...16).contains(scale),
+                  let a = state.field(col)?.value, let b = state.field(row)?.value,
+                  (0...159).contains(a), (0...143).contains(b) else { return nil }
+            px += a * scale
+            py += b * scale
+        }
+        guard px+w <= 160, py+h <= 144 else { return nil }
+        return CGRect(x: px, y: py, width: w, height: h)
+    }
+    func summary(_ state: Observation) -> String {
+        let values = fields.compactMap { key in state.field(key).map { "\(key) = \($0.text)" } }
+        return ([room, layer, name] + values).joined(separator: " · ")
+    }
+    func trace(_ states: [Observation]) -> [String] {
+        guard let start = states.first else { return [] }
+        var output: [String] = []
+        var next = start.frame
+        for state in states {
+            guard state.run == start.run, state.session == start.session, state.rom == start.rom,
+                  state.descriptor == start.descriptor, state.frame == next,
+                  lifetime.map({state.field($0)?.value == start.field($0)?.value}) ?? true,
+                  let rect = bounds(state) else { break }
+            output.append("Frame \(next)  (\(Int(rect.minX)), \(Int(rect.minY)))  \(summary(state))  input \(state.buttons)")
+            next &+= 1
+        }
+        return output
+    }
+}
+
+struct BuildMap {
+    struct Receipt: Codable {
+        let version: Int
+        let manifest, revision, descriptor, rom: String
+    }
+    struct Manifest: Codable {
+        let version: Int
+        let revision, descriptor, rom: String
+        let targets: [PickTarget]
+    }
+    let receipt: Receipt
+    let source: URL
+    let inputs: [String:String]
+    let targets: [PickTarget]
+
+    // This root must come from the author's folder grant or our private build registry.
+    // A cartridge cannot supply paths or discover a folder by itself.
+    init(authorized root: URL, for state: Observation) throws {
+        let decoder = JSONDecoder()
+        let receipt = try decoder.decode(Receipt.self, from: SourceFile.read("receipt.json", in: root).bytes)
+        let raw = try SourceFile.read("selection.json", in: root).bytes
+        let index = try SourceFile.read("inputs.json", in: root).bytes
+        let map = try decoder.decode(Manifest.self, from: raw)
+        try ensureStudio(receipt.version == 1 && state.version == 1 && map.version == 1 &&
+            state.rom == receipt.rom && state.descriptor == receipt.descriptor &&
+            receipt.manifest == raw.fingerprint && receipt.revision == index.fingerprint &&
+            map.revision == receipt.revision && map.rom == state.rom && map.descriptor == state.descriptor &&
+            map.targets.count <= 128 && Set(map.targets.map(\.id)).count == map.targets.count,
+            "Build mismatch. Rebuild to enable object links.")
+        self.receipt = receipt
+        self.inputs = try decoder.decode([String:String].self, from: index)
+        source = root.appendingPathComponent("snapshot")
+        targets = map.targets.filter { $0.bounds(state) != nil }.sorted {
+            $0.order == $1.order ? $0.id < $1.id : $0.order > $1.order
+        }
+    }
+    func excerpt(_ link: SourceLink) throws -> String {
+        try ensureStudio(targets.contains { $0.links.contains(link) } && !link.anchor.isEmpty)
+        let bytes = try SourceFile.read(link.file, in: source).bytes
+        try ensureStudio(inputs[link.file] == bytes.fingerprint, "Source changed. Rebuild before sharing.")
+        let lines = String(decoding: bytes, as: UTF8.self).components(separatedBy:"\n")
+        let matches = lines.indices.filter { lines[$0].contains(link.anchor) }
+        guard matches.count == 1, let n = matches.first else { throw StudioError("Select a unique source symbol.") }
+        return lines[max(0,n-2)..<min(lines.count,n+19)].joined(separator:"\n")
+    }
+}

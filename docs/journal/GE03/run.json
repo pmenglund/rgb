@@ -1,0 +1,44 @@
+{
+  "task_id": "GE03",
+  "run_id": "GE03-20261227",
+  "agent": "Codex",
+  "model": null,
+  "goal": "Retain exact private inspection inputs for frame-aligned source links.",
+  "hypothesis": "Retain exact private inspection inputs for frame-aligned source links.",
+  "baseline_commit": "dc431e29067a00ff02ed618515403aceba486e78",
+  "result_commit": null,
+  "result_ref": "task/GE03-studio-builds",
+  "start_utc": "2026-12-27 03:48:52 UTC",
+  "end_utc": "2026-12-27 03:54:21 UTC",
+  "wall_seconds": 329,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "environment": {
+    "host": "Darwin arm64 27.3.0",
+    "swift": "6.4.4",
+    "xcode": "27.3",
+    "cargo": "1.100.1",
+    "python": "3.9.6"
+  },
+  "commands": [
+    "sh tools/check-target-toolchain.sh",
+    "python3 -B tools/studio/door.py \"$PWD/target/GE03/Builds\"",
+    "swift test --package-path apps/StudioKit --scratch-path target/GE03/kit"
+  ],
+  "observations": [
+    "Built and verified both cartridges with different receipts and source",
+    "Swift tests passed after switching to directory-relative no-follow reads for temporary paths",
+    "The builds are explicitly retained local examples"
+  ],
+  "outcome": "Built and verified both cartridges with different receipts and source. Swift tests passed after switching to directory-relative no-follow reads for temporary paths. The builds are explicitly retained local examples. Purge policy and authoring coverage need further work.",
+  "authorizations": "Owner accepted PLAN.md and requested full execution",
+  "publication": "Private development evidence only. No publication.",
+  "benchmarks": null,
+  "review": "See GE13 integration record for follow-up checks and outstanding gates.",
+  "next_action": "GE04 and integration verification",
+  "roms": [
+    "4698834cea4ec760ed905a6ad67b48aff0981d1e478064ade3ac380d0c59f3c9",
+    "aacf2bf63c4b183d2ae6d8737c29cafe5cbff61fa1e2e570253bbc929056b144"
+  ]
+}
