@@ -1,0 +1,150 @@
+{
+  "task_id": "DSL06",
+  "run_id": "DSL06-20261227T085426Z",
+  "started_at_utc": "2026-12-27T08:54:26Z",
+  "baseline_commit": "8893751d93533c672c8a4c8b673b523ca8e98bcf",
+  "branch": "task/DSL06-codex-trials",
+  "result_commit": null,
+  "goal": "Prepare the paired authoring comparison and decide on adoption",
+  "hypothesis": "Fresh unassisted contexts and a held-out recording port can separate gameplay correctness from the effort to author it. Require a real improvement in two task pairs without regression before recommending wider use.",
+  "environment": {
+    "platform": "Darwin 27.3.0 arm64",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)",
+    "python": "Python 3.13.15",
+    "pins": "d8c54bae3367853526a38e34e6323a8e6272803c958d526d125e6e68ac62f39b"
+  },
+  "agent": "Codex",
+  "model": null,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "wait_seconds": null,
+  "tokens": null,
+  "human_interventions": [],
+  "commands": [
+    "python3.13 -IB docs/journal/DSL06/trials.py prepare DIRECTORY",
+    "Compare two input manifests with cmp",
+    "python3.13 -IB docs/journal/DSL06/trials.py score DIRECTORY/case-N before and after known-good disposable edits",
+    "rustfmt --edition 2021 --check docs/journal/DSL06/door.rs",
+    "rgb build in disposable copies of cases 5 and 6",
+    "Score a copy of case 2 with each individual protected file changed"
+  ],
+  "attempts": [],
+  "evidence": {
+    "task_sha256": "88b48e956a52e90cbe4be4488efaecbbb7181a78f15cf63c459fb8d7cac17856",
+    "accepted_plan_sha256": "ec0d6f5fde847d0fb7c3cc5ce64fcf44cba5954e51ca86fa52033be11d7ecdb1",
+    "commits": {
+      "DSL00": "10ccb62e7fcdc7db84327e3f4172a548d958360a",
+      "DSL01": "86a8789f558f7ec53c0fac528fbb8ca3f523dee5",
+      "DSL02": "6744f974467b514f9f00c0e969c7fcf424d4a38f",
+      "DSL03": "ee928dbb1a6230ff0ff00911775ad20ae361e73a",
+      "DSL04": "07b6d86ba21065437e95371fa50d515101995e8f",
+      "DSL05": "8893751d93533c672c8a4c8b673b523ca8e98bcf"
+    },
+    "input_manifest_sha256": "46ee8fb5ef60f241ad472f9c4b06767fc350ac1094818ef029d43a6bcc63081f",
+    "grader_controls": {
+      "negative_rejected": 6,
+      "positive_passed": 6,
+      "protected_edits_rejected": [
+        "tests/golden/keeper.png",
+        "assets/objects.bin",
+        "crates/rgb-game/src/rules.rs"
+      ],
+      "link_build_diagnostic": "Lens object 8 (door): target: missing room Crowm, choose an existing room",
+      "control_notes": "Two rehearsal sets during installation. Both sets passed six positives and rejected six negatives. An additional positive door check passed from the journal. Link diagnosis by each participant needs separate review. No participant submissions scored."
+    },
+    "trials": [
+      {
+        "case": "case-1",
+        "task": "chime",
+        "variant": "relay",
+        "status": "awaiting independent run",
+        "model": null,
+        "effort": null,
+        "first_pass": null,
+        "repairs": null,
+        "unrelated_files": null,
+        "elapsed_seconds": null,
+        "tokens": null
+      },
+      {
+        "case": "case-2",
+        "task": "chime",
+        "variant": "relay-rules",
+        "status": "awaiting independent run",
+        "model": null,
+        "effort": null,
+        "first_pass": null,
+        "repairs": null,
+        "unrelated_files": null,
+        "elapsed_seconds": null,
+        "tokens": null
+      },
+      {
+        "case": "case-3",
+        "task": "door",
+        "variant": "relay-rules",
+        "status": "awaiting independent run",
+        "model": null,
+        "effort": null,
+        "first_pass": null,
+        "repairs": null,
+        "unrelated_files": null,
+        "elapsed_seconds": null,
+        "tokens": null
+      },
+      {
+        "case": "case-4",
+        "task": "door",
+        "variant": "relay",
+        "status": "awaiting independent run",
+        "model": null,
+        "effort": null,
+        "first_pass": null,
+        "repairs": null,
+        "unrelated_files": null,
+        "elapsed_seconds": null,
+        "tokens": null
+      },
+      {
+        "case": "case-5",
+        "task": "link",
+        "variant": "relay",
+        "status": "awaiting independent run",
+        "model": null,
+        "effort": null,
+        "first_pass": null,
+        "repairs": null,
+        "unrelated_files": null,
+        "elapsed_seconds": null,
+        "tokens": null
+      },
+      {
+        "case": "case-6",
+        "task": "link",
+        "variant": "relay-rules",
+        "status": "awaiting independent run",
+        "model": null,
+        "effort": null,
+        "first_pass": null,
+        "repairs": null,
+        "unrelated_files": null,
+        "elapsed_seconds": null,
+        "tokens": null
+      }
+    ],
+    "decision": "remain opt-in",
+    "observed_independent_trials": 0,
+    "autonomous_expansion": false,
+    "hosted_ci": null,
+    "integration": "pending",
+    "publication_notes": [
+      "A room-specific chime uses a pre-grant transition with no new persistent state.",
+      "New and previous games matched over 3,682 ticks despite different machine code.",
+      "Independent authoring costs remain unmeasured."
+    ]
+  },
+  "status": "grader verified, independent trials pending",
+  "ended_at_utc": "2026-12-27T08:55:16Z",
+  "elapsed_seconds": 50
+}
