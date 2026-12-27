@@ -64,9 +64,8 @@ jobs:
           # The reviewed restore checks the input key and SHA-256 before extraction.
           sh tools/pocket/ci.sh prepare "$RUNNER_TEMP/pocket" "$archive"
       - name: Prepare locked ROM tool inputs before the candidate checkout
-        # The reviewed tree predates tools/rom. Warm the target cache with the
-        # reviewed Pocket lock and the one extra dependency for ordered JSON.
-        # Retire this step once the reviewed ci.sh fetches tools/rom directly.
+        # The reviewed tree predates tools/rom and the banked starter. Add
+        # their missing crates here until both locks are in the reviewed inputs.
         id: rom_cache
         run: |
           docker run --rm --platform linux/amd64 --pull=never --read-only --cap-drop ALL \
@@ -77,6 +76,12 @@ jobs:
               cargo info --registry crates-io foldhash@0.2.0 >/dev/null
               printf "%s  %s\n" 77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb \
                 /cache/registry/cache/*/foldhash-0.2.0.crate | sha256sum -c -
+              cargo info --registry crates-io document-features@0.2.12 >/dev/null
+              printf "%s  %s\n" d4b8a88685455ed29a21542a33abd9cb6510b6b129abadabdcef0f4c55bc8f61 \
+                /cache/registry/cache/*/document-features-0.2.12.crate | sha256sum -c -
+              cargo info --registry crates-io litrs@1.0.0 >/dev/null
+              printf "%s  %s\n" 11d3d7f243d5c5a8b9bb5d6dd2b1602c0cb0b9db1621bafc7ed66e35ff9fe092 \
+                /cache/registry/cache/*/litrs-1.0.0.crate | sha256sum -c -
             '
       - name: Check out the PR only after networked preparation
         id: candidate

@@ -1,0 +1,37 @@
+{
+  "task_id": "P23",
+  "run_id": "P23-20261227T012658Z",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "9cd17f8ef7167a1c87d2de24388835825cd502e4",
+  "result_commit": null,
+  "started_at_utc": "2026-12-27T01:26:58+00:00",
+  "ended_at_utc": "2026-12-27T01:29:03+00:00",
+  "elapsed_seconds": 125,
+  "active_seconds": null,
+  "tokens": null,
+  "queue_seconds": null,
+  "measurement": "Local Pocket workflow repair and review, before commit and hosted verification.",
+  "environment": {
+    "cargo": "1.100.1",
+    "python": "3.13.15",
+    "host": "macOS arm64"
+  },
+  "goal": "Restore offline cartridge verification for PR #17 without exposing the candidate to networked preparation.",
+  "failure": "https://github.com/pmenglund/rgb/actions/runs/51913574522/job/160504218355",
+  "inputs": [
+    "document-features@0.2.12",
+    "litrs@1.0.0"
+  ],
+  "commands": [
+    "python3 -B tools/pocket/test-pr-workflow.py",
+    "python3 -B tools/pocket/test-live-workflow.py",
+    "python3 -B .github/scripts/test_owner_merge.py",
+    "actionlint .github/workflows/*.yml",
+    "cargo fetch --locked --offline --manifest-path examples/pressure-plate-rom/Cargo.toml"
+  ],
+  "local_result": "pass",
+  "review_security": "No findings. Verified pins, archive checksums and pre-checkout isolation.",
+  "hosted_checks": "https://github.com/pmenglund/rgb/pull/17/checks",
+  "hardware": "pending"
+}
