@@ -1,0 +1,103 @@
+{
+  "task_id": "GE00",
+  "run_id": "20261227T012424Z",
+  "branch": "task/GE00-editor-intent",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "065bb440a3a987d486a248b02f73d76fa121344a",
+  "result_commit": "cf8f7e9c09f1cc7660418fd4aa4e252eb81f28e3",
+  "start_utc": "2026-12-27T01:24:24Z",
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "environment": {
+    "host": "Darwin 27.3.0 arm64",
+    "git": "2.54.0 (Apple Git-157)",
+    "python": "3.9.6",
+    "rustc": "1.100.1",
+    "cargo": "1.100.1"
+  },
+  "goal": "Revise the RGB Studio intent with the recommended editing features and make pause, select and ask in Pocket the first demonstration.",
+  "hypothesis": "An inspected object's frame and source identity can link a paused game to Studio's selection. Existing captures let us test the example independently of the proposed interface.",
+  "inputs": [
+    "docs/initiatives/rgb-pocket/SPEC.md",
+    "apps/RGBPocket/README.md",
+    "pocket/mcp/README.md",
+    "examples/pressure-plate-rom/inspect-objects.json",
+    "pocket/session/tests/inspection.rs",
+    "docs/journal/RP04/20261209T043345Z.json",
+    "docs/journal/P05/control/on-plate.png",
+    "docs/journal/P05/skipped-redraw/on-plate.png",
+    "tools/studio/src/lib.rs"
+  ],
+  "commands": [
+    "git status --short --branch",
+    "git diff --stat",
+    "git diff --cached --stat",
+    "git rev-parse HEAD",
+    "python3 -B tools/test-inspection-contract.py",
+    "mkdir -p target/GE00 && RGB_POCKET_FIXTURES=\"$FIXTURE_ROOT\" RGB_INSPECT_EVIDENCE=\"$PWD/target/GE00\" cargo test --offline --locked --manifest-path pocket/Cargo.toml -p rgb-pocket-session --test inspection -- --ignored --exact transition",
+    "cargo build --offline --locked --manifest-path tools/rom/Cargo.toml --bin inspect",
+    "python3 -B - <<'PY'\nimport hashlib,json,subprocess\nfrom pathlib import Path\nevidence=Path(\"target/GE00\")\nprevious=json.loads(Path(\"docs/journal/RP04/20261209T043345Z.json\").read_text())[\"results\"][\"games\"]\nfor role, image in [(\"named\",\"control\"),(\"faulty\",\"skipped-redraw\")]:\n    rows=json.loads((evidence/(role+\".json\")).read_text())\n    row=next(r for r in rows if r[\"game\"].get(\"objects\",{}).get(\"door\",{}).get(\"open\",{}).get(\"value\"))\n    assert row[\"frame\"]==previous[role][\"first_open_frame\"]==16\n    assert row[\"game\"][\"game_update\"]==14\n    assert [row[\"game\"][\"objects\"][\"player\"][k][\"value\"] for k in (\"x\",\"y\")]==[7,9]\n    png=Path(\"docs/journal/P05\")/image/\"on-plate.png\"\n    pixels=subprocess.check_output([\"tools/rom/target/debug/inspect\",\"--pixels\",png])\n    assert row[\"rgb\"]==hashlib.sha256(pixels).hexdigest()==previous[role][\"first_open_rgb\"]\n    print(role,row[\"frame\"],row[\"rgb\"])\nPY",
+    "git diff --check"
+  ],
+  "reproduction": "Set FIXTURE_ROOT to the absolute directory of the prepared Pocket fixtures, including pressure-plate.gb and inspection/. Use a fresh target/GE00 directory for each run.",
+  "attempts": [
+    "Used existing local test cartridges in the offline inspection test and compared decoded image digests with the checked-in captures and RP04 record."
+  ],
+  "failures": [],
+  "human_interventions": [
+    "The owner prioritized selecting an object in paused Pocket and asking Codex about it."
+  ],
+  "checks": {
+    "inspection_contract": "pass",
+    "pocket_transition": "pass",
+    "image_comparison": "pass",
+    "frames": {
+      "named": {
+        "rom_sha256": "784193c17b4f9cc9bded628e2e1fe7ad98e274c376ac3aa2f115ebc4f620bb23",
+        "descriptor_sha256": "cde85b783c98cec033beeb990e6994ac1a164cc2d2836b6c495dd5f8f7f66cf1",
+        "engine_revision": "964a2498f6d2caec8661139659d1a1baae32b6c8b27041036149bd87f0d0653c",
+        "startup_profile": "dmg-entry-v1",
+        "frame": 16,
+        "game_update": 14,
+        "door_open": true,
+        "rgb_sha256": "eddfb10341e47b74778df32a8ab2419c097f9c2f024c3845da26def66dece2a8"
+      },
+      "faulty": {
+        "rom_sha256": "ed6b37aca21b7345df4133c60849d8852b8984051cfadead62d72dd4c378cda3",
+        "descriptor_sha256": "8801e7b16fecbc11474485d436ce34ea4eae9e5a81fb726bec0182fe11e50702",
+        "engine_revision": "964a2498f6d2caec8661139659d1a1baae32b6c8b27041036149bd87f0d0653c",
+        "startup_profile": "dmg-entry-v1",
+        "frame": 16,
+        "game_update": 14,
+        "door_open": true,
+        "rgb_sha256": "dd4a2ee0339fa7cf2117daa947625e1272b9138ccc20dcc09ccd1c1daa173348"
+      }
+    },
+    "benchmarks": null,
+    "hardware": null,
+    "hosted_ci": null,
+    "documents": "Local Markdown links and images resolved. Checked table shape, draft metadata and whitespace."
+  },
+  "observations": [
+    "Both games first publish an open door on frame 16. Only the faulty game shows bars.",
+    "The door is drawn on the background. Picking hardware sprites alone would miss it.",
+    "Matching the displayed frame to game update 14 matters when identifying the source of a visual bug."
+  ],
+  "publication": "Local draft only. Uses existing RGB screenshots by relative link. The external references describe workflows only. No source or assets imported.",
+  "next_action": "Owner review of the revised draft. Specification and implementation remain separate decisions.",
+  "artifact": {
+    "path": "docs/initiatives/rgb-studio/INTENT.md",
+    "sha256": "e62beaa15a6a528bfb7ea07d63812544269da6a5b8743c49c067411f02a001d9"
+  },
+  "review": {
+    "explorer": "Identified the two door images and their inspection records.",
+    "ux": "No material gap in the paused-object workflow or authoring recommendations.",
+    "security": "No material gap in observer access, context review, control or isolated previews."
+  },
+  "outcome": "Intent updated for review. Verified existing headless inspection and replay against prepared test cartridges. New object picking and Codex UI remain proposals. No live Codex or physical device testing.",
+  "end_utc": "2026-12-27T01:28:30Z",
+  "wall_seconds": 246,
+  "measurement": "Through the draft commit and checks, excluding journal preparation and commit."
+}
