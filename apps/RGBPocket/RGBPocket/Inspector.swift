@@ -152,6 +152,7 @@ struct PocketOutline: View {
 
 struct InspectorView: View {
     @ObservedObject var model:PocketInspector
+    @State private var review: Evidence?
     var body: some View {
         ScrollView {
             VStack(alignment:.leading,spacing:12) {
@@ -196,11 +197,17 @@ struct InspectorView: View {
                             if rows.count != model.history.count { Text("Trace stopped at a gap or instance change.") }
                         }
                     }
+                    Button("Ask Codex…") {
+                        do {
+                            review = try Evidence.paused(frame,target:model.item,map:model.map,
+                                region:model.outline ?? model.region,history:model.history)
+                        } catch { model.notice = error.localizedDescription }
+                    }.buttonStyle(.borderedProminent).disabled(model.busy)
                     Button("Choose Trusted Build…") { model.authorize() }
                 }
                 if model.busy { ProgressView() }
                 if !model.notice.isEmpty { Text(model.notice).foregroundStyle(.secondary) }
             }.padding(18)
-        }.frame(minWidth:365,minHeight:425)
+        }.frame(minWidth:365,minHeight:425).sheet(item:$review) { AskView(evidence:$0) }
     }
 }
