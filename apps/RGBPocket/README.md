@@ -27,6 +27,8 @@ the screen blank. Reopen the cartridge to restart.
 | A and B | X and Z |
 | Select and Start | Space and Return |
 | Pause or resume | Command-P |
+| Inspect the paused frame | Command-J |
+| Previous or next object in the inspector | Command-[ or Command-] |
 | Controls and inspection help | Command-/ |
 
 Use the pointer to hold a key or press its named accessibility button.

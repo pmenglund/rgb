@@ -20,7 +20,8 @@ extension Game {
 @MainActor final class PocketInspector: ObservableObject {
   @Published var capture: Capture?
   @Published var map: BuildMap?
-  @Published var selected = ""
+  @Published private(set) var selected = ""
+  private static let choiceHint = "Choose an object to inspect."
   @Published var region = CGRect(x: 0, y: 0, width: 160, height: 144)
   @Published var notice = "" {
     didSet { if !notice.isEmpty { AccessibilityNotification.Announcement(notice).post() } }
@@ -34,6 +35,30 @@ extension Game {
   private(set) var latest: UInt64 = 0
   private var generation = UUID()
   var item: PickTarget? { options.first { $0.id == selected } }
+  var canCycle: Bool {
+    window?.isVisible == true && window?.attachedSheet == nil && capture != nil
+      && !busy && !options.isEmpty
+  }
+  func select(_ id: String) {
+    guard let capture, !busy else { return }
+    let target = options.first { $0.id == id }
+    guard id.isEmpty || target != nil else { return }
+    selected = id
+    if notice == Self.choiceHint { notice = "" }
+    if let target {
+      AccessibilityNotification.Announcement(target.summary(capture.state)).post()
+    }
+  }
+  func cycle(backward: Bool) {
+    guard !options.isEmpty else { return }
+    let index: Int
+    if let current = options.firstIndex(where: { $0.id == selected }) {
+      index = (current + (backward ? options.count - 1 : 1)) % options.count
+    } else {
+      index = backward ? options.count - 1 : 0
+    }
+    select(options[index].id)
+  }
   var outline: CGRect? {
     guard let frame = capture else { return nil }
     return item?.bounds(frame.state) ?? region
@@ -107,18 +132,18 @@ extension Game {
     }
   }
   func pick(_ point: CGPoint?) {
-    guard let capture else { return }
+    guard let capture, !busy else { return }
     region =
       point.map { CGRect(x: Int($0.x) / 8 * 8, y: Int($0.y) / 8 * 8, width: 8, height: 8) }
       ?? CGRect(x: 0, y: 0, width: 160, height: 144)
     options = (map?.targets ?? []).filter { target in
       point.map { target.bounds(capture.state)?.contains($0) == true } ?? true
     }
-    selected = options.count == 1 ? options[0].id : ""
+    select(options.count == 1 ? options[0].id : "")
     notice =
       options.isEmpty
       ? "Region only. No verified object at this location."
-      : options.count > 1 ? "Choose an object to inspect." : ""
+      : options.count > 1 ? Self.choiceHint : ""
   }
   func authorize() {
     guard let frame = capture else { return }
@@ -226,7 +251,7 @@ struct InspectorView: View {
           Text("Cycle \(frame.state.cycle)  ·  \(frame.state.rom.prefix(10))").font(
             .caption.monospaced()
           ).foregroundStyle(.secondary)
-          Picker("Inspect", selection: $model.selected) {
+          Picker("Inspect", selection: Binding(get: { model.selected }, set: model.select)) {
             Text("Image region").tag("")
             ForEach(model.options) { target in
               if let r = target.bounds(frame.state) {
@@ -234,7 +259,7 @@ struct InspectorView: View {
                   target.id)
               }
             }
-          }
+          }.disabled(model.busy)
           if let target = model.item {
             Text(target.summary(frame.state)).font(.headline).textSelection(.enabled)
             ForEach(target.links, id: \.self) { link in

@@ -210,6 +210,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
   }
   @objc func inspectFrame() { player.inspector.open(player) }
+  @objc func previousObject() { player.inspector.cycle(backward: true) }
+  @objc func nextObject() { player.inspector.cycle(backward: false) }
   @objc func pause() { player.togglePause() }
   @objc func mute() { player.muted.toggle() }
   @objc func grant() { player.grant() }
@@ -224,7 +226,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let alert = NSAlert()
     alert.messageText = "RGB Pocket Controls"
     alert.informativeText =
-      "Move with the arrow keys. X presses A and Z presses B. Space selects and Return starts. In RGB Arcade, hold Space and Return together for half a second, then release both to return to the menu. Hold a control with the pointer or press it with VoiceOver.\n\nCopy the session path to inspect this game with rgb-pocket-mcp --observe. Grant control once to allow --control. Reclaim control and resume to play again."
+      """
+      Move with the arrow keys. X presses A and Z presses B. Space selects and Return starts. \
+      In RGB Arcade, hold Space and Return together for half a second, then release both to \
+      return to the menu. Hold a control with the pointer or press it with VoiceOver.
+
+      Pause with ⌘P. Click an object or press ⌘J to inspect the frame. \
+      Use ⌘[ and ⌘] to move between objects in the inspector.
+
+      Copy the session path to inspect this game with rgb-pocket-mcp --observe. \
+      Grant control once to allow --control. Reclaim control and resume to play again.
+      """
     alert.runModal()
   }
   private func installMenu() {
@@ -255,6 +267,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let play = menu("Game")
     item(play, "Pause or Resume", #selector(pause), "p")
     item(play, "Inspect Frame…", #selector(inspectFrame), "j")
+    item(play, "Previous Inspected Object", #selector(previousObject), "[")
+    item(play, "Next Inspected Object", #selector(nextObject), "]")
     item(play, "Mute Sound", #selector(mute))
     item(play, "Retry Battery Save", #selector(retrySave))
     play.addItem(.separator())
@@ -272,6 +286,7 @@ extension AppDelegate: NSMenuItemValidation {
       item.state = player.muted ? .on : .off
       return true
     case #selector(inspectFrame): return player.game != nil && !player.running && player.frame > 0
+    case #selector(previousObject), #selector(nextObject): return player.inspector.canCycle
     case #selector(exportReplay): return player.canExport
     case #selector(importReplay): return player.manual
     case #selector(retrySave): return player.saveFailed
