@@ -6,6 +6,8 @@ struct Level: Decodable {
     let kind: String
     let x, y, tile: Int
     let target: String
+    let need, give: UInt8?
+    let text, locked: String?
   }
   let name: String?
   let id: Int?

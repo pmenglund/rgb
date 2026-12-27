@@ -306,6 +306,227 @@ final class StudioTests: XCTestCase {
     XCTAssertEqual(error, ESRCH)
     XCTAssertLessThan(Date().timeIntervalSince(start), 4)
   }
+  @MainActor func testRuleScopes() throws {
+    let fm = FileManager.default
+    let template = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("examples/pressure-plate-rom/templates")
+    let root = try PrivateFiles.folder("StudioTests").appendingPathComponent(UUID().uuidString)
+    try fm.createDirectory(at: root, withIntermediateDirectories: false)
+    defer { try? fm.removeItem(at: root) }
+    try Data("rgb-starter-v2\n".utf8).write(to: root.appendingPathComponent(".rgb-project"))
+    for path in [worldFile, "src/game.rs", interactionFile] {
+      let dest = root.appendingPathComponent(path)
+      try fm.createDirectory(
+        at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try fm.copyItem(at: template.appendingPathComponent("relay/" + path), to: dest)
+    }
+    XCTAssertTrue(Tools.starters.contains("relay-rules"))
+    let plain = try Project(root: root)
+    XCTAssertFalse(plain.hasRules)
+    XCTAssertEqual(plain.source, "src/game.rs")
+    try fm.removeItem(at: root.appendingPathComponent(interactionFile))
+    for path in [rulesFile, interactionFile] {
+      try fm.copyItem(
+        at: template.appendingPathComponent("relay-rules/" + path),
+        to: root.appendingPathComponent(path))
+    }
+    let p = try Project(root: root)
+    let original = p.files
+    XCTAssertTrue(p.hasRules)
+    XCTAssertEqual(p.source, rulesFile)
+    p.room = 8
+    p.slot = 4
+    XCTAssertNil(p.ruleSelection)
+    p.slot = 7
+    let door = try XCTUnwrap(p.ruleSelection)
+    XCTAssertEqual(door.fields.target, "Crown")
+    XCTAssertEqual(RuleFields.effect("switch"), "Toggle")
+    XCTAssertEqual(RuleFields.effect("pickup"), "Grant")
+    XCTAssertEqual(RuleFields.effect("npc"), "Grant")
+    XCTAssertEqual(RuleFields.effect("beacon"), "Must be off")
+    XCTAssertEqual(RuleFields.effect("door"), "Must be off")
+    XCTAssertEqual(
+      door.fields.summary("door"), "Must be on: 1, 2, 6 · Must be off: 3, 4, 5, 7, 8 · Enter Crown")
+    var exit = door.fields
+    exit.target = "Missing"
+    XCTAssertThrowsError(try p.interactionChange(door, fields: exit.json()))
+    exit.target = "Dock"
+    XCTAssertEqual(try p.interactionChange(door, fields: exit.json()).paths, [worldFile])
+    exit.need = exit.give
+    XCTAssertThrowsError(try p.interactionChange(door, fields: exit.json()))
+    p.slot = 6
+    let keeper = try XCTUnwrap(p.ruleSelection)
+    XCTAssertEqual(keeper.fields.need, 3)
+    XCTAssertEqual(keeper.fields.give, 32)
+    p.askInteraction(keeper)
+    let packet = try XCTUnwrap(p.evidence)
+    XCTAssertTrue(packet.facts.contains("MY LENS IS YOURS"))
+    XCTAssertFalse(packet.facts.contains("FIND THE KEEPER"))
+    XCTAssertEqual(Set(packet.attachments.keys), ["rules::requirement", "rules::interaction"])
+    let receive = try XCTUnwrap(packet.receive)
+    var fields = keeper.fields
+    XCTAssertThrowsError(try receive(fields.json()))
+    fields.text = "TRY AGAIN|READY"
+    fields.need = 1
+    XCTAssertThrowsError(try receive("{\"x\":9," + fields.json().dropFirst()))
+    XCTAssertNil(p.pending)
+    p.room = 0
+    p.slot = 0
+    try receive(fields.json())
+    let edit = try XCTUnwrap(p.pending)
+    XCTAssertEqual(p.files, original)
+    XCTAssertEqual(edit.paths, [worldFile])
+    XCTAssertTrue(edit.description.contains("Lens"))
+    try p.apply(edit)
+    XCTAssertThrowsError(try receive(fields.json()))
+    try p.save()
+    let reopened = try Project(root: root)
+    reopened.room = 8
+    reopened.slot = 6
+    XCTAssertEqual(reopened.ruleSelection?.fields, fields)
+    XCTAssertEqual(reopened.files[rulesFile], original[rulesFile])
+    p.undo()
+    try p.save()
+    XCTAssertEqual(p.files, original)
+    p.room = 8
+    p.slot = 6
+    p.showRule(.interaction)
+    p.propose()
+    let shared = try XCTUnwrap(p.evidence)
+    XCTAssertTrue(shared.facts.contains("Shared Rust"))
+    XCTAssertTrue(shared.facts.contains("room ID 8"))
+    XCTAssertFalse(shared.facts.contains("fn requirement("))
+    XCTAssertEqual(shared.attachments["Selected object fields"], try keeper.fields.json())
+    let source = p.text(rulesFile)
+    let function = try XCTUnwrap(packet.attachments["rules::interaction"])
+    let changed = function.replacingOccurrences(of: ".play(CONFIRM)", with: ".silent()")
+    p.slot = 7
+    let reply = try XCTUnwrap(shared.receive)
+    XCTAssertThrowsError(try reply(changed + "\nfn unrelated() {}"))
+    XCTAssertThrowsError(
+      try reply(changed.replacingOccurrences(of: "fn interaction(", with: "fn wrong(")))
+    try reply(changed + "\n")
+    let proposal = try XCTUnwrap(p.pending)
+    XCTAssertEqual(proposal.paths, [rulesFile])
+    XCTAssertTrue(proposal.description.contains("placements"))
+    p.trusted = true
+    try p.apply(proposal)
+    XCTAssertFalse(p.trusted)
+    XCTAssertThrowsError(try shared.receive?(changed))
+    try p.save()
+    let result = try Project(root: root)
+    XCTAssertEqual(result.text(rulesFile), source.replacingOccurrences(of: function, with: changed))
+    XCTAssertEqual(result.files[worldFile], original[worldFile])
+    XCTAssertEqual(result.files[interactionFile], original[interactionFile])
+    XCTAssertThrowsError(
+      try ruleRange((source + source).components(separatedBy: "\n"), anchor: "fn interaction("))
+    XCTAssertThrowsError(
+      try ruleRange(["fn interaction() {}", "fn other() {", "}"], anchor: "fn interaction("))
+    try fm.removeItem(at: root.appendingPathComponent(rulesFile))
+    try fm.createSymbolicLink(
+      at: root.appendingPathComponent(rulesFile),
+      withDestinationURL: template.appendingPathComponent("relay-rules/" + rulesFile))
+    XCTAssertThrowsError(try Project(root: root))
+  }
+
+  @MainActor func testRuleRouteAndHandoff() throws {
+    let env = ProcessInfo.processInfo.environment
+    let fm = FileManager.default
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? fm.removeItem(at: root) }
+    let game = root.appendingPathComponent("beacon")
+    let stage: URL
+    if let folder = env["STUDIO_RULES_FIXTURE"] {
+      // The clean installation has already built and replayed this exact cartridge.
+      // Treat its files as read-only. Mutations below belong to our private copy.
+      stage = URL(fileURLWithPath: folder)
+      try BuildInputs(stage).stage(in: game)
+    } else if let path = env["STUDIO_TEST_CLI"] {
+      let cli = URL(fileURLWithPath: path)
+      _ = try Run.execute(cli, ["new", "--template", "relay-rules", game.path], showErrors: true)
+      stage = root.appendingPathComponent("stage")
+      try BuildInputs(game).stage(in: stage)
+      _ = try Run.execute(
+        cli, ["test", "tests/route.json"], directory: stage, timeout: 240, showErrors: true)
+    } else {
+      throw XCTSkip("Needs a clean-install fixture or the built CLI and target kit.")
+    }
+    let project = try Project(root: game)
+    XCTAssertTrue(project.hasRules)
+    let inputs = try BuildInputs(game)
+    XCTAssertEqual(try BuildInputs(stage).digest, inputs.digest)
+    let id = UUID()
+    let live = PrivateFiles.base.appendingPathComponent("Live/" + id.uuidString)
+    defer { try? fm.removeItem(at: live) }
+    let revision = try inputs.publish(stage, id: id)
+    let record = try JSONDecoder().decode(
+      BuildMap.Receipt.self, from: SourceFile.read("receipt.json", in: live).bytes)
+    let fields: [String: Any] = [
+      "room_id": ["type": "u8", "value": 8], "power": ["type": "u8", "value": 3],
+      "dialogue": ["type": "u8", "value": 0], "room_lifetime": ["type": "u16", "value": 10],
+    ]
+    let json: [String: Any] = [
+      "game": ["available": true, "objects": ["game": fields]], "version": 1, "frame": 24,
+      "first": 1, "cycle": 2000, "buttons": 0, "session": "a", "run": "b", "engine": "test",
+      "rom": record.rom, "descriptor": record.descriptor,
+    ]
+    let state = try JSONDecoder().decode(
+      Observation.self, from: JSONSerialization.data(withJSONObject: json))
+    let map = try BuildMap(authorized: live, for: state)
+    let keeper = try XCTUnwrap(map.targets.first { $0.id == "placement.8.6" })
+    XCTAssertEqual(keeper.bounds(state), CGRect(x: 104, y: 72, width: 8, height: 8))
+    XCTAssertTrue(map.targets.allSatisfy { $0.room == "Lens" })
+    XCTAssertTrue(keeper.summary(state).contains("Grant: 6"))
+    let capture = Capture(state: state, rgb: Data(repeating: 0, count: 160 * 144 * 3))
+    let question = try Evidence.paused(
+      capture, target: keeper, map: map, region: .zero, history: [state])
+    XCTAssertTrue(question.facts.contains("game.power = 3"))
+    XCTAssertTrue(try XCTUnwrap(question.attachments["rules::interaction"]).contains(".otherwise("))
+    XCTAssertFalse(
+      try XCTUnwrap(question.attachments["rules::requirement"]).contains("fn interaction("))
+    let handoff = Handoff(
+      nonce: UUID(), created: Date(), capture: capture, selection: keeper.id,
+      revision: revision, symbol: "rules::interaction", liveID: id)
+    project.launches[id] = revision
+    try project.focus(handoff, map: map)
+    XCTAssertEqual(project.room, 8)
+    XCTAssertEqual(project.slot, 6)
+    XCTAssertEqual(project.source, rulesFile)
+    XCTAssertEqual(project.selectedLink?.symbol, "rules::interaction")
+    project.propose()
+    XCTAssertNotNil(project.evidence?.image)
+    XCTAssertTrue(
+      try XCTUnwrap(project.evidence?.attachments["Pocket state"]).contains("Lamps on: 1, 2"))
+    project.askInteraction(try XCTUnwrap(project.ruleSelection))
+    XCTAssertNotNil(project.evidence?.image)
+    project.slot = 7
+    project.propose()
+    XCTAssertNil(project.evidence?.image)
+    XCTAssertNil(project.evidence?.attachments["Pocket state"])
+    project.slot = 6
+    let selection = try XCTUnwrap(project.ruleSelection)
+    var changed = selection.fields
+    changed.need = 1
+    try project.apply(project.interactionChange(selection, fields: changed.json()))
+    try project.save()
+    XCTAssertThrowsError(try project.focus(handoff, map: map))
+    if env["STUDIO_RULES_FIXTURE"] == nil, let cli = env["STUDIO_TEST_CLI"] {
+      let edited = root.appendingPathComponent("edited")
+      try BuildInputs(game).stage(in: edited)
+      _ = try Run.execute(
+        URL(fileURLWithPath: cli), ["test", "tests/route.json"],
+        directory: edited, timeout: 240, showErrors: true)
+    }
+    project.undo()
+    try project.save()
+    try project.focus(handoff, map: map)
+    try Data("// external".utf8).write(to: game.appendingPathComponent(rulesFile))
+    XCTAssertThrowsError(try project.focus(handoff, map: map))
+    try Data("// tampered".utf8).write(to: map.source.appendingPathComponent(rulesFile))
+    XCTAssertThrowsError(try map.excerpt(keeper.links[0]))
+  }
+
   @MainActor func testStarterReceipt() throws {
     guard let path = ProcessInfo.processInfo.environment["STUDIO_TEST_CLI"] else {
       throw XCTSkip("Run with the built native CLI and target kit.")

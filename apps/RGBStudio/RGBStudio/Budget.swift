@@ -72,6 +72,7 @@ extension Project {
   var template: String {
     if files[collisionFile] != nil { return "Layers" }
     if files[guardFile] != nil { return "Guards" }
+    if hasRules { return "Relay Rules" }
     if files[worldFile] != nil { return "Relay format" }
     return files[roomFile] != nil ? "Single room" : "Unknown"
   }

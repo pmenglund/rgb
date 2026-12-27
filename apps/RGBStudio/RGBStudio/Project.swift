@@ -3,6 +3,8 @@ import AppKit
 import SwiftUI
 
 let worldFile = "assets/studio.json"
+let rulesFile = "src/rules.rs"
+let interactionFile = "src/interaction.rs"
 let roomFile = "assets/rooms/start.json"
 let artFile = "assets/tiles.png"
 let playerFile = "assets/player.png"
@@ -106,7 +108,11 @@ enum Section: String, CaseIterable, Identifiable {
     let prefix = inspection ? "examples/pressure-plate-rom/" : ""
     let candidates =
       inspection
-      ? [] : [roomFile, worldFile, playerFile, artFile, settingsFile, guardFile, collisionFile]
+      ? []
+      : [
+        roomFile, worldFile, playerFile, artFile, settingsFile, guardFile, collisionFile, rulesFile,
+        interactionFile,
+      ]
     for file in candidates
       + ["game.rs", "lib.rs", "inspect_fields.rs", "art.rs", "inspection.rs"].map({
         prefix + "src/" + $0
@@ -121,7 +127,7 @@ enum Section: String, CaseIterable, Identifiable {
     guard let main = rust.first(where: { $0.hasSuffix("game.rs") }) ?? rust.first else {
       throw StudioError("Missing game source.")
     }
-    source = main
+    source = hasRules ? rulesFile : main
     if files[mapFile] == nil { section = .code }
   }
   func handle(_ action: () throws -> Void) {

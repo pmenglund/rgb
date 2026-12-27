@@ -2,6 +2,9 @@
 import SwiftUI
 
 @MainActor enum Tools {
+  static let starters = [
+    "blank", "relay", "relay-rules", "guards", "layers", "platformer", "top-down", "dungeon",
+  ]
   static func locate() throws -> URL {
     let home = FileManager.default.homeDirectoryForCurrentUser
     let defaultCLI = home.appendingPathComponent(".local/bin/rgb")
@@ -136,9 +139,8 @@ extension StudioApp {
       panel.title = "New RGB Game"
       panel.nameFieldStringValue = "my-game"
       let choice = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 260, height: 32))
-      choice.addItems(withTitles: [
-        "blank", "relay", "guards", "layers", "platformer", "top-down", "dungeon",
-      ])
+      choice.addItems(withTitles: Tools.starters)
+      choice.toolTip = "Choose relay-rules to edit object interactions in Rust."
       choice.setAccessibilityLabel("Template")
       panel.accessoryView = choice
       guard panel.runModal() == .OK, let url = panel.url, let template = choice.titleOfSelectedItem

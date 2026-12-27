@@ -2,6 +2,12 @@
 import Foundation
 
 extension BuildInputs {
+  func liveIndex() throws -> Data {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    return try encoder.encode(files.mapValues(\.fingerprint))
+  }
+
   // Emit the same descriptor-bound map as the door examples. Unknown or
   // older fields make a target unavailable. No fallback from a screenshot.
   func publish(_ run: URL, id: UUID) throws -> String {
@@ -44,6 +50,7 @@ extension BuildInputs {
     }
     if let data = files[worldFile] {
       let world = try World.read(data)
+      let hasRules = files[rulesFile] != nil && files[interactionFile] != nil
       for (index, level) in world.rooms.enumerated() {
         let code = level.id ?? index
         let room = level.name ?? "Room"
@@ -73,6 +80,16 @@ extension BuildInputs {
               [draw, drone], room,
               code: code, field: condition, placement: slot, tracked: true)
             enemy += 1
+          } else if hasRules, let fields = RuleFields(obj) {
+            targets.append(
+              PickTarget(
+                id: "placement.\(code).\(slot)",
+                name: RuleFields.name(obj.kind),
+                room: room, layer: "Objects", order: 0, x: obj.x * 8, y: obj.y * 8, w: 8, h: 8,
+                column: nil, row: nil, lifetime: nil, scale: nil,
+                fields: ["game.power", "game.dialogue"], links: RuleFunction.allCases.map(\.link),
+                roomField: condition, roomCode: code, placement: slot,
+                ruleSummary: fields.summary(obj.kind)))
           } else if layers {
             targets.append(
               PickTarget(
@@ -87,7 +104,7 @@ extension BuildInputs {
     } else if files[roomFile] != nil {
       actor("player", "Player", "player_x", "player_y", [step])
     }
-    let index = try encoder.encode(files.mapValues(\.fingerprint))
+    let index = try liveIndex()
     let map = BuildMap.Manifest(
       version: 1, revision: index.fingerprint, descriptor: descriptor.fingerprint, rom: rom,
       targets: targets)
@@ -99,6 +116,9 @@ extension BuildInputs {
     try fm.createDirectory(at: snapshot, withIntermediateDirectories: true)
     guard let game = files[source] else { throw StudioError("Missing game logic.") }
     try PrivateFiles.write(game, at: snapshot.appendingPathComponent("game.rs"))
+    if let rules = files[rulesFile], files[interactionFile] != nil {
+      try PrivateFiles.write(rules, at: snapshot.appendingPathComponent("rules.rs"))
+    }
     try PrivateFiles.write(index, at: folder.appendingPathComponent("inputs.json"))
     try PrivateFiles.write(bytes, at: folder.appendingPathComponent("selection.json"))
     try PrivateFiles.write(

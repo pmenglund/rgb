@@ -1,0 +1,290 @@
+// SPDX-License-Identifier: MIT
+import SwiftUI
+
+// Stable links into the authored module. The SDK and the binary adapter are
+// separate from these functions and never part of a placement replacement.
+enum RuleFunction: String, CaseIterable {
+  case requirement, interaction
+
+  static let guide = """
+    relay-rules starter API. RoomId(u8) is a stable save ID. Flags(u8) is a lamp mask.
+    all_on(mask).and(all_off(other)).allows(before) tests the pre-interaction flags.
+    grant(flags), toggle(flags), enter(destination) and Change::Finish select one change.
+    change.flags_after(before) predicts the result. Page(0) means no dialogue.
+    on(Interact).when(condition).then(change.say(page).play(effect)).otherwise(say(page).silent())
+    """
+
+  var link: SourceLink {
+    SourceLink(file: rulesFile, symbol: "rules::" + rawValue, anchor: "fn " + rawValue + "(")
+  }
+}
+
+struct RuleFields: Codable, Equatable {
+  var need, give: UInt8
+  var target, text, locked: String
+
+  init?(_ actor: Level.Actor) {
+    guard ["door", "switch", "pickup", "npc", "beacon"].contains(actor.kind),
+      let need = actor.need, let give = actor.give, let text = actor.text, let locked = actor.locked
+    else { return nil }
+    self.need = need
+    self.give = give
+    self.text = text
+    self.locked = locked
+    target = actor.target
+  }
+
+  func json() throws -> String {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    return String(decoding: try encoder.encode(self), as: UTF8.self)
+  }
+
+  static func name(_ kind: String) -> String {
+    kind == "npc" ? "Keeper" : kind.capitalized
+  }
+
+  static func lamps(_ mask: UInt8) -> String {
+    let numbers = (0..<8).filter { mask & (1 << $0) != 0 }.map { String($0 + 1) }
+    return numbers.isEmpty ? "none" : numbers.joined(separator: ", ")
+  }
+
+  static func effect(_ kind: String) -> String {
+    switch kind {
+    case "door", "beacon": return "Must be off"
+    case "switch": return "Toggle"
+    default: return "Grant"
+    }
+  }
+
+  func summary(_ kind: String) -> String {
+    var result = "Must be on: \(Self.lamps(need)) · \(Self.effect(kind)): \(Self.lamps(give))"
+    if kind == "door" { result += " · Enter \(target)" }
+    if kind == "beacon" { result += " · Finish game" }
+    return result
+  }
+}
+
+struct RuleSelection: Identifiable {
+  let id = UUID()
+  let epoch: UUID
+  let revision: UInt64
+  let room, slot, roomID: Int
+  let roomName: String
+  let actor: Level.Actor
+  let fields: RuleFields
+  var title: String {
+    let name = RuleFields.name(actor.kind)
+    return "\(roomName) · \(name) (\(actor.x), \(actor.y))"
+  }
+  var context: String {
+    "\(title), room ID \(roomID), object \(slot + 1). Lamp 1 is bit 0. need = \(fields.need), give = \(fields.give). \(fields.summary(actor.kind))."
+  }
+}
+
+extension Project {
+  var hasRules: Bool {
+    files[worldFile] != nil && files[rulesFile] != nil && files[interactionFile] != nil
+  }
+  var ruleSelection: RuleSelection? {
+    guard hasRules, let level, let actor, let fields = RuleFields(actor) else { return nil }
+    return RuleSelection(
+      epoch: epoch, revision: revision, room: room, slot: slot, roomID: level.id ?? room,
+      roomName: level.name ?? "Room", actor: actor, fields: fields)
+  }
+
+  func withRuleCapture(_ packet: Evidence, for selection: RuleSelection?) -> Evidence {
+    guard let selection, let captured, let id = captured.liveID,
+      captured.selection == "placement.\(selection.roomID).\(selection.slot)",
+      !dirty, launches[id] == captured.revision,
+      let current = try? BuildInputs(root), let index = try? current.liveIndex(),
+      index.fingerprint == captured.revision
+    else { return packet }
+    let state = captured.capture.state
+    guard state.field("game.room_id")?.value == selection.roomID,
+      let power = state.field("game.power").flatMap({ UInt8(exactly: $0.value) }),
+      let dialogue = state.field("game.dialogue")?.value
+    else { return packet }
+    var packet = packet
+    packet.image = captured.capture.png
+    packet.attachments["Pocket state"] =
+      "Frame \(state.frame) · game.power = \(power) · Lamps on: \(RuleFields.lamps(power)) · game.dialogue = \(dialogue)"
+    return packet
+  }
+
+  func interactionChange(_ selection: RuleSelection, fields: String) throws -> ChangeSet {
+    guard selection.epoch == epoch, selection.revision == revision, let data = files[worldFile]
+    else {
+      throw StudioError("This placement changed. Select it again.")
+    }
+    try ensureStudio(!settings.actorsLocked, "Unlock actors first.")
+    let output = try Author.run(
+      data, "interaction",
+      [
+        "room": selection.room, "slot": selection.slot, "fields": fields,
+      ]
+    ).0
+    let world = try World.read(output)
+    guard world.rooms.indices.contains(selection.room),
+      let actors = world.rooms[selection.room].objects, actors.indices.contains(selection.slot)
+    else { throw StudioError("This placement is no longer present.") }
+    let obj = actors[selection.slot]
+    guard let next = RuleFields(obj), next != selection.fields
+    else { throw StudioError("No change to the selected object.") }
+    return try change(
+      "Edit " + selection.title, [worldFile: output],
+      details:
+        "Only object \(selection.slot + 1) in \(selection.roomName). Shared Rust stays unchanged.\n"
+        + next.summary(obj.kind)
+        + (next.text != selection.fields.text ? "\nSuccess: " + next.text : "")
+        + (next.locked != selection.fields.locked ? "\nLocked: " + next.locked : ""))
+  }
+
+  func askInteraction(_ selection: RuleSelection) {
+    handle {
+      try ensureStudio(selection.epoch == epoch && selection.revision == revision)
+      var packet = Evidence(
+        title: selection.title + " · This placement only",
+        facts: selection.context + "\nCurrent fields: " + (try selection.fields.json()))
+      let lines = text(rulesFile).components(separatedBy: "\n")
+      for function in RuleFunction.allCases {
+        if let range = try? ruleRange(lines, anchor: function.link.anchor) {
+          packet.attachments[function.link.symbol] = lines[range].joined(separator: "\n")
+        }
+      }
+      if selection.actor.kind == "door" {
+        packet.attachments["Destinations"] = world?.rooms.compactMap(\.name).joined(separator: ", ")
+      }
+      packet.change = """
+        Return one JSON object with exactly the current five keys. need and give are integer masks 0–255. \
+        give means \(RuleFields.effect(selection.actor.kind)). Preserve target unless changing a door destination. \
+        Dialogue uses uppercase A–Z, space or .!?-: and | between pages of up to 32 characters. \
+        Keep unchanged fields. No source, position or other placement edits.
+        """
+      packet.receive = { [weak self] response in
+        guard let self else { return }
+        pending = try interactionChange(selection, fields: response)
+      }
+      evidence = withBudget(withRuleCapture(packet, for: selection))
+    }
+  }
+
+  func showRule(_ function: RuleFunction) {
+    section = .code
+    source = rulesFile
+    selectedLink = function.link
+    status = "Shared Rust rule · \(function.rawValue)"
+  }
+}
+
+struct RuleInspector: View {
+  @ObservedObject var project: Project
+  let selection: RuleSelection
+  @State private var editing: RuleSelection?
+  @State private var proposal: ChangeSet?
+
+  private func finishEditing() {
+    if let proposal { project.pending = proposal }
+    proposal = nil
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text("Interaction settings").font(.headline)
+      Text(selection.fields.summary(selection.actor.kind)).font(.callout)
+      Button("Edit This Object…") { editing = selection }
+      GroupBox("Ask Codex") {
+        VStack(alignment: .leading, spacing: 6) {
+          Button("This Placement Only…") { project.askInteraction(selection) }
+            .accessibilityLabel("Ask Codex about this placement only")
+          ForEach(RuleFunction.allCases, id: \.self) { function in
+            Button("Shared " + function.rawValue.capitalized + "…") {
+              project.showRule(function)
+              project.propose()
+            }
+            .accessibilityLabel("Ask Codex about shared \(function.rawValue)")
+          }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+      }
+      Divider()
+      Text("Shared Rust rules").font(.headline)
+      ForEach(RuleFunction.allCases, id: \.self) { function in
+        Button(function.link.symbol) { project.showRule(function) }
+          .buttonStyle(.link)
+      }
+      Text("Editing these functions can affect interactions in every room.").font(.caption)
+    }
+    .sheet(item: $editing, onDismiss: finishEditing) { original in
+      RuleEditor(project: project, selection: original) { proposal = $0 }
+    }
+  }
+}
+
+private struct RuleEditor: View {
+  @ObservedObject var project: Project
+  let selection: RuleSelection
+  let review: (ChangeSet) -> Void
+  @State private var fields: RuleFields
+  @State private var problem = ""
+  @Environment(\.dismiss) private var dismiss
+
+  init(project: Project, selection: RuleSelection, review: @escaping (ChangeSet) -> Void) {
+    self.project = project
+    self.selection = selection
+    self.review = review
+    _fields = State(initialValue: selection.fields)
+  }
+
+  private func lamps(_ title: String, _ mask: Binding<UInt8>) -> some View {
+    HStack {
+      Text(title).frame(width: 108, alignment: .leading)
+      ForEach(0..<8, id: \.self) { index in
+        let bit: UInt8 = 1 << index
+        Toggle(
+          String(index + 1),
+          isOn: Binding(
+            get: { mask.wrappedValue & bit != 0 },
+            set: { value in
+              if value { mask.wrappedValue |= bit } else { mask.wrappedValue &= ~bit }
+            })
+        )
+        .toggleStyle(.button)
+        .accessibilityLabel("\(title), lamp \(index + 1)")
+      }
+    }
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      Text(selection.title).font(.title2.bold())
+      Text("Lamps").font(.headline)
+      lamps("Must be on", $fields.need)
+      lamps(RuleFields.effect(selection.actor.kind), $fields.give)
+      if selection.actor.kind == "door", let world = project.world {
+        Picker("Destination", selection: $fields.target) {
+          ForEach(world.rooms.compactMap(\.name), id: \.self) { name in Text(name).tag(name) }
+        }
+      }
+      Text("Dialogue").font(.headline)
+      LabeledContent("Success") {
+        TextField("Optional", text: $fields.text).accessibilityLabel("Success dialogue")
+      }
+      LabeledContent("Locked") {
+        TextField("Optional", text: $fields.locked).accessibilityLabel("Locked dialogue")
+      }
+      Text("Use A–Z, spaces or .!?-: and up to 32 characters per page. Separate pages with |.")
+        .font(.caption).foregroundStyle(.secondary)
+      if !problem.isEmpty { Text(problem).foregroundStyle(.red).textSelection(.enabled) }
+      HStack {
+        Spacer()
+        Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+        Button("Review Changes") {
+          do {
+            review(try project.interactionChange(selection, fields: fields.json()))
+            dismiss()
+          } catch { problem = error.localizedDescription }
+        }.disabled(fields == selection.fields).keyboardShortcut(.defaultAction)
+      }
+    }.padding(22).frame(width: 530).onChange(of: fields) { problem = "" }
+  }
+}

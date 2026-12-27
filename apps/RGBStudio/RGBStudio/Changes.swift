@@ -100,9 +100,13 @@ extension Project {
       let path = source
       let value = text(path)
       let lines = value.components(separatedBy: "\n")
-      let anchor = selectedLink.flatMap { $0.file == path ? $0.anchor : nil } ?? "fn drone("
+      let shared = path == rulesFile && hasRules
+      let fallback = shared ? RuleFunction.interaction.link.anchor : "fn drone("
+      let anchor = selectedLink.flatMap { $0.file == path ? $0.anchor : nil } ?? fallback
       let area: Range<Int>
-      if let n = lines.firstIndex(where: { $0.contains(anchor) }) {
+      if shared {
+        area = try ruleRange(lines, anchor: anchor)
+      } else if let n = lines.firstIndex(where: { $0.contains(anchor) }) {
         var end = n + 1
         if anchor == "let writes = [" {
           guard let line = lines[n...].firstIndex(where: { $0.contains("let count = ") }) else {
@@ -124,27 +128,59 @@ extension Project {
       }
       let selected = lines[area].joined(separator: "\n")
       let rev = revision
+      var facts = "Selected source:\n" + selected
+      var attachments = [
+        "Surrounding code": lines[
+          max(0, area.lowerBound - 8)..<min(lines.count, area.upperBound + 8)
+        ].joined(separator: "\n")
+      ]
+      let image = shared ? nil : captured?.capture.png
+      var scope = ""
+      if shared {
+        let uses =
+          world?.rooms.reduce(0) { total, room in
+            total + (room.objects ?? []).filter { $0.kind != "enemy" }.count
+          } ?? 0
+        scope = "Shared Rust can affect \(uses) placements across all rooms."
+        attachments["Rule API"] = RuleFunction.guide
+        let placement = ruleSelection
+        facts = [scope, placement?.context, facts].compactMap { $0 }.joined(separator: "\n")
+        if let placement {
+          attachments["Selected object fields"] = try placement.fields.json()
+        }
+      }
+      let kind = shared ? "Shared rule" : "Rust"
+      let review = ["Lines \(area.lowerBound+1)–\(area.upperBound)", scope].filter { !$0.isEmpty }
+        .joined(separator: " · ")
       var e = Evidence(
-        title: "Rust · \(path) · lines \(area.lowerBound+1)–\(area.upperBound)",
-        facts: "Selected source:\n" + selected,
-        attachments: [
-          "Surrounding code": lines[
-            max(0, area.lowerBound - 8)..<min(lines.count, area.upperBound + 8)
-          ].joined(separator: "\n")
-        ],
-        image: captured?.capture.png)
+        title: "\(kind) · \(path) · lines \(area.lowerBound+1)–\(area.upperBound)",
+        facts: facts, attachments: attachments, image: image)
+      if shared { e = withRuleCapture(e, for: ruleSelection) }
       e.change =
         "Only these selected lines in \(path). Return literal replacement Rust, without markdown or commentary."
+        + (shared
+          ? " Return the complete named function in rustfmt style, with no other items." : "")
       e.receive = { [weak self] response in
         guard let self else { return }
         try ensureStudio(
           rev == revision && !response.contains("~~~") && !response.contains("\u{60}\u{60}\u{60}")
             && !response.contains("\0"))
+        let replacement = shared ? response.trimmingCharacters(in: .newlines) : response
+        if shared {
+          let declaration = lines[area.lowerBound]
+          guard let fn = declaration.range(of: "fn "),
+            let args = declaration[fn.upperBound...].firstIndex(of: "(")
+          else { throw StudioError("Select a named rule function.") }
+          let name = String(declaration[fn.lowerBound...args])
+          let proposed = replacement.components(separatedBy: "\n")
+          try ensureStudio(
+            try ruleRange(proposed, anchor: name) == proposed.indices,
+            "Return only the selected function. Review wider edits in the Rust editor.")
+        }
         var next = lines
-        next.replaceSubrange(area, with: [response])
+        next.replaceSubrange(area, with: [replacement])
         pending = try change(
-          "Edit Rust", [path: Data(next.joined(separator: "\n").utf8)],
-          details: "Lines \(area.lowerBound+1)–\(area.upperBound) · Shared rule")
+          "Edit \(kind)", [path: Data(next.joined(separator: "\n").utf8)], details: review)
       }
       evidence = withBudget(e)
     }

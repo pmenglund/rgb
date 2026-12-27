@@ -1,6 +1,6 @@
 # RGB Studio for macOS
 
-RGB Studio edits local Rust games. RGB Pocket runs them. Keep both applications and the Tools folder together. The [accepted plan](../../docs/initiatives/rgb-studio/PLAN.md) and [verification record](../../docs/journal/GE15/PROGRESS.md) describe the development build and remaining checks.
+RGB Studio edits local Rust games. RGB Pocket runs them. Keep both applications and the Tools folder together. The [accepted plan](../../docs/initiatives/rgb-studio/PLAN.md) and [rules integration record](../../docs/journal/GE17/PROGRESS.md) describe the development build and remaining checks.
 
 ## First session
 
@@ -13,6 +13,16 @@ RGB Studio edits local Rust games. RGB Pocket runs them. Keep both applications 
 **Guard events.** Select three guards and the chest. Link shows the full proposal before a draft changes. If the starter's defeat handler, notification or chime is missing, review the request for additional Rust scope. The optional repair restores recognized omissions from the installed template. Review customized handlers in the Rust editor.
 
 **Sprite export.** Select a walk frame and choose **Export Frame as PNG**. The output contains only the selected 8 × 8 grayscale pixels. Onion skinning, selection outlines and brushes stay in the editor.
+
+### Edit a Rust interaction
+
+Choose **New Game → relay-rules**, or open an existing game made from that starter. The regular **relay** starter keeps its original Rust implementation. Studio opens the authored game files without building them.
+
+1. In **Rooms**, choose **Lens** and select the keeper at (13, 9). **Edit This Object** controls the lamps that must be lit, which lamps the keeper grants, and the success and locked dialogue. Use `|` between pages. Select the lift at (17, 9) to see the lamps that must be off and the destination picker. Review the change, apply it to the draft and save. This edits one entry in `assets/studio.json`.
+2. Choose **Rust Rules** for shared behavior in `src/rules.rs`. The inspector links **rules::requirement** to the gate condition and **rules::interaction** to the action, message and sound. **Rule API** gives a short syntax guide. These functions can change many placements. The settings in Rooms show the data passed to the Rust code. Custom code can interpret those fields differently.
+3. Use **Ask Codex** on the object to choose **This Placement Only**, **Shared Requirement** or **Shared Interaction**. For example, select the keeper and ask for a chime only when it grants lamp six for the first time. Use **Shared Interaction** for this change. Enable **Request a change**, check the attachments and review the diff. For source proposals keep the named function in conventional multiline Rust layout. Edit other layouts directly in Rust.
+4. Save and run **Test Route** to replay the quest. Check sound in **Play** or use the generated game's `README.md` and `host/` tests to check the Lens chime. Route assertions alone cannot tell you which sound played.
+5. With **Play & Inspect**, pause in Pocket and select a keeper, switch, pickup, door or beacon. The inspector shows the placement settings, published power and dialogue, and the two rules from the captured build. **Open in RGB Studio** returns to the originating project, room, placement and source. Build again after an edit to refresh captured evidence.
 
 ### Try the door example
 
@@ -51,6 +61,7 @@ You can also open the shared RGBStudio scheme in Xcode. Standalone debug apps do
 ```sh
 python3 -B tools/studio/check_pair.py "$RGB_STUDIO_DOORS"
 python3 -B tools/studio/play_parity.py "$PAIR"
+python3 -B tools/studio/play_parity.py "$PAIR" --template relay-rules
 python3 -B tools/studio/clean_profile.py "$PAIR" "$MAC_TOOLCHAIN_ARCHIVE"
 ```
 

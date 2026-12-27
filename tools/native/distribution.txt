@@ -31,6 +31,7 @@ apps/RGBStudio/RGBStudio/Layers.swift
 apps/RGBStudio/RGBStudio/LiveBuild.swift
 apps/RGBStudio/RGBStudio/Preview.swift
 apps/RGBStudio/RGBStudio/Project.swift
+apps/RGBStudio/RGBStudio/Rules.swift
 apps/RGBStudio/RGBStudio/Run.swift
 apps/RGBStudio/RGBStudio/Transaction.swift
 apps/RGBStudio/RGBStudio/Workspace.swift

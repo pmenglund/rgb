@@ -60,6 +60,11 @@ struct Workspace: View {
       HSplitView {
         VStack(alignment: .leading, spacing: 12) {
           Label(project.name, systemImage: "shippingbox.fill").font(.headline).lineLimit(1)
+          if project.hasRules {
+            Button("Rust Rules", systemImage: "function") {
+              project.showRule(.interaction)
+            }
+          }
           Text("PROJECT").font(.caption.bold()).foregroundStyle(.secondary)
           ForEach(Section.allCases) { choice in
             Button {
@@ -113,6 +118,22 @@ struct Workspace: View {
               Text(packet.selection.capitalized)
             }
             if project.section == .code {
+              if project.source == rulesFile && project.hasRules {
+                Text("Shared interactions").font(.headline)
+                Text(
+                  "Edit the condition or response here. Change individual lamps and dialogue in Rooms."
+                )
+                if let selection = project.ruleSelection {
+                  Text(selection.title).font(.callout.bold())
+                  Text(selection.fields.summary(selection.actor.kind)).font(.callout)
+                }
+                DisclosureGroup("Rule API") {
+                  Text(RuleFunction.guide).font(.callout.monospaced()).textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                Button("Test Route") { project.command(["test", "tests/route.json"]) }
+                  .disabled(project.busy)
+              }
               Text("FUNCTIONS").font(.caption.bold()).foregroundStyle(.secondary)
               ForEach(
                 Array(

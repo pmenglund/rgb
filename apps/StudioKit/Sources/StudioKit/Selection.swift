@@ -120,6 +120,30 @@ struct SourceLink: Codable, Hashable {
   let file, symbol, anchor: String
 }
 
+// The rule editor and Pocket must offer the same complete authored block.
+// Require the conventional rustfmt layout. An uncertain boundary is not a selection.
+func ruleRange(_ lines: [String], anchor: String) throws -> Range<Int> {
+  let matches = lines.indices.filter { lines[$0].contains(anchor) }
+  guard !anchor.isEmpty, matches.count == 1, let start = matches.first,
+    let name = lines[start].range(of: "fn "),
+    ["", "pub", "pub(super)", "pub(crate)"].contains(
+      lines[start][..<name.lowerBound].trimmingCharacters(in: .whitespaces)),
+    !lines[start].contains("}")
+  else { throw StudioError("Choose a unique Rust rule function.") }
+  let indent = lines[start].prefix(while: { $0.isWhitespace })
+  for index in (start + 1)..<min(lines.count, start + 128) {
+    if lines[index] == indent + "}" {
+      let range = start..<(index + 1)
+      guard lines[range].joined(separator: "\n").utf8.count <= 16_384 else { break }
+      return range
+    }
+    if lines[index].contains("fn ") && lines[index].prefix(while: { $0.isWhitespace }) == indent {
+      break
+    }
+  }
+  throw StudioError("Choose a complete rule with a closing brace on its own line.")
+}
+
 struct PickTarget: Codable, Identifiable {
   let id, name, room, layer: String
   let order, x, y, w, h: Int
@@ -130,6 +154,7 @@ struct PickTarget: Codable, Identifiable {
   var roomField: String?
   var roomCode: Int?
   var placement: Int?
+  var ruleSummary: String?
   func bounds(_ state: Observation) -> CGRect? {
     guard state.game.available, (1...160).contains(w), (1...144).contains(h),
       (0...160).contains(x), (0...144).contains(y),
@@ -154,7 +179,7 @@ struct PickTarget: Codable, Identifiable {
   }
   func summary(_ state: Observation) -> String {
     let values = fields.compactMap { key in state.field(key).map { "\(key) = \($0.text)" } }
-    return ([room, layer, name] + values).joined(separator: " · ")
+    return ([room, layer, name] + values + [ruleSummary].compactMap { $0 }).joined(separator: " · ")
   }
   func trace(_ states: [Observation], endingAt selected: Observation) -> [String] {
     // Walk back from the selection. A reused slot in an older lifetime must
@@ -206,7 +231,7 @@ struct BuildMap {
       receipt.version == 1 && state.version == 1 && map.version == 1 && state.rom == receipt.rom
         && state.descriptor == receipt.descriptor && receipt.manifest == raw.fingerprint
         && receipt.revision == index.fingerprint && map.revision == receipt.revision
-        && map.rom == state.rom && map.descriptor == state.descriptor && map.targets.count <= 128
+        && map.rom == state.rom && map.descriptor == state.descriptor && map.targets.count <= 24 * 9
         && Set(map.targets.map(\.id)).count == map.targets.count,
       "Build mismatch. Rebuild to enable object links.")
     liveID =
@@ -225,6 +250,9 @@ struct BuildMap {
     try ensureStudio(
       inputs[link.file] == bytes.fingerprint, "Source changed. Rebuild before sharing.")
     let lines = String(decoding: bytes, as: UTF8.self).components(separatedBy: "\n")
+    if link.file == "src/rules.rs" {
+      return try lines[ruleRange(lines, anchor: link.anchor)].joined(separator: "\n")
+    }
     let matches = lines.indices.filter { lines[$0].contains(link.anchor) }
     guard matches.count == 1, let n = matches.first else {
       throw StudioError("Select a unique source symbol.")

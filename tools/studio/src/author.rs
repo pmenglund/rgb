@@ -93,6 +93,24 @@ fn operation(req: &Value) -> Result<Value> {
         &mut doc
     };
     match op {
+        "interaction" if relay => {
+            let slot = index(&req["slot"], part["objects"].as_array().unwrap().len())?;
+            let obj = &mut part["objects"][slot];
+            if obj["kind"] == "enemy" {
+                return Err("sentries use the patrol rule".into());
+            }
+            // Keep room, slot and object identity outside of the proposed replacement.
+            let value: Value =
+                serde_json::from_str(req["fields"].as_str().ok_or("missing fields")?)?;
+            let fields = value.as_object().ok_or("expected interaction fields")?;
+            let keys = ["need", "give", "target", "text", "locked"];
+            if fields.len() != keys.len() || keys.iter().any(|k| !fields.contains_key(*k)) {
+                return Err("only need, give, target, text and locked can be edited".into());
+            }
+            for key in keys {
+                obj[key] = value[key].clone();
+            }
+        }
         "move" if relay => {
             let slot = index(&req["slot"], part["objects"].as_array().unwrap().len())?;
             let x = index(&req["x"], 20)?;
@@ -192,6 +210,55 @@ mod tests {
             .unwrap_err()
             .to_string()
             .contains("(16, 11)"));
+    }
+    #[test]
+    fn one_interaction_uses_the_world_compiler() {
+        let src = include_bytes!(
+            "../../../examples/pressure-plate-rom/templates/relay/assets/studio.json"
+        );
+        let mut request =
+            json!({"version":1,"op":"interaction","room":8,"slot":6,"bytes":src.as_slice()});
+        let mut fields = json!({"need":1,"give":32,"text":"READY|GO","locked":"WAIT","target":""});
+        request["fields"] = fields.to_string().into();
+        let result = operation(&request).unwrap();
+        let bytes: Vec<u8> = serde_json::from_value(result["bytes"].clone()).unwrap();
+        let mut expected: Value = serde_json::from_slice(src).unwrap();
+        for (key, v) in fields.as_object().unwrap() {
+            expected["rooms"][8]["objects"][6][key] = v.clone();
+        }
+        assert_eq!(serde_json::from_slice::<Value>(&bytes).unwrap(), expected);
+        for (key, bad) in [
+            ("x", json!(1)),
+            ("text", json!("A||B")),
+            ("locked", json!("lowercase")),
+            ("target", json!("Dock")),
+            ("need", json!(256)),
+            ("give", json!(-1)),
+        ] {
+            let mut invalid = fields.clone();
+            invalid[key] = bad;
+            request["fields"] = invalid.to_string().into();
+            assert!(operation(&request).is_err(), "{key}");
+        }
+        request["slot"] = 7.into();
+        fields["target"] = "Crowm".into();
+        request["fields"] = fields.to_string().into();
+        assert!(operation(&request)
+            .unwrap_err()
+            .to_string()
+            .contains("Lens object 8 (door): target"));
+        fields["target"] = "Crown".into();
+        fields["need"] = 32.into();
+        request["fields"] = fields.to_string().into();
+        assert!(operation(&request)
+            .unwrap_err()
+            .to_string()
+            .contains("both on and off"));
+        request["slot"] = 4.into();
+        assert!(operation(&request)
+            .unwrap_err()
+            .to_string()
+            .contains("patrol"));
     }
     #[test]
     fn bounded_pixels() {

@@ -129,10 +129,27 @@ def relay(game):
     run(game, "test", "tests/route.json")
 
 
+def relay_rules(game):
+    world = game / "assets/studio.json"
+    initial = world.read_bytes()
+    rule = game / "src/rules.rs"
+    baseline = rule.read_bytes()
+    host = ["cargo", "test", "--locked", "--offline", "--manifest-path", "host/Cargo.toml"]
+    subprocess.run(host, cwd=game, check=True, timeout=180)
+    run(game, "test", "tests/route.json")
+    # Apply the starter's reviewed example only in the freshly generated game.
+    subprocess.run(["patch", "-p1", "-i", "lens.patch"], cwd=game, check=True, timeout=15)
+    assert rule.read_bytes() != baseline and world.read_bytes() == initial
+    subprocess.run([*host, "--features", "chime"], cwd=game, check=True, timeout=180)
+    run(game, "test", "tests/route.json")
+    assert world.read_bytes() == initial
+
+
 with tempfile.TemporaryDirectory() as folder:
-    for check in (guards, layers, relay):
-        project = Path(folder) / check.__name__
-        run(folder, "new", "--template", check.__name__, project)
+    for check in (guards, layers, relay, relay_rules):
+        name = check.__name__.replace("_", "-")
+        project = Path(folder) / name
+        run(folder, "new", "--template", name, project)
         run(project, "build")
         check(project)
-        print("Verified", check.__name__, flush=True)
+        print("Verified", name, flush=True)

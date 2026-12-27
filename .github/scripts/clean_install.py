@@ -174,11 +174,32 @@ def smoke(archive, root):
     subprocess.run(["cargo", "test", "--release", "--offline", "--locked", "--lib",
                     "route::rule_parity", "--", "--exact", "--ignored", "--nocapture"],
                    cwd=root/"moved source/tools/studio", env=pair_env, check=True, timeout=300)
+    if sys.platform == "darwin":
+        verify_studio_rules(rules, root)
     failed_edits(rules, rgb, env)
     exercise_rules(rules, run, rgb, env)
     for name in ("relay", "relay-rules"):
         exercise_studio(root / ("game " + name), run, rgb, env, evidence["roms"][name])
     print(json.dumps(dict(evidence, checkpoints=2, offline=True), sort_keys=True))
+
+
+def verify_studio_rules(game, root):
+    # Reuse the offline install's actual inspection cartridge. The Xcode test
+    # operates on a private project copy and needs no access to the target kit.
+    repo = Path(__file__).resolve().parents[2]
+    result = root / "rules.xcresult"
+    env = dict(os.environ, CARGO_NET_OFFLINE="true", TEST_RUNNER_STUDIO_RULES_FIXTURE=str(game))
+    subprocess.run([
+        "xcodebuild", "-quiet", "-project", "apps/RGBStudio/RGBStudio.xcodeproj",
+        "-scheme", "RGBStudio", "-destination", f"platform=macOS,arch={platform.machine()}",
+        "-derivedDataPath", str(repo / "target/verify-studio/Xcode"),
+        "-resultBundlePath", result, "CODE_SIGNING_ALLOWED=NO",
+        "-only-testing:RGBStudioTests/StudioTests/testRuleRouteAndHandoff", "test",
+    ], check=True, cwd=repo, env=env, timeout=600)
+    report = json.loads(subprocess.check_output(
+        ["xcrun", "xcresulttool", "get", "test-results", "summary", "--path", result],
+        timeout=60))
+    assert report["passedTests"] == 1 and report["skippedTests"] == 0, report
 
 
 def failed_edits(game, rgb, env):

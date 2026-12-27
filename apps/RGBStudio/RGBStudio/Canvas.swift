@@ -39,9 +39,17 @@ struct MapCanvas: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       if let w = project.world, let room = project.level {
-        Picker("Room", selection: $project.room) {
+        Picker(
+          "Room",
+          selection: Binding(
+            get: { project.room },
+            set: {
+              project.room = $0
+              project.slot = -1
+            })
+        ) {
           ForEach(w.rooms.indices, id: \.self) { i in Text(w.rooms[i].name ?? "Start").tag(i) }
-        }.onChange(of: project.room) { project.slot = -1 }
+        }
         HStack {
           Picker("", selection: $painting) {
             Text("Select").tag(false)
@@ -297,10 +305,14 @@ struct ItemInspector: View {
       Picker("Placement", selection: $project.slot) {
         Text("Terrain").tag(-1)
         ForEach(Array((room.objects ?? []).enumerated()), id: \.offset) { i, obj in
-          Text("\(obj.kind.capitalized) (\(obj.x), \(obj.y))").tag(i)
+          let name = project.hasRules ? RuleFields.name(obj.kind) : obj.kind.capitalized
+          Text("\(name) (\(obj.x), \(obj.y))").tag(i)
         }
       }
       if let actor = project.actor {
+        if let selection = project.ruleSelection {
+          RuleInspector(project: project, selection: selection)
+        }
         if actor.kind == "enemy" && project.files[guardFile] == nil {
           Text("Patrol \(actor.x)–\(actor.x+2) · row \(actor.y)").font(.headline)
           Stepper(

@@ -1,5 +1,6 @@
 """Opt-in Mac check of Play and dev using the same newly created game and private Pocket copy."""
 # SPDX-License-Identifier: MIT
+import argparse
 import hashlib
 import os
 import re
@@ -8,14 +9,17 @@ from pathlib import Path
 import shutil
 import signal
 import subprocess
-import sys
 import tempfile
 import time
 
 repo = Path(__file__).resolve().parents[2]
 bridge = repo / "pocket/target/release/rgb-pocket-mcp"
 api = runpy.run_path(str(repo / "tools/pocket/test-mcp.py"),init_globals={"BINARY":bridge})
-pair = Path(sys.argv[1]).resolve(strict=True)
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("pair", type=Path)
+parser.add_argument("--template", choices=("blank", "relay-rules"), default="blank")
+args = parser.parse_args()
+pair = args.pair.resolve(strict=True)
 cli = pair / "Tools/bin/rgb"
 with tempfile.TemporaryDirectory() as tmp:
     work = Path(tmp).resolve()
@@ -23,7 +27,7 @@ with tempfile.TemporaryDirectory() as tmp:
     pocket = work / "RGBPocket.app"
     shutil.copytree(pair / "RGBPocket.app", pocket)
     env = dict(os.environ, CARGO_NET_OFFLINE="true", RGB_POCKET_APP=str(pocket))
-    subprocess.run([cli, "new", "--template", "blank", game], env=env, check=True)
+    subprocess.run([cli, "new", "--template", args.template, game], env=env, check=True)
     # Only close the copy started for this test. Never touch a pre-existing user's Pocket.
     check = r"""
 import AppKit
