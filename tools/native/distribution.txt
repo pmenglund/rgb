@@ -37,6 +37,7 @@ apps/RGBStudio/RGBStudio/Workspace.swift
 apps/RGBStudio/Tests/StudioTests.swift
 apps/RGBStudio/build-rust.sh
 apps/StudioKit/Sources/StudioKit/Ask.swift
+apps/StudioKit/Sources/StudioKit/CodexConnection.swift
 apps/StudioKit/Sources/StudioKit/Handoff.swift
 apps/StudioKit/Sources/StudioKit/Selection.swift
 compatibility/rgb-pocket/production.json

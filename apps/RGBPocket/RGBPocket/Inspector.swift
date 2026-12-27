@@ -265,7 +265,9 @@ struct InspectorView: View {
                 frame, target: model.item, map: model.map,
                 region: model.outline ?? model.region, history: model.history)
               if let t = model.item, let map = model.map {
-                evidence.follow = model.link(frame, t, map)
+                for link in t.links {
+                  evidence.follow[link.symbol] = model.link(frame, t, map, symbol: link.symbol)
+                }
               }
               review = evidence
             } catch { model.notice = error.localizedDescription }

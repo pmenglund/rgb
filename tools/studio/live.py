@@ -1,4 +1,4 @@
-"""Opt-in, attended GUI evaluation. No key handling or automatic API calls."""
+"""Opt-in, attended GUI evaluation. No key handling or automatic model requests."""
 # SPDX-License-Identifier: MIT
 import argparse
 import hashlib
@@ -11,6 +11,7 @@ import tempfile
 parser = argparse.ArgumentParser()
 parser.add_argument("pair", type=Path, help="paired Mac installation directory")
 parser.add_argument("--attended", action="store_true", help="open the native clients for human-reviewed requests")
+parser.add_argument("--check-login", action="store_true", help="check Codex sign-in without sending game data")
 opts = parser.parse_args()
 support = Path.home() / "Library/Application Support/RGB Studio/Builds"
 doors = []
@@ -25,6 +26,14 @@ for app, peer in [("RGBPocket","RGBStudio"),("RGBStudio","RGBPocket")]:
     binary = pair / (peer+".app") / "Contents/MacOS" / peer
     assert pin == hashlib.sha256(binary.read_bytes()).hexdigest()
 print("Verified the paired installation and both synthetic examples.")
+if opts.check_login or opts.attended:
+    root = Path(__file__).resolve().parents[2]
+    with tempfile.TemporaryDirectory() as work:
+        helper = Path(work) / "login"
+        shared = sorted((root / "apps/StudioKit/Sources/StudioKit").glob("*.swift"))
+        subprocess.run(["xcrun", "swiftc", "-parse-as-library", *shared,
+                        root / "tools/studio/Login.swift", "-o", helper], check=True)
+        subprocess.run([helper], check=True)
 if not opts.attended:
     raise SystemExit(0)
 

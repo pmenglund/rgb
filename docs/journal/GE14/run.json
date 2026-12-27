@@ -1,0 +1,42 @@
+{
+  "task_id": "GE14",
+  "baseline_commit": "96572c95760d8742615c5cddc2319f9b4e1f8317",
+  "result_ref": "task/GE14-codex-login",
+  "start_utc": "2026-12-27T06:44:39+00:00",
+  "end_utc": "2026-12-27T06:59:15+00:00",
+  "wall_seconds": 876.0,
+  "active_seconds": null,
+  "tokens": null,
+  "accepted_plan_commit": "b7c8bb543af77b6e8c7be37959ea307e15c24879",
+  "reviewed_documents": {
+    "INTENT.md": "2e849e77dcaba5d78243872ff4e8d39e4ac637b0f38584897789c41f711df8af",
+    "PLAN.md": "65bdab180dd3e72a9ad91e1c67fa1709d922157999a032e29eac421b5b6a6b1b",
+    "SPEC.md": "54d98575d5fd5112ed9c29ac2440fec8181966d3a32604adb24de75435c70334"
+  },
+  "environment": [
+    "macOS 27.3.1 arm64",
+    "Swift 6.4.4",
+    "Xcode 27.3",
+    "codex-cli 0.179.0"
+  ],
+  "tests_passed": {
+    "shared": 9,
+    "studio": 9,
+    "pocket": 11,
+    "real_login": true
+  },
+  "live_model_requests": 0,
+  "independent_reviews": [
+    "security rechecked",
+    "architecture rechecked"
+  ],
+  "commands": [
+    "swift test --package-path apps/StudioKit",
+    "xcodebuild -project apps/RGBStudio/RGBStudio.xcodeproj -scheme RGBStudio test",
+    "xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket test",
+    "python3 -B tools/studio/live.py \"$PAIR\" --check-login"
+  ],
+  "human_interventions": [],
+  "hardware": null,
+  "hosted_ci": null
+}
