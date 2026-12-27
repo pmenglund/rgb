@@ -19,8 +19,8 @@ fn main() -> Result<()> {
     if first == "--check-studio" {
         use std::io::Read;
         let mut data = Vec::new();
-        std::io::stdin().take(65537).read_to_end(&mut data)?;
-        if data.len() > 65536 {
+        std::io::stdin().take(131073).read_to_end(&mut data)?;
+        if data.len() > 131072 {
             return Err("studio document too large".into());
         }
         studio::compile(&data)?;
@@ -53,7 +53,10 @@ fn main() -> Result<()> {
     let target = rom.parent().ok_or("missing target directory")?;
     if release {
         if listing.contains("RGB_INSPECT")
-            || data.len() != 32768
+            || data.len() < 32768
+            || data[0x148] > 7
+            || data.len() != 32768 << data[0x148]
+            || (data.len() > 32768 && data[0x147] != 0x1b)
             || header_sum(&data) != data[0x14d]
             || global_sum(&data) != data[0x14e..0x150]
         {

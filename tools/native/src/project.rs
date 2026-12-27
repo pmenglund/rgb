@@ -90,9 +90,15 @@ pub fn build(mode: Mode) -> Result<PathBuf> {
     c.args(["gb", "build"])
         .env_remove("CARGO_TARGET_DIR")
         .env("CARGO_NET_OFFLINE", "true");
-    if matches!(mode, Mode::Inspect) {
+    let color = rom.extension().is_some_and(|ext| ext == "gbc");
+    if matches!(mode, Mode::Inspect) || color {
         let mut flags = env::var_os("RUSTFLAGS").unwrap_or_default();
-        flags.push(" --cfg rgb_inspect");
+        if matches!(mode, Mode::Inspect) {
+            flags.push(" --cfg rgb_inspect");
+        }
+        if color {
+            flags.push(" --cfg rgb_starter_gbc");
+        }
         c.env("RUSTFLAGS", flags)
             .env_remove("CARGO_ENCODED_RUSTFLAGS");
     }

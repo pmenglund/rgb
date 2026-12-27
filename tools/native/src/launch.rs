@@ -27,11 +27,23 @@ use wait_timeout::ChildExt;
 pub fn entry(dest: &Path) -> Result<()> {
     let play = dest.join("play");
     fs::rename(&play, dest.join("play-legacy"))?;
-    // env passes the script path to the native dispatcher. No project path
-    // or private installation path is embedded in generated sources.
+    // Keep generated games relocatable and free of personal paths.
     let mut f = tempfile::NamedTempFile::new_in(dest)?;
     use std::{io::Write, os::unix::fs::PermissionsExt};
-    writeln!(f, "#!/usr/bin/env -S rgb launch")?;
+    f.write_all(
+        br#"#!/bin/sh
+set -eu
+if [ -n "${RGB_CLI:-}" ]; then
+    exec "$RGB_CLI" launch "$0" "$@"
+elif [ -x "$HOME/.local/bin/rgb" ]; then
+    exec "$HOME/.local/bin/rgb" launch "$0" "$@"
+elif command -v rgb >/dev/null 2>&1; then
+    exec rgb launch "$0" "$@"
+fi
+echo 'Install RGB with tools/rgb install or set RGB_CLI to the native command.' >&2
+exit 127
+"#,
+    )?;
     f.as_file()
         .set_permissions(fs::Permissions::from_mode(0o755))?;
     f.persist_noclobber(play)?;
@@ -71,8 +83,19 @@ impl Launch {
         Ok(())
     }
 }
+// Tests always use the Rust core unless the caller explicitly asks for PyBoy.
+pub fn use_pyboy(explicit: bool) -> Result<bool> {
+    if explicit || !cfg!(target_os = "linux") {
+        return Ok(explicit);
+    }
+    match env::var("RGB_LINUX_PLAYER").as_deref() {
+        Ok("sdl") => Ok(false),
+        Ok("pyboy") | Err(env::VarError::NotPresent) => Ok(true),
+        _ => anyhow::bail!("RGB_LINUX_PLAYER must be pyboy or sdl"),
+    }
+}
 fn command(path: &Path, pyboy: bool, watch: bool) -> Result<Command> {
-    if pyboy {
+    if use_pyboy(pyboy)? {
         let mut c = Command::new(toolchain::python()?);
         c.args(["-B", "tools/rgb_screen.py"]).arg(path);
         Ok(c)

@@ -9,7 +9,7 @@ Run `rgb setup` once, then `rgb doctor` to check the compiler, packager and play
 - **macOS** — The launcher opens RGB Pocket. To select another build, set `RGB_POCKET_APP` to the absolute path of `RGBPocket.app`. Run `rgb setup --pyboy` once to enable `./play --pyboy` for an independent check.
 - **Linux** — Setup includes the pinned PyBoy environment.
 
-The launcher discovers the tools under `~/.local/share/rgb/sm83` and checks them against this project’s `reference/rust-target.json`. No shell exports are needed. You can still use an existing pinned toolchain on PATH.
+New Rust launchers check `RGB_CLI`, then `~/.local/bin/rgb`, then PATH. Use `./play --test` for gameplay tests. The command discovers the tools under `~/.local/share/rgb/sm83` and checks them against this project’s `reference/rust-target.json`. No shell exports are needed. You can still use an existing pinned toolchain on PATH.
 
 From this directory, run the following commands to build and play.
 

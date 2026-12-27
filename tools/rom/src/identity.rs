@@ -11,7 +11,7 @@ pub fn validate(key: &str, slug: &str) -> Result<(), &'static str> {
     if key == "name"
         && matches!(
             slug.replace('-', "_").as_str(),
-            "rgb_game" | "rgb_hal" | "rgb_target" | "gb_rt"
+            "rgb_game" | "rgb_hal" | "rgb_target" | "gb_rt" | "gb_bank"
         )
     {
         return Err("choose a name that does not conflict with a starter dependency");

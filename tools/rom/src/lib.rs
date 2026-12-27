@@ -122,6 +122,30 @@ pub fn compiled(listing: &str, data: &[u8]) -> Result<Value> {
     )
 }
 
+/// Decode a bounded opaque PNG for the compiler and Studio.
+pub fn pixels(data: &[u8], width: u32, height: u32) -> Result<Vec<u8>> {
+    let mut decoder = png::Decoder::new(std::io::Cursor::new(data));
+    decoder.set_transformations(png::Transformations::normalize_to_color8());
+    decoder.set_limits(png::Limits { bytes: 1024 * 1024 });
+    let mut reader = decoder.read_info()?;
+    if reader.info().size() != (width, height) || reader.info().animation_control.is_some() {
+        return Err(format!("expected a static {width}x{height} PNG").into());
+    }
+    let mut pixels = vec![0; (width * height * 4) as usize];
+    let frame = reader.next_frame(&mut pixels)?;
+    reader.finish()?;
+    let channels = frame.color_type.samples();
+    let mut rgb = Vec::with_capacity((width * height * 3) as usize);
+    for pixel in pixels[..frame.buffer_size()].chunks_exact(channels) {
+        match pixel {
+            [gray] | [gray, 255] => rgb.extend_from_slice(&[*gray; 3]),
+            [r, g, b] | [r, g, b, 255] => rgb.extend_from_slice(&[*r, *g, *b]),
+            _ => return Err("use opaque pixels".into()),
+        }
+    }
+    Ok(rgb)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

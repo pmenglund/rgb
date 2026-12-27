@@ -33,7 +33,7 @@ fn spawn(v: &Value) -> Result<[u8; 2]> {
 fn clear(map: &[u8], [x, y]: [u8; 2]) -> bool {
     x < 20 && y < 18 && !matches!(map[usize::from(y) * 20 + usize::from(x)], 1 | 7)
 }
-fn script(v: &Value, key: &str, lines: &mut Vec<u8>) -> Result<u8> {
+fn script(v: &Value, key: &str, lines: &mut Vec<u8>, limit: usize) -> Result<u8> {
     let message = v[key].as_str().ok_or("expected dialogue text")?;
     if message.is_empty() {
         return Ok(0);
@@ -41,10 +41,11 @@ fn script(v: &Value, key: &str, lines: &mut Vec<u8>) -> Result<u8> {
     let first = 1 + lines.len() / 33;
     let mut pages = message.split('|').peekable();
     while let Some(page) = pages.next() {
-        if page.is_empty() || page.len() > 32 || lines.len() >= 64 * 33 {
-            return Err(
-                "use up to 64 nonempty pages of 32 characters; separate pages with |".into(),
-            );
+        if page.is_empty() || page.len() > 32 || lines.len() >= limit * 33 {
+            return Err(format!(
+                "use up to {limit} nonempty pages of 32 characters; separate pages with |"
+            )
+            .into());
         }
         let mut result = [40; 32];
         for (out, c) in result.iter_mut().zip(page.chars()) {
@@ -63,18 +64,27 @@ pub struct Assets {
 
 pub fn compile(data: &[u8]) -> Result<Assets> {
     let world: Value = serde_json::from_slice(data)?;
-    fields(&world, &["version", "art", "rooms", "frames", "ticks"])?;
+    let banked = world["version"] == 2;
+    let (limit, pages) = if banked { (24, 128) } else { (12, 64) };
+    let mut keys = vec!["version", "art", "rooms", "frames", "ticks"];
+    if banked {
+        keys.push("next_id");
+    }
+    fields(&world, &keys)?;
     let rooms = list(&world, "rooms")?;
     let art = list(&world, "art")?;
     let frames = byte(&world, "frames")?;
     let ticks = byte(&world, "ticks")?;
-    if world["version"] != 1
-        || !(1..=12).contains(&rooms.len())
+    if (!banked && world["version"] != 1)
+        || !(1..=limit).contains(&rooms.len())
         || art.len() != 72
         || !(1..=4).contains(&frames)
         || !(1..=32).contains(&ticks)
     {
-        return Err("Studio v1 requires 1..12 rooms, 72 tiles, 1..4 frames and 1..32 ticks".into());
+        return Err(format!(
+            "Studio requires 1..{limit} rooms, 72 tiles, 1..4 frames and 1..32 ticks"
+        )
+        .into());
     }
     let mut tiles = vec![];
     for picture in art {
@@ -88,11 +98,20 @@ pub fn compile(data: &[u8]) -> Result<Assets> {
             }
         }
     }
+    let mut ids = HashSet::new();
     let mut names = HashMap::new();
     let mut cells = vec![];
     let mut occupied = HashSet::new();
     for (id, r) in rooms.iter().enumerate() {
-        fields(r, &["name", "rows", "spawn", "objects"])?;
+        if banked {
+            fields(r, &["id", "name", "rows", "spawn", "objects"])?;
+            let stable = byte(r, "id")?;
+            if stable >= byte(&world, "next_id")? || !ids.insert(stable) {
+                return Err("room IDs must be unique bytes below next_id".into());
+            }
+        } else {
+            fields(r, &["name", "rows", "spawn", "objects"])?;
+        }
         let name = r["name"].as_str().ok_or("missing room name")?;
         if name.trim().is_empty()
             || name.trim() != name
@@ -183,8 +202,8 @@ pub fn compile(data: &[u8]) -> Result<Assets> {
             {
                 return Err("enemies need two clear cells to their right".into());
             }
-            let yes = script(obj, "text", &mut lines)?;
-            let no = script(obj, "locked", &mut lines)?;
+            let yes = script(obj, "text", &mut lines, pages)?;
+            let no = script(obj, "locked", &mut lines, pages)?;
             if matches!(kind, 1 | 6) && need & give != 0 {
                 return Err("a lamp cannot be both on and off".into());
             }
@@ -194,8 +213,14 @@ pub fn compile(data: &[u8]) -> Result<Assets> {
             objects.extend([kind, x, y, tile, need, give, dest as u8, yes, no, 0]);
         }
         objects.resize(3 + (id + 1) * 82, 0);
+        // Reserved byte in the first slot, even for a room without actors.
+        // A v1 document copied into a new game still uses ordinal IDs.
+        objects[3 + id * 82 + 11] = if banked { byte(r, "id")? } else { id as u8 };
     }
     objects.extend(lines);
+    if cells.len() + objects.len() > 16384 {
+        return Err("map and dialogue bank exceeds 16 KiB".into());
+    }
     Ok(Assets {
         tiles,
         cells,
@@ -230,8 +255,33 @@ mod tests {
             &[2, 2, 8, 2, 2, 1, 5, 8, 8, 1, 2, 1, 1, 3, 0]
         );
         assert_eq!(&assets.objects[85..87], &[4, 4]);
+        assert_eq!(assets.objects[85 + 11], 1);
         assert_eq!(assets.objects[167 + 32], 1);
         assert_eq!(assets.objects[167 + 65], 0);
+    }
+
+    #[test]
+    fn stable_ids_survive_reordering_and_a_full_bank() {
+        let mut doc = world();
+        doc["version"] = json!(2);
+        doc["next_id"] = json!(24);
+        let rooms = doc["rooms"].as_array_mut().unwrap();
+        for i in 2..24 {
+            let mut next = rooms[1].clone();
+            next["name"] = json!(format!("Room {i}"));
+            rooms.push(next);
+        }
+        for (i, room) in rooms.iter_mut().enumerate() {
+            room["id"] = json!(i);
+        }
+        rooms.swap(0, 23);
+        rooms[23]["objects"][0]["text"] = json!("A|".repeat(126) + "B");
+        let assets = compile(doc.to_string().as_bytes()).unwrap();
+        assert_eq!(assets.objects[14], 23);
+        assert_eq!(assets.objects[14 + 23 * 82], 0);
+        assert_eq!(assets.cells.len() + assets.objects.len(), 14835);
+        doc["rooms"][0]["id"] = json!(0);
+        assert!(compile(doc.to_string().as_bytes()).is_err());
     }
 
     #[test]

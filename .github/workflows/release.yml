@@ -42,15 +42,17 @@ jobs:
         run: |
           set -eu
           python3 -B .github/scripts/test_owner_merge.py
-          python3 -B tools/package-rgb.py --source dist > "$RUNNER_TEMP/SHA256SUMS"
-          python3 -B tools/package-rgb.py --source repeat
+          tools/rgb package --source dist
+          tools/rgb package --source repeat
           cmp dist/rgb-source.tar.gz repeat/rgb-source.tar.gz
-          cp "$RUNNER_TEMP/SHA256SUMS" dist/
-          (cd dist && sha256sum -c SHA256SUMS)
+          (cd dist && sha256sum rgb-source.tar.gz > SHA256SUMS && sha256sum -c SHA256SUMS)
           tar -xzf dist/rgb-source.tar.gz -C "$RUNNER_TEMP"
-          export HOME="$RUNNER_TEMP/home" RUSTUP_HOME="$HOME/.rustup"
-          python3 -IB "$RUNNER_TEMP/rgb/install.py"
-          "$HOME/.local/bin/rgb" new --template dungeon "$RUNNER_TEMP/ember-vault"
+          export RUSTUP_HOME="$HOME/.rustup" CARGO_HOME="$HOME/.cargo"
+          export HOME="$RUNNER_TEMP/home" CARGO_NET_OFFLINE=true
+          mkdir -m 700 "$HOME"
+          (cd "$RUNNER_TEMP/rgb" && tools/rgb install)
+          "$HOME/.local/bin/rgb" new --template relay "$RUNNER_TEMP/beacon"
+          test -s "$RUNNER_TEMP/beacon/assets/studio.json"
           echo "checksum=$(cut -d' ' -f1 dist/SHA256SUMS)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

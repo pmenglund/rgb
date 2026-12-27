@@ -1,7 +1,7 @@
 # Merging into main
 
 Open a draft to keep a change out of automatic merging. Mark it ready when
-it can ship. Foundation and RGB Pocket run on pull requests as before.
+it can ship. Foundation, RGB Pocket and Native RGB run on pull requests as before.
 
 [PR activity](workflows/pr-activity.yml) runs on open, reopen, push and
 ready-for-review events targeting main. Its signal job skips drafts. It
@@ -9,13 +9,13 @@ has no token permissions and checks out no code. This keeps GitHub’s
 default public repository restriction on `pull_request_target` in place.
 
 [PR policy](workflows/pr-policy.yml) runs from main when the signal or
-either CI workflow finishes. A successful signal prompts a fresh check
+any CI workflow finishes. A successful signal prompts a fresh check
 even when CI finished while the PR was a draft. It never counts as a
 required CI result. Changes to the policy take effect once merged into main.
 
 - For new PRs opened by @pmenglund from this repository, the PR policy
-  checks the latest Foundation and RGB Pocket runs and the individual
-  `reference` and `scripted` jobs. Both must pass for the PR head and
+  checks the latest Foundation, RGB Pocket and Native RGB runs and the individual
+  `reference`, `scripted`, `linux`, `install-linux` and `install-macos` jobs. All must pass for the PR head and
   base reported by GitHub. The PR must be clean, open and ready with no
   outstanding review requests. The merge uses a merge commit and pins
   the head SHA. Runs triggered by another account do not qualify.
@@ -38,7 +38,7 @@ limited to the owner and use server-side rules to enforce merge requirements.
 
 Merges made with the workflow token do not fire push workflows. The policy
 sends the PR number and merge commit in the `rgb-owner-merged` repository
-dispatch. Foundation runs on main. [Pocket live diagnosis](../compatibility/rgb-pocket/README.md#live-pressure-plate-diagnosis)
+dispatch. Foundation and Native RGB run on main. The release workflow checks all three PR workflows and both post-merge runs. [Pocket live diagnosis](../compatibility/rgb-pocket/README.md#live-pressure-plate-diagnosis)
 runs on the verified merge commit only when the owner has enabled paid
 checks. To suspend automatic merges and review requests, disable **PR policy**
 in GitHub Actions.
@@ -50,12 +50,12 @@ check the workflows.
 
 ## Check a draft marked ready after CI
 
-If the draft already has green Foundation and RGB Pocket runs, mark it
+If the draft already has green Foundation, RGB Pocket and Native RGB runs, mark it
 ready once. Look for a new **PR activity** run on the same head commit
 and then a **PR policy** run on main. The latter runs under the default
 branch, so use the repository’s Actions tab to find it. The owner-merge
 job log explains a hold or records the merge commit. A second push or
-a new run of either expensive check is unnecessary when the successful
+a new run of any check is unnecessary when the successful
 runs still match both revisions.
 
 If no signal starts, check the PR for merge conflicts or pending workflow
@@ -66,7 +66,7 @@ repository restrictions enabled.
 ## Recover a missing dispatch
 
 If the merge succeeded but the dispatch failed, the policy log identifies
-the merged PR and commit. First check Actions for Foundation and Pocket
+the merged PR and commit. First check Actions for Foundation, Native RGB and Pocket
 runs for that merge. A lost API response can hide a successful dispatch.
 Retry a failed run in Actions if it exists. Sending a duplicate event can
 start a second paid investigation when the owner has enabled live checks.

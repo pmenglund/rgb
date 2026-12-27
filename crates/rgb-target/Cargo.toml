@@ -11,4 +11,4 @@ rgb-hal = { path = "../rgb-hal" }
 
 # The pinned Rust-Z80 compiler adds this architecture to rustc's built-in list.
 [lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_arch, values("sm83"))'] }
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_arch, values("sm83"))', 'cfg(rgb_starter_gbc)'] }

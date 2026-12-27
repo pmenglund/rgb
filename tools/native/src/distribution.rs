@@ -166,18 +166,19 @@ fn binaries(root: &Path, files: &mut Files, offline: bool) -> Result<()> {
     }
     Ok(())
 }
-fn archive(out: &Path, host: &str, mut files: Files) -> Result<PathBuf> {
-    private(out)?;
-    let dest = out.join(format!("rgb-{host}.tar.gz"));
+fn manifest(host: &str, files: &Files) -> Result<Vec<u8>> {
     let hashes: BTreeMap<_, _> = files
         .iter()
         .map(|(n, (v, _))| (n, rgb_rom::digest(v)))
         .collect();
-    let manifest = json!({"host":host,"files":hashes});
-    files.insert(
-        "bundle.json".into(),
-        (serde_json::to_vec_pretty(&manifest)?, false),
-    );
+    Ok(serde_json::to_vec_pretty(
+        &json!({"host":host,"files":hashes}),
+    )?)
+}
+fn archive(out: &Path, host: &str, mut files: Files) -> Result<PathBuf> {
+    private(out)?;
+    let dest = out.join(format!("rgb-{host}.tar.gz"));
+    files.insert("bundle.json".into(), (manifest(host, &files)?, false));
     let mut f = NamedTempFile::new_in(out)?;
     let mut tar = tar::Builder::new(flate2::write::GzEncoder::new(
         &mut f,
@@ -205,6 +206,11 @@ pub fn package(root: &Path, out: &Path, sources: bool, offline: bool) -> Result<
         host()?
     };
     let mut files = source(root)?;
+    let guide = files
+        .get("docs/SOURCE_INSTALL.md")
+        .context("missing source guide")?
+        .clone();
+    files.insert("README.md".into(), guide);
     if !sources {
         binaries(root, &mut files, offline)?
     }
@@ -219,8 +225,56 @@ fn platform() -> Result<&'static str> {
         _ => anyhow::bail!("unsupported host"),
     }
 }
-pub fn install(root: &Path, prefix: &Path) -> Result<()> {
-    let manifest = read(root.join("bundle.json"), 4194304)?;
+// Only replace the symlink created by a previous RGB installer. Both the
+// Python and native installers use the manifest digest as the version ID.
+fn previous(base: &Path, link: &Path) -> Result<PathBuf> {
+    let target = fs::read_link(link).context("upgrade requires a managed RGB symlink")?;
+    let dir = target
+        .parent()
+        .and_then(Path::parent)
+        .context("invalid RGB link")?;
+    ensure!(
+        dir.parent() == Some(base)
+            && (target == dir.join("tools/rgb") || target == dir.join("bin/rgb")),
+        "refusing to replace an unrelated link"
+    );
+    owned(dir, true)?;
+    owned(target.parent().unwrap(), true)?;
+    owned(&target, false)?;
+    let receipt = dir.join("bundle.json");
+    owned(&receipt, false)?;
+    let bytes = read(receipt, 4194304)?;
+    let bundle = parse(&bytes)?;
+    ensure!(
+        dir == base.join(format!("cli-{}", &rgb_rom::digest(&bytes)[..16]))
+            && (bundle["host"] == "source" || bundle["host"] == platform()?)
+            && bundle["files"]["tools/rgb"].is_string()
+            && crate::toolchain::executable(&target),
+        "invalid previous installation"
+    );
+    let entry = if target == dir.join("tools/rgb") {
+        "tools/rgb"
+    } else {
+        "bin/rgb"
+    };
+    // Source installations build bin/rgb locally, outside the archive manifest.
+    if entry != "bin/rgb" || bundle["host"] != "source" {
+        ensure!(
+            bundle["files"][entry] == hash(&target)?,
+            "previous launcher checksum mismatch"
+        );
+    }
+    Ok(target)
+}
+
+pub fn install(root: &Path, prefix: &Path, upgrade: bool) -> Result<()> {
+    let receipt = root.join("bundle.json");
+    let manifest = if exists(&receipt)? {
+        read(receipt, 4194304)?
+    } else {
+        ensure!(root.join(".git").exists(), "missing bundle.json");
+        manifest("source", &source(root)?)?
+    };
     let bundle = parse(&manifest)?;
     let source = bundle["host"] == "source";
     ensure!(source || bundle["host"] == platform()?, "wrong bundle host");
@@ -238,12 +292,26 @@ pub fn install(root: &Path, prefix: &Path) -> Result<()> {
     let base = prefix.join("share/rgb");
     let link = prefix.join("bin/rgb");
     let dest = base.join(format!("cli-{}", &rgb_rom::digest(&manifest)[..16]));
-    ensure!(
-        !exists(&link)? && !exists(&dest)?,
-        "refusing to replace an existing installation"
-    );
     private(&base)?;
     private(link.parent().unwrap())?;
+    let guard = File::open(&base)?;
+    rustix::fs::flock(&guard, rustix::fs::FlockOperation::NonBlockingLockExclusive)
+        .context("another installation is running")?;
+    let old = if upgrade {
+        Some(previous(&base, &link)?)
+    } else {
+        ensure!(
+            !exists(&link)?,
+            "existing command at {}. Use install --upgrade for a managed RGB installation",
+            link.display()
+        );
+        None
+    };
+    ensure!(
+        !exists(&dest)?,
+        "version already installed at {}",
+        dest.display()
+    );
     let work = tempfile::tempdir_in(&base)?;
     let stage = work.path().join("rgb");
     private(&stage)?;
@@ -280,10 +348,22 @@ pub fn install(root: &Path, prefix: &Path) -> Result<()> {
         crate::toolchain::executable(&stage.join("bin/rgb")),
         "missing executable rgb"
     );
+    let pending = work.path().join("command");
+    symlink(dest.join("bin/rgb"), &pending)?;
     publish(&stage, &dest)?;
-    if let Err(e) = symlink(dest.join("bin/rgb"), &link) {
+    let switch = || -> Result<()> {
+        if let Some(target) = old {
+            ensure!(fs::read_link(&link)? == target, "installation changed");
+            fs::rename(&pending, &link)?;
+            println!("Previous command retained at {}", target.display());
+            Ok(())
+        } else {
+            publish(&pending, &link)
+        }
+    };
+    if let Err(e) = switch() {
         let _ = publish(&dest, &stage);
-        return Err(e.into());
+        return Err(e);
     }
     println!(
         "Installed {}. Run rgb setup and rgb doctor.",

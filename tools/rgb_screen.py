@@ -11,7 +11,7 @@ from tempfile import NamedTemporaryFile
 from time import monotonic
 
 from frame_png import read_inspection, write_capture
-from game_inspection import cgb_only, load_layout, read_state
+from game_inspection import cgb_only, load_layout, read_state, screen_rgb
 
 
 @contextmanager
@@ -75,7 +75,8 @@ def play(rom, directory):
             data = rom.read_bytes()
             layout = load_layout(descriptor, data)
             cartridge = io.BytesIO(data)
-        elif rom.stat().st_size == 32768 and header[0x147:0x14a] == bytes([0x1b, 0, 2]):
+        elif (len(header) >= 0x14a and header[0x147] == 0x1b and header[0x149] == 2
+              and header[0x148] <= 7 and rom.stat().st_size == 32768 << header[0x148]):
             cartridge = io.BytesIO(rom.read_bytes())
             save = Path(str(rom) + ".ram")
             if save.is_symlink() or (save.exists() and (not save.is_file() or save.stat().st_size != 8192)):
@@ -101,7 +102,7 @@ def play(rom, directory):
                 if now < next_capture:
                     continue
                 next_capture = now + 0.1
-                pixels = gb.screen.ndarray[:, :, :3]
+                pixels = screen_rgb(gb, header)
                 current = pixels.tobytes()
                 inspection = read_state(gb, layout) if layout else None
                 if inspection is not None or current != previous:

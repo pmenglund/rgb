@@ -3,15 +3,10 @@
 version = 4
 
 [[package]]
-name = "critical-section"
-version = "1.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "790eea4361631c5e7d22598ecd5723ff611904e3344ce8720784c93e3d83d40b"
-
-[[package]]
 name = "pressure-plate"
 version = "0.0.0"
 dependencies = [
+ "gb-bank",
  "gb-rt",
  "rgb-game",
  "rgb-hal",
@@ -19,10 +14,61 @@ dependencies = [
 ]
 
 [[package]]
+name = "critical-section"
+version = "1.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "790eea4361631c5e7d22598ecd5723ff611904e3344ce8720784c93e3d83d40b"
+
+[[package]]
+name = "document-features"
+version = "0.2.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d4b8a88685455ed29a21542a33abd9cb6510b6b129abadabdcef0f4c55bc8f61"
+dependencies = [
+ "litrs",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
+
+[[package]]
+name = "gb-bank"
+version = "0.2.0"
+source = "git+https://github.com/zlfn/rust-gb?rev=1f4c0856e13ec4d71f801899e0c64f78cd94e924#1f4c0856e13ec4d71f801899e0c64f78cd94e924"
+dependencies = [
+ "gb-bank-macros",
+ "gb-bank-safe",
+ "gb-hram",
+]
+
+[[package]]
+name = "gb-bank-macros"
+version = "0.2.0"
+source = "git+https://github.com/zlfn/rust-gb?rev=1f4c0856e13ec4d71f801899e0c64f78cd94e924#1f4c0856e13ec4d71f801899e0c64f78cd94e924"
+dependencies = [
+ "proc-macro-crate",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "gb-bank-safe"
+version = "0.2.0"
+source = "git+https://github.com/zlfn/rust-gb?rev=1f4c0856e13ec4d71f801899e0c64f78cd94e924#1f4c0856e13ec4d71f801899e0c64f78cd94e924"
+
+[[package]]
+name = "gb-hram"
+version = "0.2.0"
+source = "git+https://github.com/zlfn/rust-gb?rev=1f4c0856e13ec4d71f801899e0c64f78cd94e924#1f4c0856e13ec4d71f801899e0c64f78cd94e924"
+dependencies = [
+ "critical-section",
+ "document-features",
+ "gb-bank-safe",
+]
 
 [[package]]
 name = "gb-rt"
@@ -59,6 +105,12 @@ dependencies = [
  "equivalent",
  "hashbrown",
 ]
+
+[[package]]
+name = "litrs"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "11d3d7f243d5c5a8b9bb5d6dd2b1602c0cb0b9db1621bafc7ed66e35ff9fe092"
 
 [[package]]
 name = "memchr"

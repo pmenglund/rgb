@@ -1,11 +1,10 @@
-#!/usr/bin/env python3
-"""Run RGB's development and cartridge CLI directly from this checkout, including via symlinks."""
+#!/bin/sh
 # SPDX-License-Identifier: MIT
-from pathlib import Path
-import sys
-
-sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parent / "chromatic"))
-from cli import main
-
-sys.exit(main("rgb"))
+# Build from the trusted checkout even when invoked through a symlink in a game.
+set -eu
+tools=$(dirname "$(realpath "$0")")
+if [ -f "$tools/../bundle.json" ] && [ -x "$tools/../bin/rgb" ]; then
+    exec "$tools/../bin/rgb" "$@"
+fi
+(cd "$tools/native" && cargo build --quiet --locked --release --target-dir target)
+exec "$tools/native/target/release/rgb" "$@"

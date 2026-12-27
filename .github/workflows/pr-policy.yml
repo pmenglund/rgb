@@ -1,7 +1,7 @@
 name: PR policy
 on:
   workflow_run:
-    workflows: [Foundation, RGB Pocket, PR activity]
+    workflows: [Foundation, RGB Pocket, Native RGB, PR activity]
     types: [completed]
 
 permissions: {}

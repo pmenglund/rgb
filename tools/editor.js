@@ -161,6 +161,9 @@ el("undo").onclick = () => history(undo,redo);
 el("redo").onclick = () => history(redo,undo);
 el("grid").onchange = draw;
 el("save").onclick = async () => {
+  if (sprites && room.rows.some((line,y) => [...line].some((v,x) =>
+      "17".includes(v) && !"17".includes(current.room.rows[y][x]))) &&
+      !confirm("New walls may block a checkpoint and restart the player. Save this room?")) return;
   saving = true; update();
   try {
     const result = await request({...current,room});
@@ -172,7 +175,7 @@ el("save").onclick = async () => {
   }
 };
 window.onbeforeunload = event => {
-  if (dirty()) { event.preventDefault(); event.returnValue = ""; }
+  if (dirty() || (el("art").open && !el("saveArt").disabled)) { event.preventDefault(); event.returnValue = ""; }
 };
 async function start() {
   project = await request();
@@ -185,7 +188,105 @@ async function start() {
   for (const id of sprites ? "0123456789abcdefghijklmnopqrstuv" : "0134567") {
     button("palette",id,() => choose(id),[tiles,parseInt(id,32)]);
   }
+  if (project.art) setupArt(project.player && await image(project.player));
   openRoom(project.rooms[0]);
+}
+function setupArt(player) {
+  const dialog = el("art"), select = el("sheet"), grid = el("pixels");
+  const sheets = {"tiles.png": tiles, "sprites.png": sprites, "player.png": player};
+  const preview = el("preview").getContext("2d");
+  let ink = 3, source, index, original, edits, history, selected;
+  const changed = () => edits.some(v => v !== ".");
+  const discard = () => !edits || !changed() || confirm("Discard unsaved pixels?");
+  const color = shade => "rgb(" + Array(3).fill(255-85*shade).join(",") + ")";
+  function render() {
+    preview.putImageData(original,0,0);
+    edits.forEach((v,i) => {
+      const x = i%8, y = Math.floor(i/8);
+      if (v !== ".") {
+        preview.fillStyle = color(v);
+        preview.fillRect(x,y,1,1);
+      }
+      const rgb = preview.getImageData(x,y,1,1).data.slice(0,3);
+      const b = grid.children[i];
+      b.style.background = "rgb(" + rgb.join(",") + ")";
+      b.setAttribute("aria-label", "Column "+(x+1)+", row "+(y+1)+", RGB "+rgb.join(" "));
+    });
+    el("back").disabled = !history.length;
+    el("saveArt").disabled = !changed();
+    for (const b of el("shades").querySelectorAll("button")) pressed(b, Number(b.value) === ink);
+  }
+  function load() {
+    selected = select.value;
+    const [file, tile] = selected.split("/");
+    source = file;
+    index = Number(tile);
+    stamp(preview,sheets[source],index,0,0,8);
+    original = preview.getImageData(0,0,8,8);
+    history = [];
+    edits = Array(64).fill(".");
+    el("artStatus").textContent = "Changes apply to every use of this artwork.";
+    render();
+  }
+  for (const [name,img] of Object.entries(sheets)) {
+    if (!img) continue;
+    for (let i=0; i<img.width/8; i++) {
+      if (player && name==="tiles.png" && i===2) continue;
+      const label = name==="tiles.png" ? "Tile "+i.toString(32) : name==="player.png" ? "Player" :
+        ["Hero 1","Hero 2","Bat 1","Bat 2"][i] || "Sprite "+i;
+      select.add(new Option(label,name+"/"+i));
+    }
+  }
+  for (let i=0; i<64; i++) {
+    const b = document.createElement("button");
+    b.onclick = () => {
+      if (saving || edits[i]===ink) return;
+      history.push(edits.slice());
+      if (history.length>100) history.shift();
+      edits[i]=ink;
+      render();
+    };
+    grid.append(b);
+  }
+  for (let i=0; i<4; i++) {
+    const b = document.createElement("button");
+    b.value = i;
+    b.style.background = color(i);
+    b.setAttribute("aria-label",["White","Light gray","Dark gray","Black"][i]);
+    b.onclick = () => {if (!saving) {ink=i; render();}};
+    el("shades").insertBefore(b,el("preview"));
+  }
+  el("artTools").hidden=false;
+  el("editArt").onclick = () => {
+    if (saving) return;
+    const [img,n] = actor ? icon(actor) : [tiles,parseInt(tile,32)];
+    select.value=(img===tiles?"tiles.png/":"sprites.png/")+n;
+    load();
+    dialog.showModal();
+  };
+  select.onchange = () => { if (discard()) load(); else select.value=selected; };
+  el("back").onclick = () => { if (!saving && history.length) { edits=history.pop(); render(); } };
+  dialog.oncancel = e => { if (saving || !discard()) e.preventDefault(); };
+  el("cancel").onclick = () => { if (!saving && discard()) dialog.close(); };
+  el("saveArt").onclick = async () => {
+    if (saving || !changed()) return;
+    saving=true;
+    select.disabled=el("saveArt").disabled=true;
+    try {
+      const result = await request({sheet:source,tile:index,pixels:edits.join(""),revision:project.art[source]});
+      const img = await image(result.image);
+      project.art[source]=result.revision;
+      sheets[source]=img;
+      if (source==="tiles.png") tiles=img;
+      if (source==="sprites.png") sprites=img;
+      for (const b of el("palette").children) stamp(b.firstChild.getContext("2d"),tiles,parseInt(b.value,32),0,0,8);
+      for (const b of el("objects").children) stamp(b.firstChild.getContext("2d"),...icon(b.value),0,0,8);
+      dialog.close();
+      draw();
+      message(dirty() ? "Artwork saved · room unsaved" : "Artwork saved");
+    } catch (err) { el("artStatus").textContent=err.message; }
+    finally { saving=false; select.disabled=false; render(); }
+  };
 }
 const ready = start();
 ready.catch(err => message(err.message));

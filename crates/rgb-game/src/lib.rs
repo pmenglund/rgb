@@ -94,12 +94,12 @@ impl Point {
 }
 
 /// A room costs 360 bytes of ROM. The two solid tile IDs are author-selected.
-pub struct Map {
-    pub tiles: &'static [u8; 360],
+pub struct Map<'a> {
+    pub tiles: &'a [u8; 360],
     pub solid: [u8; 2],
 }
 
-impl Map {
+impl Map<'_> {
     pub fn tile(&self, Cell(x, y): Cell) -> Option<u8> {
         if x >= 20 || y >= 18 {
             return None;
@@ -345,6 +345,24 @@ impl<P: FrameIo + rgb_hal::GameIo> Screen<P> {
     /// incompatible layouts. Keep the returned file for subsequent writes.
     pub fn open_save(&mut self, version: u8) -> (SaveFile, Option<[u8; 6]>) {
         SaveFile::open(&mut self.port, version)
+    }
+
+    /// Load the current format first. Fall back to one explicitly supported
+    /// predecessor without writing either slot. The next save alternates from
+    /// that generation, so a failed upgrade leaves the old checkpoint intact.
+    pub fn open_save_migrating(
+        &mut self,
+        version: u8,
+        previous: u8,
+        migrate: impl FnOnce([u8; 6]) -> Option<[u8; 6]>,
+    ) -> (SaveFile, Option<[u8; 6]>) {
+        let current = self.open_save(version);
+        if current.1.is_some() || previous == version {
+            return current;
+        }
+        let (mut file, payload) = self.open_save(previous);
+        file.version = version;
+        (file, payload.and_then(migrate))
     }
 
     pub fn save(&mut self, file: &mut SaveFile, payload: [u8; 6]) -> bool {

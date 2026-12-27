@@ -103,6 +103,7 @@ def arcade(tmp):
         cart = Path("examples/multicart-rom")
         compare(work / cart, ref / cart, "colors.bin", "map.bin", "attrs.bin", "tiles.bin", "Cargo.toml")
         run("cargo", "gb", "build", cwd=work / cart, **env)
+        compare(ROOT / cart, work, "Cargo.lock")
         if inspected:
             shutil.copy2(tmp / "raven-rust/export", work / "export")
         run(tool, "pack", work, LLVM, new, **env)

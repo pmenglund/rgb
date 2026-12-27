@@ -1,12 +1,12 @@
 # Native RGB command
 
-Build from the checkout with `cargo build --locked --release --manifest-path tools/native/Cargo.toml`. Put tools/native/target/release before the legacy command on PATH. This command is separate from tools/rgb. Nothing is installed during a build.
+Run `tools/rgb install` from a checkout or verified source archive. Use `tools/rgb install --upgrade` to switch a managed Python or Rust installation and keep the previous version. Use `~/.local/bin/rgb` if the command is outside your PATH. The checkout launcher `tools/rgb` builds the Rust command on demand.
 
-Use `rgb doctor --json`, `rgb setup --offline`, `rgb new --template dungeon my-game`, then run `rgb test`, `rgb play`, `rgb edit`, `rgb dev` or `rgb build` inside my-game. Omit --offline on first setup when the pinned compiler archive and Cargo inputs have not been cached. The optional --from-source bootstrap needs Git, Python, CMake, Ninja and a C/C++ toolchain. On macOS, RGB Pocket still uses Xcode and the current Swift UI. Linux uses the system SDL2 runtime. Move with arrows, use X and Z for A and B, Return for Start and Backspace for Select. Esc closes the player. A completed 8 KiB battery transaction is saved beside the ROM. Inspection and test runs are isolated from saves.
+Use `rgb doctor --json`, `rgb setup --offline`, `rgb new --template dungeon my-game`, then run `rgb test`, `rgb play`, `rgb edit`, `rgb dev` or `rgb build` inside my-game. Omit --offline on first setup when the pinned compiler archive and Cargo inputs have not been cached. The optional --from-source bootstrap needs Git, Python, CMake, Ninja and a C/C++ toolchain. On macOS, RGB Pocket still uses Xcode and the current Swift UI. Linux uses PyBoy by default. Set `RGB_LINUX_PLAYER=sdl` for setup, doctor and play to use the native Linux player with the system SDL2 runtime. In that player, move with arrows, use X and Z for A and B, Return for Start and Backspace for Select. Esc closes the player. A completed 8 KiB battery transaction is saved beside the ROM. Inspection and test runs are isolated from saves.
 
-Generated ./play resolves the native rgb on PATH. It accepts --preview, --build-only, --inspect, --test and --pyboy. The previous script is retained as ./play-legacy. Existing games keep their original ./play. Run native rgb inside them to use the new implementation. Only build and play trusted projects. Cargo builds can execute project code.
+Generated `./play` checks `RGB_CLI`, then `~/.local/bin/rgb`, then PATH. It accepts --preview, --build-only, --inspect, --test and --pyboy. The previous script is retained as ./play-legacy. Existing games keep their original ./play. Run native rgb inside them to use the new implementation. Only build and play trusted projects. Cargo builds can execute project code.
 
-The default tests use rgb-emulator. Run `rgb setup --pyboy` to enable `rgb test --pyboy`, `rgb play --pyboy` and `rgb test --compare`. Comparison checks the exact pixels and fields of both implementations at every observation. Golden mismatches leave failure.png and diff.png under target/tests/SCENARIO. No test updates golden images.
+The default tests use rgb-emulator. Run `rgb setup --pyboy` to enable `rgb test --pyboy`, `rgb play --pyboy` and `rgb test --compare`. Comparison checks the exact pixels and fields of both implementations at every observation. Color-only cartridges expand RGB555 to eight bits per channel in both emulators. Their shades differ from DMG images. Keep separate reviewed screenshots for each target. Golden mismatches leave failure.png and diff.png under target/tests/SCENARIO. No test updates golden images.
 
 ## Beacon Shift and Studio
 
@@ -14,9 +14,29 @@ Create the lighthouse puzzle with `rgb new --template relay beacon` and enter `b
 
 Run `rgb debug` to break on a game variable or step a frame. Use `rgb record crossing` to play, mark checkpoints and save a new test. Replay it with `rgb test tests/crossing.json`. The Rust CLI runs all of these commands without Python. For an independent replay, add `--compare` after installing PyBoy. Run `rgb stats --frames 300 --json` to measure a production build. The sampled peak sprite count and frame duration depend on what happens during those frames.
 
+## Scenario budgets
+
+`rgb stats --scenario tests/smoke.json --json` runs assertions and outputs the same measurements that `rgb test` saves under `target/tests/smoke/stats.json`. Use the inspected build for repeatable comparisons. Sampling starts after boot. `rgb stats --frames 300` still measures an idle production build.
+
+Put a nonempty JSON object of integer limits in the project root as `budgets.json`. Limits apply to each script. Use `--compare` to run PyBoy alongside the native measurements. The standalone `--pyboy` runner cannot enforce budgets and rejects that combination. `stats` reports the numbers even when over budget.
+
+| Key | Measurement |
+| --- | --- |
+| `rom`, `static_wram`, `cartridge` | Fixed bank extent including gaps, linked WRAM without stack, and padded cartridge bytes |
+| `frames`, `missed` | Script ticks and ticks without a completed picture |
+| `longest`, `stretched` | Maximum cycles between pictures and intervals over 70,224 cycles, including a pending interval at the end |
+| `sprites`, `line` | Peak vertically visible objects and peak objects competing on a scanline, including offscreen X |
+| `sampled_min_sp` | Minimum permitted sampled stack pointer address. All other limits are maxima. |
+
+Sprite and stack samples are snapshots at picture boundaries and the final tick. They can miss shorter peaks. LCD-off room loads can take several ticks. Budget the scenarios you ship, including transitions.
+
+## Export a game
+
+Run `rgb export` or `rgb export my-game.zip` inside a trusted project with `rgb.toml`. The output directory must exist after the build. RGB refuses existing files. Edit `PLAY.md` to supply player instructions. Older games without this file get a short generic guide. The archive contains the verified production ROM, `game.json`, `preview.png` from the 60th completed picture with fresh RAM, instructions, notices, licenses and a `SHA256SUMS` list. Extract into an empty folder and run `shasum -a 256 -c SHA256SUMS` there. The checksums detect accidental changes. Verify the package source separately. The command does not publish anything. Review redistribution rights first, including the startup logo described in THIRD_PARTY_NOTICES.md.
+
 ## Local distribution
 
-Run `rgb package --source OUT` or `rgb package --offline OUT` for an archive and its SHA-256. Verify that digest against a trusted value before extracting or running any bundle. From the extracted rgb directory, use `bin/rgb install` for a host bundle or `cargo run --locked --release --manifest-path tools/native/Cargo.toml -- install` for a source bundle. The default prefix is ~/.local. Set --prefix to install elsewhere. Add the prefix's bin directory to PATH. Host bundles contain the pinned cargo-gb. Source installs build it during setup. The installer verifies the bundle manifest, stages a private copy and refuses to overwrite a previous installation. The manifest alone cannot authenticate its source.
+Run `rgb package --source OUT` or `rgb package --offline OUT` for an archive and its SHA-256. Verify that digest against a trusted value before extracting or running any bundle. From the extracted rgb directory, use `bin/rgb install` for a host bundle or `tools/rgb install` for a source bundle. The default prefix is ~/.local. Set --prefix to install elsewhere. Use `RGB_CLI` to point a game launcher at a custom installation. Host bundles contain the pinned cargo-gb. Source installs build it during setup. The installer verifies the bundle manifest, stages a private copy and requires `--upgrade` to switch versions. The manifest alone cannot authenticate its source.
 
 ## Cartridge safety
 
