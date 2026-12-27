@@ -1,0 +1,104 @@
+{
+  "task_id": "DSL00",
+  "run_id": "DSL00-20261227T080430Z",
+  "agent": "Codex",
+  "model": null,
+  "branch": "task/DSL00-rust-game-dsl",
+  "baseline_commit": "767eb3ab75e6581d4eb70c0bf96fcf109718dec5",
+  "result_commit": null,
+  "started_at_utc": "2026-12-27T08:04:30Z",
+  "ended_at_utc": "2026-12-27T08:11:22Z",
+  "elapsed_seconds": 412,
+  "active_seconds": null,
+  "tokens": null,
+  "queue_seconds": null,
+  "wait_seconds": null,
+  "environment": {
+    "host": "macOS 27.3.1 arm64",
+    "git": "2.54.0 Apple Git-157",
+    "rustc": "1.100.1",
+    "cargo": "1.100.1",
+    "python": "3.13.15"
+  },
+  "goal": "Draft one standalone implementation plan for Rust game rules with Codex as primary author.",
+  "hypothesis": "Typed rules can reuse the P23 game loop and world format while reducing repair work on behavior changes.",
+  "decision": "Propose an opt-in relay-rules starter. Retain the original relay, native SM83 execution, and Studio data ownership.",
+  "source": "Owner direction on 2026-12-27. No DSL spec or earlier plan. No accepted source document changed.",
+  "inspection": [
+    "git status --short --branch",
+    "git diff --stat",
+    "git diff --cached --stat",
+    "git rev-parse HEAD origin/main",
+    "git worktree list",
+    "git worktree add -b task/DSL00-rust-game-dsl /private/tmp/rgb-dsl00-plan-20261227 767eb3ab75e6581d4eb70c0bf96fcf109718dec5",
+    "git show 2d72a1e:docs/initiatives/rgb-studio/SPEC.md",
+    "git show 7a41379:tools/studio/scenarios.py",
+    "git show 7a41379:examples/pressure-plate-rom/templates/guards/tests/smoke.json"
+  ],
+  "planner": {
+    "count": 1,
+    "role": "planner",
+    "access": "read only",
+    "finding": "Keep per-game semantics in Rust, reuse Studio world records, preserve the patrol source link, and test all SDK copy lists.",
+    "disposition": "Incorporated after checking generator, package inputs, parallel Studio code and CI thresholds."
+  },
+  "commands": [
+    {
+      "command": "cargo test --locked --offline -p rgb-game",
+      "result": "5 SDK tests passed"
+    },
+    {
+      "command": "cargo test --locked --offline --manifest-path tools/rom/Cargo.toml --lib studio::tests",
+      "result": "3 Studio tests passed, 1 other test filtered out"
+    },
+    {
+      "command": "cargo build --locked --offline --manifest-path tools/rom/Cargo.toml --bin inspect",
+      "result": "passed"
+    },
+    {
+      "command": "tools/rom/target/debug/inspect --check-studio < examples/pressure-plate-rom/templates/relay/assets/studio.json",
+      "method": "Ran via Python 3.13 subprocess stdin. Repeated with one Crown door edit at a time in memory.",
+      "valid_exit": 0,
+      "contradictory_give_32_exit": 1,
+      "target_missing_exit": 1
+    },
+    {
+      "command": "python3.13 -",
+      "method": "Read relay world and route JSON. Count steps and ticks. For each power 0..255 require every need bit and, for the door, no give bit. No game code executed."
+    }
+  ],
+  "baseline_facts": {
+    "studio_sha256": "46a7bc2004c81aac73ac94f700521948e88f55c0356f6478e5e4a8a6bd775dc2",
+    "rooms": 10,
+    "route_steps": 214,
+    "route_ticks": 2982,
+    "keeper_eligible_states": 64,
+    "crown_eligible_states": [
+      35
+    ]
+  },
+  "plan": "docs/initiatives/rgb-dsl/PLAN.md",
+  "plan_sha256": "4674a5a9384a0cf34603a85ef460167eb8a560f1365b4d01f196f91c6631150e",
+  "planning_checks": {
+    "status": "passed",
+    "command": "python3.13 inline document checks and /bin/sh -n for each planned shell block",
+    "links": 25,
+    "ordered_steps_with_exits": 6,
+    "shell_blocks_syntax_only": 2,
+    "other": [
+      "P23 cross-host observations",
+      "review metadata",
+      "plan digest",
+      "whitespace"
+    ]
+  },
+  "failed_approaches": [],
+  "human_interventions": [],
+  "limits": "No product changes, new benchmarks, Codex productivity trials, emulator runs, CI, hardware, publication or commits. Route timing observations are from P23.",
+  "publication_notes": [
+    "The door has one valid state out of 256.",
+    "A new SDK module affects three explicit file lists.",
+    "The existing scenario runner discards audio, so a sound change needs separate evidence."
+  ],
+  "next": "Owner review of the draft. Implementation requires separate authorization."
+}
