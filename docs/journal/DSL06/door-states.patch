@@ -1,0 +1,58 @@
+--- a/host/quest.rs
++++ b/host/quest.rs
+@@ -10,6 +10,7 @@
+ #[derive(Default)]
+ struct Port {
+     buttons: Counter<u8>,
++    tile: Counter<u8>,
+     update: Counter<u16>,
+     sounds: RefCell<Vec<(u16, u16, u8)>>,
+     saves: RefCell<[[u8; 10]; 2]>,
+@@ -19,6 +20,11 @@
+         self.buttons.get()
+     }
+     fn end_frame(&mut self, writes: &[VideoWrite]) -> usize {
++        for w in writes {
++            if w.address.address() == 0x9800 + 9 * 32 + 17 {
++                self.tile.set(w.value);
++            }
++        }
+         writes.len()
+     }
+ }
+@@ -136,3 +142,35 @@
+     assert_eq!((open.0, open.2), (1, 0));
+     assert_eq!(*port.sounds.borrow(), [(1, 950, 0xa2), (3, 1790, 0xa2)]);
+ }
++
++#[test]
++fn check_tile_and_transition() {
++    let mut world = world();
++    let slot = 3 + 2 + 4 * 10;
++    assert_eq!(&world.data[slot..slot + 6], &[1, 17, 9, 8, 3, 252]);
++    let mut total = 0;
++    for (need, off) in [(3, 252), (0, 0)] {
++        world.data[slot + 4] = need;
++        world.data[slot + 5] = off;
++        let mut tile_errors = 0usize;
++        let mut transition_errors = 0usize;
++        for power in 0..=255u8 {
++            let port = Port::default();
++            let mut screen = Screen::new(&port, &[]);
++            let saved = [0, 17, 9, power, power, 0];
++            let mut game = Room::new(&world);
++            game.restore(saved);
++            game.draw(&mut screen);
++            screen.present();
++            let should_open = power & need == need && power & off == 0 && power & 9 == 1;
++            let after = run(&world, &Port::default(), saved, &[A]);
++            tile_errors += usize::from(port.tile.get() != 8 + u8::from(should_open));
++            transition_errors += usize::from(after.0 != u8::from(should_open));
++        }
++        eprintln!(
++            "MASKS {need}/{off} mismatches tile={tile_errors} transition={transition_errors}"
++        );
++        total += tile_errors + transition_errors;
++    }
++    assert_eq!(total, 0);
++}
