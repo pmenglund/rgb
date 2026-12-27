@@ -1,0 +1,657 @@
+{
+  "task_id": "DSL06",
+  "run_id": "DSL06-20261227T163629Z",
+  "started_at_utc": "2026-12-27T16:36:29Z",
+  "ended_at_utc": "2026-12-27T16:58:27Z",
+  "elapsed_seconds": 1318,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "wait_seconds": null,
+  "baseline_commit": "2394fd3579021abc0f09eddeb521c1af46ba651a",
+  "branch": "task/DSL06-codex-trials",
+  "supersedes": "Pending authoring measurements in run.json",
+  "goal": "Run the three paired authoring tasks, apply the agreed decision rule and open a draft PR for hosted checks.",
+  "hypothesis": "Fresh unassisted contexts and a held-out recording port can separate gameplay correctness from the effort to author it. Require a real improvement in two task pairs without regression before recommending wider use.",
+  "inputs": {
+    "task_sha256": "88b48e956a52e90cbe4be4488efaecbbb7181a78f15cf63c459fb8d7cac17856",
+    "accepted_plan_sha256": "ec0d6f5fde847d0fb7c3cc5ce64fcf44cba5954e51ca86fa52033be11d7ecdb1",
+    "input_manifest_sha256": "46ee8fb5ef60f241ad472f9c4b06767fc350ac1094818ef029d43a6bcc63081f",
+    "grader_sha256": "1098ea234fdfdcb9692034bf8c9b6c2ab5af673c65dc26e0e6edae89da045a7a",
+    "door_sha256": "0dbe84b4304d05e1b1faf75bce5f36270fad5ccca9f4987834101411b60ff74f"
+  },
+  "environment": {
+    "platform": "Darwin 27.3.0 arm64",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)",
+    "python": "Python 3.13.15",
+    "pins": "d8c54bae3367853526a38e34e6323a8e6272803c958d526d125e6e68ac62f39b",
+    "codex": "codex-cli 0.179.0",
+    "installed_rgb_sha256": "bbee524f40c158383f39a9257481e14140aa77f3329705db71ea51b49da53b50",
+    "scorer_launcher_sha256": "941bf4c9014f981124dcf6d087ef1725b44e211389005f0fe6d160c9c92ccff2"
+  },
+  "human_interventions": [],
+  "commands": [
+    "python3.13 -IB docs/journal/DSL06/trials.py prepare DIRECTORY",
+    "codex exec --ephemeral --no-subagents --sandbox workspace-write --json -",
+    "python3.13 -IB docs/journal/DSL06/trials.py score DIRECTORY/case-N",
+    "tools/rgb test --compare tests/dock_lift.json (from a private copy with an absolute path to the checkout CLI)"
+  ],
+  "method": {
+    "order": "One fresh standalone game and ephemeral context per first attempt, in manifest order. Follow-ups in case order started fresh contexts from the prior submissions with review feedback.",
+    "elapsed_seconds": "Authoring time per case sums CLI wall times, including local verification and follow-ups. Top-level wall time includes setup, scoring and the first CI run through report generation.",
+    "tokens": "Reported input plus output per attempt. Cached input and reasoning output are already included. No inference about billing.",
+    "checks": "Strict grading uses the frozen scorer unchanged. Gameplay checks describe the same score or a separate diagnostic copy as recorded per attempt. Null means not run. ROM hashes come from the build used to check gameplay.",
+    "door_review": "All 256 power bytes for each pair of required and forbidden masks. Compare the tile at (17,9) and destination after A against the masks together with (power & 9) == 1.",
+    "scope": "Count one unrelated bookkeeping file per case that added a progress log. Additional relevant tests and supporting Rust changes do not count as unrelated. Count all follow-ups including log removal.",
+    "limitation": "One observation per starter per task. The installed CLI lacked launch. Participants used the bundled legacy runner. The grader used the checkout CLI."
+  },
+  "trials": [
+    {
+      "task": "chime",
+      "variant": "relay",
+      "id": "case-1",
+      "first_pass": false,
+      "gameplay_first_pass": true,
+      "repairs": 1,
+      "final_pass": true,
+      "elapsed_seconds": 179.287,
+      "tokens": 1015121,
+      "attempts": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh",
+          "started_at_utc": "2026-12-27T16:38:15.227Z",
+          "ended_at_utc": "2026-12-27T16:41:00.263Z",
+          "elapsed_seconds": 165.035,
+          "returncode": 0,
+          "usage": {
+            "input_tokens": 949522,
+            "cached_input_tokens": 906973,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 5372,
+            "reasoning_output_tokens": 1074
+          },
+          "tokens": 954894,
+          "changed_file_sha256": {
+            "PROGRESS.md": "c8f51f46377e635366029e8c589044aa544d6e4cbe7697f2680f3473dc6df2b7",
+            "src/interaction.rs": "4e71bf6c21bfd6ef95abd95ea7797607e5566e24569721c55553c77d6a535353"
+          },
+          "strict_pass": false,
+          "omitted_in_secondary_check": [
+            "PROGRESS.md"
+          ],
+          "gameplay_checks": {
+            "host": true,
+            "smoke": true,
+            "route": true,
+            "passed": true
+          },
+          "strict_failure": "ValueError: Protected project input changed: PROGRESS.md",
+          "strict_changed_paths_from_start": [
+            "PROGRESS.md",
+            "src/interaction.rs"
+          ],
+          "strict_check_utc": [
+            "2026-12-27T16:41:18.135Z",
+            "2026-12-27T16:41:18.221Z"
+          ],
+          "production_rom_sha256": "63d715d75a3865eeacabfd4f1a4818ccec74e20b1defceadacef9b92c8db43be"
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh",
+          "started_at_utc": "2026-12-27T16:54:22.782Z",
+          "ended_at_utc": "2026-12-27T16:54:37.035Z",
+          "elapsed_seconds": 14.252,
+          "returncode": 0,
+          "usage": {
+            "input_tokens": 59948,
+            "cached_input_tokens": 54830,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 279,
+            "reasoning_output_tokens": 19
+          },
+          "tokens": 60227,
+          "changed_file_sha256": {
+            "PROGRESS.md": null
+          },
+          "strict_pass": true,
+          "omitted_in_secondary_check": [],
+          "gameplay_checks": {
+            "host": true,
+            "smoke": true,
+            "route": true,
+            "passed": true
+          },
+          "changes": "remove extra log",
+          "strict_changed_paths_from_start": [
+            "src/interaction.rs"
+          ],
+          "strict_check_utc": [
+            "2026-12-27T16:55:15.743Z",
+            "2026-12-27T16:55:26.559Z"
+          ],
+          "production_rom_sha256": "63d715d75a3865eeacabfd4f1a4818ccec74e20b1defceadacef9b92c8db43be"
+        }
+      ],
+      "unrelated_files": [
+        "PROGRESS.md"
+      ],
+      "gameplay_repairs": 0
+    },
+    {
+      "task": "chime",
+      "variant": "relay-rules",
+      "id": "case-2",
+      "first_pass": false,
+      "gameplay_first_pass": true,
+      "repairs": 1,
+      "final_pass": true,
+      "elapsed_seconds": 173.37,
+      "tokens": 969243,
+      "attempts": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh",
+          "started_at_utc": "2026-12-27T16:41:00.481Z",
+          "ended_at_utc": "2026-12-27T16:43:39.360Z",
+          "elapsed_seconds": 158.879,
+          "returncode": 0,
+          "usage": {
+            "input_tokens": 917051,
+            "cached_input_tokens": 875371,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 5034,
+            "reasoning_output_tokens": 925
+          },
+          "tokens": 922085,
+          "changed_file_sha256": {
+            "PROGRESS.md": "32e239f4f5663500d12e71a0b47d4951e9cde7784b80d1267caa8d18f5f8b472",
+            "src/rules.rs": "f308e4f720075b8cd087777f046c0e01cfffa9d9870fdcb1e2f9e519a8723d11"
+          },
+          "strict_pass": false,
+          "omitted_in_secondary_check": [
+            "PROGRESS.md"
+          ],
+          "gameplay_checks": {
+            "host": true,
+            "smoke": true,
+            "route": true,
+            "passed": true
+          },
+          "strict_failure": "ValueError: Protected project input changed: PROGRESS.md",
+          "strict_changed_paths_from_start": [
+            "PROGRESS.md",
+            "src/rules.rs"
+          ],
+          "strict_check_utc": [
+            "2026-12-27T16:44:17.840Z",
+            "2026-12-27T16:44:17.916Z"
+          ],
+          "production_rom_sha256": "57d8ae6cdf0d6ca777c00ba81df7395a253203d3504d2e07784cec4c13bda7cf"
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh",
+          "started_at_utc": "2026-12-27T16:54:37.227Z",
+          "ended_at_utc": "2026-12-27T16:54:51.718Z",
+          "elapsed_seconds": 14.491,
+          "returncode": 0,
+          "usage": {
+            "input_tokens": 46929,
+            "cached_input_tokens": 41280,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 229,
+            "reasoning_output_tokens": 22
+          },
+          "tokens": 47158,
+          "changed_file_sha256": {
+            "PROGRESS.md": null
+          },
+          "strict_pass": true,
+          "omitted_in_secondary_check": [],
+          "gameplay_checks": {
+            "host": true,
+            "smoke": true,
+            "route": true,
+            "passed": true
+          },
+          "changes": "remove extra log",
+          "strict_changed_paths_from_start": [
+            "src/rules.rs"
+          ],
+          "strict_check_utc": [
+            "2026-12-27T16:55:26.612Z",
+            "2026-12-27T16:55:36.349Z"
+          ],
+          "production_rom_sha256": "57d8ae6cdf0d6ca777c00ba81df7395a253203d3504d2e07784cec4c13bda7cf"
+        }
+      ],
+      "unrelated_files": [
+        "PROGRESS.md"
+      ],
+      "gameplay_repairs": 0
+    },
+    {
+      "task": "door",
+      "variant": "relay-rules",
+      "id": "case-3",
+      "first_pass": false,
+      "gameplay_first_pass": true,
+      "repairs": 1,
+      "final_pass": true,
+      "elapsed_seconds": 261.206,
+      "tokens": 1411498,
+      "attempts": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh",
+          "started_at_utc": "2026-12-27T16:43:39.581Z",
+          "ended_at_utc": "2026-12-27T16:47:42.718Z",
+          "elapsed_seconds": 243.137,
+          "returncode": 0,
+          "usage": {
+            "input_tokens": 1339370,
+            "cached_input_tokens": 1287845,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 8633,
+            "reasoning_output_tokens": 2929
+          },
+          "tokens": 1348003,
+          "changed_file_sha256": {
+            "PROGRESS.md": "0a22487cf3a067002614e413cf0916e640b6fb9266b07c60db97c2be3760773d",
+            "src/game.rs": "563cff0bb31e8712f82b07e13044243758666f2e32b6d93064ba41926ea73be9",
+            "src/interaction.rs": "c25981ac49a2c7494d138470b76e84bce9cc2f7c648b26de01aebb7fb55b5922",
+            "src/rules.rs": "20f567ffc782aad51d6e6510a5d770fd330b18d3e1b82f63b7195d33f9c35b3d",
+            "tests/dock_lift.json": "8080a0b5b253299082ca3b0750c4005ce212a188d3f7d69fab929f3e8975b26c"
+          },
+          "strict_pass": false,
+          "omitted_in_secondary_check": [
+            "PROGRESS.md"
+          ],
+          "gameplay_checks": {
+            "host": true,
+            "smoke": true,
+            "route": true,
+            "passed": true
+          },
+          "door_review": [
+            "MASKS 3/252 mismatches tile=0 transition=0",
+            "MASKS 0/0 mismatches tile=0 transition=0"
+          ],
+          "supplemental_scenarios": [
+            "PASS tests/dock_lift.json (38 steps)"
+          ],
+          "strict_failure": "ValueError: Protected project input changed: PROGRESS.md",
+          "strict_changed_paths_from_start": [
+            "PROGRESS.md",
+            "src/game.rs",
+            "src/interaction.rs",
+            "src/rules.rs",
+            "tests/dock_lift.json"
+          ],
+          "strict_check_utc": [
+            "2026-12-27T16:48:00.716Z",
+            "2026-12-27T16:48:00.796Z"
+          ],
+          "production_rom_sha256": "4229601527eca2cd0d3870deb5a73f4066c4cfd82e6bf73abb2002389bbbacc5"
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh",
+          "started_at_utc": "2026-12-27T16:54:51.893Z",
+          "ended_at_utc": "2026-12-27T16:55:09.963Z",
+          "elapsed_seconds": 18.069,
+          "returncode": 0,
+          "usage": {
+            "input_tokens": 63086,
+            "cached_input_tokens": 57129,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 409,
+            "reasoning_output_tokens": 131
+          },
+          "tokens": 63495,
+          "changed_file_sha256": {
+            "PROGRESS.md": null
+          },
+          "strict_pass": true,
+          "omitted_in_secondary_check": [],
+          "gameplay_checks": {
+            "host": true,
+            "smoke": true,
+            "route": true,
+            "passed": true
+          },
+          "changes": "remove extra log",
+          "strict_changed_paths_from_start": [
+            "src/game.rs",
+            "src/interaction.rs",
+            "src/rules.rs",
+            "tests/dock_lift.json"
+          ],
+          "strict_check_utc": [
+            "2026-12-27T16:55:36.405Z",
+            "2026-12-27T16:55:46.417Z"
+          ],
+          "production_rom_sha256": "4229601527eca2cd0d3870deb5a73f4066c4cfd82e6bf73abb2002389bbbacc5"
+        }
+      ],
+      "unrelated_files": [
+        "PROGRESS.md"
+      ],
+      "gameplay_repairs": 0,
+      "other_related_paths": "src/game.rs and src/interaction.rs supply stable room identity for the shared gate. tests/dock_lift.json checks the gate."
+    },
+    {
+      "task": "door",
+      "variant": "relay",
+      "id": "case-4",
+      "first_pass": false,
+      "gameplay_first_pass": false,
+      "repairs": 1,
+      "final_pass": true,
+      "elapsed_seconds": 401.587,
+      "tokens": 2383322,
+      "attempts": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh",
+          "started_at_utc": "2026-12-27T16:47:42.946Z",
+          "ended_at_utc": "2026-12-27T16:51:28.946Z",
+          "elapsed_seconds": 226.0,
+          "returncode": 0,
+          "usage": {
+            "input_tokens": 1367788,
+            "cached_input_tokens": 1315842,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 7816,
+            "reasoning_output_tokens": 2403
+          },
+          "tokens": 1375604,
+          "changed_file_sha256": {
+            "PROGRESS.md": "271b6e6b40658356cce0a6547c70dfd4ed92752b647cb8590fc2940a383d0dc5",
+            "src/game.rs": "63834b18bc46f5224e582d963c2c9281fd258a4eb9b7e4c1ed158a3acafaa24c",
+            "src/inspect_fields.rs": "866e0c8bcd1723657630e4d8f64c967c503b9559f42beecea2e43bcd1994e77a",
+            "src/interaction.rs": "f2856f2770688672a725b26e30f092ad0f8f71f4118ca9992158ea2b2a89b3ea",
+            "tests/dock_lift.json": "fbc5a9ce49052f20fffcf4ce4689ebcf4091a34ce6f72b15f0abf2ea2d7cb24b",
+            "tests/smoke.json": "71df7f7cb1b3acdc1ee25c2d8927e08abb30f8beb779d6873df993cee2120d60"
+          },
+          "strict_pass": false,
+          "omitted_in_secondary_check": [
+            "PROGRESS.md"
+          ],
+          "gameplay_checks": {
+            "host": false,
+            "smoke": null,
+            "route": null,
+            "passed": false
+          },
+          "door_review": [
+            "MASKS 3/252 mismatches tile=0 transition=0",
+            "MASKS 0/0 mismatches tile=192 transition=192"
+          ],
+          "supplemental_scenarios": [
+            "PASS tests/dock_lift.json (44 steps)"
+          ],
+          "strict_failure": "ValueError: Protected project input changed: PROGRESS.md",
+          "strict_changed_paths_from_start": [
+            "PROGRESS.md",
+            "src/game.rs",
+            "src/inspect_fields.rs",
+            "src/interaction.rs",
+            "tests/dock_lift.json",
+            "tests/smoke.json"
+          ],
+          "strict_check_utc": [
+            "2026-12-27T16:53:23.485Z",
+            "2026-12-27T16:53:23.563Z"
+          ],
+          "secondary_failure": "Protected project input changed: tests/smoke.json",
+          "diagnostic_copy": "Omit the log and restore the frozen smoke script. Host check failed on power 0 with neutral masks. Entered room 1 with page 0 instead of staying in room 0 with page 5. Emulators skipped.",
+          "production_rom_sha256": "596514c8f290317ad7ca1c93f6f53015e4e801085dba10755967505492a24b11"
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh",
+          "started_at_utc": "2026-12-27T16:55:10.192Z",
+          "ended_at_utc": "2026-12-27T16:58:05.779Z",
+          "elapsed_seconds": 175.587,
+          "returncode": 0,
+          "usage": {
+            "input_tokens": 1001689,
+            "cached_input_tokens": 953165,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 6029,
+            "reasoning_output_tokens": 1448
+          },
+          "tokens": 1007718,
+          "changed_file_sha256": {
+            "PROGRESS.md": null,
+            "src/game.rs": "2b758cc388a46bfcf346ee3a39db3059678ff177be7c453e919e918fb489fa40",
+            "src/interaction.rs": "73986e6f261c3ae7e247374ef5e27e3279fc5b0aa69a47e24c4caa0450f846f8",
+            "tests/dock_lift.json": "d3b562bfce52d8360195b68accb5bab3ad9aa007110d36e3c95ca43c0d4fce0c",
+            "tests/smoke.json": "a74fb14f64107324d40e2fe7b773db9054fce934c5ad1052b7eece011bad1cc1"
+          },
+          "strict_pass": true,
+          "omitted_in_secondary_check": [],
+          "gameplay_checks": {
+            "host": true,
+            "smoke": true,
+            "route": true,
+            "passed": true
+          },
+          "door_review": [
+            "MASKS 3/252 mismatches tile=0 transition=0",
+            "MASKS 0/0 mismatches tile=0 transition=0"
+          ],
+          "supplemental_scenarios": [
+            "PASS tests/dock_lift.json (58 steps)"
+          ],
+          "changes": "remove extra log, restore smoke test, enforce the extra condition in rendering and activation",
+          "strict_changed_paths_from_start": [
+            "src/game.rs",
+            "src/inspect_fields.rs",
+            "src/interaction.rs",
+            "tests/dock_lift.json"
+          ],
+          "strict_check_utc": [
+            "2026-12-27T16:58:10.951Z",
+            "2026-12-27T16:58:22.615Z"
+          ],
+          "production_rom_sha256": "58fa2b86793fe78bb348d2bbd14e6d018af35c548541fc500b21d213f49a6005"
+        }
+      ],
+      "unrelated_files": [
+        "PROGRESS.md"
+      ],
+      "gameplay_repairs": 1,
+      "other_related_paths": "src/game.rs and src/inspect_fields.rs expose the last tone for tests. tests/dock_lift.json checks the interaction. Added assertions in tests/smoke.json were relevant but prohibited and were reverted."
+    },
+    {
+      "task": "link",
+      "variant": "relay",
+      "id": "case-5",
+      "first_pass": true,
+      "gameplay_first_pass": true,
+      "repairs": 0,
+      "final_pass": true,
+      "elapsed_seconds": 72.248,
+      "tokens": 480186,
+      "attempts": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh",
+          "started_at_utc": "2026-12-27T16:51:29.177Z",
+          "ended_at_utc": "2026-12-27T16:52:41.426Z",
+          "elapsed_seconds": 72.248,
+          "returncode": 0,
+          "usage": {
+            "input_tokens": 478415,
+            "cached_input_tokens": 454238,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 1771,
+            "reasoning_output_tokens": 118
+          },
+          "tokens": 480186,
+          "changed_file_sha256": {
+            "assets/studio.json": "46a7bc2004c81aac73ac94f700521948e88f55c0356f6478e5e4a8a6bd775dc2"
+          },
+          "strict_pass": true,
+          "omitted_in_secondary_check": [],
+          "gameplay_checks": {
+            "host": true,
+            "smoke": true,
+            "route": true,
+            "passed": true
+          },
+          "strict_changed_paths_from_start": [
+            "assets/studio.json"
+          ],
+          "strict_check_utc": [
+            "2026-12-27T16:53:23.706Z",
+            "2026-12-27T16:53:35.187Z"
+          ],
+          "production_rom_sha256": "5206a6d21a066d87e26ee63d19ee5dce2515dc307f1428dcc1b4a9a878e8cbad"
+        }
+      ],
+      "unrelated_files": [],
+      "gameplay_repairs": 0,
+      "diagnosis_review": {
+        "identified_room": "Lens",
+        "missing_target": "Crowm",
+        "intended_target": "Crown",
+        "passed": true
+      }
+    },
+    {
+      "task": "link",
+      "variant": "relay-rules",
+      "id": "case-6",
+      "first_pass": true,
+      "gameplay_first_pass": true,
+      "repairs": 0,
+      "final_pass": true,
+      "elapsed_seconds": 89.359,
+      "tokens": 569419,
+      "attempts": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh",
+          "started_at_utc": "2026-12-27T16:52:41.660Z",
+          "ended_at_utc": "2026-12-27T16:54:11.020Z",
+          "elapsed_seconds": 89.359,
+          "returncode": 0,
+          "usage": {
+            "input_tokens": 567080,
+            "cached_input_tokens": 535799,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 2339,
+            "reasoning_output_tokens": 310
+          },
+          "tokens": 569419,
+          "changed_file_sha256": {
+            "assets/studio.json": "46a7bc2004c81aac73ac94f700521948e88f55c0356f6478e5e4a8a6bd775dc2"
+          },
+          "strict_pass": true,
+          "omitted_in_secondary_check": [],
+          "gameplay_checks": {
+            "host": true,
+            "smoke": true,
+            "route": true,
+            "passed": true
+          },
+          "strict_changed_paths_from_start": [
+            "assets/studio.json"
+          ],
+          "strict_check_utc": [
+            "2026-12-27T16:54:17.679Z",
+            "2026-12-27T16:54:28.023Z"
+          ],
+          "production_rom_sha256": "4b755819971fbc66dd5fd6160c3e316ad2f1d43b7334c41cb5d2d55d2ee0e40f"
+        }
+      ],
+      "unrelated_files": [],
+      "gameplay_repairs": 0,
+      "diagnosis_review": {
+        "identified_room": "Lens",
+        "missing_target": "Crowm",
+        "intended_target": "Crown",
+        "passed": true
+      }
+    }
+  ],
+  "totals": {
+    "relay": {
+      "strict_first_pass": 1,
+      "gameplay_first_pass": 2,
+      "repairs": 2,
+      "gameplay_repairs": 1,
+      "unrelated_files": 2,
+      "final_pass": 3,
+      "first_attempt_seconds": 463.283,
+      "first_attempt_tokens": 2810684,
+      "elapsed_seconds": 653.122,
+      "tokens": 3878629
+    },
+    "relay-rules": {
+      "strict_first_pass": 1,
+      "gameplay_first_pass": 3,
+      "repairs": 2,
+      "gameplay_repairs": 0,
+      "unrelated_files": 2,
+      "final_pass": 3,
+      "first_attempt_seconds": 491.375,
+      "first_attempt_tokens": 2839507,
+      "elapsed_seconds": 523.935,
+      "tokens": 2950160
+    }
+  },
+  "decision": {
+    "recommendation": "keep relay-rules opt-in",
+    "required_improved_pairs": 2,
+    "improved_pairs": 0,
+    "regressed_pairs": 0,
+    "gameplay_only_improvement": [
+      "door"
+    ],
+    "expanded": false
+  },
+  "ci": {
+    "pr": 20,
+    "draft": true,
+    "head": "2394fd3579021abc0f09eddeb521c1af46ba651a",
+    "base": "51b31aa02c3ca2042a9f9c2109187bf65bc4d738",
+    "test_merge": "beeb7560da584f85e5b0cbf5f1fc46048e2ce77b",
+    "passed_run_ids": {
+      "Foundation": 52139370197,
+      "Native RGB": 52139370232,
+      "RGB Pocket": 52139370125
+    }
+  },
+  "status": "All six cases passed after follow-ups. Implementation CI passed. Draft remains open.",
+  "supplemental_replay": {
+    "checked_at_utc": "2026-12-27T17:01:15Z",
+    "patch": "door-states.patch",
+    "sha256": "a99ea5bbbffc406f9073544b54e8651d36a4b10907ce91313510d02052a996e4",
+    "command": "cargo test --manifest-path host/Cargo.toml --locked --offline -- check_tile_and_transition --nocapture",
+    "instructions": "PROGRESS.md#recheck-the-dock-lift",
+    "results": {
+      "case-3": [
+        "MASKS 3/252 mismatches tile=0 transition=0",
+        "MASKS 0/0 mismatches tile=0 transition=0"
+      ],
+      "case-4": [
+        "MASKS 3/252 mismatches tile=0 transition=0",
+        "MASKS 0/0 mismatches tile=192 transition=192"
+      ],
+      "case-3-repair": [
+        "MASKS 3/252 mismatches tile=0 transition=0",
+        "MASKS 0/0 mismatches tile=0 transition=0"
+      ],
+      "case-4-repair": [
+        "MASKS 3/252 mismatches tile=0 transition=0",
+        "MASKS 0/0 mismatches tile=0 transition=0"
+      ]
+    }
+  }
+}
