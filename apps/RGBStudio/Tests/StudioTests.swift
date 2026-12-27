@@ -40,4 +40,47 @@ final class StudioTests: XCTestCase {
         XCTAssertEqual(p.text("src/lib.rs"),"draft")
         XCTAssertEqual(try Data(contentsOf:root.appendingPathComponent("src/lib.rs")),Data("external".utf8))
     }
+    @MainActor func testScopedMotionAndBadge() throws {
+        let fm = FileManager.default
+        let base = URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let template = base.appendingPathComponent("examples/pressure-plate-rom/templates")
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at:root.appendingPathComponent("src"),withIntermediateDirectories:true)
+        try fm.createDirectory(at:root.appendingPathComponent("assets"),withIntermediateDirectories:true)
+        defer { try? fm.removeItem(at:root) }
+        try Data("rgb-starter-v2\n".utf8).write(to:root.appendingPathComponent(".rgb-project"))
+        try Data("fn test() {}".utf8).write(to:root.appendingPathComponent("src/game.rs"))
+        try fm.copyItem(at:template.appendingPathComponent("relay/assets/studio.json"),to:root.appendingPathComponent(worldFile))
+        let p=try Project(root:root)
+        p.room=1;p.slot=4
+        XCTAssertEqual(p.actor?.x,7)
+        let original=p.files
+        p.askMove()
+        let reply=try XCTUnwrap(p.evidence?.receive)
+        p.room=2
+        XCTAssertThrowsError(try reply("14"))
+        XCTAssertThrowsError(try reply("8\n9"))
+        try reply("8")
+        try p.apply(try XCTUnwrap(p.pending))
+        XCTAssertEqual(p.world?.rooms[1].objects?[4].x,8)
+        XCTAssertThrowsError(try reply("8"))
+        XCTAssertEqual(p.world?.sentries.count,14)
+        try p.save()
+        p.undo()
+        XCTAssertEqual(p.files,original)
+        try p.save()
+        try fm.removeItem(at:root.appendingPathComponent(worldFile))
+        try fm.copyItem(at:template.appendingPathComponent("player.png"),to:root.appendingPathComponent(playerFile))
+        let q=try Project(root:root)
+        q.selectedPixels=[27,28,35,36]
+        q.askArt()
+        let patch=try XCTUnwrap(q.evidence?.receive)
+        XCTAssertThrowsError(try patch("[[27,0],[55,1]]"))
+        XCTAssertNil(q.pending)
+        let prior=try q.pixels(2)
+        try patch("[[27,\((prior[27]+1)%4)]]")
+        try q.apply(try XCTUnwrap(q.pending))
+        let after=try q.pixels(2)
+        XCTAssertEqual(after.indices.filter{prior[$0] != after[$0]},[27])
+    }
 }

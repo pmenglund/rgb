@@ -13,7 +13,7 @@ import SwiftUI
 
     private var windows: [NSWindow:Project] = [:]
     private var welcome:NSWindow?
-    private var active: Project? { NSApp.mainWindow.flatMap { windows[$0] } }
+    var active: Project? { NSApp.mainWindow.flatMap { windows[$0] } }
     func applicationDidFinishLaunching(_ notification: Notification) {
         installMenu()
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
@@ -34,6 +34,7 @@ import SwiftUI
             Text("RGB Studio").font(.largeTitle.bold())
             Text("Rooms, sprites and Rust for Game Boy").foregroundStyle(.secondary)
             HStack {
+                Button("New Game…") { [weak self] in self?.createGame() }
                 Button("Open Project…") { [weak self] in self?.open() }.buttonStyle(.borderedProminent)
             }
             Text("Or select a paused object in RGB Pocket.").font(.caption)
@@ -148,6 +149,7 @@ import SwiftUI
         }
         menu("RGB Studio").addItem(withTitle:"Quit RGB Studio", action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         let file = menu("File")
+        file.addItem(withTitle:"New…",action:#selector(createGame),keyEquivalent:"n").target = self
         file.addItem(withTitle:"Open…",action:#selector(open),keyEquivalent:"o").target = self
         file.addItem(withTitle:"Save",action:#selector(save),keyEquivalent:"s").target = self
         file.addItem(withTitle:"Close",action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
@@ -157,6 +159,7 @@ import SwiftUI
         for (title,key,action) in [("Cut","x","cut:"),("Copy","c","copy:"),("Paste","v","paste:"),("Select All","a","selectAll:")] {
             edit.addItem(withTitle:title,action:Selector(action),keyEquivalent:key)
         }
+        installGameMenu(menu("Game"))
         NSApp.mainMenu = bar
     }
 }

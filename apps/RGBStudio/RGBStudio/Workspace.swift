@@ -27,6 +27,10 @@ struct Workspace: View {
     var body: some View {
         VStack(spacing:0) {
             HStack {
+                if !project.inspection {
+                    Button("Play",systemImage:"play.fill") { project.command(["play"]) }.buttonStyle(.borderedProminent).disabled(project.busy)
+                    Button("Test",systemImage:"checkmark.circle") { project.command(["test"]) }.disabled(project.busy)
+                }
                 Button("Save",systemImage:"square.and.arrow.down") { project.handle { try project.save() } }.disabled(!project.dirty)
                 Button("Undo",systemImage:"arrow.uturn.backward") { project.undo() }.disabled(project.undos.isEmpty)
                 Button("Redo",systemImage:"arrow.uturn.forward") { project.undo(true) }.disabled(project.redos.isEmpty)
@@ -61,11 +65,17 @@ struct Workspace: View {
                     Slider(value:$project.zoom,in:0.75...2.5).accessibilityLabel("Zoom")
                 }.padding().frame(minWidth:160,idealWidth:195,maxWidth:245)
                 Group {
-                    SourceView(project:project)
+                    switch project.section {
+                    case .room: MapCanvas(project:project)
+                    case .art: ArtCanvas(project:project)
+                    case .code: SourceView(project:project)
+                    case .budget: Text(project.buildLog.isEmpty ? "No measurements for this build" : project.buildLog)
+                    }
                 }.frame(minWidth:440,maxWidth:.infinity,maxHeight:.infinity)
                 ScrollView {
                     VStack(alignment:.leading,spacing:12) {
                         Text("Inspector").font(.title3.bold())
+                        ItemInspector(project:project)
                         if let packet = project.captured, let image = packet.capture.image {
                             Text("Pocket · Frame \(packet.capture.state.frame)")
                             Image(decorative:image,scale:1).interpolation(.none).resizable().aspectRatio(contentMode:.fit)
@@ -90,9 +100,16 @@ struct Workspace: View {
                 if project.busy { ProgressView().controlSize(.small) }
                 Text(project.status.isEmpty ? "Ready" : project.status).lineLimit(3).textSelection(.enabled)
                 Spacer()
+                if !project.buildLog.isEmpty { Button("Diagnostics") {project.showLog=true} }
                 Text(project.dirty ? "Unsaved changes" : "Saved").foregroundStyle(.secondary)
             }.padding(10)
         }.frame(minWidth:900,minHeight:570)
+        .sheet(isPresented:$project.showLog) {
+            VStack(alignment:.leading) {
+                ScrollView { Text(verbatim:project.buildLog).font(.body.monospaced()).textSelection(.enabled) }
+                Button("Close") { project.showLog=false }
+            }.padding().frame(width:630,height:440)
+        }
         .sheet(item:$project.pending) { ReviewPane(project:project,change:$0) }
         .sheet(item:$project.evidence) { AskView(evidence:$0) }
     }

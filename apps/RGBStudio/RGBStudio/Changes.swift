@@ -9,6 +9,7 @@ struct ChangeSet: Identifiable {
     let revision: UInt64
     let before,after: [String:Data]
     let description: String
+    var art: Int?
     var paths:[String] { after.keys.filter { before[$0] != after[$0] }.sorted() }
     func diff(_ file:String) -> String {
         guard !file.hasSuffix(".png") else { return description }
@@ -123,6 +124,13 @@ struct ReviewPane: View {
         VStack(alignment:.leading,spacing:14) {
             Text(change.title).font(.title2.bold())
             Text(change.description)
+            if let tile=change.art,let old=try? project.pixels(tile,data:change.before),let new=try? project.pixels(tile,data:change.after) {
+                HStack {
+                    SpriteImage(colors:old).frame(width:96,height:96)
+                    Image(systemName:"arrow.right")
+                    SpriteImage(colors:new).frame(width:96,height:96)
+                }
+            }
             ScrollView {
                 VStack(alignment:.leading) {
                     ForEach(change.paths,id:\.self) { name in

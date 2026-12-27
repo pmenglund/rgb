@@ -28,6 +28,12 @@ enum Section: String, CaseIterable, Identifiable {
     let inspection: Bool
     var original: [String:SourceFile] = [:]
     @Published var files: [String:Data] = [:]
+    @Published var tile = 2
+    @Published var room = 0
+    @Published var cell = 0
+    @Published var slot = -1
+    @Published var locked = false
+    @Published var selectedPixels = Set<Int>()
     @Published var section: Section = .room
     @Published var source = "src/game.rs"
     @Published var status = ""
@@ -42,6 +48,10 @@ enum Section: String, CaseIterable, Identifiable {
     @Published var busy = false
     @Published var comparison:PreviewResult?
     var buildFolder:URL?
+    var trusted = false
+    @Published var showLog = false
+    @Published var measurement:Data?
+    @Published var measuredRevision:UInt64?
     @Published var buildLog = ""
     var saved: [String:Data] { original.mapValues(\.bytes) }
     var dirty: Bool { files != saved }
