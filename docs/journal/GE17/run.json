@@ -1,0 +1,130 @@
+{
+  "task_id": "GE17",
+  "result_ref": "task/GE17-studio-rules",
+  "baseline_commit": "a6f227f4fcf8f95f1229e84e329caeae357d1e88",
+  "dependency_commit": "2394fd3579021abc0f09eddeb521c1af46ba651a",
+  "implementation_commit": "fd8931812cc4f9759165cadbcc6c1a14d892284a",
+  "start_utc": "2026-12-27T08:55:54+00:00",
+  "end_utc": "2026-12-27T09:21:19+00:00",
+  "wall_seconds": 1525,
+  "active_seconds": null,
+  "tokens": null,
+  "environment": [
+    "macOS 27.3.1 arm64",
+    "Xcode 27.3 (27C47)",
+    "Swift 6.4.4",
+    "cargo 1.100.1",
+    "offline SM83 kit"
+  ],
+  "human_interventions": [],
+  "seed": null,
+  "new_model_requests": 0,
+  "hosted_ci": null,
+  "review": {
+    "security": "no findings",
+    "qa": "UI and hosted coverage gaps addressed, recheck passed"
+  },
+  "verification": {
+    "swift_tests_passed": {
+      "studio": 12,
+      "pocket": 12,
+      "shared": 10,
+      "installed_cli_targeted_rerun": 2,
+      "clean_install_handoff_targeted_rerun": 1
+    },
+    "swift_tests_skipped": 0,
+    "cli_tests_passed": 46,
+    "rust_checks": "format, clippy, offline tests, recipe and compiler validation",
+    "swift_lint": "No new diagnostics. Existing snake_case fields in Budget and Selection are shared wire names.",
+    "starter_creation": [
+      "blank",
+      "relay",
+      "relay-rules",
+      "guards",
+      "layers",
+      "platformer",
+      "top-down",
+      "dungeon"
+    ],
+    "host_tests_passed": {
+      "starter": 3,
+      "chime": 3
+    },
+    "matched_ticks": {
+      "route": 2982,
+      "smoke": 422,
+      "contact": 278
+    },
+    "native_accessibility": [
+      "Verified this placement only",
+      "Verified shared requirement",
+      "Verified shared interaction",
+      "Pressed Edit This Object…",
+      "Pressed Must be on, lamp 2",
+      "Pressed Review Changes",
+      "Pressed Apply to Draft",
+      "Before save sheet=false status=Edit Lens · Keeper (13, 9) · Applied to draft",
+      "Pressed Save",
+      "After save need=1 dirty=false status=Saved game",
+      "Reopened need=1",
+      "Pressed Undo",
+      "Pressed Save",
+      "Pressed rules::interaction",
+      "Verified keeper edit, reviewed diff, apply, undo and shared rule navigation"
+    ],
+    "fixture": "Lens keeper, room ID 8, slot index 6, required mask 3 to 1 and back, synthetic paused observation bound to built cartridge",
+    "play_dev_preview_sha256": "a3ca2bba015f169b82ce17deab44f9ff70a7dd159971affd0dc738f99dc5b8b9",
+    "rom_sha256": {
+      "lighthouse/target/cartridge/lighthouse.gb": "4efa35e471b7167db88e2c984612dadf2fb58adaa903c4bcefa5dec7a3981969",
+      "lighthouse/target/inspection/lighthouse.gb": "71668d372453c42054370fcfac3dfa3d136c1d70fde64ecdf77566e6a8660799",
+      "plain/target/cartridge/lighthouse.gb": "dcf346387e4b3d69ce2a98bd67340746307cdd24c27fb1ff1efebaac5068edc4",
+      "plain/target/inspection/lighthouse.gb": "4f7e93aed7b213ff9bd58dff67563d06c921a0824a113dba264f167cbdfc1527"
+    },
+    "source_archive_sha256": {
+      "source": "77c0da8049cc4c05cfe694b0a4a51b3596358e4b7643e06bfa06945c5cd5229b",
+      "legacy": "6029a78b2e259c3aed6edcc3304d760a2cf291bfc6e68cfff047fba207803c10"
+    },
+    "installed_sha256": {
+      "RGBStudio.app/Contents/MacOS/RGBStudio": "ac73a9b2607a66e788290b223057c2900f4ad2697bafe2e8964cf3146f9cee85",
+      "RGBPocket.app/Contents/MacOS/RGBPocket": "8488e4d7fc2c3fe4e3ba29efa869c47de7f9c241a825d003b299d327c461b296",
+      "Tools/bin/rgb": "4ac54bb988ed42b672a59f131f7102a75e1a11de7eefe59dddb3d7dc7a7862e8",
+      "RGBStudio.app/Contents/Helpers/rgb-studio": "62ca9da4e7bc459bcccea9bbca3ef4a237aef73d2cf2190afa70679c765f8103"
+    },
+    "logs_sha256": {
+      "verification.log": "9b3fbe4a202886902b3bc9112cd25df177f20e190d478de8fa8f31a74cdd844f",
+      "native.log": "539c17575406337ccb53f82e18af5408911856db5d263bce48e32b1f194a0fa7",
+      "paired.log": "2d8d71f89efa5fe15f27968ae9b1ab5ce5cf8e1ff1b194ef51d1ea915ef67557",
+      "paired-pair.log": "152b367708c7d77b20eb40f7825d6325f26ba39d1383638ea4039bd12689c28b",
+      "paired-play.log": "ca38283d2074573d19368c9e20211028c7e86e1c982326868462be36bbdbe650",
+      "parity.log": "3b1bc808d01416d45ea90cfd6fff11a717622749d6ffc790bd87c472c90db321",
+      "profile.log": "3ea7b87d408c2cea66cf3817316a34f4e2918dfa909eaee8cb429ae0177f98ce",
+      "pocket-xc.log": "0913428faf90644a29121d9f4fc2429d4aec061c8b4148459d67ea26155d27be",
+      "installed-xc.log": "324e5b908c141e6fea49a610f1f5f1acad2f63d78aba493fe4a3db99a25cdb9b",
+      "installed-chime.log": "d880862f8fd038991dd952b854d01b8206dfbe3f7c5d197678e3924a6d83b220",
+      "installed-host.log": "5f1b0bc6b4382c1fefcf4f6e9b0c45499ab64fe154afcb86eab19975d7cafcd3",
+      "gui/ax-local.log": "82a8c38601fa7015875eee1078ddb0fe6b725c7db9932bcc83fba158d6e554b8"
+    }
+  },
+  "commands": [
+    "cargo test --locked --offline --manifest-path tools/native/Cargo.toml",
+    "cargo xtask verify-studio",
+    "xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -destination platform=macOS CODE_SIGNING_ALLOWED=NO test",
+    "cargo test --release --locked --offline --manifest-path tools/studio/Cargo.toml --lib route::rule_parity -- --exact --ignored --nocapture",
+    "sh tools/studio/build-mac.sh <new-pair>",
+    "python3 -B tools/studio/check_pair.py <door-fixtures>",
+    "python3 -B tools/studio/play_parity.py <pair> --template relay-rules",
+    "python3 -B tools/studio/clean_profile.py <pair> <mac-archive>",
+    "rgb package --source <native-output>",
+    "python3 -B tools/package-rgb.py --source <legacy-output>"
+  ],
+  "publication": "Local development pair with Previous GE16 backup. Main, draft PR 18, owner games, running GE13 and other worktrees unchanged. No publication, hosted CI, paid runners or hardware.",
+  "limitations": [
+    "Rust excerpts use bounded conventional multiline layout. Direct source edits remain available.",
+    "No new live DSL-specific Codex calls. No interactive user evaluation or hosted run for this combined branch."
+  ],
+  "failed_approaches": [
+    "macOS temporary-home symlink rejected by save guard, reran with an owner-only real directory",
+    "Native scope menu lacked an accessible label, replaced with three labeled actions",
+    "Concurrent report lookup raced another Xcode result, reread the individual completed bundles and ran the full suite again"
+  ]
+}

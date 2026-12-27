@@ -1,0 +1,256 @@
+// SPDX-License-Identifier: MIT
+import SwiftUI
+
+struct Level: Decodable {
+  struct Actor: Decodable {
+    let kind: String
+    let x, y, tile: Int
+    let target: String
+    let need, give: UInt8?
+    let text, locked: String?
+  }
+  let name: String?
+  let id: Int?
+  let rows: [String]
+  let objects: [Actor]?
+}
+
+struct World: Decodable {
+  let rooms: [Level]
+  let art: [String]
+  let frames, ticks: Int
+  static func read(_ data: Data) throws -> World {
+    let decoder = JSONDecoder()
+    let world: World
+    if let w = try? decoder.decode(World.self, from: data) {
+      world = w
+    } else {
+      let level = try decoder.decode(Level.self, from: data)
+      world = World(rooms: [level], art: [], frames: 1, ticks: 1)
+    }
+    try ensureStudio(
+      (1...24).contains(world.rooms.count) && (world.art.isEmpty || world.art.count == 72)
+        && world.rooms.allSatisfy {
+          $0.rows.count == 18 && $0.rows.allSatisfy { $0.count == 20 }
+            && ($0.objects ?? []).count <= 8
+            && ($0.objects ?? []).allSatisfy { (0..<20).contains($0.x) && (0..<18).contains($0.y) }
+        } && world.art.allSatisfy { $0.count == 64 }, "Unsupported room or sprite dimensions.")
+    return world
+  }
+  var sentries: [String] {
+    rooms.flatMap { room in
+      (room.objects ?? []).filter { $0.kind == "enemy" }.map {
+        "\(room.name ?? "Room") · (\($0.x), \($0.y))"
+      }
+    }
+  }
+}
+
+struct Author {
+  struct Response: Decodable {
+    let version: Int
+    let bytes: [UInt8]?
+    let pixels: [Int]?
+    let error: String?
+  }
+  static func run(_ data: Data, _ operation: String, _ args: [String: Any]) throws -> (Data, [Int])
+  {
+    var request = args
+    request["bytes"] = [UInt8](data)
+    request["version"] = 1
+    request["op"] = operation
+    let input = try JSONSerialization.data(withJSONObject: request)
+    let output = try Run.execute(
+      Run.helper("rgb-studio"), ["author"], input: input, limit: 1_048_576, timeout: 10)
+    let result = try JSONDecoder().decode(Response.self, from: output)
+    guard result.version == 1, let bytes = result.bytes else {
+      throw StudioError(result.error ?? "Invalid edit.")
+    }
+    return (Data(bytes), result.pixels ?? [])
+  }
+}
+
+extension Project {
+  var world: World? { files[mapFile].flatMap { try? World.read($0) } }
+  var level: Level? {
+    guard let w = world, w.rooms.indices.contains(room) else { return nil }
+    return w.rooms[room]
+  }
+  var actor: Level.Actor? {
+    guard let actors = level?.objects, actors.indices.contains(slot) else { return nil }
+    return actors[slot]
+  }
+  var tilePath: String { files[worldFile] != nil ? worldFile : (tile == 2 ? playerFile : artFile) }
+  func pixels(_ tile: Int, data: [String: Data]? = nil) throws -> [Int] {
+    let data = data ?? files
+    if let bytes = data[worldFile] {
+      let world = try World.read(bytes)
+      try ensureStudio(world.art.indices.contains(tile))
+      return world.art[tile].compactMap(\.wholeNumberValue)
+    }
+    let player = tile == 2
+    guard let bytes = data[player ? playerFile : artFile] else {
+      throw StudioError("Unavailable sprite.")
+    }
+    return try Author.run(bytes, "png", ["width": player ? 8 : 64, "frame": player ? 0 : tile]).1
+  }
+
+  func exportFrame() throws -> Data {
+    let shades = try pixels(tile)
+    try ensureStudio(
+      shades.count == 64 && shades.allSatisfy { (0...3).contains($0) },
+      "The frame requires 64 pixels in shades 0 through 3.")
+    // Export the selected model frame only. Guides and selection are view state.
+    return try Author.run(Data(shades.map(UInt8.init)), "export_frame", [:]).0
+  }
+
+  func asset(
+    _ path: String, _ operation: String, _ args: [String: Any], title: String, description: String
+  ) throws -> ChangeSet {
+    if operation == "terrain" {
+      try ensureStudio(!locked && !settings.terrainLocked, "Unlock terrain first.")
+    }
+    if ["place", "remove"].contains(operation) {
+      try ensureStudio(!settings.actorsLocked, "Unlock actors first.")
+    }
+    guard let data = files[path] else { throw StudioError("Missing asset.") }
+    var input = args
+    input["room"] = room
+    let bytes = try Author.run(data, operation, input).0
+    return try change(title, [path: bytes], details: description)
+  }
+  func move(_ x: Int, room index: Int, slot target: Int) throws -> ChangeSet {
+    try ensureStudio(!settings.actorsLocked, "Unlock actors first.")
+    guard let w = world, w.rooms.indices.contains(index), let actors = w.rooms[index].objects,
+      actors.indices.contains(target), actors[target].kind == "enemy", let bytes = files[worldFile]
+    else { throw StudioError("Select one sentry.") }
+    let actor = actors[target]
+    let result = try Author.run(bytes, "move", ["room": index, "slot": target, "x": x]).0
+    return try change(
+      "Move sentry", [worldFile: result],
+      details:
+        "\(w.rooms[index].name ?? "Room") · row \(actor.y) · patrol \(actor.x)–\(actor.x+2) → \(x)–\(x+2). All other placements stay fixed."
+    )
+  }
+  func askMove() {
+    guard let actor, actor.kind == "enemy", let level, let world,
+      level.rows.indices.contains(actor.y)
+    else { return }
+    let index = room
+    let target = slot
+    let rev = revision
+    let uses = world.sentries.count
+    var packet = Evidence(
+      title: "\(level.name ?? "Room") · Sentry (\(actor.x), \(actor.y))",
+      facts:
+        "Sentry at (\(actor.x), \(actor.y)). The next two squares to its right must be clear. Row \(actor.y) from column zero is \(level.rows[actor.y]). Walls are 1 and 7. Shared frames 36 and 37 and Room::drone affect \(uses) sentries. Never alter shared art or code from this placement.",
+      attachments: [
+        "Occupied cells": (level.objects ?? []).map { "\($0.kind) (\($0.x),\($0.y))" }.joined(
+          separator: ", ")
+      ])
+    packet.change =
+      "Only the starting column of this placement. Return one decimal integer from 0 to 17. If shared changes are needed return EXPAND instead."
+    packet.expand = { [weak self] in
+      guard let self, revision == rev else { throw StudioError("Select the sentry again.") }
+      try verifyDisk()
+      return try artPacket(36, selection: [])
+    }
+    packet.receive = { [weak self] response in
+      guard let self else { return }
+      try ensureStudio(revision == rev)
+      let value = response.trimmingCharacters(in: .whitespacesAndNewlines)
+      if value == "EXPAND" {
+        throw StudioError(
+          "Blink needs shared frames 36–37 and the Rust drawing rule. Decline here or select those resources for a new review."
+        )
+      }
+      guard let x = Int(value), String(x) == value else {
+        throw StudioError("Only an integer column is permitted.")
+      }
+      pending = try move(x, room: index, slot: target)
+    }
+    evidence = withBudget(packet)
+  }
+  func artChange(tile n: Int, points: [[Int]]) throws -> ChangeSet {
+    let relay = files[worldFile] != nil
+    let path = relay ? worldFile : n == 2 ? playerFile : artFile
+    let uses = world?.sentries.count ?? 0
+    let details =
+      "Frame \(n) · \(points.count) selected pixels"
+      + ((n == 36 || n == 37) ? " · \(uses) sentries" : "")
+    var patch = try asset(
+      path, relay ? "art" : "png",
+      ["width": n == 2 ? 8 : 64, "frame": (!relay && n == 2) ? 0 : n, "points": points],
+      title: "Paint frame \(n)", description: details)
+    patch.art = n
+    return patch
+  }
+  func askArt() {
+    handle { evidence = withBudget(try artPacket(tile, selection: selectedPixels)) }
+  }
+  func artPacket(_ n: Int, selection: Set<Int>) throws -> Evidence {
+    let rev = revision
+    let p = try pixels(n)
+    let indices = selection.isEmpty ? Array(0..<64) : selection.sorted()
+    let selected = indices.map { "\($0)=\(p[$0])" }.joined(separator: " ")
+    var packet = Evidence(
+      title: "Frame \(n) · \(indices.count) pixels",
+      facts:
+        "8 × 8. Row-major indices 0–63. Palette 0 white to 3 black. Selected pixels: \(selected)")
+    if [36, 37].contains(n), let w = world, w.art.count == 72 {
+      let adjacent = 73 - n
+      packet.attachments["Shared usages"] = w.sentries.joined(separator: "\n")
+      packet.attachments["Frame \(adjacent) · read-only"] = w.art[adjacent]
+      let lines = text("src/game.rs").components(separatedBy: "\n")
+      if let i = lines.firstIndex(where: { $0.contains("tile: 36") }) {
+        packet.attachments["Drawing rule · read-only"] = lines[
+          max(0, i - 5)..<min(lines.count, i + 4)
+        ].joined(separator: "\n")
+      }
+    }
+    packet.change =
+      "Return only a JSON array of [index,shade] integer pairs for selected pixels. Do not edit other frames."
+    packet.receive = { [weak self] result in
+      guard let self else { return }
+      try ensureStudio(rev == revision)
+      let points = try JSONDecoder().decode([[Int]].self, from: Data(result.utf8))
+      try ensureStudio(
+        !points.isEmpty && points.count <= 64
+          && points.allSatisfy {
+            $0.count == 2 && indices.contains($0[0]) && (0...3).contains($0[1])
+          } && Set(points.map { $0[0] }).count == points.count,
+        "One or more pixels fall outside this selection.")
+      pending = try artChange(tile: n, points: points)
+    }
+    return packet
+  }
+
+  func stroke(_ points: [[Int]]) {
+    handle {
+      try ensureStudio(!locked, "Unlock terrain first.")
+      try apply(
+        asset(
+          mapFile, "terrain", ["points": points], title: "Paint terrain",
+          description: "\(points.count) cells"), reviewed: false)
+    }
+  }
+}
+
+struct SpriteImage: View {
+  let colors: [Int]
+  static let palette: [Color] = [
+    Color(red: 0.91, green: 0.95, blue: 0.8), Color(red: 0.61, green: 0.76, blue: 0.5),
+    Color(red: 0.3, green: 0.5, blue: 0.42), Color(red: 0.09, green: 0.19, blue: 0.19),
+  ]
+  var body: some View {
+    Canvas { ctx, size in
+      let u = size.width / 8
+      for (i, c) in colors.prefix(64).enumerated() where Self.palette.indices.contains(c) {
+        ctx.fill(
+          Path(
+            CGRect(x: CGFloat(i % 8) * u, y: CGFloat(i / 8) * u, width: u + 0.1, height: u + 0.1)),
+          with: .color(Self.palette[c]))
+      }
+    }.aspectRatio(1, contentMode: .fit)
+  }
+}

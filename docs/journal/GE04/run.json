@@ -1,0 +1,40 @@
+{
+  "task_id": "GE04",
+  "run_id": "GE04-20261227",
+  "agent": "Codex",
+  "model": null,
+  "goal": "Observe an immutable image and its game fields together without granting session control.",
+  "hypothesis": "Observe an immutable image and its game fields together without granting session control.",
+  "baseline_commit": "dc3fd98d8eddb98bdaa5e4fcba1633e3dd84460b",
+  "result_commit": null,
+  "result_ref": "task/GE04-pocket-inspection",
+  "start_utc": "2026-12-27 03:54:21 UTC",
+  "end_utc": "2026-12-27 03:56:36 UTC",
+  "wall_seconds": 135,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "environment": {
+    "host": "Darwin arm64 27.3.0",
+    "swift": "6.4.4",
+    "xcode": "27.3",
+    "cargo": "1.100.1",
+    "python": "3.9.6"
+  },
+  "commands": [
+    "cargo build --locked --offline --manifest-path pocket/Cargo.toml -p rgb-pocket-ffi",
+    "tools/studio/Observe.swift via the GE13 verification script",
+    "xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -destination platform=macOS CODE_SIGNING_ALLOWED=NO test"
+  ],
+  "observations": [
+    "Swift bridge exercise found both latches on frame 16 at update 14 with 34 differing doorway pixels and a later crossing",
+    "The first test needed its private export parent, then passed",
+    "Type check passed"
+  ],
+  "outcome": "Swift bridge exercise found both latches on frame 16 at update 14 with 34 differing doorway pixels and a later crossing. The first test needed its private export parent, then passed. Type check passed. Xcode built the app but needed a graphical runner for the suite, rerun tracked in GE13.",
+  "authorizations": "Owner accepted PLAN.md and requested full execution",
+  "publication": "Private development evidence only. No publication.",
+  "benchmarks": null,
+  "review": "See GE13 integration record for follow-up checks and outstanding gates.",
+  "next_action": "GE05 and integration verification"
+}

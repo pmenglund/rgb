@@ -46,12 +46,19 @@ jobs:
           rgb="$HOME/.local/bin/rgb"
           previous=$(readlink "$rgb")
           "$rgb" new --template dungeon old-game
-          sha256sum old-game/play > before.sha
+          "$rgb" new --template relay-rules old-rules
+          sha256sum old-game/play old-rules/play old-rules/src/rules.rs \
+            old-rules/crates/rgb-game/src/rules.rs old-rules/host/quest.rs > before.sha
           native/rgb/tools/rgb install --upgrade
           test "$(readlink "$rgb")" != "$previous"
           "$previous" --help
           "$rgb" install --help | grep -F -- --upgrade
           sha256sum -c before.sha
+          (
+            cd old-rules
+            cargo run --offline --locked --manifest-path tools/rom/Cargo.toml --bin inspect -- --configure
+            cargo test --offline --locked --manifest-path host/Cargo.toml
+          )
 
   install:
     name: install-${{ matrix.host }}
@@ -75,9 +82,15 @@ jobs:
       - name: Select Pocket's host Rust toolchain
         run: |
           version=$(awk -F'"' '/^channel = /{print $2}' pocket/rust-toolchain.toml)
-          rustup toolchain install "$version" --profile minimal
+          rustup toolchain install "$version" --profile minimal --component rustfmt --component clippy
           rustup default "$version"
           rustc -Vv
+      - name: Verify Studio contracts and native editing without credentials
+        run: |
+          for package in tools/rom tools/studio pocket; do
+            cargo fetch --locked --manifest-path "$package/Cargo.toml"
+          done
+          sh tools/studio/verify.sh
       - name: Verify macOS launches RGB Pocket and honors the PyBoy override
         if: matrix.host == 'macos'
         working-directory: tools/native

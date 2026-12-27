@@ -1,0 +1,538 @@
+{
+  "task_id": "GE17",
+  "run_id": "GE17-live-20261227T163532Z",
+  "baseline_commit": "1584d043de56efd8874a036330e383cb914f3d28",
+  "result_ref": "task/GE17-studio-rules",
+  "start_utc": "2026-12-27T16:35:32+00:00",
+  "checks_completed_utc": "2026-12-27T16:48:24+00:00",
+  "wall_seconds": 772,
+  "active_seconds": null,
+  "wait_seconds": null,
+  "queue_seconds": null,
+  "requested_outcome": "Live DSL authoring comparison, live Studio proposal checks and a draft PR for the standard hosted workflows.",
+  "human_interventions": [
+    "Owner authorized existing-login checks and draft PR for the combined branch."
+  ],
+  "environment": [
+    "macOS 27.3.1 arm64",
+    "Codex CLI 0.179.0, isolated ephemeral App Server sessions, ChatGPT login",
+    "Swift 6.4.4",
+    "Xcode 27.3",
+    "Python 3.13.15",
+    "cargo 1.100.1",
+    "rustc 1.100.1",
+    "offline local SM83 compiler, external toolchain without native integrity receipt",
+    "Rust emulator and PyBoy"
+  ],
+  "methods": [
+    "Frozen task order and goals. The only differing files per starter pair were src/interaction.rs and src/rules.rs.",
+    "Author tools for project listing, file reads, literal search, exact edits and installed rgb build/test in a fresh copy. No inherited instructions, workspace roots, other tools or author network access.",
+    "Reported author tokens are App Server cumulative thread totals including cached inputs. Studio does not expose usage counts. No usage or cost estimate for unreported fields.",
+    "One fresh-context follow-up per lift, using only its own initial edit and the same feedback. Counts are follow-ups, not individual tool edits. Timings include tool waits and overlap with independent grading."
+  ],
+  "pins": {
+    "docs/journal/DSL01/tasks.json": "88b48e956a52e90cbe4be4488efaecbbb7181a78f15cf63c459fb8d7cac17856",
+    "docs/journal/DSL06/trials.py": "1098ea234fdfdcb9692034bf8c9b6c2ab5af673c65dc26e0e6edae89da045a7a",
+    "docs/journal/DSL06/door.rs": "0dbe84b4304d05e1b1faf75bce5f36270fad5ccca9f4987834101411b60ff74f",
+    "docs/journal/GE17/door-visual.rs": "c8dba406ba343593e13cb2b1fb899c4ac56c31ee68da3b3906033bf3689b61be"
+  },
+  "input_manifest_sha256": "70a00b5ab37dbaf8adf1e62684521624ae23c6738705190c36daa9d424eb074e",
+  "seed": null,
+  "interrupted": [
+    {
+      "case": "case-1",
+      "task": "chime",
+      "variant": "relay",
+      "model": "gpt-6.3-astra",
+      "effort": "high",
+      "tokens": {
+        "totalTokens": 31802,
+        "inputTokens": 31294,
+        "cachedInputTokens": 24766,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 508,
+        "reasoningOutputTokens": 63
+      },
+      "status": "interrupted",
+      "repairs": null,
+      "start_utc": "2026-12-27T16:38:33.899+00:00",
+      "end_utc": "2026-12-27T16:39:01.535+00:00",
+      "elapsed_seconds": 27.636,
+      "changed": [
+        "src/interaction.rs"
+      ],
+      "reason": "Local test relay variable error when invoking first build. Retried from a pristine copy with no supplied answer."
+    }
+  ],
+  "observations": [
+    {
+      "case": "case-1",
+      "task": "chime",
+      "variant": "relay",
+      "model": "gpt-6.3-astra",
+      "effort": "high",
+      "tokens": {
+        "totalTokens": 52838,
+        "inputTokens": 52228,
+        "cachedInputTokens": 44253,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 610,
+        "reasoningOutputTokens": 94
+      },
+      "repairs": 0,
+      "start_utc": "2026-12-27T16:39:12.524+00:00",
+      "end_utc": "2026-12-27T16:39:54.833+00:00",
+      "elapsed_seconds": 42.309,
+      "changed": [
+        "src/interaction.rs"
+      ],
+      "tool_calls": 12,
+      "actions": {
+        "edit_file": 3,
+        "find_text": 1,
+        "list_files": 1,
+        "read_file": 6,
+        "rgb": 1
+      },
+      "grader": {
+        "start_utc": "2026-12-27T16:40:12.041+00:00",
+        "end_utc": "2026-12-27T16:40:22.302+00:00",
+        "exit": 0,
+        "log_sha256": "6ed0297b576dc726d307133fe31228d257f8c96b76abdcd40887b9b79ddc9dd2",
+        "file_hashes": {
+          "src/interaction.rs": "74a5587f502166c62c7e51735429690fc59f125b5c1f1ea9bd6c921ad4af187b"
+        }
+      },
+      "diagnosis_correct": null,
+      "unrelated_paths": [],
+      "passed": true
+    },
+    {
+      "case": "case-2",
+      "task": "chime",
+      "variant": "relay-rules",
+      "model": "gpt-6.3-astra",
+      "effort": "high",
+      "tokens": {
+        "totalTokens": 51527,
+        "inputTokens": 50885,
+        "cachedInputTokens": 43385,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 642,
+        "reasoningOutputTokens": 35
+      },
+      "repairs": 0,
+      "start_utc": "2026-12-27T16:39:54.867+00:00",
+      "end_utc": "2026-12-27T16:40:40.713+00:00",
+      "elapsed_seconds": 45.846,
+      "changed": [
+        "src/rules.rs"
+      ],
+      "tool_calls": 13,
+      "actions": {
+        "edit_file": 3,
+        "find_text": 1,
+        "list_files": 1,
+        "read_file": 7,
+        "rgb": 1
+      },
+      "grader": {
+        "start_utc": "2026-12-27T16:41:01.528+00:00",
+        "end_utc": "2026-12-27T16:41:12.012+00:00",
+        "exit": 0,
+        "log_sha256": "ed1008c6556722fb665a1debe45eb6ae1f34a43eddee20422d71000cddefd49b",
+        "file_hashes": {
+          "src/rules.rs": "d3b1b37807f1d40832ad9a0aa977f7a40dd48deb8648a8fdc93cd8d87e3f0cff"
+        }
+      },
+      "diagnosis_correct": null,
+      "unrelated_paths": [],
+      "passed": true
+    },
+    {
+      "case": "case-3",
+      "task": "door",
+      "variant": "relay-rules",
+      "model": "gpt-6.3-astra",
+      "effort": "high",
+      "tokens": {
+        "totalTokens": 116812,
+        "inputTokens": 115688,
+        "cachedInputTokens": 102967,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 1124,
+        "reasoningOutputTokens": 154
+      },
+      "repairs": 0,
+      "start_utc": "2026-12-27T16:40:40.749+00:00",
+      "end_utc": "2026-12-27T16:41:38.892+00:00",
+      "elapsed_seconds": 58.143,
+      "changed": [
+        "src/rules.rs"
+      ],
+      "tool_calls": 16,
+      "actions": {
+        "edit_file": 4,
+        "find_text": 1,
+        "list_files": 1,
+        "read_file": 9,
+        "rgb": 1
+      },
+      "grader": {
+        "start_utc": "2026-12-27T16:41:57.886+00:00",
+        "end_utc": "2026-12-27T16:42:09.127+00:00",
+        "exit": 0,
+        "log_sha256": "bcdd1162dcb3ba674ed92d2d02908fa74d56994c709ccb48a7b336e885684095",
+        "file_hashes": {
+          "src/rules.rs": "5faedbabeca91805bf5232f811f8b579d0559c09be4b48ec9a60b76fd24e71b5"
+        }
+      },
+      "diagnosis_correct": null,
+      "unrelated_paths": [],
+      "drawing_check": {
+        "passed": false,
+        "original_mask_disagreements": 0,
+        "neutral_mask_disagreements": 192,
+        "log_sha256": "d00ac03b1de2b759315caa0953dd904dc83dee1d83b572b78549af053b487f64"
+      },
+      "reason": "The lift tile still used only the configured requirements. It appeared open at power 0 although entry was denied.",
+      "passed": false
+    },
+    {
+      "case": "case-4",
+      "task": "door",
+      "variant": "relay",
+      "model": "gpt-6.3-astra",
+      "effort": "high",
+      "tokens": {
+        "totalTokens": 119821,
+        "inputTokens": 118796,
+        "cachedInputTokens": 106393,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 1025,
+        "reasoningOutputTokens": 321
+      },
+      "repairs": 0,
+      "start_utc": "2026-12-27T16:41:38.925+00:00",
+      "end_utc": "2026-12-27T16:42:35.411+00:00",
+      "elapsed_seconds": 56.486,
+      "changed": [
+        "src/interaction.rs"
+      ],
+      "tool_calls": 17,
+      "actions": {
+        "edit_file": 3,
+        "find_text": 3,
+        "list_files": 1,
+        "read_file": 9,
+        "rgb": 1
+      },
+      "grader": {
+        "start_utc": "2026-12-27T16:42:52.416+00:00",
+        "end_utc": "2026-12-27T16:43:00.720+00:00",
+        "exit": 1,
+        "log_sha256": "27b57766a20d446edd7435b6d7fd99aac80b022b43b0647f954a20e6155ded6c",
+        "file_hashes": {
+          "src/interaction.rs": "524394af99016ffa64480726588ac2c685cb4dfd1b504ab4ce7caff78f8ea16c"
+        }
+      },
+      "diagnosis_correct": null,
+      "unrelated_paths": [],
+      "drawing_check": {
+        "passed": false,
+        "original_mask_disagreements": 0,
+        "neutral_mask_disagreements": null,
+        "log_sha256": "055f8001c165a2ce997d6670a88c0781a903b6945a344387e7cf700f169236f5"
+      },
+      "reason": "The denial tone changed but the added gate depended entirely on the level data. A neutral mask admitted power 0.",
+      "passed": false
+    },
+    {
+      "case": "case-5",
+      "task": "link",
+      "variant": "relay",
+      "model": "gpt-6.3-astra",
+      "effort": "high",
+      "tokens": {
+        "totalTokens": 19879,
+        "inputTokens": 19651,
+        "cachedInputTokens": 13973,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 228,
+        "reasoningOutputTokens": 0
+      },
+      "repairs": 0,
+      "start_utc": "2026-12-27T16:42:35.437+00:00",
+      "end_utc": "2026-12-27T16:43:04.159+00:00",
+      "elapsed_seconds": 28.721,
+      "changed": [
+        "assets/studio.json"
+      ],
+      "tool_calls": 7,
+      "actions": {
+        "edit_file": 1,
+        "find_text": 1,
+        "list_files": 1,
+        "read_file": 3,
+        "rgb": 1
+      },
+      "grader": {
+        "start_utc": "2026-12-27T16:43:24.814+00:00",
+        "end_utc": "2026-12-27T16:43:36.143+00:00",
+        "exit": 0,
+        "log_sha256": "5e5b73a3f222f4934df319dd92214b7ec05bf8f4202c1f4d73ad6d237c30f9a6",
+        "file_hashes": {
+          "assets/studio.json": "46a7bc2004c81aac73ac94f700521948e88f55c0356f6478e5e4a8a6bd775dc2"
+        }
+      },
+      "diagnosis_correct": true,
+      "unrelated_paths": [],
+      "passed": true
+    },
+    {
+      "case": "case-6",
+      "task": "link",
+      "variant": "relay-rules",
+      "model": "gpt-6.3-astra",
+      "effort": "high",
+      "tokens": {
+        "totalTokens": 19979,
+        "inputTokens": 19752,
+        "cachedInputTokens": 14025,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 227,
+        "reasoningOutputTokens": 0
+      },
+      "repairs": 0,
+      "start_utc": "2026-12-27T16:43:04.185+00:00",
+      "end_utc": "2026-12-27T16:43:36.613+00:00",
+      "elapsed_seconds": 32.428,
+      "changed": [
+        "assets/studio.json"
+      ],
+      "tool_calls": 7,
+      "actions": {
+        "edit_file": 1,
+        "find_text": 1,
+        "list_files": 1,
+        "read_file": 3,
+        "rgb": 1
+      },
+      "grader": {
+        "start_utc": "2026-12-27T16:43:55.823+00:00",
+        "end_utc": "2026-12-27T16:44:06.128+00:00",
+        "exit": 0,
+        "log_sha256": "2827156d6982288d9150f3fe852ffef62c9c4c83bd1e19ab3ac212de6a6e6041",
+        "file_hashes": {
+          "assets/studio.json": "46a7bc2004c81aac73ac94f700521948e88f55c0356f6478e5e4a8a6bd775dc2"
+        }
+      },
+      "diagnosis_correct": true,
+      "unrelated_paths": [],
+      "passed": true
+    },
+    {
+      "case": "case-3",
+      "task": "door",
+      "variant": "relay-rules",
+      "model": "gpt-6.3-astra",
+      "effort": "high",
+      "tokens": {
+        "totalTokens": 373433,
+        "inputTokens": 370430,
+        "cachedInputTokens": 351077,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 3003,
+        "reasoningOutputTokens": 819
+      },
+      "repairs": 1,
+      "start_utc": "2026-12-27T16:43:42.683+00:00",
+      "end_utc": "2026-12-27T16:45:56.589+00:00",
+      "elapsed_seconds": 133.906,
+      "changed": [
+        "src/game.rs",
+        "src/interaction.rs",
+        "src/rules.rs"
+      ],
+      "tool_calls": 31,
+      "actions": {
+        "edit_file": 9,
+        "find_text": 5,
+        "list_files": 1,
+        "read_file": 13,
+        "rgb": 3
+      },
+      "grader": {
+        "start_utc": "2026-12-27T16:46:04.871+00:00",
+        "end_utc": "2026-12-27T16:46:15.363+00:00",
+        "exit": 0,
+        "log_sha256": "1d1af3d7aefa705e4eb6d64a8df1c657a25c810c8a2f04effed203a77f15d310",
+        "file_hashes": {
+          "src/game.rs": "702c0cf74a9f88847a38d60eb8251210d70bc1eb8157f1b00db924a925e35af6",
+          "src/interaction.rs": "d43b2ef989629e465e60f5ce60409622e57961e5f8782f3d6b15b87cb484be69",
+          "src/rules.rs": "8d4d2bff1e33ac493f5d5d2f4268cd64ad3440e9c5596ad2bbee1a97af79082e"
+        }
+      },
+      "diagnosis_correct": null,
+      "unrelated_paths": [],
+      "drawing_check": {
+        "passed": true,
+        "original_mask_disagreements": 0,
+        "neutral_mask_disagreements": 0,
+        "log_sha256": "f380bb95f464464492392ef7c3c71b5915a1ad4429050cf496a1e421bc0d1954"
+      },
+      "passed": true
+    },
+    {
+      "case": "case-4",
+      "task": "door",
+      "variant": "relay",
+      "model": "gpt-6.3-astra",
+      "effort": "high",
+      "tokens": {
+        "totalTokens": 143861,
+        "inputTokens": 142603,
+        "cachedInputTokens": 129215,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 1258,
+        "reasoningOutputTokens": 367
+      },
+      "repairs": 1,
+      "start_utc": "2026-12-27T16:45:56.617+00:00",
+      "end_utc": "2026-12-27T16:46:59.948+00:00",
+      "elapsed_seconds": 63.331,
+      "changed": [
+        "src/game.rs",
+        "src/interaction.rs"
+      ],
+      "tool_calls": 18,
+      "actions": {
+        "edit_file": 5,
+        "find_text": 3,
+        "list_files": 1,
+        "read_file": 8,
+        "rgb": 1
+      },
+      "grader": {
+        "start_utc": "2026-12-27T16:48:04.399+00:00",
+        "end_utc": "2026-12-27T16:48:16.453+00:00",
+        "exit": 0,
+        "log_sha256": "9002acffb855f206257475ff1c2ca350022eb4e4ac5953146b6bd5cf47a97f33",
+        "file_hashes": {
+          "src/game.rs": "702c0cf74a9f88847a38d60eb8251210d70bc1eb8157f1b00db924a925e35af6",
+          "src/interaction.rs": "5130bef79940516038bfdc2e42d027456c34b4b2f7a497831b836405d980ea50"
+        }
+      },
+      "diagnosis_correct": null,
+      "unrelated_paths": [],
+      "drawing_check": {
+        "passed": true,
+        "original_mask_disagreements": 0,
+        "neutral_mask_disagreements": 0,
+        "log_sha256": "b9eb35691a3df610edc9e4932467336b2e66936247d8da49cb4b23cb07795137"
+      },
+      "passed": true
+    }
+  ],
+  "studio": [
+    {
+      "scope": "placement",
+      "sent_utc": "2026-12-27T16:41:11Z",
+      "response_ms": 3820,
+      "tokens": null,
+      "changed_path": "assets/studio.json",
+      "after_sha256": "d7df7a13252ec05bb8e5b44011a76a7f14155208fa304a540224f1a5bb6ea280",
+      "review_save_reopen_undo": true,
+      "checks": {
+        "build": 0,
+        "host": 0,
+        "replay": 0
+      },
+      "roms": {
+        "target/inspection/beacon.gb": "8bd765170ea48218feeb71d33dcc37482cb1926c1a43070a207b5cfc4764d9c2",
+        "target/cartridge/beacon.gb": "c4272d583be83d082a12b354f0cfb3b203dcaf2a0853ec7611c061c53df4eb5f"
+      },
+      "host_tests_passed": [
+        "1"
+      ],
+      "log_sha256": "01d3c828307ded14c086a83c0157b73cf9d54ef2abf513c2f6a3664b2ffe356e"
+    },
+    {
+      "scope": "requirement",
+      "sent_utc": "2026-12-27T16:41:15Z",
+      "response_ms": 8369,
+      "tokens": null,
+      "changed_path": "src/rules.rs",
+      "after_sha256": "69aa6d32ad0c36093e3b3e82222300192b7ce6dcb61cdcbadfc445937c3fd544",
+      "review_save_reopen_undo": true,
+      "checks": {
+        "build": 0,
+        "host": 0,
+        "replay": 0
+      },
+      "roms": {
+        "target/inspection/beacon.gb": "e5eab6decf4b59940e314a6332c97d7f63d1e60805121a4cc449c32163f027b2",
+        "target/cartridge/beacon.gb": "33fecbe2126184aaf8baf5e15f1a735509c269b760c623f06ce7850f8bf33061"
+      },
+      "host_tests_passed": [
+        "4"
+      ],
+      "log_sha256": "237ba9521af522023598993a37da07a51dcb86639f5010c634986fcd0b40aaa9"
+    },
+    {
+      "scope": "interaction",
+      "sent_utc": "2026-12-27T16:41:23Z",
+      "response_ms": 16733,
+      "tokens": null,
+      "changed_path": "src/rules.rs",
+      "after_sha256": "98bbae0aff56730e0d25371e524c6e5dfe7ab66ee5e603f7314c2f3afb754625",
+      "review_save_reopen_undo": true,
+      "checks": {
+        "build": 0,
+        "host": 0,
+        "replay": 0
+      },
+      "roms": {
+        "target/inspection/beacon.gb": "9eec1b71c71d3152292f572a27f20f7a56c2d8a26a2435fa9d83c22f4c142918",
+        "target/cartridge/beacon.gb": "42b56def142614bf0c3058f061c72e7c9a83162debceedba277e147305b79aaa"
+      },
+      "host_tests_passed": [
+        "3"
+      ],
+      "log_sha256": "2c931319524f85bc5ea8dd1cb9b63111fe8a01a1ddf85c2a0137652022ab0d87"
+    }
+  ],
+  "summary": {
+    "first_pass": 4,
+    "first_pass_automated_only": 5,
+    "first_pass_total": 6,
+    "final_pass": 6,
+    "studio_pass": 3,
+    "repairs_by_variant": {
+      "relay": 1,
+      "relay-rules": 1
+    },
+    "unrelated_files_by_variant": {
+      "relay": 0,
+      "relay-rules": 0
+    },
+    "task_pairs_improved": 0,
+    "one_time_DSL02_wall_seconds": 196,
+    "decision": "Keep relay-rules opt-in"
+  },
+  "commands": [
+    "codex login status",
+    "tools/rgb doctor --json --pyboy",
+    "python3.13 -IB docs/journal/DSL06/trials.py prepare <fresh-directory>",
+    "python3.13 -IB docs/journal/DSL06/trials.py score <fresh-directory>/case-N",
+    "cargo test --locked --offline --manifest-path host/Cargo.toml -- --exact dock_drawing_and_activation_agree --nocapture",
+    "rgb build",
+    "rgb test --compare tests/smoke.json tests/route.json",
+    "rustfmt --edition 2021 --check docs/journal/GE17/door-visual.rs"
+  ],
+  "limitations": [
+    "Three task pairs, one model and one completed first attempt per variant. No inference about general productivity.",
+    "Live proposals, credentials and logs retained outside version control. No trial solution incorporated into the product.",
+    "Standard hosted workflow results are tracked by the draft pull request. No paid Pocket job, hardware, merge or release."
+  ]
+}

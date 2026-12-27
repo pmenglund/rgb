@@ -1,0 +1,43 @@
+{
+  "task_id": "GE12",
+  "run_id": "GE12-20261227",
+  "agent": "Codex",
+  "model": null,
+  "goal": "Report timing, sizes, OAM and tile-map pressure with comparable route identity and optional reviewed context.",
+  "hypothesis": "Report timing, sizes, OAM and tile-map pressure with comparable route identity and optional reviewed context.",
+  "baseline_commit": "2a12f5aa66db2e0d1b1f801d1d7c96f132799d79",
+  "result_commit": null,
+  "result_ref": "task/GE12-cartridge-budget",
+  "start_utc": "2026-12-27 04:22:06 UTC",
+  "end_utc": "2026-12-27 04:25:42 UTC",
+  "wall_seconds": 216,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "environment": {
+    "host": "Darwin arm64 27.3.0",
+    "swift": "6.4.4",
+    "xcode": "27.3",
+    "cargo": "1.100.1",
+    "python": "3.9.6"
+  },
+  "commands": [
+    "cargo test --locked --offline --manifest-path tools/studio/Cargo.toml",
+    "cargo clippy --locked --offline --all-targets --manifest-path tools/studio/Cargo.toml -- -D warnings",
+    "python3 -B tools/studio/crowd.py tools/native/target/debug/rgb",
+    "rgb stats --scenario tests/route.json --json",
+    "rgb stats --frames 120 --json",
+    "xcodebuild -scheme RGBStudio test"
+  ],
+  "observations": [
+    "Real crowd builds measured 10, 11, 10 sprites on line 40 with exact contributors, matching first and last reports",
+    "The 30-period route e710143d11e650be5182904aebe649c403cbd5272ab053c3bfeb84ae5bf45a9d produced ROMs 7d8f3315e2a6534ba91f0c59b3040b8ba1465f6da0d7890a3777cd9e032ada23 and 070327e6fb4c2527f430f7b109323423922228b0ec486dbdb160a21707720284",
+    "A saved edited relay scenario measured 2982 periods in inspection and a separate preview ran 120 pictures"
+  ],
+  "outcome": "Real crowd builds measured 10, 11, 10 sprites on line 40 with exact contributors, matching first and last reports. The 30-period route e710143d11e650be5182904aebe649c403cbd5272ab053c3bfeb84ae5bf45a9d produced ROMs 7d8f3315e2a6534ba91f0c59b3040b8ba1465f6da0d7890a3777cd9e032ada23 and 070327e6fb4c2527f430f7b109323423922228b0ec486dbdb160a21707720284. A saved edited relay scenario measured 2982 periods in inspection and a separate preview ran 120 pictures. Tests rejected route and mode mismatches and retained unknown fields. Switched-bank usage and general object attribution remain limited to known tile references.",
+  "authorizations": "Owner accepted PLAN.md and requested full execution",
+  "publication": "Private development evidence only. No publication.",
+  "benchmarks": null,
+  "review": "See GE13 integration record for follow-up checks and outstanding gates.",
+  "next_action": "GE13 and integration verification"
+}

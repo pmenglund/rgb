@@ -3,6 +3,8 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+pub mod rules;
+
 use rgb_hal::{FrameIo, VideoAddress, VideoWrite};
 
 #[derive(Clone, Copy)]

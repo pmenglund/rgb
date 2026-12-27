@@ -1,0 +1,110 @@
+{
+  "task_id": "GE01",
+  "run_id": "20261227T013132Z",
+  "branch": "task/GE01-studio-spec",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "ce5ddf92057a63c5a03dd1beab379a02908448d4",
+  "accepted_commit": "2d97c86e20f2d5588c9f09e0272113bc16f09ee0",
+  "result_commit": "bbc3155fe9b2929f7883c43b8c91bba32949ed4c",
+  "start_utc": "2026-12-27T01:31:32Z",
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "environment": {
+    "host": "Darwin 27.3.0 arm64",
+    "git": "2.54.0 (Apple Git-157)",
+    "python": "3.9.6",
+    "cargo": "1.100.1"
+  },
+  "goal": "Record acceptance without altering the reviewed intent body. Draft observable Studio requirements for owner review.",
+  "hypothesis": "A shared selection and a matching Pocket capture support a read-only question, a proposed edit and a separate verification run.",
+  "inputs": [
+    "docs/initiatives/rgb-studio/INTENT.md",
+    "docs/initiatives/rgb-pocket/SPEC.md",
+    "pocket/session/src/inspection.rs",
+    "pocket/session/src/replay.rs",
+    "pocket/session/tests/inspection.rs",
+    "tools/native/src/project.rs",
+    "tools/rom/src/studio.rs",
+    "tools/studio/src/lib.rs",
+    "examples/pressure-plate-rom/templates/relay/assets/studio.json"
+  ],
+  "reviewed_sha256": "3f5a4ce67ee82d915a2feb8c2f88f680817d7c795dde70f7be3c05c7a76aa36e",
+  "accepted_sha256": "2e849e77dcaba5d78243872ff4e8d39e4ac637b0f38584897789c41f711df8af",
+  "commands": [
+    "git status --short --branch",
+    "git diff --stat",
+    "git diff --cached --stat",
+    "git diff ce5ddf9 2d97c86 -- docs/initiatives/rgb-studio/INTENT.md",
+    "python3 -B tools/test-inspection-contract.py && cargo build --offline --locked --manifest-path tools/rom/Cargo.toml --bin inspect && cargo test --offline --locked --manifest-path tools/rom/Cargo.toml --lib studio:: && mkdir -p target/GE01 && RGB_POCKET_FIXTURES=\"$FIXTURE_ROOT\" RGB_INSPECT_EVIDENCE=\"$PWD/target/GE01\" cargo test --offline --locked --manifest-path pocket/Cargo.toml -p rgb-pocket-session --test inspection -- --ignored --exact transition",
+    "python3 -B - <<'PY'\nimport hashlib,json,subprocess\nfrom pathlib import Path\nevidence=Path(\"target/GE01\")\nprevious=json.loads(Path(\"docs/journal/RP04/20261209T043345Z.json\").read_text())[\"results\"][\"games\"]\nfor role, image in [(\"named\",\"control\"),(\"faulty\",\"skipped-redraw\")]:\n    rows=json.loads((evidence/(role+\".json\")).read_text())\n    row=next(r for r in rows if r[\"game\"].get(\"objects\",{}).get(\"door\",{}).get(\"open\",{}).get(\"value\"))\n    assert row[\"frame\"]==previous[role][\"first_open_frame\"]==16\n    assert row[\"game\"][\"game_update\"]==14\n    assert [row[\"game\"][\"objects\"][\"player\"][k][\"value\"] for k in (\"x\",\"y\")]==[7,9]\n    png=Path(\"docs/journal/P05\")/image/\"on-plate.png\"\n    pixels=subprocess.check_output([\"tools/rom/target/debug/inspect\",\"--pixels\",png])\n    assert row[\"rgb\"]==hashlib.sha256(pixels).hexdigest()==previous[role][\"first_open_rgb\"]\n    print(role,row[\"frame\"],row[\"rgb\"])\nPY\npython3 - <<'PY'\nfrom pathlib import Path\nimport json, subprocess\nworld = json.loads(Path('examples/pressure-plate-rom/templates/relay/assets/studio.json').read_text())\nenemies = [(r[\"name\"],obj[\"x\"],obj[\"y\"]) for r in world[\"rooms\"] for obj in r[\"objects\"] if obj[\"kind\"]==\"enemy\"]\nassert sum(p[1:]==(7,11) for p in enemies)==9 and len(enemies)==14\nroom = world['rooms'][1]\nsentry = room['objects'][4]\nassert room['name']=='Intake' and (sentry[\"kind\"],sentry[\"x\"],sentry[\"y\"])==('enemy',7,11)\nprint('14 sentries, 9 at (7,11). Intake at /rooms/1/objects/4.')\nfor x in (7,8,14):\n    sentry['x']=x\n    run=subprocess.run(['tools/rom/target/debug/inspect','--check-studio'],input=json.dumps(world),text=True,capture_output=True)\n    print('x',x,'exit',run.returncode,run.stderr.strip())\n    if x==14:\n        assert run.returncode != 0 and 'two clear cells' in run.stderr\n    else:\n        assert run.returncode==0\nPY",
+    "python3 -B - <<'PY'\nfrom pathlib import Path\nimport json,hashlib\nbase=Path('target/GE01')\nshots=[]\nfor kind in ['named','faulty']:\n    draws=json.loads((base/(kind+'.json')).read_text())\n    fields=lambda n: next(item for item in draws if item['frame']==n)['game']['objects']\n    assert fields(15)['door']['open']['value']==False and fields(16)['door']['open']['value']==True\n    replay=json.loads((base/kind/'replay.json').read_text())\n    shots.append(replay)\n    print(kind,replay['rom_sha256'],replay['descriptor_sha256'])\nassert shots[0]['inputs']==shots[1]['inputs'] and shots[0]['startup_profile']==shots[1]['startup_profile']\nassert all(shots[0][key]!=shots[1][key] for key in ['rom_sha256','descriptor_sha256'])\nprint('Input timing and profile match across distinct builds.')\nPY",
+    "git diff --cached --check",
+    "python3 -B - <<'PY'\nfrom pathlib import Path\nimport re,hashlib,subprocess\np=Path('docs/initiatives/rgb-studio/SPEC.md')\ns=p.read_text()\nsource=p.with_name('INTENT.md')\ndigest=hashlib.sha256(source.read_bytes()).hexdigest()\nassert digest=='2e849e77dcaba5d78243872ff4e8d39e4ac637b0f38584897789c41f711df8af' and digest in s\nassert '| Status | accepted |' in source.read_text() and '| Status | Draft for review |' in s\nassert source.read_bytes().split(b'## Why we want this')[1]==subprocess.check_output(['git','show','ce5ddf9:'+str(source)]).split(b'## Why we want this')[1]\nassert s.endswith('\\n') and all(line==line.rstrip() for line in s.splitlines())\nassert '## How we’ll know it works' in source.read_text()\nfor doc in [p,Path('docs/journal/GE01/PROGRESS.md')]:\n    targets=re.findall(r'\\]\\(([^)]+)\\)',doc.read_text())\n    for target in targets:\n        if not target.startswith('https:'): assert (doc.parent/target.split('#')[0]).is_file(),target\n    print(doc,len(targets),'links')\nwidth=None\nfor line in s.splitlines():\n    if line.startswith('|'):\n        if width is None: width=line.count('|')\n        assert width==line.count('|') and line.endswith('|'),line\n    else: width=None\nids=re.findall(r'(?:^### |^\\| \\*\\*)R(\\d+) ·',s,re.M)\nassert ids==[str(i) for i in range(1,13)],ids\ntrace=s.split('## Acceptance and evidence')[1].split('**Offline checks.**')[0]\ndef cover(pattern):\n    return {n for a,b in re.findall(pattern,trace) for n in range(int(a),int(b or a)+1)}\nassert cover(r'Editing checks? (\\d+)(?:–(\\d+))?')==set(range(1,9))\nassert cover(r'R(\\d+)(?:–R(\\d+))?')==set(range(1,13))\nprint('Reviewed intent body and digest preserved, 12 requirements mapped to the demonstration and all 8 checks. Tables and whitespace OK.')\nPY"
+  ],
+  "reproduction": "From the spec branch, set FIXTURE_ROOT to the prepared Pocket fixture directory containing pressure-plate.gb and inspection/. Use a fresh target/GE01 for each run.",
+  "attempts": [
+    "Matched the reviewed SHA-256, updated three metadata fields and compared the body byte for byte. Used the repository's RGB Pocket specification format because sdlc-spec was unavailable.",
+    "Verified the examples offline using the existing compiler and headless Pocket session tests. No editor implementation was attempted."
+  ],
+  "failures": [],
+  "human_interventions": [
+    "Martin Englund accepted the Studio intent and requested a draft specification."
+  ],
+  "checks": {
+    "intent_body_preserved": true,
+    "published_inspection_records": "pass",
+    "world_compiler_unit_tests": 2,
+    "sentry_check": "Fourteen sentries, nine at (7,11). Intake columns 7 and 8 accepted and column 14 rejected as expected.",
+    "pocket_transition": "pass",
+    "frames": {
+      "named": {
+        "rom_sha256": "784193c17b4f9cc9bded628e2e1fe7ad98e274c376ac3aa2f115ebc4f620bb23",
+        "descriptor_sha256": "cde85b783c98cec033beeb990e6994ac1a164cc2d2836b6c495dd5f8f7f66cf1",
+        "engine_revision": "964a2498f6d2caec8661139659d1a1baae32b6c8b27041036149bd87f0d0653c",
+        "startup_profile": "dmg-entry-v1",
+        "frame": 16,
+        "game_update": 14,
+        "door_open": true,
+        "rgb_sha256": "eddfb10341e47b74778df32a8ab2419c097f9c2f024c3845da26def66dece2a8"
+      },
+      "faulty": {
+        "rom_sha256": "ed6b37aca21b7345df4133c60849d8852b8984051cfadead62d72dd4c378cda3",
+        "descriptor_sha256": "8801e7b16fecbc11474485d436ce34ea4eae9e5a81fb726bec0182fe11e50702",
+        "engine_revision": "964a2498f6d2caec8661139659d1a1baae32b6c8b27041036149bd87f0d0653c",
+        "startup_profile": "dmg-entry-v1",
+        "frame": 16,
+        "game_update": 14,
+        "door_open": true,
+        "rgb_sha256": "dd4a2ee0339fa7cf2117daa947625e1272b9138ccc20dcc09ccd1c1daa173348"
+      }
+    },
+    "replay": "Both input sequences and startup profiles match. Distinct ROM and descriptor identities. Both door states switch from false to true at frame 16.",
+    "spec": "Twelve requirements mapped to the first demonstration and all eight editing checks. Verified internal references and metadata.",
+    "hosted_ci": null,
+    "hardware": null,
+    "benchmarks": null
+  },
+  "observations": [
+    "The frame showing an open latch can still contain bars. A useful answer needs the pixels and the object state together.",
+    "Strict replay validation applies to the original build. Comparing a repair needs a separate run with matching inputs.",
+    "A sprite-only picker would miss the door on the background layer."
+  ],
+  "publication": "Local review only. No ROMs, private session logs, live requests or external publication.",
+  "next_action": "Owner review of SPEC.md. Planning and implementation are separate stages.",
+  "artifact": {
+    "path": "docs/initiatives/rgb-studio/SPEC.md",
+    "sha256": "0abbf71ab415c80f76c67afb072e8e72c347c1d027f38fe7a448797f11e911a8"
+  },
+  "review": {
+    "explorer": "Confirmed differences between a generated starter and a repository inspection fixture.",
+    "ux": "Made Open in RGB Studio independent of asking Codex and added a disconnected handoff check. Resolved on recheck.",
+    "security": "Constrained source reads and added tests for excluded data, isolated child processes and observer capabilities. Resolved on recheck.",
+    "qa": "Added explicit manifest and reference project expectations, cold boot comparison, scaled hit testing, Mac tool recovery and offline semantics. Resolved on recheck."
+  },
+  "end_utc": "2026-12-27T01:38:52Z",
+  "wall_seconds": 440,
+  "measurement": "Through the draft commit, excluding the final journal commit.",
+  "outcome": "Accepted intent preserved and SPEC.md committed as draft. Current compiler and Pocket fixture checks passed. Native Studio and live Codex acceptance are future work."
+}

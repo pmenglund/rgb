@@ -30,9 +30,9 @@ impl World {
         self.room(id)[2..STRIDE].as_chunks::<10>().0
     }
 }
-fn powered(obj: &[u8; 10], power: u8) -> bool {
-    power & obj[4] == obj[4] && (!matches!(obj[0], DOOR | BEACON) || power & obj[5] == 0)
-}
+#[path = "interaction.rs"]
+mod interaction;
+use interaction::powered;
 
 pub struct Room<'a> {
     world: &'a World,
@@ -44,6 +44,8 @@ pub struct Room<'a> {
     pub page: u8,
     initial: u8,
     clock: u8,
+    #[cfg(rgb_inspect)]
+    pub lifetime: u16,
     delay: u8,
     reload: bool,
     dirty: bool,
@@ -60,6 +62,8 @@ impl<'a> Room<'a> {
             hits: 0,
             page: 0,
             clock: 0,
+            #[cfg(rgb_inspect)]
+            lifetime: 1,
             delay: 0,
             reload: true,
             dirty: true,
@@ -69,6 +73,10 @@ impl<'a> Room<'a> {
         self.world.room(self.id)[11]
     }
     fn enter(&mut self, id: u8) {
+        #[cfg(rgb_inspect)]
+        {
+            self.lifetime = self.lifetime.wrapping_add(1);
+        }
         let data = self.world.room(id);
         self.id = id;
         self.player = Cell(data[0], data[1]);
@@ -91,6 +99,21 @@ impl<'a> Room<'a> {
             self.hits = hits;
         }
     }
+    #[cfg(rgb_inspect)]
+    pub fn clock(&self) -> u8 {
+        self.clock
+    }
+    // The first two live sentries are enough for all rooms in this starter.
+    // 255 is outside the map and means no such placement is alive.
+    #[cfg(rgb_inspect)]
+    pub fn sentry(&self, index: usize) -> Cell {
+        self.world
+            .actors(self.id)
+            .iter()
+            .filter(|obj| obj[0] == ENEMY)
+            .nth(index)
+            .map_or(Cell(255, 255), |obj| self.drone(obj))
+    }
     fn drone(&self, obj: &[u8; 10]) -> Cell {
         let step = (self.clock >> 4) & 3;
         Cell(obj[1] + if step == 3 { 1 } else { step }, obj[2])
@@ -101,7 +124,13 @@ impl<'a> Room<'a> {
     pub fn step(&mut self, screen: &mut Screen<impl FrameIo + GameIo>, file: &mut SaveFile) {
         let input = screen.input();
         if input.pressed(Button::Start) {
+            #[cfg(rgb_inspect)]
+            let next = self.lifetime.wrapping_add(1);
             *self = Self::new(self.world);
+            #[cfg(rgb_inspect)]
+            {
+                self.lifetime = next;
+            }
             return;
         }
         if self.page != 0 {
@@ -178,27 +207,7 @@ impl<'a> Room<'a> {
             if self.player != Cell(obj[1], obj[2]) || !input.pressed(Button::A) {
                 continue;
             }
-            let ready = powered(obj, self.power);
-            if ready {
-                match kind {
-                    DOOR => self.enter(obj[6]),
-                    SWITCH => self.power ^= obj[5],
-                    PICKUP | NPC => self.power |= obj[5],
-                    BEACON => self.won = true,
-                    _ => {}
-                }
-            }
-            let branch = u8::from(!ready);
-            if obj[7 + branch as usize] != 0 {
-                self.page = obj[7 + branch as usize];
-                self.reload = true;
-            }
-            screen.play(Effect {
-                period: if ready { 1790 } else { 950 },
-                volume: 10,
-                decay: 2,
-            });
-            self.dirty = true;
+            self.interact(obj, screen);
             return;
         }
     }

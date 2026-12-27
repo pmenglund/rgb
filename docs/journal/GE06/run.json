@@ -1,0 +1,38 @@
+{
+  "task_id": "GE06",
+  "run_id": "GE06-20261227",
+  "agent": "Codex",
+  "model": null,
+  "goal": "Verify the project, capture and links independently of the notification.",
+  "hypothesis": "Verify the project, capture and links independently of the notification.",
+  "baseline_commit": "aba764c5db2e8b058be5ce928939ca8c24b7104c",
+  "result_commit": null,
+  "result_ref": "task/GE06-studio-workspace",
+  "start_utc": "2026-12-27 03:58:37 UTC",
+  "end_utc": "2026-12-27 04:01:42 UTC",
+  "wall_seconds": 185,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "environment": {
+    "host": "Darwin arm64 27.3.0",
+    "swift": "6.4.4",
+    "xcode": "27.3",
+    "cargo": "1.100.1",
+    "python": "3.9.6"
+  },
+  "commands": [
+    "xcodebuild -project apps/RGBStudio/RGBStudio.xcodeproj -scheme RGBStudio -destination platform=macOS CODE_SIGNING_ALLOWED=NO test"
+  ],
+  "observations": [
+    "Added a signed-in user private, short-lived handoff file and sibling app routing",
+    "Studio opens a separate editable copy after confirmation while preserving the recorded snapshot",
+    "Xcode built Studio and the data-only opening test passed"
+  ],
+  "outcome": "Added a signed-in user private, short-lived handoff file and sibling app routing. Studio opens a separate editable copy after confirmation while preserving the recorded snapshot. Xcode built Studio and the data-only opening test passed. Manual cross-window accessibility and sender hardening remain for integration.",
+  "authorizations": "Owner accepted PLAN.md and requested full execution",
+  "publication": "Private development evidence only. No publication.",
+  "benchmarks": null,
+  "review": "See GE13 integration record for follow-up checks and outstanding gates.",
+  "next_action": "GE07 and integration verification"
+}

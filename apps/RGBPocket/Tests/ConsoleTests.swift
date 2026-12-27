@@ -287,3 +287,70 @@ extension ConsoleTests {
     }
   }
 }
+
+extension ConsoleTests {
+  @MainActor func testInspectorCyclesOverlappingTargets() throws {
+    let model = PocketInspector()
+    let field = try JSONDecoder().decode(
+      Observation.Field.self, from: Data(#"{"type":"bool","value":true}"#.utf8))
+    let state = Observation(
+      version: 1, session: "s", run: "r", engine: "e", rom: "a", descriptor: "b",
+      frame: 16, first: 1, cycle: 100, buttons: 0,
+      game: .init(available: true, game_update: 14, objects: ["door": ["open": field]]))
+    model.capture = Capture(state: state, rgb: Data())
+    model.cycle(backward: true)
+    XCTAssertNil(model.item)
+    model.options = ["Player", "Door"].map { name in
+      PickTarget(
+        id: name.lowercased(), name: name, room: "Pressure Plate", layer: "Room",
+        order: name == "Player" ? 1 : 0, x: 72, y: 64, w: 8, h: 8,
+        column: nil, row: nil, lifetime: nil, scale: nil,
+        fields: name == "Door" ? ["door.open"] : [], links: [])
+    }
+    model.notice = "Choose an object to inspect."
+    model.cycle(backward: false)
+    XCTAssertEqual(model.selected, "player")
+    XCTAssertEqual(model.notice, "")
+    model.cycle(backward: false)
+    XCTAssertEqual(model.selected, "door")
+    XCTAssertEqual(model.item?.summary(state), "Pressure Plate · Room · Door · door.open = true")
+    XCTAssertEqual(model.outline, CGRect(x: 72, y: 64, width: 8, height: 8))
+    model.cycle(backward: false)
+    XCTAssertEqual(model.selected, "player")
+    model.cycle(backward: true)
+    XCTAssertEqual(model.selected, "door")
+    model.busy = true
+    model.cycle(backward: true)
+    XCTAssertEqual(model.selected, "door")
+    model.busy = false
+    model.notice = "Choose an object to inspect."
+    model.select("")
+    XCTAssertTrue(model.notice.isEmpty)
+    XCTAssertNil(model.item)
+    model.cycle(backward: true)
+    XCTAssertEqual(model.selected, "door")
+    model.notice = "History unavailable."
+    model.select("player")
+    model.select("unknown")
+    XCTAssertEqual(model.notice, "History unavailable.")
+    XCTAssertEqual(model.selected, "player")
+    XCTAssertFalse(model.canCycle)
+  }
+
+  @MainActor func testInspectorReopenAndRetainedFrame() throws {
+    let url = try lanternFixture()
+    let a = try Game(rom: url, historySeconds: 5, sharing: false)
+    let b = try Game(rom: url, historySeconds: 5, sharing: false)
+    defer { try? a.close(); try? b.close() }
+    try a.step()
+    try a.step()
+    try b.step()
+    let first = try a.inspect(1)
+    XCTAssertEqual(first.state.frame, 1)
+    XCTAssertEqual(first.rgb, try a.inspect(1).rgb)
+    XCTAssertTrue(first.state.sameRun(as: try a.inspect(2).state))
+    XCTAssertFalse(first.state.sameRun(as: try b.inspect(1).state))
+    XCTAssertThrowsError(try b.inspect(2))
+    XCTAssertEqual(try a.exportBounds(), 1...2)
+  }
+}

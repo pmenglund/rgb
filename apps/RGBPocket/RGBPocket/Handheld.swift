@@ -163,6 +163,17 @@ struct Handheld: View {
       .offset(x: lcd.origin.x - 6 * u, y: lcd.origin.y - 6 * u)
     GameScreen(picture: player.lcd, showOpen: player.game == nil, unit: u)
       .frame(width: lcd.size.width, height: lcd.size.height)
+      .contentShape(Rectangle())
+      .overlay {
+        if !player.running {
+          PocketOutline(model: player.inspector, game: player.inspectedGame, frame: player.frame)
+        }
+      }
+      .onTapGesture { location in
+        if !player.running, let pixel = Capture.pixel(location, in: lcd.size) {
+          player.inspector.open(player, point:pixel)
+        }
+      }
       .offset(x: lcd.origin.x, y: lcd.origin.y)
       .accessibilityElement(children: .contain)
       .accessibilityLabel("Game screen")

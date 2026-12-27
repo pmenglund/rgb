@@ -1,0 +1,52 @@
+{
+  "task_id": "DSL02",
+  "run_id": "DSL02-20261227T081638Z",
+  "started_at_utc": "2026-12-27T08:16:38Z",
+  "baseline_commit": "86a8789f558f7ec53c0fac528fbb8ca3f523dee5",
+  "branch": "task/DSL02-typed-rules",
+  "result_commit": null,
+  "goal": "Add typed rules and world diagnostics",
+  "hypothesis": "Fixed-size outcomes and typed transitions can express both gates without running game code in the editor. Require all 256 states, misuse tests and installed SDK inputs.",
+  "environment": {
+    "platform": "Darwin 27.3.0 arm64",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)",
+    "python": "Python 3.13.15",
+    "pins": "d8c54bae3367853526a38e34e6323a8e6272803c958d526d125e6e68ac62f39b"
+  },
+  "agent": "Codex",
+  "model": null,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "wait_seconds": null,
+  "tokens": null,
+  "human_interventions": [],
+  "commands": [
+    "cargo test --locked --offline -p rgb-game",
+    "cargo clippy --all-targets --locked --offline -p rgb-game -- -D warnings",
+    "cargo test --offline --locked --manifest-path tools/rom/Cargo.toml --lib",
+    "tools/rgb new --template relay --name beacon target/dsl/unchanged",
+    "rgb build && rgb test --compare",
+    "cmp target/dsl/{reference,unchanged}/target/cartridge/beacon.gb",
+    "python3.13 -B tools/test_studio.py target/dsl/unchanged tools/rgb",
+    "cargo xtask verify",
+    "cargo test --locked --offline -p rgb-game",
+    "cargo clippy --all-targets --locked --offline -p rgb-game -- -D warnings"
+  ],
+  "attempts": [],
+  "evidence": {
+    "sdk_tests": 7,
+    "compile_fail": 2,
+    "power_states": 256,
+    "unchanged_production": "cab287e0b24e6cb2e425711c26f3bdbc09ef91fd8b445724d1dcfad795313286",
+    "diagnostics": [
+      "target",
+      "need/give",
+      "locked"
+    ],
+    "foundation_sha256": "7cda70b06c5e2ad42e4498820ff08be7849e0dbf1390c2b95efef2f70319c8b6"
+  },
+  "status": "verified locally",
+  "ended_at_utc": "2026-12-27T08:19:54Z",
+  "elapsed_seconds": 196
+}

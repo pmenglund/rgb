@@ -1,0 +1,13 @@
+[
+  {"frames": 4, "expect": {"defeated": 0, "open": false, "sounds": 0}},
+  {"frames": 3, "buttons": ["left"]},
+  {"frames": 2, "expect": {"defeated": 1, "open": false}},
+  {"frames": 3, "buttons": ["up"]},
+  {"frames": 2, "expect": {"defeated": 3, "open": false}},
+  {"frames": 3, "buttons": ["down"]},
+  {"frames": 2, "expect": {"defeated": 11, "sounds": 0}},
+  {"frames": 3, "buttons": ["right"]},
+  {"frames": 2, "expect": {"defeated": 15, "open": true, "sounds": 1}},
+  {"frames": 3, "buttons": ["right"]},
+  {"frames": 4, "expect": {"open": true, "sounds": 1}, "screenshot":"open"}
+]

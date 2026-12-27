@@ -105,6 +105,11 @@ class Bus:
 
 
 class TestInputs(unittest.TestCase):
+    def test_rules_starter_opt_in(self):
+        args = cli.parse(["new", "--template", "relay-rules", "tower"], "rgb")
+        self.assertEqual(args.template, "relay-rules")
+        self.assertEqual(cli.parse(["new", "tower"], "rgb").template, "top-down")
+
     def test_mapper_ram_matrix(self):
         for mapper in (0, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 1, 0xFF):
             for ram in (0, 1, 2, 3, 4, 5, 0xFF):
