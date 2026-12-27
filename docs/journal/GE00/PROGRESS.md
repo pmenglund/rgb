@@ -19,3 +19,5 @@
 **2026-12-27 01:29:14 UTC.** Reopened the draft at `670f0fa` to make native macOS development in Swift an explicit requirement. Check launch, editing and the Pocket handoff against the existing Mac app and Rust tools. The proposed split keeps Mac interactions in Swift and project behavior consistent with the CLI.
 
 **01:30:23 UTC.** [Draft `656f807`](../../initiatives/rgb-studio/INTENT.md) now specifies Swift on macOS. It proposes SwiftUI and AppKit, checks editing from Finder and preserves the paused selection when moving from Pocket to Studio. The [document checks](20261227T012914Z.json) passed. The app remains proposed.
+
+**2026-12-27 01:31:32 UTC.** Martin Englund accepted the [RGB Studio intent](../../initiatives/rgb-studio/INTENT.md) and requested a draft specification. The reviewed file matched the recorded SHA-256 from `656f807`. Only status, reviewer and acceptance date changed. GE01 will record specification work separately. No implementation was authorized.

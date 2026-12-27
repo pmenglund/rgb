@@ -2,11 +2,11 @@
 
 | Review | Details |
 | --- | --- |
-| Status | Draft for review |
+| Status | accepted |
 | Author | Codex |
 | Created and updated | 2026-12-27 UTC |
-| Accepted by | Pending |
-| Accepted on | Pending |
+| Accepted by | Martin Englund |
+| Accepted on | 2026-12-27 UTC |
 
 ## Why we want this
 
