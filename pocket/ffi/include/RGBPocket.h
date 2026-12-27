@@ -63,6 +63,10 @@ int32_t rp_run(RPGame game, uint8_t running);
 int32_t rp_step(RPGame game);
 int32_t rp_grant(RPGame game);
 int32_t rp_reclaim(RPGame game);
+// Observer-only. One retained frame, copied without a persistent pin.
+// Provide separate buffers for 160*144*3 bytes, JSON and its returned byte count.
+int32_t rp_observe(RPGame game, uint64_t frame, uint8_t *rgb, size_t rgb_capacity,
+                   uint8_t *json, size_t capacity, size_t *written);
 int32_t rp_capture(RPGame game, RPImage *image);
 int32_t rp_copy(RPImage image, uint8_t *rgb, size_t capacity, uint64_t *frame);
 int32_t rp_release(RPImage image);

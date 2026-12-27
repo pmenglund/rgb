@@ -9,4 +9,5 @@ publish = false
 crate-type = ["staticlib"]
 
 [dependencies]
+serde_json.workspace = true
 rgb-pocket-session = { path = "../session" }

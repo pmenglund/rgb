@@ -255,6 +255,8 @@ final class Player: ObservableObject {
   }
   @Published private(set) var game: Game?
   private(set) var frame: UInt64 = 0
+  let inspector = PocketInspector()
+  var inspectedGame: Game? { playback ?? game }
   private var playback: Game?
   private var keyboard: UInt8 = 0
   private var pointer: UInt8 = 0

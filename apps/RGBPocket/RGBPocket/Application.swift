@@ -208,6 +208,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       player.historySeconds = UInt32(choices.indexOfSelectedItem)
     }
   }
+  @objc func inspectFrame() { player.inspector.open(player) }
   @objc func pause() { player.togglePause() }
   @objc func mute() { player.muted.toggle() }
   @objc func grant() { player.grant() }
@@ -252,6 +253,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
     let play = menu("Game")
     item(play, "Pause or Resume", #selector(pause), "p")
+    item(play, "Inspect Frame…", #selector(inspectFrame), "j")
     item(play, "Mute Sound", #selector(mute))
     item(play, "Retry Battery Save", #selector(retrySave))
     play.addItem(.separator())
@@ -268,6 +270,7 @@ extension AppDelegate: NSMenuItemValidation {
     case #selector(mute):
       item.state = player.muted ? .on : .off
       return true
+    case #selector(inspectFrame): return player.game != nil && !player.running && player.frame > 0
     case #selector(exportReplay): return player.canExport
     case #selector(importReplay): return player.manual
     case #selector(retrySave): return player.saveFailed

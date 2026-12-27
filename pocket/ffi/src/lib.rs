@@ -678,6 +678,59 @@ pub unsafe extern "C" fn rp_drain_audio(
 }
 
 /// # Safety
+/// Supply separate writable regions as specified in RGBPocket.h.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rp_observe(
+    id: u64,
+    frame: u64,
+    rgb: *mut u8,
+    rgb_capacity: usize,
+    json: *mut u8,
+    capacity: usize,
+    written: *mut usize,
+) -> i32 {
+    guard(|| {
+        check(rgb)?;
+        check(json)?;
+        check(written)?;
+        let reader = DisplayReader::for_game(id)?;
+        let (image, first) = match reader {
+            DisplayReader::Live(client, _) => {
+                let s = client.status().map_err(code)?;
+                let pin = client
+                    .capture(&s.identity.run_id, Some(frame))
+                    .map_err(code)?;
+                client.release(&pin.id).map_err(code)?;
+                (pin.snapshot, s.earliest.unwrap_or(frame))
+            }
+            DisplayReader::Playback(_) => (reader.picture()?, frame),
+        };
+        if image.frame != frame || frame == 0 {
+            return Err(WAIT);
+        }
+        // Profile also contains the initial battery fingerprint. Never serialize it.
+        let identity = &image.identity;
+        let bytes = serde_json::to_vec(&serde_json::json!({
+            "version": 1, "frame": frame, "first": first, "cycle": image.cycle,
+            "session": identity.session_id, "run": identity.run_id,
+            "engine": identity.profile.engine_revision,
+            "rom": identity.profile.rom_sha256, "descriptor": identity.profile.descriptor_sha256,
+            "game": image.game, "buttons": image.cpu.buttons
+        }))
+        .map_err(|_| FAULT)?;
+        if bytes.len() > capacity || image.pixels.len() > rgb_capacity {
+            return Err(LIMIT);
+        }
+        unsafe {
+            ptr::copy_nonoverlapping(image.pixels.as_ptr(), rgb, image.pixels.len());
+            ptr::copy_nonoverlapping(bytes.as_ptr(), json, bytes.len());
+            written.write(bytes.len());
+        }
+        Ok(())
+    })
+}
+
+/// # Safety
 /// Supply writable token storage as specified in RGBPocket.h.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rp_capture(id: u64, out: *mut u64) -> i32 {

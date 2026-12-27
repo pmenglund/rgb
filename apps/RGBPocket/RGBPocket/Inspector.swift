@@ -1,0 +1,206 @@
+// SPDX-License-Identifier: MIT
+import AppKit
+import SwiftUI
+
+extension Game {
+    func inspect(_ frame: UInt64) throws -> Capture {
+        var rgb = [UInt8](repeating:0,count:Int(RP_RGB_BYTES))
+        var bytes = [UInt8](repeating:0,count:65536)
+        var count = 0
+        guard rp_observe(id,frame,&rgb,Int(RP_RGB_BYTES),&bytes,65536,&count)==0 else {
+            throw StudioError("This frame is no longer available. Pause again or choose a retained frame.")
+        }
+        let state = try JSONDecoder().decode(Observation.self,from:Data(bytes.prefix(count)))
+        try ensureStudio(state.frame == frame)
+        return Capture(state:state,rgb:Data(rgb))
+    }
+}
+
+@MainActor final class PocketInspector: ObservableObject {
+    @Published var capture: Capture?
+    @Published var map: BuildMap?
+    @Published var selected = ""
+    @Published var region = CGRect(x:0,y:0,width:160,height:144)
+    @Published var notice = ""
+    @Published var history: [Observation] = []
+    @Published var busy = false
+    @Published var options = [PickTarget]()
+    private var window: NSWindow?
+    private weak var source: Game?
+    private var authorized: URL?
+    private var latest: UInt64 = 0
+    private var generation = UUID()
+    var item: PickTarget? { options.first { $0.id == selected } }
+    var outline: CGRect? {
+        guard let frame = capture else { return nil }
+        return item?.bounds(frame.state) ?? region
+    }
+    func isCurrent(_ game: Game?,_ frame: UInt64) -> Bool {
+        source === game && frame == capture?.state.frame && window?.isVisible == true
+    }
+    func open(_ player: Player, point: CGPoint? = nil) {
+        guard !player.running, let game = player.inspectedGame, player.frame > 0 else { return }
+        if game !== source { authorized = nil }
+        source = game
+        latest = player.frame
+        if window == nil {
+            let panel = NSPanel(contentRect:NSRect(x:0,y:0,width:412,height:710),
+                styleMask:[.titled,.closable,.resizable,.utilityWindow],backing:.buffered,defer:false)
+            panel.title = "Inspect in RGB Pocket"
+            panel.isReleasedWhenClosed = false
+            panel.contentView = NSHostingView(rootView: InspectorView(model:self))
+            panel.center()
+            window = panel
+        }
+        window?.makeKeyAndOrderFront(nil)
+        load(latest, point:point)
+    }
+    func load(_ n: UInt64, point: CGPoint? = nil) {
+        guard let game = source, n > 0, n <= latest else { notice = "Outside the retained frames."; return }
+        let ticket = UUID()
+        generation = ticket
+        busy = true
+        let folder = authorized
+        Game.owner.async { [weak self] in
+            let outcome = Result { try game.inspect(n) }
+            DispatchQueue.global(qos:.userInitiated).async { [weak self] in
+                let result = outcome.map { frame -> (Capture,BuildMap?) in
+                    let base = FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0]
+                    let root = folder ?? base.appendingPathComponent("RGB Studio/Builds/"+frame.state.rom)
+                    return (frame, try? BuildMap(authorized:root,for:frame.state))
+                }
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, generation == ticket else { return }
+                    busy = false
+                    history = []
+                    switch result {
+                    case .success(let (frame, mapping)):
+                        capture = frame
+                        map = mapping
+                        pick(point)
+                    case .failure(let error):
+                        capture = nil
+                        map = nil
+                        options = []
+                        notice = error.localizedDescription
+                    }
+                }
+            }
+        }
+    }
+    func pick(_ point: CGPoint?) {
+        guard let capture else { return }
+        region = point.map { CGRect(x:Int($0.x)/8*8,y:Int($0.y)/8*8,width:8,height:8) } ??
+            CGRect(x:0,y:0,width:160,height:144)
+        options = (map?.targets ?? []).filter { target in
+            point.map { target.bounds(capture.state)?.contains($0) == true } ?? true
+        }
+        selected = options.count == 1 ? options[0].id : ""
+        notice = options.isEmpty ? "Region only. No verified object at this location." :
+            options.count > 1 ? "Choose an object to inspect." : ""
+    }
+    func authorize() {
+        guard let frame = capture else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.message = "Choose a trusted build folder containing the receipt and source snapshot."
+        if panel.runModal() == .OK, let url = panel.url {
+            do {
+                map = try BuildMap(authorized:url, for:frame.state)
+                authorized = url
+                pick(nil)
+            } catch { notice = error.localizedDescription }
+        }
+    }
+    func trace() {
+        guard let game = source, let s = capture?.state else { return }
+        let ticket = generation
+        Game.owner.async { [weak self] in
+            var frames = [Observation]()
+            for n in max(s.first,s.frame > 15 ? s.frame-15 : 1)...s.frame {
+                guard let f = try? game.inspect(n).state, f.run == s.run else { break }
+                frames.append(f)
+            }
+            let result = frames
+            DispatchQueue.main.async { [weak self] in
+                guard let self, generation == ticket else { return }
+                history = result
+                if result.last?.frame != s.frame { notice = "Some history is unavailable." }
+            }
+        }
+    }
+    func step(_ delta:Int) {
+        if let s = capture?.state { load(UInt64(max(1,Int(s.frame)+delta))) }
+    }
+}
+
+struct PocketOutline: View {
+    @ObservedObject var model:PocketInspector
+    let game: Game?
+    let frame: UInt64
+    var body: some View {
+        GeometryReader { proxy in
+            if model.isCurrent(game,frame), let rect = model.outline {
+                let u = proxy.size.width/160
+                Rectangle().strokeBorder(.orange,lineWidth:2).frame(width:rect.width*u,height:rect.height*u)
+                    .offset(x:rect.minX*u,y:rect.minY*u)
+            }
+        }.allowsHitTesting(false)
+    }
+}
+
+struct InspectorView: View {
+    @ObservedObject var model:PocketInspector
+    var body: some View {
+        ScrollView {
+            VStack(alignment:.leading,spacing:12) {
+                if let frame = model.capture, let image = frame.image {
+                    HStack {
+                        Button("Previous",systemImage:"chevron.left") { model.step(-1) }
+                        Spacer()
+                        Text("Frame " + String(frame.state.frame)).font(.headline.monospacedDigit())
+                        Spacer()
+                        Button("Next",systemImage:"chevron.right") { model.step(1) }
+                    }
+                    Image(decorative:image,scale:1).interpolation(.none).resizable().frame(width:320,height:288)
+                        .overlay(alignment:.topLeading) {
+                            if let r = model.outline {
+                                Rectangle().strokeBorder(.orange,lineWidth:2)
+                                    .frame(width:r.width*2,height:r.height*2).offset(x:r.minX*2,y:r.minY*2)
+                            }
+                        }
+                        .onTapGesture { p in model.pick(Capture.pixel(p,in:CGSize(width:320,height:288))) }
+                        .frame(maxWidth:.infinity)
+                    Text("Cycle \(frame.state.cycle)  ·  \(frame.state.rom.prefix(10))").font(.caption.monospaced()).foregroundStyle(.secondary)
+                    Picker("Inspect",selection:$model.selected) {
+                        Text("Image region").tag("")
+                        ForEach(model.options) { target in
+                            if let r = target.bounds(frame.state) {
+                                Text("\(target.name) · \(target.layer) (\(Int(r.minX)), \(Int(r.minY)))").tag(target.id)
+                            }
+                        }
+                    }
+                    if let target = model.item {
+                        Text(target.summary(frame.state)).font(.headline).textSelection(.enabled)
+                        ForEach(target.links,id:\.self) { link in
+                            DisclosureGroup(link.symbol) {
+                                Text((try? model.map?.excerpt(link)) ?? "Rebuild to refresh this source.")
+                                    .font(.caption.monospaced()).textSelection(.enabled)
+                            }
+                        }
+                        Button("Trace last 16 frames") { model.trace() }
+                        if !model.history.isEmpty {
+                            let rows = target.trace(model.history)
+                            Text(rows.joined(separator:"\n")).font(.caption.monospaced())
+                            if rows.count != model.history.count { Text("Trace stopped at a gap or instance change.") }
+                        }
+                    }
+                    Button("Choose Trusted Build…") { model.authorize() }
+                }
+                if model.busy { ProgressView() }
+                if !model.notice.isEmpty { Text(model.notice).foregroundStyle(.secondary) }
+            }.padding(18)
+        }.frame(minWidth:365,minHeight:425)
+    }
+}
