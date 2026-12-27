@@ -15,3 +15,7 @@
 **01:26 UTC.** Pocket's existing headless test replayed the normal and missed-redraw cartridges. Both first reported an open door on frame 16. Each frame's pixels matched its archived screenshot. The door occupies a background tile, so a picker limited to hardware sprites would miss the example.
 
 **01:28:30 UTC.** Revised the [intent](../../initiatives/rgb-studio/INTENT.md) in `cf8f7e9`. It leads with the paired pictures, connects the selection to a read-only question in Pocket and describes how to try a requested repair in Studio. UX and security reviews found no material gaps. The [verification record](20261227T012424Z.json) covers the existing capture and replay behavior. Object selection in Pocket and the new editor features remain proposals for owner review.
+
+**2026-12-27 01:29:14 UTC.** Reopened the draft at `670f0fa` to make native macOS development in Swift an explicit requirement. Check launch, editing and the Pocket handoff against the existing Mac app and Rust tools. The proposed split keeps Mac interactions in Swift and project behavior consistent with the CLI.
+
+**01:30:23 UTC.** [Draft `656f807`](../../initiatives/rgb-studio/INTENT.md) now specifies Swift on macOS. It proposes SwiftUI and AppKit, checks editing from Finder and preserves the paused selection when moving from Pocket to Studio. The [document checks](20261227T012914Z.json) passed. The app remains proposed.
