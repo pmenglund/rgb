@@ -287,3 +287,22 @@ extension ConsoleTests {
     }
   }
 }
+
+extension ConsoleTests {
+  @MainActor func testInspectorReopenAndRetainedFrame() throws {
+    let url = try lanternFixture()
+    let a = try Game(rom: url, historySeconds: 5, sharing: false)
+    let b = try Game(rom: url, historySeconds: 5, sharing: false)
+    defer { try? a.close(); try? b.close() }
+    try a.step()
+    try a.step()
+    try b.step()
+    let first = try a.inspect(1)
+    XCTAssertEqual(first.state.frame, 1)
+    XCTAssertEqual(first.rgb, try a.inspect(1).rgb)
+    XCTAssertTrue(first.state.sameRun(as: try a.inspect(2).state))
+    XCTAssertFalse(first.state.sameRun(as: try b.inspect(1).state))
+    XCTAssertThrowsError(try b.inspect(2))
+    XCTAssertEqual(try a.exportBounds(), 1...2)
+  }
+}

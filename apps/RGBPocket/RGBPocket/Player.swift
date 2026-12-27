@@ -54,6 +54,7 @@ final class Game: @unchecked Sendable {
   let id: RPGame
   let hasSave: Bool
   let directory: URL?
+  private(set) var studioBuild:URL?
   private static func check(_ code: Int32) throws {
     if code != 0 { throw PocketError(code: code) }
   }
@@ -73,6 +74,11 @@ final class Game: @unchecked Sendable {
     self.id = token
     hasSave = rp_has_save(token) != 0
     self.directory = directory
+    let launch=rom.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    if launch.deletingLastPathComponent().path==PrivateFiles.base.appendingPathComponent("Runs").path,
+       let ticket=UUID(uuidString:launch.lastPathComponent) {
+      studioBuild=PrivateFiles.base.appendingPathComponent("Live/"+ticket.uuidString)
+    }
   }
   init(replaying source: Game, bundle: URL, initialSave: URL? = nil, paced: Bool) throws {
     var token: RPGame = 0

@@ -27,6 +27,7 @@ with tempfile.TemporaryDirectory() as folder:
         src.write_text(original.replace("        screen.sprite(", group+"        screen.sprite("))
         report = json.loads(subprocess.check_output(
             [rgb, "stats", "--scenario", "tests/smoke.json", "--json"], cwd=project))
+        assert report["banks"][0] == {"index": 1, "used": 1152}
         sample = report["sample"]
         peak = sample["peak"]
         assert (sample["line"], sample["sprites"], peak["scanline"]) == (n, n+1, 40), sample

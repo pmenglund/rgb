@@ -78,6 +78,12 @@ jobs:
           rustup toolchain install "$version" --profile minimal
           rustup default "$version"
           rustc -Vv
+      - name: Verify Studio contracts and native editing without credentials
+        run: |
+          for package in tools/rom tools/studio pocket; do
+            cargo fetch --locked --manifest-path "$package/Cargo.toml"
+          done
+          sh tools/studio/verify.sh
       - name: Verify macOS launches RGB Pocket and honors the PyBoy override
         if: matrix.host == 'macos'
         working-directory: tools/native

@@ -1,0 +1,41 @@
+# RGB Studio for macOS
+
+RGB Studio edits local Rust games. RGB Pocket runs them. Keep both applications and the Tools folder together. The [accepted plan](../../docs/initiatives/rgb-studio/PLAN.md) and [verification record](../../docs/journal/GE13/PROGRESS.md) describe the development build and remaining checks.
+
+## First session
+
+1. Open RGBStudio.app. Use **New Game** to start from a template. Choose **layers** for tile painting and walk cycles, **guards** for linked events or **relay** for the Beacon Shift game.
+2. Pick an item with the pointer or move the focus around a grid with the arrow keys and press Space. In Rooms, choose Paint and drag for a single undoable stroke. In Sprites, select a rectangle to constrain drawing. Use the Rust tab to edit source and choose a function in the inspector.
+3. Save with ⌘S. Use **Play** for the regular preview or **Play & Inspect** for a build with game observations. Only run trusted games. These actions run local project code in a private working copy. The optional Try action has separate isolation requirements.
+4. In RGB Pocket, press ⌘P to pause. Click an object or press ⌘J to inspect the frame. When objects overlap, use the Inspect picker to choose between them. **Ask Codex** reviews a question about that exact picture. **Open in RGB Studio** returns to the matching source. Keep the originating Studio window open for authored games. Rebuild after changing source.
+5. In Studio, review a proposed change before applying it to the draft. Save explicitly. The author can discard a proposal or undo an applied change. A lock, conflict or missing build can disable an operation.
+
+### Try the door example
+
+Choose **Try Pressure Plate in Pocket** in the welcome window or **Game → Pressure Plate Example**. Head toward the center wall, step onto the switch at (7, 9), pause, and select the doorway at (9, 8). The example deliberately omits one redraw. Compare the door's open flag with the visible bars. The display write link points to the source that produced this build.
+
+Open the door in Studio, create an editable copy and select the display write. Ask for a change to the write count when the latch changes. In the proposal review, **Try → Use Included Example** runs the original input sequence against the candidate. Check the two pictures at the first open latch, timing and crossing before applying. The included replay starts from power on. An incompatible save or missing initial state stops the comparison. Saved regression reports describe the comparison and retain its digests. Keep the original recording separately.
+
+### Context and trust
+
+Questions and new proposals are optional. The panel shows the instruction, evidence, change scope and optional attachments. A question cannot apply a change. Remove the image, input history or extra excerpts as needed. Submitting uses a separately billed OpenAI API project and the Responses API with gpt-5.3-codex. Enter the key only in the panel's secure field. Review the [API data controls](https://developers.openai.com/api/docs/guides/your-data) before sending. No automatic sends, model tools, repository access or previous-response identifiers are enabled. Manual editing works with the panel disconnected.
+
+This development pair pins each peer's executable hash. It assumes a trusted local macOS account, application directory, CLI and Docker daemon. It has no Developer ID signature or notarization. Keep private builds, recordings, recovery data and edits in the owner's Application Support folder. Close a Studio project to discard its transient play copies. Do not publish these private folders.
+
+## Build and verify
+
+Use an Apple silicon Mac with Xcode, the [Pocket prerequisites](../RGBPocket/README.md), the pinned RGB target toolchain and warmed locked Cargo caches. Run commands from the repository root. The destination must be new. The script installs an independent CLI under Tools and leaves the default RGB command and existing applications alone.
+
+```sh
+sh tools/studio/build-mac.sh "$HOME/Applications/RGB Studio Development"
+sh tools/studio/prepare-examples.sh
+cargo xtask verify-studio
+```
+
+You can also open the shared RGBStudio scheme in Xcode. Standalone debug apps do not have the release pairing receipts. The example script builds both cartridges locally, verifies the exact inputs and exports the synthetic recordings. It never overwrites differing fixtures.
+
+**Optional isolated Try.** On the trusted development host, use Docker Desktop with the pinned Linux base and the verified Linux SM83 kit. Build the offline image with `sh tools/studio/preview/prepare.sh "$LINUX_SM83_KIT" > "$PRIVATE_IMAGE_FILE"`. Supply that file to Studio when prompted, or set `RGB_STUDIO_IMAGE` to its path when building the pair. A missing or different kit blocks Try. Host Play and Test are separate trusted actions.
+
+**Additional checks.** Set `RGB_STUDIO_TARGET_CLI` to the absolute path of a compatible CLI for compiled scenarios. Set `RGB_STUDIO_DOORS` to the private directory containing Builds and Replays to include door comparisons. Build the comparison binary first with `cargo build --offline --locked --manifest-path pocket/Cargo.toml -p rgb-pocket-ffi --bin studio-compare`. The macOS suite uses a graphical session. CI has no live API calls.
+
+**Attended evaluation.** Run `python3 -B tools/studio/live.py "$PAIR"` to verify local prerequisites. Only in an authorized API test environment, append `--attended` to open the two examples in random order and a disposable Intake project. An author explicitly reviews and submits each request in the app. An independent scorer records only factual scores. The script checks the exact Intake diff and route.

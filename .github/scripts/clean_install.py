@@ -112,7 +112,7 @@ def smoke(archive, root):
 
     evidence = {"system": platform.system(), "arch": platform.machine(),
                 "archive": hashlib.sha256(archive.read_bytes()).hexdigest(), "roms": {}}
-    for name in ("blank", "top-down", "platformer", "dungeon", "relay"):
+    for name in ("blank", "top-down", "platformer", "dungeon", "guards", "layers", "relay"):
         game = root / ("game " + name)
         run(rgb, "new", "--template", name, game)
         run(rgb, "build", cwd=game)

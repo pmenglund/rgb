@@ -197,7 +197,19 @@ pub fn sections(bytes: &[u8]) -> Result<Value> {
     }
     let mut rom = 0;
     let mut ram = 0;
-    for n in 0..u16at(48)? {
+    let mut banks = Vec::new();
+    let count = u16at(48)?;
+    let names = u16at(50)?;
+    let table = if names > 0 && names < count {
+        let section = u32at(32)? + names * 40;
+        let start = u32at(section + 16)?;
+        bytes
+            .get(start..start + u32at(section + 20)?)
+            .ok_or("short ELF name table")?
+    } else {
+        &[]
+    };
+    for n in 0..count {
         let i = u32at(32)? + 40 * n;
         if u32at(i + 8)? & 2 == 0 {
             continue;
@@ -207,6 +219,20 @@ pub fn sections(bytes: &[u8]) -> Result<Value> {
         if a < 0x4000 {
             rom = rom.max(a + len);
         }
+        if a == 0x4000 && !table.is_empty() {
+            let label = table
+                .get(u32at(i)?..)
+                .ok_or("invalid bank name")?
+                .split(|b| *b == 0)
+                .next()
+                .unwrap_or_default();
+            if let Some(index) = std::str::from_utf8(label)?
+                .strip_prefix(".bank")
+                .and_then(|n| n.parse::<u16>().ok())
+            {
+                banks.push(json!({"index":index,"used":len}));
+            }
+        }
         if (0xc000..0xe000).contains(&a) {
             ram += len;
         }
@@ -214,7 +240,9 @@ pub fn sections(bytes: &[u8]) -> Result<Value> {
     if rom == 0 {
         return Err("missing ROM section".into());
     }
-    Ok(json!({"rom":rom,"fixed_max":16384,"static_wram":ram,"wram_max":8192}))
+    Ok(
+        json!({"studio_version":1,"banks":banks,"rom":rom,"fixed_max":16384,"static_wram":ram,"wram_max":8192}),
+    )
 }
 
 pub fn stats(path: &Path, frames: u16) -> Result<Value> {

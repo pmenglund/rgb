@@ -44,6 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   private var alerts: Any?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
+    PrivateFiles.reap("Handoffs")
     installMenu()
     if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return }
     showWindow()
