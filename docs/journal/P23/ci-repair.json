@@ -33,5 +33,27 @@
   "local_result": "pass",
   "review_security": "No findings. Verified pins, archive checksums and pre-checkout isolation.",
   "hosted_checks": "https://github.com/pmenglund/rgb/pull/17/checks",
-  "hardware": "pending"
+  "hardware": "pending",
+  "multicart_followup": {
+    "baseline_commit": "69ec0f69db53351baa40740f3e0d8eb8ebba5a07",
+    "failure": "https://github.com/pmenglund/rgb/actions/runs/52038213873/job/160900594432",
+    "started_at_utc": "2026-12-27T01:36:24+00:00",
+    "ended_at_utc": "2026-12-27T01:39:06+00:00",
+    "elapsed_seconds": 162,
+    "active_seconds": null,
+    "tokens": null,
+    "review_security": "Six exact starter records. Both generated profiles preserve the lock.",
+    "commands": [
+      "python3.13 -B tools/test-rom-tools.py",
+      "sh tools/build-multicart.sh lost-raven pressure-plate lantern-room",
+      "RGB_MULTICART_SAVE=1 RGB_MULTICART_INSPECT=1 sh tools/build-multicart.sh lost-raven pressure-plate lantern-room",
+      "sh tools/verify-multicart.sh --ci"
+    ],
+    "sha256": {
+      "plain": "76680fc019a6efd2dd673b7c08a4b646638912720be2de98bdce296744f16258",
+      "arcade": "7020bc7dd2bb2fe4765c3709d17670315c8459480df4c37a4468877e81ff8fe9"
+    },
+    "parity_comparisons": 11,
+    "local_result": "pass"
+  }
 }
