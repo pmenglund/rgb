@@ -2,11 +2,11 @@
 
 | Review | Details |
 | --- | --- |
-| Status | Draft for review |
+| Status | accepted |
 | Author | Codex |
 | Created and updated | 2026-12-27 UTC |
-| Accepted by | Pending |
-| Accepted on | Pending |
+| Accepted by | Martin Englund |
+| Accepted on | 2026-12-27 UTC |
 | Source | [RGB Studio intent](INTENT.md), accepted by Martin Englund on 2026-12-27 UTC at `2d97c86` |
 
 ## Product boundary
