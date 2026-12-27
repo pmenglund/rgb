@@ -1,0 +1,366 @@
+// SPDX-License-Identifier: MIT
+import SwiftUI
+
+private struct GridCursor: ViewModifier {
+  @Binding var index: Int
+  let columns, rows: Int
+  let label: String
+  let action: () -> Void
+  func body(content: Content) -> some View {
+    content.focusable().accessibilityElement(children: .ignore)
+      .accessibilityLabel(label)
+      .accessibilityValue("Column \(index%columns), row \(index/columns)")
+      .accessibilityHint("Arrow keys move. Space or Return activates the current cell.")
+      .accessibilityAction { action() }
+      .accessibilityAdjustableAction { direction in
+        index = min(columns * rows - 1, max(0, index + (direction == .increment ? 1 : -1)))
+      }
+      .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow, .space, .return]) { key in
+        switch key.key {
+        case .upArrow: if index >= columns { index -= columns }
+        case .downArrow: if index + columns < columns * rows { index += columns }
+        case .leftArrow: if index % columns > 0 { index -= 1 }
+        case .rightArrow: if index % columns < columns - 1 { index += 1 }
+        default: action()
+        }
+        return .handled
+      }
+  }
+}
+
+struct MapCanvas: View {
+  @ObservedObject var project: Project
+  @State private var path = [Int]()
+  @State private var tiles = [[Int]]()
+  @State private var brush = 1
+  @State private var painting = false
+  @State private var showActors = true
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      if let w = project.world, let room = project.level {
+        Picker(
+          "Room",
+          selection: Binding(
+            get: { project.room },
+            set: {
+              project.room = $0
+              project.slot = -1
+            })
+        ) {
+          ForEach(w.rooms.indices, id: \.self) { i in Text(w.rooms[i].name ?? "Start").tag(i) }
+        }
+        HStack {
+          Picker("", selection: $painting) {
+            Text("Select").tag(false)
+            Text("Paint").tag(true)
+          }.labelsHidden().pickerStyle(.segmented).frame(width: 145)
+          Toggle("Actors", isOn: $showActors)
+          if project.files[collisionFile] == nil { Toggle("Lock terrain", isOn: $project.locked) }
+        }
+        ScrollView([.horizontal, .vertical]) {
+          let u = 24 * project.zoom
+          ZStack(alignment: .topLeading) {
+            Canvas { context, _ in
+              for (y, row) in room.rows.enumerated() {
+                for (x, digit) in row.enumerated() {
+                  let id = Int(String(digit), radix: 32) ?? 0
+                  let rect = CGRect(x: CGFloat(x) * u, y: CGFloat(y) * u, width: u, height: u)
+                  if project.terrainVisible && tiles.indices.contains(id) {
+                    let d = u / 8
+                    for (offset, color) in tiles[id].prefix(64).enumerated()
+                    where SpriteImage.palette.indices.contains(color) {
+                      let part = CGRect(
+                        x: rect.minX + CGFloat(offset % 8) * d,
+                        y: rect.minY + CGFloat(offset / 8) * d, width: d + 0.1, height: d + 0.1)
+                      context.fill(Path(part), with: .color(SpriteImage.palette[color]))
+                    }
+                  }
+                  if project.collisionVisible, let mask = project.files[collisionFile],
+                    mask.count == 721, (0...1).contains(project.room),
+                    mask[project.room * 360 + y * 20 + x] == 49
+                  {
+                    context.fill(Path(rect), with: .color(.red.opacity(0.45)))
+                  }
+                  if project.cell == y * 20 + x {
+                    context.stroke(Path(rect), with: .color(.orange), lineWidth: 2)
+                  }
+                  context.stroke(Path(rect), with: .color(.black.opacity(0.15)), lineWidth: 0.4)
+                  if path.contains(y * 20 + x) {
+                    context.fill(Path(rect), with: .color(.orange.opacity(0.6)))
+                  }
+                }
+              }
+            }
+            if showActors {
+              ForEach(Array((room.objects ?? []).enumerated()), id: \.offset) { idx, obj in
+                let sprite = obj.kind == "enemy" ? 36 : obj.tile
+                if tiles.indices.contains(sprite) {
+                  SpriteImage(colors: tiles[sprite]).frame(width: u, height: u)
+                    .overlay {
+                      if project.slot == idx { Rectangle().stroke(.orange, lineWidth: 2) }
+                    }
+                    .offset(x: CGFloat(obj.x) * u, y: CGFloat(obj.y) * u)
+                }
+                if project.slot == idx && obj.kind == "enemy" {
+                  Rectangle().stroke(.orange, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
+                    .frame(width: 3 * u, height: u).offset(
+                      x: CGFloat(obj.x) * u, y: CGFloat(obj.y) * u)
+                }
+              }
+            }
+          }.frame(width: u * 20, height: u * 18)
+            .contentShape(Rectangle()).gesture(
+              DragGesture(minimumDistance: 0).onChanged { p in
+                guard p.location.x >= 0, p.location.y >= 0, p.location.x < u * 20,
+                  p.location.y < u * 18
+                else { return }
+                let x = Int(p.location.x / u)
+                let y = Int(p.location.y / u)
+                if painting {
+                  if !path.contains(y * 20 + x) { path.append(y * 20 + x) }
+                } else {
+                  project.cell = y * 20 + x
+                  project.slot =
+                    showActors ? room.objects?.firstIndex { $0.x == x && $0.y == y } ?? -1 : -1
+                }
+              }.onEnded { _ in
+                if painting && !path.isEmpty { project.stroke(path.map { [$0, brush] }) }
+                path = []
+              }
+            )
+            .modifier(
+              GridCursor(
+                index: $project.cell, columns: 20, rows: 18,
+                label: "Room grid, \(painting ? "paint tile \(brush)" : "select object")"
+              ) {
+                if painting {
+                  project.stroke([[project.cell, brush]])
+                } else {
+                  project.slot =
+                    showActors
+                    ? room.objects?.firstIndex {
+                      $0.x == project.cell % 20 && $0.y == project.cell / 20
+                    } ?? -1 : -1
+                }
+              })
+        }
+        HStack {
+          Text("Tiles")
+          ScrollView(.horizontal) {
+            HStack {
+              ForEach(0..<min(tiles.count, 32), id: \.self) { i in
+                Button {
+                  brush = i
+                  painting = true
+                } label: {
+                  SpriteImage(colors: tiles[i]).frame(width: 30, height: 30)
+                    .overlay { if brush == i { Rectangle().stroke(.orange, lineWidth: 2) } }
+                }.buttonStyle(.plain).disabled(w.art.isEmpty && i == 2)
+                  .accessibilityLabel("Tile \(i)")
+              }
+            }
+          }
+        }
+      } else {
+        ContentUnavailableView("Room data unavailable", systemImage: "square.dashed")
+      }
+    }.padding().task(id: project.revision) {
+      if let w = project.world, !w.art.isEmpty {
+        tiles = w.art.map { $0.compactMap(\.wholeNumberValue) }
+      } else {
+        project.handle { tiles = try (0...7).map { try project.pixels($0) } }
+      }
+    }
+  }
+}
+
+struct ArtCanvas: View {
+  @ObservedObject var project: Project
+  @State private var pixels = [Int]()
+  @State private var cursor = 0
+  @State private var shade = 3
+  @State private var select = true
+  @State private var stroke = Set<Int>()
+  var body: some View {
+    VStack(spacing: 14) {
+      HStack {
+        Stepper(
+          "Frame \(project.tile)", value: $project.tile,
+          in: 0...(project.files[worldFile] == nil ? 7 : 71)
+        )
+        .onChange(of: project.tile) { project.selectedPixels = [] }
+        Picker("Tool", selection: $select) {
+          Text("Select").tag(true)
+          Text("Draw").tag(false)
+        }
+        .pickerStyle(.segmented)
+        Button("Clear Selection") { project.selectedPixels = [] }
+      }
+      ScrollView([.horizontal, .vertical]) {
+        pixelGrid
+      }
+      HStack {
+        ForEach(0..<4, id: \.self) { n in
+          Button {
+            shade = n
+            select = false
+          } label: {
+            Circle().fill(SpriteImage.palette[n]).frame(width: 32, height: 32)
+              .overlay(Circle().stroke(shade == n ? Color.orange : Color.secondary, lineWidth: 2))
+          }.buttonStyle(.plain).accessibilityLabel("Shade \(n)")
+        }
+        Spacer()
+        Text("\(project.selectedPixels.isEmpty ? 64:project.selectedPixels.count) pixels in scope")
+      }
+    }.padding().task(id: "\(project.tile)-\(project.revision)") {
+      project.handle { pixels = try project.pixels(project.tile) }
+    }
+  }
+
+  private var cellSize: CGFloat { 44 * project.zoom }
+
+  private var pixelGrid: some View {
+    let u = cellSize
+    let tone = pixels.indices.contains(cursor) ? String(pixels[cursor]) : "unknown"
+    return ZStack(alignment: .topLeading) {
+      SpriteImage(colors: pixels)
+      if project.guides, let w = project.world, w.art.count == 72,
+        (32...35).contains(project.tile)
+      {
+        let n = max(1, min(4, w.frames))
+        SpriteImage(
+          colors: w.art[32 + (project.tile - 32 + n - 1) % n].compactMap(\.wholeNumberValue)
+        )
+        .opacity(0.28).allowsHitTesting(false)
+      }
+      ForEach(0..<64, id: \.self) { i in
+        let marked = project.selectedPixels.contains(i)
+        let outline: Color = i == cursor ? .blue : marked ? .orange : .black.opacity(0.2)
+        Rectangle().fill(stroke.contains(i) ? SpriteImage.palette[shade] : Color.clear)
+          .overlay(
+            Rectangle().strokeBorder(outline, lineWidth: marked ? 2 : 0.5)
+          )
+          .frame(width: u, height: u).offset(x: CGFloat(i % 8) * u, y: CGFloat(i / 8) * u)
+      }
+    }
+    .frame(width: 8 * u, height: 8 * u)
+    .contentShape(Rectangle())
+    .gesture(paintGesture)
+    .modifier(
+      GridCursor(
+        index: $cursor, columns: 8, rows: 8, label: "Sprite grid, shade \(tone)",
+        action: activatePixel))
+  }
+
+  private func cell(_ p: CGPoint) -> Int {
+    min(7, max(0, Int(p.y / cellSize))) * 8 + min(7, max(0, Int(p.x / cellSize)))
+  }
+
+  private var paintGesture: some Gesture {
+    DragGesture(minimumDistance: 0).onChanged { g in
+      let a = cell(g.startLocation)
+      let b = cell(g.location)
+      cursor = b
+      if select {
+        let columns = min(a % 8, b % 8)...max(a % 8, b % 8)
+        let rows = min(a / 8, b / 8)...max(a / 8, b / 8)
+        project.selectedPixels = Set(
+          (0..<64).filter {
+            columns.contains($0 % 8) && rows.contains($0 / 8)
+          })
+      } else if project.selectedPixels.isEmpty || project.selectedPixels.contains(b) {
+        stroke.insert(b)
+      }
+    }.onEnded { _ in
+      if !select && !stroke.isEmpty { paint(stroke) }
+      stroke = []
+    }
+  }
+
+  private func activatePixel() {
+    if select {
+      if !project.selectedPixels.insert(cursor).inserted { project.selectedPixels.remove(cursor) }
+    } else if project.selectedPixels.isEmpty || project.selectedPixels.contains(cursor) {
+      paint([cursor])
+    }
+  }
+
+  private func paint(_ indices: Set<Int>) {
+    project.handle {
+      let change = try project.artChange(tile: project.tile, points: indices.map { [$0, shade] })
+      try project.apply(change, reviewed: false)
+    }
+  }
+}
+
+struct ItemInspector: View {
+  @ObservedObject var project: Project
+  var body: some View {
+    if project.section == .room, let room = project.level {
+      if project.files[collisionFile] != nil { LayerInspector(p: project) }
+      if let data = project.files[guardFile], let rules = try? GuardRules(data) {
+        GuardInspector(project: project, rules: rules)
+      }
+      Picker("Placement", selection: $project.slot) {
+        Text("Terrain").tag(-1)
+        ForEach(Array((room.objects ?? []).enumerated()), id: \.offset) { i, obj in
+          let name = project.hasRules ? RuleFields.name(obj.kind) : obj.kind.capitalized
+          Text("\(name) (\(obj.x), \(obj.y))").tag(i)
+        }
+      }
+      if let actor = project.actor {
+        if let selection = project.ruleSelection {
+          RuleInspector(project: project, selection: selection)
+        }
+        if actor.kind == "enemy" && project.files[guardFile] == nil {
+          Text("Patrol \(actor.x)–\(actor.x+2) · row \(actor.y)").font(.headline)
+          Stepper(
+            "Column \(actor.x)",
+            value: Binding(
+              get: { actor.x },
+              set: { x in
+                project.handle {
+                  try project.apply(project.move(x, room: project.room, slot: project.slot))
+                }
+              }), in: 0...17)
+          Button("Ask Codex About This Sentry…") { project.askMove() }
+          Text("Frames 36–37 and Room::drone are shared. Moving one sentry leaves these unchanged.")
+            .font(.callout)
+          Button("Find Usages") {
+            project.tile = 36
+            project.section = .art
+          }
+          Button("Edit Patrol Rule") {
+            project.source = "src/game.rs"
+            project.selectedLink = SourceLink(
+              file: project.source, symbol: "Room::drone", anchor: "fn drone(")
+            project.section = .code
+          }
+        }
+        if !actor.target.isEmpty { Text("Leads to \(actor.target)") }
+      } else {
+        Text("Tile (\(project.cell%20), \(project.cell/20))")
+      }
+    }
+    if project.section == .art {
+      if let w = project.world, w.art.count == 72 { AnimationPanel(p: project, world: w) }
+      Button("Export Frame as PNG…") {
+        project.handle {
+          let data = try project.exportFrame()
+          let save = NSSavePanel()
+          save.nameFieldStringValue = "Frame \(project.tile).png"
+          save.message = "Save an 8 × 8 grayscale image without guides. Choose a new filename."
+          guard save.runModal() == .OK, let url = save.url else { return }
+          try PrivateFiles.write(data, at: url)
+          project.status = "Exported \(url.lastPathComponent)"
+        }
+      }
+      Button("Ask Codex About Selection…") { project.askArt() }
+      if project.tile == 36 || project.tile == 37, let w = project.world {
+        Text("\(w.sentries.count) shared uses").bold()
+        ForEach(w.sentries, id: \.self) { Text($0).font(.caption) }
+      }
+    }
+  }
+}

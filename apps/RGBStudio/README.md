@@ -1,0 +1,68 @@
+# RGB Studio for macOS
+
+RGB Studio edits local Rust games. RGB Pocket runs them. Keep both applications and the Tools folder together. The [accepted plan](../../docs/initiatives/rgb-studio/PLAN.md) and [rules integration record](../../docs/journal/GE17/PROGRESS.md) describe the development build and remaining checks.
+
+## First session
+
+1. Open RGBStudio.app. Use **New Game** to start from a template. Choose **layers** for tile painting and walk cycles, **guards** for linked events or **relay** for the Beacon Shift game.
+2. Pick an item with the pointer or move the focus around a grid with the arrow keys and press Space. In Rooms, choose Paint and drag for a single undoable stroke. In Sprites, select a rectangle to constrain drawing. Use the Rust tab to edit source and choose a function in the inspector.
+3. Save with ⌘S. Use **Play** for the regular preview or **Play & Inspect** for a build with game observations. Only run trusted games. These actions run local project code in a private working copy. The optional Try action has separate isolation requirements.
+4. In RGB Pocket, press ⌘P to pause. Click an object or press ⌘J to inspect the frame. When objects overlap, use the Inspect picker to choose between them. **Ask Codex** reviews a question about that exact picture. **Open in RGB Studio** returns to the matching source. Keep the originating Studio window open for authored games. Rebuild after changing source.
+5. In Studio, review a proposed change before applying it to the draft. Save explicitly. The author can discard a proposal or undo an applied change. A lock, conflict or missing build can disable an operation.
+
+**Guard events.** Select three guards and the chest. Link shows the full proposal before a draft changes. If the starter's defeat handler, notification or chime is missing, review the request for additional Rust scope. The optional repair restores recognized omissions from the installed template. Review customized handlers in the Rust editor.
+
+**Sprite export.** Select a walk frame and choose **Export Frame as PNG**. The output contains only the selected 8 × 8 grayscale pixels. Onion skinning, selection outlines and brushes stay in the editor.
+
+### Edit a Rust interaction
+
+Choose **New Game → relay-rules**, or open an existing game made from that starter. The regular **relay** starter keeps its original Rust implementation. Studio opens the authored game files without building them.
+
+1. In **Rooms**, choose **Lens** and select the keeper at (13, 9). **Edit This Object** controls the lamps that must be lit, which lamps the keeper grants, and the success and locked dialogue. Use `|` between pages. Select the lift at (17, 9) to see the lamps that must be off and the destination picker. Review the change, apply it to the draft and save. This edits one entry in `assets/studio.json`.
+2. Choose **Rust Rules** for shared behavior in `src/rules.rs`. The inspector links **rules::requirement** to the gate condition and **rules::interaction** to the action, message and sound. **Rule API** gives a short syntax guide. These functions can change many placements. The settings in Rooms show the data passed to the Rust code. Custom code can interpret those fields differently.
+3. Use **Ask Codex** on the object to choose **This Placement Only**, **Shared Requirement** or **Shared Interaction**. For example, select the keeper and ask for a chime only when it grants lamp six for the first time. Use **Shared Interaction** for this change. Enable **Request a change**, check the attachments and review the diff. For source proposals keep the named function in conventional multiline Rust layout. Edit other layouts directly in Rust.
+4. Save and run **Test Route** to replay the quest. Check sound in **Play** or use the generated game's `README.md` and `host/` tests to check the Lens chime. Route assertions alone cannot tell you which sound played.
+5. With **Play & Inspect**, pause in Pocket and select a keeper, switch, pickup, door or beacon. The inspector shows the placement settings, published power and dialogue, and the two rules from the captured build. **Open in RGB Studio** returns to the originating project, room, placement and source. Build again after an edit to refresh captured evidence.
+
+### Try the door example
+
+Choose **Try Pressure Plate in Pocket** in the welcome window or **Game → Pressure Plate Example**. Head toward the center wall, step onto the switch at (7, 9), pause, and select the doorway at (9, 8). The example deliberately omits one redraw. Compare the door's open flag with the visible bars. The display write link points to the source that produced this build.
+
+Open the door in Studio, create an editable copy and select the display write. Ask for a change to the write count when the latch changes. In the proposal review, **Try → Use Included Example** runs the original input sequence against the candidate. Check the two pictures at the first open latch, timing and crossing before applying. The included replay starts from power on. For a compatible battery-backed recording, place a private copy of the original Pocket save named `initial.sav` in the selected replay folder. It must match both the original cartridge and the recorded initial digest. Only the local replay workers receive the starting bytes. An incompatible save or missing initial state stops the comparison. Stack pointer and sprite samples are shown together only for matching intervals. Saved regression reports describe the comparison and retain its digests. Keep the original recording separately.
+
+### Context and trust
+
+Questions and new proposals are optional. The panel shows the instruction, evidence, change scope and optional attachments. A question cannot apply a change. Remove the image, input history or extra excerpts as needed. **Ask Codex** in both apps uses the existing [Codex sign-in with ChatGPT](https://developers.openai.com/codex/auth/). Sending counts toward your Codex usage. ChatGPT plan, workspace data controls and retention policies apply. The apps never ask for a key and refuse API-key sessions. Manual editing and play work when disconnected.
+
+This development build checks Codex CLI **0.179.0** because it requires an experimental [App Server](https://developers.openai.com/codex/app-server/) isolation feature. Install the CLI at the standard Homebrew location or use a compatible bundled Codex executable. If needed, run `codex login` and sign in with ChatGPT. Choose **Reconnect**. Opening or reconnecting the panel checks the local login and isolation without sending game data. **Disconnect** closes the panel’s connection only. It leaves the shared login intact.
+
+Each **Send** rechecks the account, requests a temporary session with no tools, inherited instructions or project roots, and verifies the response before supplying the reviewed content. An incompatible server stops the request. Review any quoted text, including game comments, before sending. Citations such as [E1] open only matching local source excerpts. Cancellation stops waiting and retains your draft. It cannot recall content already submitted. A retry requires a new Send.
+
+This development pair pins each peer's executable hash. It assumes a trusted local macOS account, application directory, CLI and Docker daemon. It has no Developer ID signature or notarization. Keep private builds, recordings, recovery data and edits in the owner's Application Support folder. Close a Studio project to discard its transient play copies. Do not publish these private folders.
+
+## Build and verify
+
+Use an Apple silicon Mac with Xcode, the [Pocket prerequisites](../RGBPocket/README.md), the pinned RGB target toolchain and warmed locked Cargo caches. Run commands from the repository root. The destination must be new. The script installs an independent CLI under Tools and leaves the default RGB command and existing applications alone.
+
+```sh
+sh tools/studio/build-mac.sh "$HOME/Applications/RGB Studio Development"
+sh tools/studio/prepare-examples.sh
+cargo xtask verify-studio
+```
+
+You can also open the shared RGBStudio scheme in Xcode. Standalone debug apps do not have the release pairing receipts. The example script builds both cartridges locally, verifies the exact inputs and exports the synthetic recordings. It never overwrites differing fixtures.
+
+**Optional isolated Try.** On the trusted development host, use Docker Desktop with the pinned Linux base and the verified Linux SM83 kit. Build the offline image with `sh tools/studio/preview/prepare.sh "$LINUX_SM83_KIT" > "$PRIVATE_IMAGE_FILE"`. Supply that file to Studio when prompted, or set `RGB_STUDIO_IMAGE` to its path when building the pair. A missing or different kit blocks Try. Host Play and Test are separate trusted actions.
+
+**Additional checks.** Set `RGB_STUDIO_TARGET_CLI` to the absolute path of a compatible CLI for compiled scenarios. Set `RGB_STUDIO_DOORS` to the private directory containing Builds and Replays to include door comparisons. Build the comparison binary first with `cargo build --offline --locked --manifest-path pocket/Cargo.toml -p rgb-pocket-ffi --bin studio-compare`. The macOS suite uses a graphical session. CI has no live API calls.
+
+**Additional Mac exercises.** With the paired build, compiled Pocket debug library, private fixtures and cached Mac toolchain archive available, the following commands check the handoff, Play parity and offline setup. The first two open disposable test apps. The setup check uses an empty temporary home and the existing Cargo cache.
+
+```sh
+python3 -B tools/studio/check_pair.py "$RGB_STUDIO_DOORS"
+python3 -B tools/studio/play_parity.py "$PAIR"
+python3 -B tools/studio/play_parity.py "$PAIR" --template relay-rules
+python3 -B tools/studio/clean_profile.py "$PAIR" "$MAC_TOOLCHAIN_ARCHIVE"
+```
+
+**Attended evaluation.** Run `python3 -B tools/studio/live.py "$PAIR"` to verify local prerequisites. Append `--check-login` to verify your local ChatGPT login and isolation without sending a prompt. Only in an authorized Codex test environment, append `--attended` to open the two examples in random order and a disposable Intake project. An author explicitly reviews and submits each request in the app. An independent scorer records only factual scores. The script checks the exact Intake diff and route.

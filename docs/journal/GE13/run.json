@@ -1,0 +1,537 @@
+{
+  "task_id": "GE13",
+  "run_id": "GE13-20261227",
+  "agent": "Codex",
+  "model": null,
+  "goal": "Install the local development pair and verify accepted RGB Studio outcomes through GE13.",
+  "hypothesis": "Exact source and frame receipts permit safe navigation and replay with separate editing and playing applications.",
+  "accepted_plan_commit": "b7c8bb543af77b6e8c7be37959ea307e15c24879",
+  "reviewed_documents": {
+    "INTENT.md": "2e849e77dcaba5d78243872ff4e8d39e4ac637b0f38584897789c41f711df8af",
+    "PLAN.md": "65bdab180dd3e72a9ad91e1c67fa1709d922157999a032e29eac421b5b6a6b1b",
+    "SPEC.md": "54d98575d5fd5112ed9c29ac2440fec8181966d3a32604adb24de75435c70334"
+  },
+  "owner_instruction": "Accept the plan and implement the full plan",
+  "baseline_commit": "375452fbeeda9d7d6faad22290f8fdb351e38d54",
+  "result_commit": "600b723e6b6a0185dc64466b4f57058138d2d76c",
+  "result_ref": "task/GE13-studio-integration",
+  "milestones": {
+    "GE03": {
+      "commit": "dc3fd98d8eddb98bdaa5e4fcba1633e3dd84460b",
+      "record": "../GE03/run.json"
+    },
+    "GE04": {
+      "commit": "774a75a5b4e3715bfa351dd9957a9bb22df427cb",
+      "record": "../GE04/run.json"
+    },
+    "GE05": {
+      "commit": "aba764c5db2e8b058be5ce928939ca8c24b7104c",
+      "record": "../GE05/run.json"
+    },
+    "GE06": {
+      "commit": "5c3dd811ac965e49ed38ff4a7f6837d86c7edc3a",
+      "record": "../GE06/run.json"
+    },
+    "GE07": {
+      "commit": "38526e65a07ecdab3d1787cd01ee6962d140eeac",
+      "record": "../GE07/run.json"
+    },
+    "GE08": {
+      "commit": "2b3b7436e314c327da2c4167c54c17c741e42c5f",
+      "record": "../GE08/run.json"
+    },
+    "GE09": {
+      "commit": "84b4fb819265536fe5334d44604de613dafa2f6f",
+      "record": "../GE09/run.json"
+    },
+    "GE10": {
+      "commit": "9273c08637bdfb794d155f7c4086b4b15089b1ac",
+      "record": "../GE10/run.json"
+    },
+    "GE11": {
+      "commit": "2a12f5aa66db2e0d1b1f801d1d7c96f132799d79",
+      "record": "../GE11/run.json"
+    },
+    "GE12": {
+      "commit": "375452fbeeda9d7d6faad22290f8fdb351e38d54",
+      "record": "../GE12/run.json"
+    }
+  },
+  "start_utc": "2026-12-27 04:25:42 UTC",
+  "end_utc": "2026-12-27 06:43:01 UTC",
+  "wall_seconds": 8239,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "environment": {
+    "host": "Darwin arm64 27.3.0",
+    "swift": "6.4.4",
+    "xcode": "27.3",
+    "cargo": "1.100.1",
+    "python": [
+      "3.9.6",
+      "3.13.15"
+    ],
+    "docker": "Docker Desktop 29 linux/amd64"
+  },
+  "status": "pending",
+  "host_checks": "pass",
+  "emulator_checks": "pass",
+  "hosted_ci": "pending",
+  "live": "pending",
+  "chromatic": "pending",
+  "original_hardware": "pending",
+  "publication": "Private local tests only. No publication or hardware connection.",
+  "requirements": [
+    {
+      "requirement": "R1",
+      "local_check": "pass",
+      "result": "pass for the synthetic captures",
+      "detail": "[Observe](../../../tools/studio/Observe.swift) checked the first open frame in both games, exact bounds, repeat capture, display source and 34 changed pixels confined to the door. Pocket's Xcode tests checked retained frames and distinct runs. Pointer and keyboard interaction on a second display remain pending.",
+      "full_acceptance": "pending",
+      "hardware": "pending"
+    },
+    {
+      "requirement": "R2",
+      "local_check": "pass",
+      "result": "pass for the offline request, pending live",
+      "detail": "[Question tests](../../../apps/StudioKit/Tests/StudioKitTests/QuestionTests.swift) exercised one-turn payloads, excluded secrets, cancellation and reconnect. No live answer or citation score.",
+      "full_acceptance": "pending",
+      "hardware": "pending"
+    },
+    {
+      "requirement": "R3",
+      "local_check": "pass",
+      "result": "pass for routing logic, pending interactive handoff",
+      "detail": "[Studio tests](../../../apps/RGBStudio/Tests/StudioTests.swift) checked live room selection, overlapped player and door, source focus and refusal after an external module changed. The release peer hashes match. The full cross-process click-through and two-window exercise remain pending.",
+      "full_acceptance": "pending",
+      "hardware": "pending"
+    },
+    {
+      "requirement": "R4",
+      "local_check": "pass",
+      "result": "pass for the supplied cold-boot comparison",
+      "detail": "Studio's isolated test built an actual Rust repair in Docker Desktop and checked the crossing. [Six comparison cases](../../../tools/studio/compare_test.py) verified success, remaining bars, wrong build, missing input, an initial-save mismatch and missing candidate. A shifted successful transition and a compatible nonempty initial save remain pending.",
+      "full_acceptance": "pending",
+      "hardware": "pending"
+    },
+    {
+      "requirement": "R5",
+      "local_check": "pass",
+      "result": "pass for local installation, pending clean profile",
+      "detail": "Two release apps and a separate CLI installed outside the checkout. macOS reported Studio fully launched. Fresh blank, relay, guards and layers builds and tests passed through the installed CLI. Clean-profile setup, cancellation of a real setup, Finder interactions and a complete rgb dev parity pass remain pending.",
+      "full_acceptance": "pending",
+      "hardware": "pending"
+    },
+    {
+      "requirement": "R6",
+      "local_check": "pass",
+      "result": "pass for supported mappings",
+      "detail": "[Selection](../../../apps/StudioKit/Sources/StudioKit/Selection.swift) checks dimensions, source hashes and lifetime. [Live mappings](../../../apps/RGBStudio/RGBStudio/LiveBuild.swift) bind placements to room IDs, published coordinates, run and source revision. The mapping set is template-specific. Unsupported fields fall back to regions. Full moved-target and reused-slot negative coverage remains pending.",
+      "full_acceptance": "pending",
+      "hardware": "pending"
+    },
+    {
+      "requirement": "R7",
+      "local_check": "pass",
+      "result": "pass for scripted review, pending live",
+      "detail": "The review panel makes the instruction, optional images, excerpts, inputs, budget and allowed changes visible. No model tools. Scope expansion retains the instruction and requires a fresh Send. The [attended evaluator](../../../tools/studio/live.py) verified prerequisites only.",
+      "full_acceptance": "pending",
+      "hardware": "pending"
+    },
+    {
+      "requirement": "R8",
+      "local_check": "pass",
+      "result": "pass for tested persistence and rollback",
+      "detail": "Checked stale targets, injected second-file failure, external replacement, PNG bounds, group undo and redo. The [crash harness](../../../tools/studio/Crash.swift) killed a separate process at ready, three exchanges including creation of settings, and commit. It reopened twice at each boundary and preserved conflicting edits and both originals after repeated recovery. Try currently supports the pressure-plate pair.",
+      "full_acceptance": "pending",
+      "hardware": "pending"
+    },
+    {
+      "requirement": "R9",
+      "local_check": "pass",
+      "result": "pass for scoped edits and sampled positions",
+      "detail": "The helper proved only Intake's x changed from 7 to 8 and rejected column 14 at wall (16, 11). A delayed response stayed on Intake after selecting Turbine. The 214-step route passed. Tests checked 14 shared uses, rejected edits and decoded badge pixels. [Runtime scenarios](../../../tools/studio/scenarios.py) checked 16- and 32-tick patrols against the unchanged map. The full collision path and live proposal remain pending.",
+      "full_acceptance": "pending",
+      "hardware": "pending"
+    },
+    {
+      "requirement": "R10",
+      "local_check": "pass",
+      "result": "pass for the example",
+      "detail": "Checked inherited speeds [3,4,4,4], reset to all fours and the A, B, D, C defeat order with one sound despite repetition. The example exposes a fixed set of handlers and roles. Missing-handler and missing-sound expansion require more work.",
+      "full_acceptance": "pending",
+      "hardware": "pending"
+    },
+    {
+      "requirement": "R11",
+      "local_check": "pass",
+      "result": "pass for the tested layers",
+      "detail": "The two-room brush preview produced 20, 19, 24 and then 17, 0 on removal. Grouped and proposed collision changes, lock checks, new placements, switch, door destination, eight-object limit, undo, save and reopen passed. Compiled mask, playback, frame order and tick duration checks passed. A manual comparison of exported guides remains pending.",
+      "full_acceptance": "pending",
+      "hardware": "pending"
+    },
+    {
+      "requirement": "R12",
+      "local_check": "pass",
+      "result": "pass for budget samples",
+      "detail": "The [crowd fixture](../../../tools/studio/crowd.py) checked 10 → 11 → 10 on line 40, slots, coordinates, art bank and identical first and last reports. Tested missing values, incompatible modes and routes, malformed reports, illegal shade 4 and a named 17,920-byte art group exceeding 16,384 bytes. Samples are observations only. General attribution and paired candidate budget deltas remain incomplete.",
+      "full_acceptance": "pending",
+      "hardware": "pending"
+    }
+  ],
+  "demonstrations": [
+    {
+      "exercise": "Door",
+      "observation": "Offline capture, source and isolated repair passed. Attended handoff and live scoring pending."
+    },
+    {
+      "exercise": "1 · Native editor",
+      "observation": "Studio, CLI, package and startup checks passed. Full interactive clean-profile pass pending."
+    },
+    {
+      "exercise": "2 · Intake move",
+      "observation": "Scoped scripted move and route passed. Live move pending."
+    },
+    {
+      "exercise": "3 · Shared art",
+      "observation": "Shared uses, explicit expansion and discard passed locally."
+    },
+    {
+      "exercise": "4 · Invalid or stale selection",
+      "observation": "Rejection, external replacement and scope tests passed."
+    },
+    {
+      "exercise": "5 · Shared Rust behavior",
+      "observation": "Uninterrupted sampled clock and position tests passed. Complete collision comparison pending."
+    },
+    {
+      "exercise": "6 · Player PNG",
+      "observation": "Bounded decoded pixels and CLI build passed. Interactive visual confirmation pending."
+    },
+    {
+      "exercise": "7 · Guards",
+      "observation": "Properties, links, reset and compiled event checks passed."
+    },
+    {
+      "exercise": "8 · Layers and cartridge",
+      "observation": "Grouped edits, runtime animation, baseline restoration and scanline pressure passed."
+    }
+  ],
+  "commands": [
+    "python3 -B tools/test-inspection-contract.py",
+    "cargo test --locked --offline --manifest-path tools/rom/Cargo.toml --lib studio::",
+    "sh tools/pocket/build-fixtures.sh $BUILD_ROOT (Homebrew host tool PATH and separate host Cargo target directory in the host-only subshell)",
+    "cargo xtask verify-pocket-session verify-pocket-inspect verify-pocket-mcp",
+    "cargo xtask verify-pocket",
+    "cd tools/native && cargo fmt --check && cargo clippy --all-targets --locked --offline -- -D warnings && cargo test --locked --offline",
+    "sh tools/studio/prepare-examples.sh",
+    "sh tools/studio/preview/prepare.sh $LINUX_TARGET_KIT",
+    "RGB_STUDIO_TARGET_CLI=$CLI RGB_STUDIO_DOORS=$PRIVATE_BUILD_ROOT TEST_RUNNER_STUDIO_DEMO_DIR=$TARGET cargo xtask verify-studio",
+    "xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -destination platform=macOS CODE_SIGNING_ALLOWED=NO test",
+    "python3 -B tools/package-rgb.py --source $LEGACY_PACKAGE",
+    "rgb package --source $NATIVE_PACKAGE",
+    "sh tools/studio/build-mac.sh $PAIR",
+    "python3 -B tools/studio/live.py $PAIR",
+    "python3 -B tools/studio/scenarios.py $CLI",
+    "rgb test --compare tests/route.json",
+    "python3 -B tools/test_studio.py $DISPOSABLE_RELAY $CLI",
+    "git diff --check"
+  ],
+  "observations": {
+    "studio_xcode": 9,
+    "pocket_xcode": 11,
+    "studio_kit": 4,
+    "native_unit": 37,
+    "native_integration": 8,
+    "pocket_selected_files": 86,
+    "door_cases": 6,
+    "crash_points": 5,
+    "conflict_restarts": 2,
+    "relay_steps": 214,
+    "crowd_line": 40,
+    "crowd_peaks": [
+      10,
+      11,
+      10
+    ],
+    "verified_installed_launch": true,
+    "external_route_parity": "pass"
+  },
+  "artifacts": {
+    "installed_binary_sha256": {
+      "RGBPocket": "86454b5bae4b18ca5feb24fd3ed5dbed3eae53f7ef8febb58f2c470bd91ab4cb",
+      "RGBStudio": "95b870f778bdc6ee4a7d7a7288435b62f7f313b3bf7c6a0c15941277f65dac65"
+    },
+    "guest_image": "sha256:e7b361d8a0119e0c8b176fdcc254dc608a67c9d5bec74ea631ddc83d2be95e16",
+    "private_log_sha256": {
+      "native.log": "d052a57f50ca4e02d77c0f96b182faf3eb645f0239c694ddbd6a4e6a9ebc1ac1",
+      "pocket-host.log": "fec86b27027a878dae03fc31d2e097569d7b0a5b48ca06f162228697901f4c8b",
+      "studio.log": "a9b95626e64e099f79bb0daee18daccca593bb3575c13cc7b0e5d8a9d09396ed",
+      "browser.log": "6f4ffc53ce1e9d3ada6fca48cc64dcf32e4953bc1c3062a1f44ed217596809d5",
+      "compare.log": "e0be87b2f0af2ab23b94dde13bb35cdb08e0727a15937a07de171fbe555395ae",
+      "final-scenarios.log": "f3f3e2061bf0013695d51f297cb9a7783f9b918c4bbdeac7ca8b2eec56b44fe5",
+      "examples.log": "8d4532112095cf77ba8508c036147ac37e68be4e28c58325edfc34dd3efcbbf4",
+      "mac.log": "5ab6ea3bf751542a3032dfd897788c459036de959a6106240e6df123ff1379d8",
+      "pocket-xc.log": "6730c147f2efa4872bfaaeaa6566c512a320de5f44c41d0634ebc3f5014cd988",
+      "crowd.json": "9ac16ac764c94fde52c81ba7289aac46354cd8a4baa78970cefc6ff25a139f48"
+    },
+    "door_receipts": [
+      {
+        "descriptor": "7dda8c2f7dd2097a756de61f09f610a35c2293bf7ca7a7829d8b38d37d4b9d62",
+        "manifest": "a17063f76baeaa10ea246075a9249d929e85a349e72fb794b6d9e7e55d769e74",
+        "revision": "11d605b87be5ec95cdc1f63d3df5552876d46f27f0edb7723e526b20c7438c02",
+        "rom": "4698834cea4ec760ed905a6ad67b48aff0981d1e478064ade3ac380d0c59f3c9",
+        "template": "pressure-plate",
+        "toolchain": "d8c54bae3367853526a38e34e6323a8e6272803c958d526d125e6e68ac62f39b",
+        "version": 1
+      },
+      {
+        "descriptor": "cda22b882921f0446ba0fd992b1bcb49a79de6c2a97813f521d2bb9c22bd3832",
+        "manifest": "e08d135ab0b0758c4ca534dd12edf1e1238b93a21aeae2e4139d92f1887effe6",
+        "revision": "e8422019eeff473ebb21ee025a5039f5987d1941215090b224978b67eaf24821",
+        "rom": "aacf2bf63c4b183d2ae6d8737c29cafe5cbff61fa1e2e570253bbc929056b144",
+        "template": "pressure-plate",
+        "toolchain": "d8c54bae3367853526a38e34e6323a8e6272803c958d526d125e6e68ac62f39b",
+        "version": 1
+      }
+    ],
+    "installed_scenarios": {
+      "beacon/route": {
+        "rom_sha256": "957a6c97a99301b35d833679f5813c2f7ed8d30c011c4895831f19b58606ae3b",
+        "route": "33dfc100f672f82dd3997596397db584cb9e5de4005e3377e43a6beb39a34a31",
+        "mode": "inspection",
+        "frames": 2982,
+        "missed": 226,
+        "static_wram": 48,
+        "rom": 8651,
+        "banks": [
+          {
+            "index": 1,
+            "used": 1152
+          },
+          {
+            "index": 2,
+            "used": 5083
+          }
+        ],
+        "sample": {
+          "sprites": 3,
+          "sprites_max": 40,
+          "line": 2,
+          "line_max": 10,
+          "peak": {
+            "scanline": 88,
+            "frame": 293,
+            "contributors": [
+              {
+                "slot": 0,
+                "x": 88,
+                "y": 88,
+                "tile": 33
+              },
+              {
+                "slot": 5,
+                "x": 64,
+                "y": 88,
+                "tile": 37
+              }
+            ],
+            "height": 8
+          },
+          "background_indices": 30,
+          "longest": 1014016,
+          "normal": 70224,
+          "stretched": 17,
+          "sampled_min_sp": 56569
+        }
+      },
+      "beacon/smoke": {
+        "rom_sha256": "f8381ff52e8cf8acb3ea2c0770a7707ca12334fe2a88639666d6431333eca5d0",
+        "route": "443609ce0b404f26543dc43d1dbe6b46fa6830bff11b16434c7231d41e35dcaf",
+        "mode": "inspection",
+        "frames": 422,
+        "missed": 81,
+        "static_wram": 48,
+        "rom": 8915,
+        "banks": [
+          {
+            "index": 1,
+            "used": 1152
+          },
+          {
+            "index": 2,
+            "used": 5083
+          }
+        ],
+        "sample": {
+          "sprites": 1,
+          "sprites_max": 40,
+          "line": 1,
+          "line_max": 10,
+          "peak": {
+            "scanline": 72,
+            "frame": 4,
+            "contributors": [
+              {
+                "slot": 0,
+                "x": 16,
+                "y": 72,
+                "tile": 32
+              }
+            ],
+            "height": 8
+          },
+          "background_indices": 26,
+          "longest": 1004704,
+          "normal": 70224,
+          "stretched": 6,
+          "sampled_min_sp": 56569
+        }
+      },
+      "garden/smoke": {
+        "rom_sha256": "58e7a0fd962775d9baf7c1c2c62c480b897eeb0d08dc5b462dae04455349b971",
+        "route": "e4c9ee809511339964ba153c73d061023fce2764a5e5bcc177fc3edc776e9e35",
+        "mode": "inspection",
+        "frames": 8,
+        "missed": 0,
+        "static_wram": 15,
+        "rom": 2348,
+        "banks": [],
+        "sample": {
+          "sprites": 0,
+          "sprites_max": 40,
+          "line": 0,
+          "line_max": 10,
+          "peak": null,
+          "background_indices": 3,
+          "longest": 70224,
+          "normal": 70224,
+          "stretched": 0,
+          "sampled_min_sp": 57300
+        }
+      },
+      "guards/smoke": {
+        "rom_sha256": "35b99d59b04b9e1ee3ddf0055ba0ee24f45380ff53b490b01794805bb7dcff0d",
+        "route": "abf456d153ea804b753ab38d922933f4f6c2142c587320f31875bbf558f79c40",
+        "mode": "inspection",
+        "frames": 31,
+        "missed": 0,
+        "static_wram": 34,
+        "rom": 4448,
+        "banks": [
+          {
+            "index": 1,
+            "used": 1152
+          },
+          {
+            "index": 2,
+            "used": 445
+          }
+        ],
+        "sample": {
+          "sprites": 4,
+          "sprites_max": 40,
+          "line": 4,
+          "line_max": 10,
+          "peak": {
+            "scanline": 48,
+            "frame": 4,
+            "contributors": [
+              {
+                "slot": 0,
+                "x": 16,
+                "y": 48,
+                "tile": 36
+              },
+              {
+                "slot": 1,
+                "x": 48,
+                "y": 48,
+                "tile": 36
+              },
+              {
+                "slot": 2,
+                "x": 80,
+                "y": 48,
+                "tile": 36
+              },
+              {
+                "slot": 3,
+                "x": 112,
+                "y": 48,
+                "tile": 36
+              }
+            ],
+            "height": 8
+          },
+          "background_indices": 3,
+          "longest": 70224,
+          "normal": 70224,
+          "stretched": 0,
+          "sampled_min_sp": 56644
+        }
+      },
+      "layers/smoke": {
+        "rom_sha256": "4399a02260c04deb83d10fc45a469cab38049a70c656d487a4973f48497d0401",
+        "route": "e710143d11e650be5182904aebe649c403cbd5272ab053c3bfeb84ae5bf45a9d",
+        "mode": "inspection",
+        "frames": 30,
+        "missed": 12,
+        "static_wram": 24,
+        "rom": 6109,
+        "banks": [
+          {
+            "index": 1,
+            "used": 1152
+          },
+          {
+            "index": 2,
+            "used": 887
+          }
+        ],
+        "sample": {
+          "sprites": 1,
+          "sprites_max": 40,
+          "line": 1,
+          "line_max": 10,
+          "peak": {
+            "scanline": 72,
+            "frame": 4,
+            "contributors": [
+              {
+                "slot": 0,
+                "x": 16,
+                "y": 72,
+                "tile": 32
+              }
+            ],
+            "height": 8
+          },
+          "background_indices": 3,
+          "longest": 885348,
+          "normal": 70224,
+          "stretched": 1,
+          "sampled_min_sp": 56620
+        }
+      }
+    }
+  },
+  "review": [
+    "review-security",
+    "review-architecture",
+    "review-ux-specialist",
+    "review-qa"
+  ],
+  "limitations": [
+    "See PROGRESS.md for per-requirement scope and repairs.",
+    "Desktop automation expired twice. Interactive clean-profile and VoiceOver verification pending.",
+    "The Pocket paid job remains paused. No external live account was used.",
+    "Legacy target lacks a native integrity receipt. The pinned target toolchain check passed."
+  ],
+  "human_interventions": [
+    "Owner accepted the plan and authorized execution."
+  ],
+  "benchmarks": null,
+  "next_action": "Run the clean-profile interactive and hosted CI gates, then conduct independently scored opt-in live checks. Follow up the open comparison, mapping and event coverage in PROGRESS.md."
+}

@@ -85,18 +85,20 @@ fn replay_tick(m: &mut Machine, mask: u8) -> Result<u64> {
 pub struct Budget {
     sprites: usize,
     line: u8,
+    peak: Option<Value>,
+    tiles: Option<usize>,
     longest: u64,
     stretched: u32,
     stack_low: Option<u16>,
 }
 impl Budget {
-    pub fn sample(&mut self, m: &Machine, elapsed: u64) {
+    // Only Y matters to the hardware's ten-object selection. Keep horizontally
+    // clipped sprites and retain the first tie so replays give a stable answer.
+    fn oam(&mut self, slots: &[[u8; 3]; 40], height: usize, frame: u64) {
         let mut lines = [0u8; 144];
         let mut visible = 0;
-        let height = if m.peek(0xff40) & 4 == 0 { 8 } else { 16 };
-        for addr in (0xfe00..0xfea0).step_by(4) {
-            let y = usize::from(m.peek(addr));
-            // The PPU counts sprites with off-screen X when selecting a scanline.
+        for &[y, _, _] in slots {
+            let y = usize::from(y);
             if y < 160 && y + height > 16 {
                 visible += 1;
                 for n in &mut lines[y.saturating_sub(16)..(y + height - 16).min(144)] {
@@ -105,7 +107,49 @@ impl Budget {
             }
         }
         self.sprites = self.sprites.max(visible);
-        self.line = self.line.max(*lines.iter().max().unwrap());
+        let count = *lines.iter().max().unwrap();
+        if count > self.line {
+            let line = lines.iter().position(|&n| n == count).unwrap();
+            let contributors: Vec<_> = slots
+                .iter()
+                .enumerate()
+                .filter_map(|(slot, &[y, x, tile])| {
+                    let y = usize::from(y);
+                    (y <= line + 16 && y + height > line + 16).then(|| {
+                        json!({
+                            "slot":slot, "x":i16::from(x)-8, "y":y as i16-16, "tile":tile
+                        })
+                    })
+                })
+                .collect();
+            self.line = count;
+            self.peak = Some(
+                json!({"scanline":line,"frame":frame,"contributors":contributors,"height":height}),
+            );
+        }
+    }
+    pub fn sample(&mut self, m: &Machine, elapsed: u64) {
+        let lcd = m.peek(0xff40);
+        if lcd & 0x80 != 0 {
+            if lcd & 2 != 0 {
+                let slots = std::array::from_fn(|slot| {
+                    let a = 0xfe00 + slot as u16 * 4;
+                    [m.peek(a), m.peek(a + 1), m.peek(a + 2)]
+                });
+                self.oam(&slots, if lcd & 4 == 0 { 8 } else { 16 }, m.frames());
+            }
+            if lcd & 1 != 0 {
+                // Unique indices referenced by the selected 32x32 background map.
+                // This excludes the window, object tiles and unused VRAM.
+                let base = if lcd & 8 == 0 { 0x9800 } else { 0x9c00 };
+                let mut used = [false; 256];
+                for a in base..base + 1024 {
+                    used[usize::from(m.peek(a))] = true;
+                }
+                let count = used.iter().filter(|&&b| b).count();
+                self.tiles = Some(self.tiles.unwrap_or(0).max(count));
+            }
+        }
         self.longest = self.longest.max(elapsed);
         self.stretched += u32::from(elapsed > FRAME_CYCLES);
         let sp = m.registers().sp;
@@ -113,8 +157,29 @@ impl Budget {
     }
     pub fn report(&self) -> Value {
         json!({"sprites":self.sprites,"sprites_max":40,"line":self.line,"line_max":10,
+            "peak":self.peak,"background_indices":self.tiles,
             "longest":self.longest,"normal":FRAME_CYCLES,"stretched":self.stretched,
             "sampled_min_sp":self.stack_low})
+    }
+}
+
+#[test]
+fn crowded_scanline() {
+    for n in [10, 11, 10] {
+        let mut budget = Budget::default();
+        let mut slots = [[0; 3]; 40];
+        for (i, actor) in slots[..n].iter_mut().enumerate() {
+            *actor = [56, i as u8 * 8, 32 + i as u8];
+        }
+        slots[39] = [48, 24, 88];
+        budget.oam(&slots, 8, 23);
+        let report = budget.report();
+        assert_eq!(report["line"], n);
+        assert_eq!(report["peak"]["scanline"], 40);
+        assert_eq!(report["peak"]["contributors"].as_array().unwrap().len(), n);
+        assert_eq!(report["peak"]["contributors"][0]["x"], -8);
+        budget.oam(&slots, 16, 24);
+        assert_eq!(budget.report()["line"], n + 1);
     }
 }
 
@@ -132,7 +197,19 @@ pub fn sections(bytes: &[u8]) -> Result<Value> {
     }
     let mut rom = 0;
     let mut ram = 0;
-    for n in 0..u16at(48)? {
+    let mut banks = Vec::new();
+    let count = u16at(48)?;
+    let names = u16at(50)?;
+    let table = if names > 0 && names < count {
+        let section = u32at(32)? + names * 40;
+        let start = u32at(section + 16)?;
+        bytes
+            .get(start..start + u32at(section + 20)?)
+            .ok_or("short ELF name table")?
+    } else {
+        &[]
+    };
+    for n in 0..count {
         let i = u32at(32)? + 40 * n;
         if u32at(i + 8)? & 2 == 0 {
             continue;
@@ -142,6 +219,20 @@ pub fn sections(bytes: &[u8]) -> Result<Value> {
         if a < 0x4000 {
             rom = rom.max(a + len);
         }
+        if a == 0x4000 && !table.is_empty() {
+            let label = table
+                .get(u32at(i)?..)
+                .ok_or("invalid bank name")?
+                .split(|b| *b == 0)
+                .next()
+                .unwrap_or_default();
+            if let Some(index) = std::str::from_utf8(label)?
+                .strip_prefix(".bank")
+                .and_then(|n| n.parse::<u16>().ok())
+            {
+                banks.push(json!({"index":index,"used":len}));
+            }
+        }
         if (0xc000..0xe000).contains(&a) {
             ram += len;
         }
@@ -149,14 +240,18 @@ pub fn sections(bytes: &[u8]) -> Result<Value> {
     if rom == 0 {
         return Err("missing ROM section".into());
     }
-    Ok(json!({"rom":rom,"fixed_max":16384,"static_wram":ram,"wram_max":8192}))
+    Ok(
+        json!({"studio_version":1,"banks":banks,"rom":rom,"fixed_max":16384,"static_wram":ram,"wram_max":8192}),
+    )
 }
 
 pub fn stats(path: &Path, frames: u16) -> Result<Value> {
     if !(1..=3600).contains(&frames) {
         return Err("expected 1..3600 frames".into());
     }
-    let mut m = machine(fs::read(path)?)?;
+    let rom = fs::read(path)?;
+    let sha = rgb_rom::digest(&rom);
+    let mut m = machine(rom)?;
     let mut budget = Budget::default();
     let mut report = sections(&fs::read(path.with_extension("elf"))?)?;
     for _ in 0..2 {
@@ -168,6 +263,10 @@ pub fn stats(path: &Path, frames: u16) -> Result<Value> {
     }
     report["sample"] = budget.report();
     report["frames"] = frames.into();
+    report["rom_sha256"] = sha.into();
+    report["first_frame"] = 3.into();
+    report["mode"] = "preview".into();
+    report["route"] = "idle".into();
     report["cartridge"] = fs::metadata(path)?.len().into();
     report["sram"] = m.save_ram().map_or(0, |s| s.len()).into();
     Ok(report)

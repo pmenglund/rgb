@@ -15,6 +15,6 @@ We deliberately asked for the victory screen four frames after the first publish
 
 The same CLI can stage a source or host archive, preview a cartridge and operate an emulated bus in tests. The local package trial uncovered a macOS symlink lookup bug that a build in the checkout never exercised. The new command now follows its installed link before looking for the bundle manifest.
 
-A dummy SDL2 backend on the Mac exercised the shared player loop. Testing a Linux window, a cold compiler download and a physical Chromatic remain separate checks. Neither successful emulation nor simulated readback establishes a hardware result. These are private draft notes for integration review.
+In a [Linux Docker run](../P19/PROGRESS.md#local-linux-verification), the installed command downloaded and checked the pinned compiler, then played Ember Vault with dummy SDL2 video and audio. Two captures six frames apart showed the game clock advancing from 4 to 10. All four templates produced the same inspected ROMs as on the Mac. A visible Linux window, audible playback and a physical Chromatic still need separate checks. These are private draft notes for integration review.
 
 [Host setup](PROGRESS.md) · [Replays](../P16/PROGRESS.md) · [Local authoring](../P17/PROGRESS.md) · [Packaging](../P18/PROGRESS.md) · [Player](../P19/PROGRESS.md) · [Cartridge](../P20/PROGRESS.md)

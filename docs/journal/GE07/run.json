@@ -1,0 +1,38 @@
+{
+  "task_id": "GE07",
+  "run_id": "GE07-20261227",
+  "agent": "Codex",
+  "model": null,
+  "goal": "Keep in-memory operations separate from explicit Save and recover interrupted replacements.",
+  "hypothesis": "Keep in-memory operations separate from explicit Save and recover interrupted replacements.",
+  "baseline_commit": "5c3dd811ac965e49ed38ff4a7f6837d86c7edc3a",
+  "result_commit": null,
+  "result_ref": "task/GE07-review-save",
+  "start_utc": "2026-12-27 04:01:42 UTC",
+  "end_utc": "2026-12-27 04:04:44 UTC",
+  "wall_seconds": 182,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "environment": {
+    "host": "Darwin arm64 27.3.0",
+    "swift": "6.4.4",
+    "xcode": "27.3",
+    "cargo": "1.100.1",
+    "python": "3.9.6"
+  },
+  "commands": [
+    "xcodebuild -project apps/RGBStudio/RGBStudio.xcodeproj -scheme RGBStudio -destination platform=macOS CODE_SIGNING_ALLOWED=NO test"
+  ],
+  "observations": [
+    "Added grouped operations and checked revision, inode and source hashes",
+    "Failure before replacing file two rolled file one back and retained the whole draft",
+    "Both Xcode tests passed including undo, redo and an external writer"
+  ],
+  "outcome": "Added grouped operations and checked revision, inode and source hashes. Failure before replacing file two rolled file one back and retained the whole draft. Both Xcode tests passed including undo, redo and an external writer. A complete crash and race matrix remains open.",
+  "authorizations": "Owner accepted PLAN.md and requested full execution",
+  "publication": "Private development evidence only. No publication.",
+  "benchmarks": null,
+  "review": "See GE13 integration record for follow-up checks and outstanding gates.",
+  "next_action": "GE08 and integration verification"
+}

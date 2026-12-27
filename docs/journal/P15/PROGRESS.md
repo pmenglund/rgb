@@ -6,6 +6,6 @@
 
 The first offline build lacked xattr. Disabled optional archive metadata support because extraction assigns explicit permissions. A first Rust build also exposed the SHA library API mismatch, corrected with streamed hashing.
 
-Cold HTTPS download, source bootstrap and Xcode rebuild remain untested. Legacy receipts do not cover target libraries. Use a separate trusted digest for migration.
+The [Linux follow-up](../P19/PROGRESS.md#local-linux-verification) verified a cold HTTPS download and offline reuse. Source bootstrap and Xcode rebuild remain untested. Legacy receipts do not cover target libraries. Use a separate trusted digest for migration.
 
 [Run record](run.json) · [Draft and screenshots](../P15/BLOG.md) · [Provenance](../P15/PROVENANCE.md)

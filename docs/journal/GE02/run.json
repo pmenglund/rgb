@@ -1,0 +1,121 @@
+{
+  "task_id": "GE02",
+  "run_id": "20261227T032346Z",
+  "branch": "task/GE02-studio-plan",
+  "agent": "Codex",
+  "model": null,
+  "start_utc": "2026-12-27T03:23:46Z",
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "baseline_commit": "07a1f7116c2fb3767345808bf407e250b4d92265",
+  "accepted_commit": "249f206113f21dbb60ea1fc3545a9a4efb2af53d",
+  "plan_base_commit": "249f206113f21dbb60ea1fc3545a9a4efb2af53d",
+  "upstream_comparison": "767eb3ab75e6581d4eb70c0bf96fcf109718dec5",
+  "environment": {
+    "host": "Darwin 27.3.0 arm64",
+    "git": "2.54.0 (Apple Git-157)",
+    "cargo": "1.100.1",
+    "python": "3.9.6"
+  },
+  "goal": "Record acceptance of the reviewed RGB Studio specification and draft one implementation plan covering the Pocket demonstration and all eight editing checks.",
+  "hypothesis": "Pocket already retains the door evidence. The two build variants need distinct source snapshots. Both relay formats should support the scoped move without a format change.",
+  "inputs": [
+    "docs/initiatives/rgb-studio/INTENT.md",
+    "docs/initiatives/rgb-studio/SPEC.md",
+    "docs/initiatives/rgb-pocket/PLAN.md",
+    "docs/journal/GE01/run.json",
+    "docs/journal/RP04/20261209T043345Z.json",
+    "docs/journal/P05/control/on-plate.png",
+    "docs/journal/P05/skipped-redraw/on-plate.png"
+  ],
+  "reviewed_sha256": "0abbf71ab415c80f76c67afb072e8e72c347c1d027f38fe7a448797f11e911a8",
+  "accepted_sha256": "54d98575d5fd5112ed9c29ac2440fec8181966d3a32604adb24de75435c70334",
+  "intent_sha256": "2e849e77dcaba5d78243872ff4e8d39e4ac637b0f38584897789c41f711df8af",
+  "reproduction": "Use the GE02 branch with a fresh target/GE02 and locked host dependencies. Set FIXTURE_ROOT to the prepared Pocket fixture directory containing pressure-plate.gb and inspection/. Run each command in a separate shell at the worktree root with the recorded revisions available locally.",
+  "attempts": [
+    "Compared the reviewed SPEC hash to GE01 and independently verified the three allowed review metadata changes. Applied the Pocket plan format because the sdlc-plan skill was unavailable.",
+    "Checked the single read-only planner recommendation against the Pocket, Rust, Swift and workflow sources. Inspected the newer P22 and P23 code without merging it.",
+    "Ran local offline checks against both inspected ROMs and both relay revisions. Used an isolated git archive of the updated compiler and template for v2."
+  ],
+  "failures": [],
+  "human_interventions": [
+    "Martin Englund accepted the RGB Studio specification and requested a draft plan."
+  ],
+  "checks": {
+    "reviewed_spec_body_preserved": true,
+    "inspection_contract": "pass",
+    "headless_transition": "pass",
+    "rom_studio_tests": {
+      "249f206": 2,
+      "767eb3a": 3
+    },
+    "relay": {
+      "v1_sha256": "2a06d9e0b682075d891837538c3303aa3f1c8332958fac88ade1835430c0ebe0",
+      "v2_sha256": "46a7bc2004c81aac73ac94f700521948e88f55c0356f6478e5e4a8a6bd775dc2",
+      "result": "Both versions have 14 sentries in 9 rooms. Each validator accepted Intake x=7 and x=8 and rejected x=14. P23 also accepted the unmodified v1 world."
+    },
+    "evidence_comparison": "Same engine, startup profile and 13 timed inputs. Both latches changed from closed to open between frames 15 and 16. First-open pictures matched the RP04 hashes and differed at 34 pixels, all inside the door. Player reached (10,8) on frame 53.",
+    "benchmark": null,
+    "implementation_checks": "pending",
+    "live_codex": "pending",
+    "ci": "pending",
+    "document": "pass. All three Studio documents and task log links resolve. Six acceptance rows cover the first demonstration and all eight checks. R1–R12 have task exits. All eleven task dependencies are ordered, and the offline editor path excludes GE05 and GE08.",
+    "frames": {
+      "named": {
+        "rom_sha256": "784193c17b4f9cc9bded628e2e1fe7ad98e274c376ac3aa2f115ebc4f620bb23",
+        "descriptor_sha256": "cde85b783c98cec033beeb990e6994ac1a164cc2d2836b6c495dd5f8f7f66cf1",
+        "engine_revision": "964a2498f6d2caec8661139659d1a1baae32b6c8b27041036149bd87f0d0653c",
+        "startup_profile": "dmg-entry-v1",
+        "first_open_frame": 16,
+        "game_update": 14,
+        "first_open_rgb": "eddfb10341e47b74778df32a8ab2419c097f9c2f024c3845da26def66dece2a8"
+      },
+      "faulty": {
+        "rom_sha256": "ed6b37aca21b7345df4133c60849d8852b8984051cfadead62d72dd4c378cda3",
+        "descriptor_sha256": "8801e7b16fecbc11474485d436ce34ea4eae9e5a81fb726bec0182fe11e50702",
+        "engine_revision": "964a2498f6d2caec8661139659d1a1baae32b6c8b27041036149bd87f0d0653c",
+        "startup_profile": "dmg-entry-v1",
+        "first_open_frame": 16,
+        "game_update": 14,
+        "first_open_rgb": "dd4a2ee0339fa7cf2117daa947625e1272b9138ccc20dcc09ccd1c1daa173348"
+      }
+    }
+  },
+  "observations": [
+    "A wrong tile can coexist with correct game state. The sampled pictures differ in only 34 pixels despite identical published latch values.",
+    "The missed redraw is introduced after the source tree is copied. The two source snapshots have to be retained before the fixture builder deletes the temporary copies.",
+    "P23 stabilizes room IDs. An array index still cannot identify a placed sentry after a reorder."
+  ],
+  "publication": "Local planning and synthetic fixture results only. No prompts, recordings, ROMs, private sources or live credentials are included. Nothing published.",
+  "next_action": "Owner review of PLAN.md. Execution is a separate decision. Establish a combined documentation and current code baseline before GE03.",
+  "measurement": "UTC elapsed time through the local plan commit, excluding final journal recording. Concurrent review time is included once.",
+  "result_commit": "8854000d025295f9f2b8ff3032535a671b8b9956",
+  "end_utc": "2026-12-27T03:34:21Z",
+  "wall_seconds": 635,
+  "commands": [
+    "git status --short --branch",
+    "git diff 07a1f71 249f206 -- docs/initiatives/rgb-studio/SPEC.md",
+    "git diff --stat 249f206 767eb3a -- pocket/ tools/pocket apps/RGBPocket/ tools/native/src/ tools/rom/",
+    "shasum -a 256 docs/initiatives/rgb-studio/INTENT.md docs/initiatives/rgb-studio/SPEC.md docs/initiatives/rgb-studio/PLAN.md",
+    "python3 -B tools/test-inspection-contract.py && cargo build --offline --locked --manifest-path tools/rom/Cargo.toml --bin inspect && cargo test --offline --locked --manifest-path tools/rom/Cargo.toml --lib studio:: && mkdir -p target/GE02 && RGB_POCKET_FIXTURES=\"$FIXTURE_ROOT\" RGB_INSPECT_EVIDENCE=\"$PWD/target/GE02\" cargo test --offline --locked --manifest-path pocket/Cargo.toml -p rgb-pocket-session --test inspection -- --ignored --exact transition",
+    "set -e\npython3 -B - <<'PY'\nimport hashlib,json,subprocess\nfrom pathlib import Path\nevidence=Path(\"target/GE02\")\nprevious=json.loads(Path(\"docs/journal/RP04/20261209T043345Z.json\").read_text())[\"results\"][\"games\"]\nfor role, image in [(\"named\",\"control\"),(\"faulty\",\"skipped-redraw\")]:\n    rows=json.loads((evidence/(role+\".json\")).read_text())\n    row=next(r for r in rows if r[\"game\"].get(\"objects\",{}).get(\"door\",{}).get(\"open\",{}).get(\"value\"))\n    assert row[\"frame\"]==previous[role][\"first_open_frame\"]==16\n    assert row[\"game\"][\"game_update\"]==14\n    assert [row[\"game\"][\"objects\"][\"player\"][k][\"value\"] for k in (\"x\",\"y\")]==[7,9]\n    png=Path(\"docs/journal/P05\")/image/\"on-plate.png\"\n    pixels=subprocess.check_output([\"tools/rom/target/debug/inspect\",\"--pixels\",png])\n    assert row[\"rgb\"]==hashlib.sha256(pixels).hexdigest()==previous[role][\"first_open_rgb\"]\n    print(role,row[\"frame\"],row[\"rgb\"])\nPY\npython3 - <<'PY'\nfrom pathlib import Path\nimport json, subprocess\nworld = json.loads(Path('examples/pressure-plate-rom/templates/relay/assets/studio.json').read_text())\nenemies = [(r[\"name\"],obj[\"x\"],obj[\"y\"]) for r in world[\"rooms\"] for obj in r[\"objects\"] if obj[\"kind\"]==\"enemy\"]\nassert sum(p[1:]==(7,11) for p in enemies)==9 and len(enemies)==14\nroom = world['rooms'][1]\nsentry = room['objects'][4]\nassert room['name']=='Intake' and (sentry[\"kind\"],sentry[\"x\"],sentry[\"y\"])==('enemy',7,11)\nprint('14 sentries, 9 at (7,11). Intake at /rooms/1/objects/4.')\nfor x in (7,8,14):\n    sentry['x']=x\n    run=subprocess.run(['tools/rom/target/debug/inspect','--check-studio'],input=json.dumps(world),text=True,capture_output=True)\n    print('x',x,'exit',run.returncode,run.stderr.strip())\n    if x==14:\n        assert run.returncode != 0 and 'two clear cells' in run.stderr\n    else:\n        assert run.returncode==0\nPY\npython3 -B - <<'PY'\nfrom pathlib import Path\nimport json,hashlib\nbase=Path('target/GE02')\nshots=[]\nfor kind in ['named','faulty']:\n    draws=json.loads((base/(kind+'.json')).read_text())\n    fields=lambda n: next(item for item in draws if item['frame']==n)['game']['objects']\n    assert fields(15)['door']['open']['value']==False and fields(16)['door']['open']['value']==True\n    replay=json.loads((base/kind/'replay.json').read_text())\n    shots.append(replay)\n    print(kind,replay['rom_sha256'],replay['descriptor_sha256'])\nassert shots[0]['inputs']==shots[1]['inputs'] and shots[0]['startup_profile']==shots[1]['startup_profile']\nassert all(shots[0][key]!=shots[1][key] for key in ['rom_sha256','descriptor_sha256'])\nprint('Input timing and profile match across distinct builds.')\nPY",
+    "set -eo pipefail\nmkdir -p target/GE02/upstream\ngit archive 767eb3ab75e6581d4eb70c0bf96fcf109718dec5 -- tools/rom examples/pressure-plate-rom/templates/relay | tar -x -C target/GE02/upstream\ncd target/GE02/upstream\ncargo build --offline --locked --manifest-path tools/rom/Cargo.toml --bin inspect\ncargo test --offline --locked --manifest-path tools/rom/Cargo.toml --lib studio::\npython3 - <<'PY'\nfrom pathlib import Path\nimport json, subprocess\nworld = json.loads(Path('examples/pressure-plate-rom/templates/relay/assets/studio.json').read_text())\nenemies = [(r[\"name\"],obj[\"x\"],obj[\"y\"]) for r in world[\"rooms\"] for obj in r[\"objects\"] if obj[\"kind\"]==\"enemy\"]\nassert sum(p[1:]==(7,11) for p in enemies)==9 and len(enemies)==14\nroom = world['rooms'][1]\nsentry = room['objects'][4]\nassert room['name']=='Intake' and (sentry[\"kind\"],sentry[\"x\"],sentry[\"y\"])==('enemy',7,11)\nprint('14 sentries, 9 at (7,11). Intake at /rooms/1/objects/4.')\nfor x in (7,8,14):\n    sentry['x']=x\n    run=subprocess.run(['tools/rom/target/debug/inspect','--check-studio'],input=json.dumps(world),text=True,capture_output=True)\n    print('x',x,'exit',run.returncode,run.stderr.strip())\n    if x==14:\n        assert run.returncode != 0 and 'two clear cells' in run.stderr\n    else:\n        assert run.returncode==0\nPY",
+    "python3 -B - <<'PY'\nimport json,subprocess,hashlib\nfrom pathlib import Path\nroot=Path('target/GE02')\nframes=[]\nfor role in ['named','faulty']:\n    rows=json.loads((root/(role+'.json')).read_bytes())\n    replay=json.loads((root/role/'replay.json').read_bytes())\n    assert rows[-1]['frame']==53 and [rows[-1]['game']['objects']['player'][c]['value'] for c in 'xy']==[10,8]\n    frames.append(replay)\nassert all(frames[0][k]==frames[1][k] for k in ['engine_revision','startup_profile','system','inputs'])\npictures=[subprocess.check_output(['tools/rom/target/debug/inspect','--pixels','docs/journal/P05/'+p+'/on-plate.png']) for p in ['control','skipped-redraw']]\nassert all(len(p)==160*144*3 for p in pictures)\ndiff={(i%160,i//160) for i in range(160*144) if pictures[0][3*i:3*i+3]!=pictures[1][3*i:3*i+3]}\nassert diff and all(72<=x<=79 and 64<=y<=71 for x,y in diff)\nprint('Door-only differences:',len(diff),'pixels. Same engine, DMG profile, timing and crossing by frame 53.')\nrel=Path('examples/pressure-plate-rom/templates/relay/assets/studio.json')\nfor version,p in enumerate([rel,root/'upstream'/rel],1):\n    world=json.loads(p.read_text())\n    assert world['version']==version\n    room=world['rooms'][1]\n    print('v',version,'Intake row 11:',room['rows'][11], 'column 16:',room['rows'][11][16])\n    w=[r for r in world['rooms'] if any(o['kind']=='enemy' for o in r['objects'])]\n    assert len(w)==9\n    ok=subprocess.run([root/'upstream/tools/rom/target/debug/inspect','--check-studio'],input=p.read_bytes(),capture_output=True)\n    assert ok.returncode==0\n    print('accepted by P23',hashlib.sha256(p.read_bytes()).hexdigest())\nPY",
+    "python3 -B - <<'PY'\nfrom pathlib import Path\nfrom hashlib import sha256\nimport json,re,subprocess\ndef show(rev,path):\n    return subprocess.check_output(['git','show',rev+':'+str(path)])\nd=Path('docs/initiatives/rgb-studio')\nplan=d/'PLAN.md'\ns=plan.read_text()\nassert '| Status | Draft for review |' in s and '| Accepted by | Pending |' in s\nfor doc in [d/'SPEC.md',d/'INTENT.md']:\n    assert '| Status | accepted |' in doc.read_text()\n    assert sha256(doc.read_bytes()).hexdigest() in s and doc.read_bytes()==show('249f206',doc)\nbefore=show('07a1f71',d/'SPEC.md')\nassert sha256(before).hexdigest()=='0abbf71ab415c80f76c67afb072e8e72c347c1d027f38fe7a448797f11e911a8'\nassert before.replace(b'| Status | Draft for review |',b'| Status | accepted |').replace(b'| Accepted by | Pending |',b'| Accepted by | Martin Englund |').replace(b'| Accepted on | Pending |',b'| Accepted on | 2026-12-27 UTC |')==(d/'SPEC.md').read_bytes()\nassert all(line.rstrip()==line for line in s.splitlines()) and s.endswith('\\n')\nfor doc in [plan,d/'SPEC.md',d/'INTENT.md',Path('docs/journal/GE02/PROGRESS.md')]:\n    links=re.findall(r'\\]\\(([^)]+)\\)',doc.read_text())\n    for target in links:\n        if target.startswith('https:'):continue\n        f,_,fragment=target.partition('#')\n        dest=doc.parent/f\n        assert dest.is_file(),target\n        if fragment:\n            assert fragment in [re.sub(r'[^\\w -]','',name.lower()).replace(' ','-') for name in re.findall(r'^#+ (.+)',dest.read_text(),re.M)],target\n    print(doc,len(links),'links')\nwidth=None\nfor line in s.splitlines():\n    if line.startswith('|'):\n        if width is None:width=line.count('|')\n        assert width==line.count('|') and line.endswith('|'),line\n    else:width=None\ndef expand(pattern,text):\n    return {n for a,b in re.findall(pattern,text) for n in range(int(a),int(b or a)+1)}\nr=r'R(\\d+)(?:–R(\\d+))?'\nge=r'GE(\\d+)(?:–GE(\\d+))?'\ntrace=s.split('## Verification and recovery')[1].split('**Existing checks.**')[0]\nspec=(d/'SPEC.md').read_text().split('## Acceptance and evidence')[1].split('**Offline checks.**')[0]\ndef rows(table):\n    return [row.split('|') for row in table.splitlines() if row.startswith(('| First demonstration','| Editing check'))]\nassert len(rows(trace))==len(rows(spec))==6\nfor a,b in zip(rows(trace),rows(spec)):\n    assert a[1]==b[1] and expand(r,a[2])==expand(r,b[2]) and expand(ge,a[3])\nassert expand(r'Editing checks? (\\d+)(?:–(\\d+))?',trace)==set(range(1,9))\nassert expand(r,trace)==set(range(1,13))\ntasks=re.findall(r'^### GE(\\d+) · (.*?)(?=^###? |\\Z)',s,re.M|re.S)\nassert [int(idx) for idx,_ in tasks]==list(range(3,14))\nrequirements=set()\ndependencies={}\nfor idx,section in tasks:\n    deps=expand(ge,re.search(r'\\*\\*Depends on (.+?)\\.\\*\\*',section)[1])\n    assert (int(idx)==3 or deps) and deps <= set(range(3,int(idx))),idx\n    dependencies[int(idx)]=deps.union(*(dependencies[x] for x in deps))\n    covered=expand(r,re.search(r'\\*\\*Exit · (.+?)\\.\\*\\*',section)[1])\n    assert covered\n    if int(idx)<13:requirements.update(covered)\nassert requirements==set(range(1,13))\nassert dependencies[9]=={3,4,6,7} and dependencies[13]==set(range(3,13))\nassert all({5,8}.isdisjoint(dependencies[x]) for x in [6,7,9,10,11,12])\nassert all(t in s for t in ['same question blind','zero additional sends','Restart twice','outside the stroke','before/after runs','verified starting conditions'])\nprint('Offline editing has no transport or Try requirement. Integration still requires every prior task.')\nfor ref in ('249f206','767eb3a'):\n    xtask=show(ref,'crates/xtask/src/main.rs').decode()\n    for name in ['verify-pocket','verify-pocket-session','verify-pocket-inspect','verify-pocket-mcp']:\n        script=re.search('\"'+name+'\",\\\\s*\"([^\"]+)\"',xtask)[1]\n        assert show(ref,script).startswith(b'#!/bin/sh')\n    for p in ['tools/test-inspection-contract.py','tools/pocket/build-fixtures.sh','tools/native/Cargo.toml','tools/rom/Cargo.toml','apps/RGBPocket/RGBPocket.xcodeproj/project.pbxproj','examples/pressure-plate-rom/templates/relay/tests/route.json']:\n        assert show(ref,p)\nprint('Accepted content preserved. 11 ordered tasks, R1–R12, demonstration and 8 editing checks verified. Existing commands resolve on both baselines.')\nPY",
+    "git diff --cached --check",
+    "git diff --check 07a1f71..HEAD"
+  ],
+  "review": {
+    "planner": "One read-only recommendation. Verified local interfaces, fixture mutation, relay schema differences and command registrations. No conflict with the accepted scope.",
+    "security": "Added private storage, retention, cleanup and exclusion checks for source snapshots, handoffs and recovery data. Follow-up confirmed resolution.",
+    "architecture": "Added immutable parent references and restart tests, durable save ordering, idempotent crash recovery and independent offline dependencies. Follow-up confirmed resolution.",
+    "qa": "Separated the offline path from Codex and Try. Added reconnect, complete layer and tiling behavior and metric provenance cases. Follow-up confirmed resolution."
+  },
+  "artifact": {
+    "path": "docs/initiatives/rgb-studio/PLAN.md",
+    "sha256": "b25874103bf78100be280bd35b5e3327e12f006526c67c38e2454710e1a6313d",
+    "status": "Draft for review"
+  },
+  "outcome": "Accepted specification preserved. Draft plan in a separate local worktree. The App Server boundary, preview VM, project settings format and save protocol are proposals to test. No Studio implementation, live request, CI, integration or publication performed."
+}

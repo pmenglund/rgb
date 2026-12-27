@@ -82,7 +82,7 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
         let template = if use_rules { "relay" } else { template };
         if !matches!(
             template,
-            "top-down" | "blank" | "platformer" | "dungeon" | "relay"
+            "top-down" | "blank" | "platformer" | "dungeon" | "relay" | "guards" | "layers"
         ) {
             return Err(io::Error::new(ErrorKind::InvalidInput, "unknown template"));
         }
@@ -92,7 +92,7 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
             root.join("tools/game_test.py"),
             dest.join("tools/game_test.py"),
         )?;
-        if matches!(template, "dungeon" | "relay") {
+        if matches!(template, "dungeon" | "relay" | "guards" | "layers") {
             adventure(root, dest, template)?;
             if template == "relay" {
                 let variant = if use_rules { "relay-rules" } else { "relay" };
@@ -131,7 +131,7 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
                 text.replace("name = \"pressure-plate\"", &format!("name = \"{name}\"")),
             )?;
         }
-        let mapper = if matches!(template, "dungeon" | "relay") {
+        let mapper = if matches!(template, "dungeon" | "relay" | "guards" | "layers") {
             "\"MBC5+RAM+BATTERY\"\nram_size = 2"
         } else {
             "\"Rom\""
@@ -143,6 +143,8 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
         let config = format!("[game]\nname = \"{name}\"\ntitle = \"{title}\"\noutput = \"{name}\"\ntarget = \"dmg\"\n");
         fs::write(dest.join("rgb.toml"), config)?;
         let controls = match template {
+            "layers" => "Move one square per press. Press A to use a switch or door.",
+            "guards" => "Left, Up, Right and Down defeat guards A through D. Start resets the room.",
             "relay" => "Move with the directional pad. Press A on relays and lifts to reach the beacon. B resets the deck or skips dialogue. Select saves. Start restarts.",
             "dungeon" => "Walk west, dodge the bat and collect the key. Return east and press A at the chest. Select saves. Start restarts after victory.",
             "platformer" => "Hold Left or Right to run. Press A to jump between platforms.",
@@ -232,7 +234,7 @@ fn adventure(root: &Path, dest: &Path, template: &str) -> io::Result<()> {
         src.with_file_name("dungeon").join("Cargo.lock"),
         dest.join("Cargo.lock"),
     )?;
-    if template == "relay" {
+    if template != "dungeon" {
         let path = dest.join("Cargo.toml");
         fs::write(
             &path,
@@ -247,7 +249,12 @@ fn adventure(root: &Path, dest: &Path, template: &str) -> io::Result<()> {
         "src/inspect_fields.rs",
         "tests/smoke.json",
     ] {
-        fs::copy(src.join(file), dest.join(file))?;
+        let source = if matches!(template, "guards" | "layers") && file == "src/lib.rs" {
+            src.with_file_name("relay")
+        } else {
+            src.clone()
+        };
+        fs::copy(source.join(file), dest.join(file))?;
     }
     if template == "dungeon" {
         fs::copy(
@@ -255,7 +262,11 @@ fn adventure(root: &Path, dest: &Path, template: &str) -> io::Result<()> {
             dest.join("assets/save-layout.json"),
         )?;
     }
-    let files: &[&str] = if template == "relay" {
+    let files: &[&str] = if template == "layers" {
+        &["assets/studio.json", "assets/collision.txt"]
+    } else if template == "guards" {
+        &["assets/studio.json", "assets/guards.txt"]
+    } else if template == "relay" {
         &[
             "assets/studio.json",
             "tests/route.json",

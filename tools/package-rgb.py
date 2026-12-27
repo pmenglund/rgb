@@ -27,7 +27,7 @@ def inputs(mac):
                  "emulator-requirements.txt", "rom/Cargo.toml", "rom/Cargo.lock", "rom/src/lib.rs",
                  "rom/src/assets.rs", "rom/src/studio.rs", "rom/src/project.rs", "rom/src/identity.rs", "rom/src/bin/inspect.rs"):
         yield "tools/" + name
-    for name in ("workbench.py", "studio/Cargo.toml", "studio/Cargo.lock", "studio/src/main.rs", "studio/src/lib.rs",
+    for name in ("workbench.py", "studio/Cargo.toml", "studio/Cargo.lock", "studio/src/main.rs", "studio/src/lib.rs", "studio/src/author.rs",
                  "studio/world.html", "studio/world.js", "studio/theme.css", "studio/play.html",
                  "studio/play.js"):
         yield "tools/" + name
@@ -59,6 +59,10 @@ def inputs(mac):
                  "tests/smoke.json","tests/route.json","tests/golden/dock.png","tests/golden/lit.png",
                  "tests/golden/keeper.png","tests/golden/Sounding.png"):
         yield f"{game}/templates/relay/{name}"
+    for template, asset in (("guards", "guards.txt"), ("layers", "collision.txt")):
+        for name in ("README.md", "AGENTS.md", "src/game.rs", "src/inspect_fields.rs", "assets/studio.json",
+                     "tests/smoke.json", "assets/" + asset):
+            yield f"{game}/templates/{template}/{name}"
     yield f"{game}/templates/relay/src/interaction.rs"
     yield f"{game}/templates/relay-rules/src/interaction.rs"
     yield f"{game}/templates/relay-rules/src/rules.rs"
@@ -73,6 +77,10 @@ def inputs(mac):
         for pattern in ("pocket/Cargo.toml", "pocket/Cargo.lock", "pocket/rust-toolchain.toml", "pocket/*/Cargo.toml",
                         "pocket/*/src/**/*.rs", "pocket/ffi/include/*.h", "crates/rgb-emulator/Cargo.toml",
                         "crates/rgb-emulator/src/**/*.rs", "apps/RGBPocket/build-rust.sh",
+                        "apps/StudioKit/Sources/StudioKit/*.swift", "apps/RGBStudio/build-rust.sh",
+                        "apps/RGBStudio/RGBStudio/*.swift", "apps/RGBStudio/Tests/*.swift",
+                        "apps/RGBStudio/RGBStudio.xcodeproj/project.pbxproj",
+                        "apps/RGBStudio/RGBStudio.xcodeproj/xcshareddata/xcschemes/*.xcscheme",
                         "apps/RGBPocket/RGBPocket/*.swift", "apps/RGBPocket/Tests/*.swift",
                         "apps/RGBPocket/RGBPocket.xcodeproj/project.pbxproj",
                         "apps/RGBPocket/RGBPocket.xcodeproj/xcshareddata/xcschemes/*.xcscheme"):

@@ -27,6 +27,7 @@ const SCRIPT_TASKS: &[(&str, &str)] = &[
     ("pressure-plate", "tools/build-pressure-plate.sh"),
     ("verify-game-state", "tools/verify-game-state.sh"),
     ("verify-live-screen", "tools/verify-live-screen.sh"),
+    ("verify-studio", "tools/studio/verify.sh"),
     ("verify-rom-tools", "tools/verify-rom-tools.sh"),
     ("verify-starter", "tools/verify-starter.sh"),
     ("verify-pocket-cpu", "tools/pocket/verify-cpu.sh"),
@@ -364,7 +365,7 @@ fn main() -> io::Result<()> {
                 }
                 // Host tools, Pocket and Arcade coordinate their own host and target subprocesses.
                 Some((_, script))
-                    if name == "verify-rom-tools"
+                    if matches!(name, "verify-rom-tools" | "verify-studio")
                         || name.starts_with("verify-pocket")
                         || name.starts_with("verify-multicart") =>
                 {

@@ -1,0 +1,40 @@
+{
+  "task_id": "GE10",
+  "run_id": "GE10-20261227",
+  "agent": "Codex",
+  "model": null,
+  "goal": "Provide an SDK example with reusable defaults, an independent fourth guard and observable sound.",
+  "hypothesis": "Provide an SDK example with reusable defaults, an independent fourth guard and observable sound.",
+  "baseline_commit": "84b4fb819265536fe5334d44604de613dafa2f6f",
+  "result_commit": null,
+  "result_ref": "task/GE10-guard-events",
+  "start_utc": "2026-12-27 04:14:32 UTC",
+  "end_utc": "2026-12-27 04:16:46 UTC",
+  "wall_seconds": 134,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "environment": {
+    "host": "Darwin arm64 27.3.0",
+    "swift": "6.4.4",
+    "xcode": "27.3",
+    "cargo": "1.100.1",
+    "python": "3.9.6"
+  },
+  "commands": [
+    "rgb new --template guards guards",
+    "rgb test tests/smoke.json",
+    "set -e\nrgb=\"$PWD/tools/native/target/debug/rgb\"\ncd target/GE10/guards\nprintf '430001110\\n' >assets/guards.txt\nprintf '[{\"frames\":5,\"expect\":{\"speed_a\":3,\"speed_b\":4,\"speed_c\":4,\"speed_d\":4}}]\\n' >tests/speeds.json\n\"$rgb\" test tests/speeds.json >../override.log 2>&1 || { tail -6 ../override.log;exit 1; }\nprintf '400001110\\n' >assets/guards.txt\nprintf '[{\"frames\":5,\"expect\":{\"speed_a\":4,\"speed_b\":4,\"speed_c\":4,\"speed_d\":4}}]\\n' >tests/reset.json\n\"$rgb\" test tests/reset.json tests/smoke.json >../reset.log 2>&1 || { tail -10 ../reset.log;exit 1; }\ngrep PASS ../reset.log ../override.log"
+  ],
+  "observations": [
+    "The new guards cartridge passed the 11-step scenario and two speed checks including the override, reset and repeated notification",
+    "Native tests cover grouped role validation and persistence",
+    "Current links are scoped to this supported template"
+  ],
+  "outcome": "The new guards cartridge passed the 11-step scenario and two speed checks including the override, reset and repeated notification. Native tests cover grouped role validation and persistence. Current links are scoped to this supported template. Additional event discovery and independent trace review remain open.",
+  "authorizations": "Owner accepted PLAN.md and requested full execution",
+  "publication": "Private development evidence only. No publication.",
+  "benchmarks": null,
+  "review": "See GE13 integration record for follow-up checks and outstanding gates.",
+  "next_action": "GE11 and integration verification"
+}

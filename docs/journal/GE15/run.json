@@ -1,0 +1,75 @@
+{
+  "task_id": "GE15",
+  "result_ref": "task/GE15-studio-verification",
+  "baseline_commit": "44ff9b9ab57b8878688cc267cc2fc303ae7c3021",
+  "result_commit": "24f0f1329c4f50a2259d6580825ebe4fade4efb1",
+  "environment": [
+    "macOS 27.3.1 arm64",
+    "Swift 6.4.4",
+    "Xcode 27.3",
+    "codex-cli 0.179.0"
+  ],
+  "accepted_plan_commit": "b7c8bb543af77b6e8c7be37959ea307e15c24879",
+  "reviewed_documents": {
+    "INTENT.md": "2e849e77dcaba5d78243872ff4e8d39e4ac637b0f38584897789c41f711df8af",
+    "PLAN.md": "65bdab180dd3e72a9ad91e1c67fa1709d922157999a032e29eac421b5b6a6b1b",
+    "SPEC.md": "54d98575d5fd5112ed9c29ac2440fec8181966d3a32604adb24de75435c70334"
+  },
+  "start_utc": "2026-12-27T06:59:29+00:00",
+  "end_utc": "2026-12-27T07:20:37+00:00",
+  "wall_seconds": 1268.0,
+  "active_seconds": null,
+  "tokens": null,
+  "human_interventions": [],
+  "hosted_ci": null,
+  "hardware": null,
+  "live_model_requests": 0,
+  "tests_passed": {
+    "studio_xcode": 10,
+    "shared_swift": 10,
+    "pocket_xcode": 11,
+    "door_cli": 6,
+    "comparison_rust": 3,
+    "crash_boundaries": 5,
+    "isolated_latch_frames": [
+      16,
+      17
+    ],
+    "stable_handoff_cold_starts": 3,
+    "matched_pocket_reported_sha256": "0851c1abb542ef8bae3c717efd670ff1a8a40fe697f76e24c01f512f744104fe",
+    "temporary_home_setup": true,
+    "real_local_codex_handshake": true
+  },
+  "sha256": {
+    "RGBStudio": "dca63d2309e5d8352f6210e995d8ee9b0e897114435d8d77b2bd64b7529b5c3c",
+    "RGBPocket": "c8ce480f5a210a21c91e2a8e6e914ac1c13248f1ba608f5117497d98f17c3da6",
+    "rgb": "7f45f063434a665b2ecfc9401a7f38392cb253bcabff8f4d2d4eafdf17c74dd7",
+    "legacy_source": "785522f218d2094246bd0e19778ee130ea03f3644279bf81a0cc4b4f48688c56",
+    "native_source": "96fdcccff7278fadb0e0a7fe57e63043ae1926fe7e8c9d24486d2beeab6f1569"
+  },
+  "commands": [
+    "cargo build --manifest-path pocket/Cargo.toml --locked --offline -p rgb-pocket-ffi",
+    "cargo build --manifest-path pocket/Cargo.toml --release --locked --offline -p rgb-pocket-mcp",
+    "RGB_STUDIO_TARGET_CLI=$CLI RGB_STUDIO_DOORS=$PRIVATE_ROOT TEST_RUNNER_STUDIO_DEMO_DIR=$TARGET cargo xtask verify-studio",
+    "cargo clippy --manifest-path pocket/Cargo.toml --offline --locked -p rgb-pocket-ffi --bin studio-compare --tests -- -D warnings",
+    "xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -destination platform=macOS CODE_SIGNING_ALLOWED=NO test",
+    "RGB_STUDIO_IMAGE=$IMAGE_ID_FILE sh tools/studio/build-mac.sh $NEW_PAIR",
+    "python3 -B tools/studio/live.py \"$PAIR\" --check-login",
+    "python3 -B tools/studio/check_pair.py \"$PRIVATE_ROOT\"",
+    "python3 -B tools/studio/play_parity.py \"$PAIR\"",
+    "python3 -B tools/studio/clean_profile.py \"$PAIR\" \"$MAC_TOOLCHAIN_ARCHIVE\"",
+    "python3 -B tools/package-rgb.py --source $OLD_PACKAGE",
+    "rgb package --source $NEW_PACKAGE",
+    "git diff --check"
+  ],
+  "pending": [
+    "live Codex scoring",
+    "attended clean user and Finder checks",
+    "physical display and VoiceOver checks",
+    "hosted CI"
+  ],
+  "review": [
+    "GE14 security and architecture rechecked",
+    "GE15 security and QA rechecked"
+  ]
+}

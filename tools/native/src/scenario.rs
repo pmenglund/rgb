@@ -354,6 +354,7 @@ fn play(
     }
     report["sample"] = budget.report();
     report["frames"] = (frame - start).into();
+    report["first_frame"] = (start + 1).into();
     report["missed"] = missed.into();
     report["rom_sha256"] = layout.sha.clone().into();
     report["cartridge"] = rom.len().into();
@@ -481,6 +482,8 @@ fn replay(
             }
         }
         let mut report = result?;
+        report["mode"] = "inspection".into();
+        report["route"] = digest(&serde_json::to_vec(&doc)?).into();
         report["scenario"] = script
             .file_name()
             .unwrap()
