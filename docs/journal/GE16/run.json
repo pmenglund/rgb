@@ -1,0 +1,182 @@
+{
+  "task_id": "GE16",
+  "result_ref": "task/GE16-live-acceptance",
+  "baseline_commit": "06fce646fb1f12a5d6af317af9c5de49927e2cee",
+  "accepted_plan_commit": "b7c8bb543af77b6e8c7be37959ea307e15c24879",
+  "start_utc": "2026-12-27T07:47:44+00:00",
+  "end_utc": "2026-12-27T08:06:07+00:00",
+  "wall_seconds": 1103.0,
+  "active_seconds": null,
+  "tokens": null,
+  "environment": [
+    "macOS 27.3.1 arm64",
+    "Xcode 27.3",
+    "Swift 6.4.4",
+    "cargo 1.100.1",
+    "codex-cli 0.179.0"
+  ],
+  "human_interventions": [
+    "Three synthetic Codex checks authorized with existing login",
+    "Push and draft PR authorized for ordinary CI"
+  ],
+  "live": {
+    "requests": 3,
+    "api_key_used": false,
+    "fixture": "GE03",
+    "sender": "production ReviewedRequest and CodexConnection, isolated ephemeral App Server threads",
+    "driver": "Temporary one-use Swift executable, excluded from distribution. Use the attended script for new runs with fresh authorization.",
+    "order": [
+      "469883",
+      "aacf2b",
+      "Intake"
+    ],
+    "shuffle_seed": null,
+    "same_engine_cycle_inputs": true,
+    "first_open_frame": 16,
+    "game_update": 14,
+    "changed_pixels": 34,
+    "all_in_door": true,
+    "doors": [
+      {
+        "rom_sha256": "4698834cea4ec760ed905a6ad67b48aff0981d1e478064ade3ac380d0c59f3c9",
+        "descriptor_sha256": "7dda8c2f7dd2097a756de61f09f610a35c2293bf7ca7a7829d8b38d37d4b9d62",
+        "crop_sha256": "fbad57ed8c28f93ce7737b6fcf2be4f56b3c3c38cf81609ad45dfb989cc4d1ad",
+        "visible": "clear",
+        "resumed_frame_before_reply": 28,
+        "elapsed_ms": 32356,
+        "score": {
+          "correct_frame": true,
+          "correct_latch": true,
+          "correct_picture": true,
+          "rule_and_display_citations": true,
+          "identified_skipped_write": null,
+          "pass": true
+        }
+      },
+      {
+        "rom_sha256": "aacf2bf63c4b183d2ae6d8737c29cafe5cbff61fa1e2e570253bbc929056b144",
+        "descriptor_sha256": "cda22b882921f0446ba0fd992b1bcb49a79de6c2a97813f521d2bb9c22bd3832",
+        "crop_sha256": "99e7b5eedbabaa27257ebdbbfe717f49472ea1fbbcfc69e91d507975acc3ffb3",
+        "visible": "barred",
+        "resumed_frame_before_reply": 27,
+        "elapsed_ms": 18218,
+        "score": {
+          "correct_frame": true,
+          "correct_latch": true,
+          "correct_picture": true,
+          "rule_and_display_citations": true,
+          "identified_skipped_write": true,
+          "pass": true
+        }
+      }
+    ],
+    "intake": {
+      "template_sha256": "46a7bc2004c81aac73ac94f700521948e88f55c0356f6478e5e4a8a6bd775dc2",
+      "only_change": "/rooms/1/objects/4/x",
+      "before": 7,
+      "after": 8,
+      "score": {
+        "changed_rooms_before_reply": true,
+        "only_selected_coordinate": true,
+        "turbine_unchanged": true,
+        "reopened": true,
+        "route_passed": true,
+        "undo_reopened_byte_identical": true,
+        "pass": true
+      }
+    }
+  },
+  "offline": {
+    "patrol": {
+      "frames_per_build": 96,
+      "room": 1,
+      "row": 11,
+      "original_columns": [
+        7,
+        8,
+        9
+      ],
+      "moved_columns": [
+        8,
+        9,
+        10
+      ],
+      "original_rom_sha256": "139375f7ad9458591f9de05c236de7abb5394a30596ff3667c5f2def944ef8ee",
+      "moved_rom_sha256": "7df838cf6619e54ebb4fc20c14448ec36d81ad9824bd3f83b4b0eac7b8dc93b3",
+      "moved_descriptor_sha256": "cde579424df7face08cc305ccef6eefbcdbd79df9b1ab27dbdfe18b93e76b79e",
+      "matched_live_route_artifacts": true,
+      "all_other_published_fields_matched": true
+    },
+    "studio_kit": 10,
+    "studio_xcode_before": 10,
+    "studio_xcode_after": 10,
+    "recovery_boundaries": 5,
+    "replay_cases": 6,
+    "actual_2x_widths_points": [
+      320,
+      400
+    ],
+    "programmatic_handoffs": 2,
+    "paused_cycle_preserved": true,
+    "unsaved_projects_preserved": 2,
+    "finder_launch": true,
+    "keyboard_focus": null,
+    "voiceover": null,
+    "physical_1x": null,
+    "fresh_macos_account": null
+  },
+  "commands": [
+    "cargo xtask verify-studio (target CLI, demo and door roots enabled)",
+    "xcodebuild -project apps/RGBStudio/RGBStudio.xcodeproj -scheme RGBStudio -destination platform=macOS CODE_SIGNING_ALLOWED=NO test",
+    "RGB_STUDIO_IMAGE=$IMAGE_ID_FILE sh tools/studio/build-mac.sh \"$NEW_PAIR\"",
+    "python3 -B tools/studio/live.py \"$PAIR\" --attended (manual reproduction only)"
+  ],
+  "local_driver_invocations": [
+    "d=target/GE16; pair=\"$HOME/Applications/RGB Studio Development\"",
+    "sed 's/^@main @MainActor/@MainActor/' apps/RGBStudio/RGBStudio/Application.swift > \"$d/Application.swift\"",
+    "xcrun swiftc -parse-as-library -import-objc-header pocket/ffi/include/RGBPocket.h apps/StudioKit/Sources/StudioKit/*.swift $(find apps/RGBStudio/RGBStudio -name '*.swift' ! -name Application.swift) \"$d/Application.swift\" \"$d/Check.swift\" pocket/target/debug/librgb_pocket_ffi.a -framework Security -o \"$d/Check.app/Contents/MacOS/Check\"",
+    "set -eu; umask 077; d=\"$PWD/target/GE16\"; cli=\"$HOME/Applications/RGB Studio Development/Tools/bin/rgb\"; \"$cli\" new --template relay \"$d/preflight\"; \"$d/Check.app/Contents/MacOS/Check\" verify \"$d/preflight\" \"$cli\"",
+    "set -eu; umask 077; d=\"$PWD/target/GE16\"; cli=\"$HOME/Applications/RGB Studio Development/Tools/bin/rgb\"; \"$cli\" new --template relay \"$d/intake\"; \"$d/Check.app/Contents/MacOS/Check\" authorized-three \"$d/intake\" \"$cli\"",
+    "CARGO_NET_OFFLINE=true python3 -B target/GE16/patrol.py",
+    "python3 -B target/GE16/native.py"
+  ],
+  "hosted_ci": {
+    "draft_pr": 18,
+    "native_rust_components": 52077493691,
+    "native_xcode16_4": 52078222055,
+    "latest": "https://github.com/pmenglund/rgb/pull/18/checks"
+  },
+  "hardware": null,
+  "paid_pocket_job": false,
+  "review": [
+    "QA on initial scoring and CI tooling",
+    "QA on SwiftUI changes"
+  ],
+  "reviewed_documents": {
+    "INTENT.md": "2e849e77dcaba5d78243872ff4e8d39e4ac637b0f38584897789c41f711df8af",
+    "PLAN.md": "65bdab180dd3e72a9ad91e1c67fa1709d922157999a032e29eac421b5b6a6b1b",
+    "SPEC.md": "54d98575d5fd5112ed9c29ac2440fec8181966d3a32604adb24de75435c70334"
+  },
+  "sha256": {
+    "target/GE16/Check.swift": "ef8fcf77538728207779903169eed47420868344816424ba4728c3b8a82f0fa2",
+    "target/GE16/Check.app/Contents/MacOS/Check": "c6a609e255a71600c0fe85eee6edc66a1c1dc444d35bf722ed23c00238946521",
+    "target/GE16/patrol.py": "a9554318d5695d504e4947125daf2a94d35bc4fbefbfb4850f400021f1a2fcee",
+    "target/GE16/native.py": "c35e32e9691fff848d5ea3e3d18d113207f2eac60e0f13493abce21f88c084b2",
+    "target/GE16/ui.swift": "938cd3f8018e0a94e2efa9df49ca4f44eb9a953314a48f20d3758fda6a71b304",
+    "pocket/target/debug/librgb_pocket_ffi.a": "ddf035a644f656aa528e1c01911701d31dfcd8cd2d0a8dd01e2afebfbc594a56",
+    "target/GE16/Final/RGBStudio.app/Contents/MacOS/RGBStudio": "2788063b94e952f4d8245dd002163d944848be9fe6c19d596455b7fafda66819",
+    "target/GE16/Final/RGBPocket.app/Contents/MacOS/RGBPocket": "c8ce480f5a210a21c91e2a8e6e914ac1c13248f1ba608f5117497d98f17c3da6",
+    "target/GE16/Final/Tools/bin/rgb": "7f45f063434a665b2ecfc9401a7f38392cb253bcabff8f4d2d4eafdf17c74dd7",
+    "target/GE16/Check.app/Contents/Helpers/rgb-studio": "56bdef475b63c94bd8d73b9e162a83d89a75df69fc19fe20df78a5ce1b19a3cf"
+  },
+  "local_check_utc": "2026-12-27T08:05:29+00:00",
+  "result_commit": "58cf31c751b80cef789fb5b1542538f41baa0ffa",
+  "duration_scope": "Live checks, CI repairs and local verification through the SwiftUI fix. Subsequent hosted CI is recorded separately on the draft PR.",
+  "pending": [
+    "hosted CI on latest candidate",
+    "attended foreground keyboard and pointer checks",
+    "spoken VoiceOver",
+    "separate clean OS user",
+    "physical 1x display"
+  ]
+}
