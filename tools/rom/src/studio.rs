@@ -161,7 +161,15 @@ pub fn compile(data: &[u8]) -> Result<Assets> {
     for (id, r) in rooms.iter().enumerate() {
         let start = spawn(r)?;
         objects.extend(start);
-        for obj in list(r, "objects")? {
+        for (slot, obj) in list(r, "objects")?.iter().enumerate() {
+            let problem = |field: &str, message: &str| {
+                format!(
+                    "{} object {} ({}): {field}: {message}",
+                    r["name"].as_str().unwrap(),
+                    slot + 1,
+                    obj["kind"].as_str().unwrap_or("unknown")
+                )
+            };
             fields(
                 obj,
                 &[
@@ -186,9 +194,12 @@ pub fn compile(data: &[u8]) -> Result<Assets> {
                 );
             }
             let dest = if kind == 1 {
-                *names
-                    .get(&target.to_ascii_lowercase())
-                    .ok_or_else(|| format!("missing room {target}"))?
+                *names.get(&target.to_ascii_lowercase()).ok_or_else(|| {
+                    problem(
+                        "target",
+                        &format!("missing room {target}, choose an existing room"),
+                    )
+                })?
             } else {
                 id
             };
@@ -202,13 +213,19 @@ pub fn compile(data: &[u8]) -> Result<Assets> {
             {
                 return Err("enemies need two clear cells to their right".into());
             }
-            let yes = script(obj, "text", &mut lines, pages)?;
-            let no = script(obj, "locked", &mut lines, pages)?;
+            let yes = script(obj, "text", &mut lines, pages)
+                .map_err(|err| problem("text", &err.to_string()))?;
+            let no = script(obj, "locked", &mut lines, pages)
+                .map_err(|err| problem("locked", &err.to_string()))?;
             if matches!(kind, 1 | 6) && need & give != 0 {
-                return Err("a lamp cannot be both on and off".into());
+                return Err(problem(
+                    "need/give",
+                    "a lamp cannot be both on and off, remove the overlap",
+                )
+                .into());
             }
             if kind == 1 && rooms[dest]["name"] != target {
-                return Err("match destination capitalization".into());
+                return Err(problem("target", "match destination capitalization").into());
             }
             objects.extend([kind, x, y, tile, need, give, dest as u8, yes, no, 0]);
         }

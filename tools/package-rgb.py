@@ -38,6 +38,7 @@ def inputs(mac):
     for name in ("rgb-hal", "rgb-target", "rgb-inspect", "rgb-game"):
         yield f"crates/{name}/Cargo.toml"
         yield f"crates/{name}/src/lib.rs"
+    yield "crates/rgb-game/src/rules.rs"
     game = "examples/pressure-plate-rom"
     for name in ("Cargo.toml", "Cargo.lock", "header.toml", "assets/tiles.bin", "assets/cells.bin",
                  "starter-play.sh", "starter-agents.md", "starter-guide.md", "inspect-objects.json",
@@ -62,6 +63,13 @@ def inputs(mac):
         for name in ("README.md", "AGENTS.md", "src/game.rs", "src/inspect_fields.rs", "assets/studio.json",
                      "tests/smoke.json", "assets/" + asset):
             yield f"{game}/templates/{template}/{name}"
+    yield f"{game}/templates/relay/src/interaction.rs"
+    yield f"{game}/templates/relay-rules/src/interaction.rs"
+    yield f"{game}/templates/relay-rules/src/rules.rs"
+    yield f"{game}/templates/relay-rules/lens.patch"
+    yield f"{game}/templates/relay-rules/rules.md"
+    for name in ("Cargo.toml", "Cargo.lock", "quest.rs"):
+        yield f"{game}/templates/relay-rules/host/{name}"
     if mac:
         # The session build script binds the app and observer to a common source digest.
         yield from ("Cargo.toml", "Cargo.lock", "pocket/session/build.rs", "reference/rgb-pocket.json",

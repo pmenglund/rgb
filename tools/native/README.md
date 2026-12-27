@@ -50,6 +50,6 @@ The editor serializes saves across native instances, checks the room revision ag
 
 ## Verification and extension points
 
-From tools/native run `cargo fmt --check`, `cargo clippy --all-targets --locked --offline -- -D warnings` and `cargo test --locked --offline` after fetching locked dependencies. Integration tests use loopback and the system SDL2 runtime with dummy drivers. No USB session is required. For a real project check, create each of blank, platformer, top-down, dungeon and relay with `rgb new --template TEMPLATE DIRECTORY` and run `rgb test --compare` in it.
+From tools/native run `cargo fmt --check`, `cargo clippy --all-targets --locked --offline -- -D warnings` and `cargo test --locked --offline` after fetching locked dependencies. Integration tests use loopback and the system SDL2 runtime with dummy drivers. No USB session is required. For a real project check, create each of blank, platformer, top-down, dungeon, relay and relay-rules with `rgb new --template TEMPLATE DIRECTORY` and run `rgb test --compare` in it.
 
 New commands can extend the typed Task dispatcher. project::build returns the preview or inspected ROM path. scenario::Layout reads the inspection ABI, and scenario::machine, tick and png support other observers. Template selection goes through the existing starter generator. The same editor.html and editor.js are compiled into the binary. Update distribution.txt for new package inputs. See the P15 journal for evidence and release constraints.

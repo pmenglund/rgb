@@ -33,7 +33,7 @@ All eight lamp flags travel with you. A requirement succeeds if every selected l
 | Enemy | Patrols two clear cells to the right and back automatically |
 | Beacon | Ends the run |
 
-For example, the Lens keeper tests lamps one and two, grants lamp six and plays two pages of dialogue. The Crown door checks for the granted light. Inspect both objects in the editor to see the quest. Use **On success** or **If locked** to show different dialogue. Insert `|` between pages to pause the action for a short sequence. Each page fits two 16-character rows. Use uppercase letters, spaces and `. ! ? - :`. The whole game has room for 128 pages. Keep the room settings in `assets/studio.json` and the action rules in `src/game.rs`.
+For example, the Lens keeper tests lamps one and two, grants lamp six and plays two pages of dialogue. The Crown door checks for the granted light. Inspect both objects in the editor to see the quest. Use **On success** or **If locked** to show different dialogue. Insert `|` between pages to pause the action for a short sequence. Each page fits two 16-character rows. Use uppercase letters, spaces and `. ! ? - :`. The whole game has room for 128 pages. Keep the room settings in `assets/studio.json` and the interaction adapter in `src/interaction.rs`.
 
 ## Draw and animate
 

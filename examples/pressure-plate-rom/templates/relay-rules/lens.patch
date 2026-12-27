@@ -1,0 +1,33 @@
+--- a/src/rules.rs
++++ b/src/rules.rs
+@@ -16,17 +16,28 @@
+ pub(super) fn requirement(actor: Actor) -> Condition {
+     all_on(actor.required).and(all_off(actor.forbidden))
+ }
+
+-pub(super) fn interaction(actor: Actor, _room: RoomId, _before: Flags) -> Rule {
++pub(super) fn interaction(actor: Actor, room: RoomId, before: Flags) -> Rule {
+     let change = match actor.role {
+         Role::Keeper(reward) => grant(reward),
+         Role::Door(destination) => enter(destination),
+         Role::Switch(lamps) => toggle(lamps),
+         Role::Pickup(item) => grant(item),
+         Role::Beacon => Change::Finish,
+     };
++    const LENS_ROOM: RoomId = RoomId(8);
++    const LENS: Flags = Flags(1 << 5);
++    const CHIME: Effect = Effect {
++        period: 1900,
++        ..CONFIRM
++    };
++    let received_lens = room == LENS_ROOM
++        && matches!(actor.role, Role::Keeper(_))
++        && all_off(LENS).allows(before)
++        && all_on(LENS).allows(change.flags_after(before));
++    let sound = if received_lens { CHIME } else { CONFIRM };
+     on(Interact)
+         .when(requirement(actor))
+-        .then(change.say(actor.success).play(CONFIRM))
++        .then(change.say(actor.success).play(sound))
+         .otherwise(say(actor.locked).play(DENIED))
+ }

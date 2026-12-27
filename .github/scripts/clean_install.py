@@ -112,15 +112,16 @@ def smoke(archive, root):
 
     evidence = {"system": platform.system(), "arch": platform.machine(),
                 "archive": hashlib.sha256(archive.read_bytes()).hexdigest(), "roms": {}}
-    for name in ("blank", "top-down", "platformer", "dungeon", "guards", "layers", "relay"):
+    for name in ("blank", "top-down", "platformer", "dungeon", "guards", "layers", "relay", "relay-rules"):
         game = root / ("game " + name)
-        run(rgb, "new", "--template", name, game)
+        identity = ("--name", "beacon") if name in ("relay", "relay-rules") else ()
+        run(rgb, "new", "--template", name, *identity, game)
         run(rgb, "build", cwd=game)
         rom, = (game / "target/cartridge").glob("*.gb*")
         evidence["roms"][name] = hashlib.sha256(rom.read_bytes()).hexdigest()
-        if name in ("relay", "dungeon"):
+        if name in ("relay", "relay-rules", "dungeon"):
             limits = {"rom": 11000, "static_wram": 64, "line": 2, "sprites": 3,
-                      "longest": 1050000, "missed": 230 if name == "relay" else 50}
+                      "longest": 1050000, "missed": 50 if name == "dungeon" else 230}
             (game / "budgets.json").write_text(json.dumps(limits))
         run(game / "play", "--test")
         if name in ("platformer", "dungeon"):
@@ -150,19 +151,112 @@ def smoke(archive, root):
                 for line in sums:
                     digest, entry = line.split("  ")
                     assert hashlib.sha256(bundle.read(entry)).hexdigest() == digest
-        if name == "relay":
+        if name in ("relay", "relay-rules"):
             assert rom.stat().st_size == 65536
             stats = json.loads(run(rgb, "stats", "--scenario", "tests/route.json",
                                    "--json", cwd=game, capture=True))
             assert stats == json.loads((game / "target/tests/route/stats.json").read_bytes())
             assert stats["frames"] == 2982 and stats["missed"] > 0 and stats["sample"]["line"] == 2
-            evidence["route"] = stats
+            evidence["route" if name == "relay" else "rules_route"] = stats
             (game / "budgets.json").write_text('{"sprites":0}')
             failed = subprocess.run([rgb, "test", "tests/smoke.json"], cwd=game, env=env,
                                     capture_output=True, timeout=180)
             assert failed.returncode and b"sprites 1 exceeds 0" in failed.stderr
             (game / "budgets.json").unlink()
             full_bank(game, run, rgb)
+            # Rebuild after the full-bank fixture before comparing real games.
+            run(rgb, "test", "--compare", cwd=game)
+    plain = root / "game relay"
+    rules = root / "game relay-rules"
+    for asset in ("tiles.bin", "cells.bin", "objects.bin"):
+        assert (plain/"assets"/asset).read_bytes() == (rules/"assets"/asset).read_bytes()
+    pair_env = dict(env, RGB_RELAY_TEST=str(plain), RGB_RULES_TEST=str(rules))
+    subprocess.run(["cargo", "test", "--release", "--offline", "--locked", "--lib",
+                    "route::rule_parity", "--", "--exact", "--ignored", "--nocapture"],
+                   cwd=root/"moved source/tools/studio", env=pair_env, check=True, timeout=300)
+    failed_edits(rules, rgb, env)
+    exercise_rules(rules, run, rgb, env)
+    for name in ("relay", "relay-rules"):
+        exercise_studio(root / ("game " + name), run, rgb, env, evidence["roms"][name])
+    print(json.dumps(dict(evidence, checkpoints=2, offline=True), sort_keys=True))
+
+
+def failed_edits(game, rgb, env):
+    cartridge, = (game / "target/cartridge").glob("*.gb")
+    playable = cartridge.read_bytes()
+    world = game / "assets/studio.json"
+    original = world.read_bytes()
+
+    def reject(*diagnostics):
+        result = subprocess.run([rgb, "build"], cwd=game, env=env, text=True,
+                                capture_output=True, timeout=120)
+        assert result.returncode and all(msg in result.stderr for msg in diagnostics), result.stderr
+        assert cartridge.read_bytes() == playable and world.read_bytes() == original
+
+    rules = game / "src/rules.rs"
+    before = rules.read_bytes()
+    try:
+        rules.write_bytes(before + b"\nfn broken() { let _ = enter(Page(1)); }\n")
+        reject("src/rules.rs", "mismatched types", "Destination")
+    finally:
+        rules.write_bytes(before)
+
+    # Retain a valid tile slice so the linker sees the whole oversized bank.
+    lib = game / "src/lib.rs"
+    text = lib.read_text()
+    start = text.index("    pub static TILES:")
+    end = text.index("\n}", start)
+    extra = game / "assets/oversize.bin"
+    assert not extra.exists()
+    try:
+        extra.write_bytes(bytes(range(256)) * 70)
+        decl = '    pub static TILES: [u8; 17920] = *include_bytes!("../assets/oversize.bin");'
+        lib.write_text((text[:start] + decl + text[end:]).replace(" }, tiles)", " }, &tiles[..1152])"))
+        reject("::art", "exceeds 16384 byte bank limit")
+    finally:
+        lib.write_text(text)
+        extra.unlink(missing_ok=True)
+    subprocess.run([rgb, "build"], cwd=game, env=env, check=True, timeout=120)
+    assert cartridge.read_bytes() == playable and world.read_bytes() == original
+
+
+def exercise_rules(game, run, rgb, env):
+    def check(*args):
+        run("cargo", "test", "--offline", "--locked", "--manifest-path", "host/Cargo.toml",
+            *args, cwd=game)
+
+    check()
+    world = game/"assets/studio.json"
+    original = world.read_bytes()
+    rules = game/"src/rules.rs"
+    before = rules.read_bytes()
+    run("patch", "-p1", "-i", "lens.patch", cwd=game)
+    check("--features", "chime")
+    run(rgb, "test", "--compare", cwd=game)
+    assert world.read_bytes() == original
+    run("patch", "-R", "-p1", "-i", "lens.patch", cwd=game)
+    assert rules.read_bytes() == before
+
+    # Editing the existing tutorial can change its requirement and text
+    # without touching the Rust rule. Reopen in a fresh editor session.
+    with session(rgb, game, env, "edit") as edit:
+        doc = edit("/world")
+        keeper = doc["world"]["rooms"][0]["objects"][0]
+        keeper.update(need=0, text="WELCOME")
+        edit("/world", doc)
+    with session(rgb, game, env, "edit") as edit:
+        assert edit("/world")["world"] == doc["world"]
+    assert rules.read_bytes() == before
+    with session(rgb, game, env, "debug") as debug:
+        for frames, mask in ((6, 0), (11, 4), (5, 0), (4, 16), (26, 0)):
+            result = debug("/frame", {"frames": frames, "mask": mask})
+        assert result["state"]["dialogue"] == 1
+    world.write_bytes(original)
+    run(rgb, "test", "tests/smoke.json", cwd=game)
+
+
+def exercise_studio(game, run, rgb, env, release_hash):
+    rom, = (game / "target/cartridge").glob("*.gb*")
     # Change the visible spawn in Studio and check the rebuilt game observes it.
     with session(rgb, game, env, "edit") as edit:
         doc = edit("/world")
@@ -182,7 +276,7 @@ def smoke(archive, root):
         png = game / "tests/golden" / (step["expect_screenshot"] + ".png")
         assert png.read_bytes().startswith(b"\x89PNG")
     run(rgb, "test", "--compare", script, cwd=game)
-    assert hashlib.sha256(rom.read_bytes()).hexdigest() == evidence["roms"]["relay"]
+    assert hashlib.sha256(rom.read_bytes()).hexdigest() == release_hash
     # Color cartridges have 5-bit channels. Compare the two emulators on
     # a new scenario and keep the original monochrome PNG references intact.
     config = game / "rgb.toml"
@@ -201,7 +295,6 @@ def smoke(archive, root):
         preview.write_bytes(bundle.read("preview.png"))
         pixels = run(game / "target/rgb-tools/debug/inspect", "--pixels", preview, cwd=game, capture=True)
         assert set(pixels) == {0, 82, 173, 255}
-    print(json.dumps(dict(evidence, checkpoints=2, offline=True), sort_keys=True))
 
 
 if __name__ == "__main__":

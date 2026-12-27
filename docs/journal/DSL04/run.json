@@ -1,0 +1,94 @@
+{
+  "task_id": "DSL04",
+  "run_id": "DSL04-20261227T082659Z",
+  "started_at_utc": "2026-12-27T08:26:59Z",
+  "baseline_commit": "ee928dbb1a6230ff0ff00911775ad20ae361e73a",
+  "branch": "task/DSL04-keeper-chime",
+  "result_commit": null,
+  "goal": "Teach a new reaction without changing the engine",
+  "hypothesis": "A chime on a single flag transition should need one authored rule edit. Check every pulse and verify reuse with a guard event.",
+  "environment": {
+    "platform": "Darwin 27.3.0 arm64",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)",
+    "python": "Python 3.13.15",
+    "pins": "d8c54bae3367853526a38e34e6323a8e6272803c958d526d125e6e68ac62f39b"
+  },
+  "agent": "Codex",
+  "model": null,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "wait_seconds": null,
+  "tokens": null,
+  "human_interventions": [],
+  "commands": [
+    "cargo test --locked --offline -p rgb-game",
+    "tools/rgb new --template relay-rules --name beacon target/dsl/lesson",
+    "rgb build",
+    "cargo test --locked --offline --manifest-path host/Cargo.toml",
+    "patch -p1 < lens.patch",
+    "cargo test --locked --offline --manifest-path host/Cargo.toml --features chime",
+    "rgb build && rgb test --compare",
+    "patch -R -p1 < lens.patch",
+    "cmp src/rules.rs ../before.rs",
+    "route::rule_parity with DSL01 and patched builds",
+    "python3.13 -B tools/studio/scenarios.py tools/rgb (isolated 9c8ca14)"
+  ],
+  "attempts": [
+    "A shortened first patch hunk did not apply on macOS. Regenerated with full context, then verified forward and reverse on both hosts."
+  ],
+  "evidence": {
+    "chime_release": "bc75c24f03cac095fdef10ef37e82f413c1065da18f7b38b219396beb6b7f786",
+    "chime_route": {
+      "rom": 9554,
+      "fixed_max": 16384,
+      "static_wram": 36,
+      "wram_max": 8192,
+      "sample": {
+        "sprites": 3,
+        "sprites_max": 40,
+        "line": 2,
+        "line_max": 10,
+        "longest": 1015884,
+        "normal": 70224,
+        "stretched": 17,
+        "sampled_min_sp": 56578
+      },
+      "frames": 2982,
+      "missed": 226,
+      "rom_sha256": "abbe1d36ddc33e2d57fcc5a28f87da957838694eb21dba1786e5f61396fc5718",
+      "cartridge": 65536,
+      "sram": 8192,
+      "scenario": "route.json"
+    },
+    "pulses": [
+      950,
+      1900,
+      1900,
+      1790,
+      1790,
+      1900
+    ],
+    "updates": [
+      1,
+      2,
+      5,
+      11,
+      16,
+      18
+    ],
+    "envelope": 162,
+    "guard_groups": [
+      7,
+      9,
+      0
+    ],
+    "reversed_patch": [
+      "macOS",
+      "Linux/amd64"
+    ]
+  },
+  "status": "verified locally",
+  "ended_at_utc": "2026-12-27T08:28:36Z",
+  "elapsed_seconds": 97
+}

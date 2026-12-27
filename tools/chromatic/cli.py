@@ -65,7 +65,7 @@ def parse(argv, prog="cargo xtask chromatic"):
         new = tasks.add_parser("new", allow_abbrev=False, help="create a standalone Rust game")
         new.add_argument("directory", type=Path)
         new.add_argument("--name", help="package name (default derived from the directory)")
-        new.add_argument("--template", choices=("top-down", "blank", "platformer", "dungeon", "relay"), default="top-down")
+        new.add_argument("--template", choices=("top-down", "blank", "platformer", "dungeon", "relay", "relay-rules"), default="top-down")
         edit = tasks.add_parser("edit", allow_abbrev=False, help="paint tiles and place game objects")
         edit.add_argument("--no-open", action="store_true", help="print the local URL without opening a browser")
         dev = tasks.add_parser("dev", allow_abbrev=False, help="rebuild and restart the player on edits")

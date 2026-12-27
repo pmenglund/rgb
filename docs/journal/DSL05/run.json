@@ -1,0 +1,505 @@
+{
+  "task_id": "DSL05",
+  "run_id": "DSL05-20261227T082922Z",
+  "started_at_utc": "2026-12-27T08:29:22Z",
+  "baseline_commit": "07b6d86ba21065437e95371fa50d515101995e8f",
+  "branch": "task/DSL05-rules-install",
+  "result_commit": null,
+  "goal": "Verify distribution and editing on both hosts",
+  "hypothesis": "A fresh install should create, edit, record, debug, build and export the new starter within the same limits as relay, preserving the earlier cartridge on failed edits.",
+  "environment": {
+    "platform": "Darwin 27.3.0 arm64",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)",
+    "python": "Python 3.13.15",
+    "pins": "d8c54bae3367853526a38e34e6323a8e6272803c958d526d125e6e68ac62f39b"
+  },
+  "agent": "Codex",
+  "model": null,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "wait_seconds": null,
+  "tokens": null,
+  "human_interventions": [],
+  "commands": [
+    "tools/rgb package --source OUT (twice, separate directories, cmp)",
+    "python3.13 -B tools/package-rgb.py --source LEGACY (twice, separate directories, cmp)",
+    "python3.13 -IB .github/scripts/clean_install.py OUT/rgb-source.tar.gz",
+    "python3.13 -B tools/test_studio.py GAME tools/rgb",
+    "SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy rgb dev --pyboy (disposable relay-rules, inject enter(Page(1)), repair while changing confirmation period to 1789)",
+    "cargo fmt --all --check",
+    "cargo clippy --workspace --all-targets --locked --offline -- -D warnings",
+    "cargo test --workspace --locked --offline",
+    "In tools/rom, tools/studio and tools/native separately run cargo fmt --check, cargo clippy --all-targets --locked --offline -- -D warnings and cargo test --locked --offline",
+    "cargo xtask verify",
+    "cargo test --locked --offline --manifest-path pocket/Cargo.toml --workspace",
+    "In an isolated Linux/amd64 copy of crates/rgb-game and crates/rgb-hal run cargo +1.75.0 test --offline from rgb-game",
+    "CHROME_BIN=<Chrome executable> CARGO_NET_OFFLINE=true python3.13 -B tools/test-editor.py",
+    "Run the legacy upgrade step from .github/workflows/native.yml verbatim in a disposable home",
+    "In the preserved old-rules project run rgb build, cargo test --locked --offline --manifest-path host/Cargo.toml and rgb test --compare",
+    "Repeat python3.13 -IB .github/scripts/clean_install.py OUT/rgb-source.tar.gz with matching identities and failed_edits",
+    "In a subshell source tools/target-env.sh, then run sh tools/build-demo.sh, sh tools/build-pressure-plate.sh, sh tools/pocket/fixtures.sh and python3.13 -B tools/test-rom-tools.py",
+    "python3.13 -m venv VENV, then install tools/pocket/contract-requirements.txt with --require-hashes --only-binary=:all: in VENV",
+    "CARGO_NET_OFFLINE=true cargo xtask verify-pocket with VENV/bin first on PATH",
+    "Apply git diff 767eb3a a6f227f -- examples/pressure-plate-rom/templates/relay/src with patch -p5 to fresh relay and relay-rules projects. Run build, test --compare with budgets, route::rule_parity and the relay() exercise from tools/studio/scenarios.py at a6f227f on each.",
+    "RGB_EMULATOR_PYTHON=<managed Python> <managed Python> -B tools/test-authoring.py tools/rgb-legacy",
+    "git check-ignore host/target/debug/file and negative check host/quest.rs in a fresh Git repository",
+    "Regenerate each final source package twice and cmp; compare tar members to preceding builds",
+    "docker run --rm --platform linux/amd64 --cap-drop ALL -v OUT:/archive:ro -v CHECK:/verify.py:ro rgb-p10-setup:local python3.13 -IB /verify.py /archive/rgb-source.tar.gz",
+    "python3.13 -IB .github/scripts/clean_install.py FINAL/rgb-source.tar.gz",
+    "Linux/amd64 isolated installation of final native archive, compare with the former and final legacy generators via rustc --edition=2021 tools/new-game.rs; configure via inspect --configure and test host/Cargo.toml before/after lens.patch",
+    "Repeat locked formatting, Clippy, workspace tests, cargo xtask verify and native upgrade",
+    "Set RGB_POCKET_FIXTURES to a new directory and run sh tools/pocket/fixtures.sh in the target shell followed by cargo xtask verify-pocket in the Python 3.13 host environment",
+    "Repeat .github/scripts/clean_install.py in Linux/amd64 with both game names set to beacon, including failed_edits",
+    "Compare final JSON reports ignoring system and arch, verify both full-bank and color exports"
+  ],
+  "attempts": [
+    "Legacy packaging with Python isolated mode hid the sibling managed_tools module. Repeated with the supported -B invocation.",
+    "First Pocket attempt selected Xcode Python 3.9, lacking hashlib.file_digest and jsonschema. Repeated with a new Python 3.13 environment and hash-checked contract dependencies.",
+    "The final generator change invalidated the inspection inputs stored beside the earlier fixture build. Full verification passed again with freshly built fixtures."
+  ],
+  "evidence": {
+    "macos": {
+      "arch": "arm64",
+      "archive": "58821fb4e28486752d20b777c6fc6e008a0021854dc3af609e256a81279d04bd",
+      "checkpoints": 2,
+      "offline": true,
+      "roms": {
+        "blank": "0afe225a8c697f6e91954611c6cff88350f6aaa623a028590b1099a2a7a61b8f",
+        "dungeon": "31e1118da610d91c96acaa160a89637da8e8d3e4e8f711d821934d8236733df3",
+        "platformer": "27bc69765fa1d42616f58c308e87086e603490cf84dbc2de13580a3238346bf0",
+        "relay": "5206a6d21a066d87e26ee63d19ee5dce2515dc307f1428dcc1b4a9a878e8cbad",
+        "relay-rules": "4b755819971fbc66dd5fd6160c3e316ad2f1d43b7334c41cb5d2d55d2ee0e40f",
+        "top-down": "9047b3e4306711c41eb2d602902c489f8b6b725cf27bd55c5e0eb69e3a8003e1"
+      },
+      "route": {
+        "cartridge": 65536,
+        "fixed_max": 16384,
+        "frames": 2982,
+        "missed": 226,
+        "rom": 8143,
+        "rom_sha256": "4b412d31237c0a36e0b24e103aef52710314a3a755349cc10deefb6975f9be3d",
+        "sample": {
+          "line": 2,
+          "line_max": 10,
+          "longest": 1014028,
+          "normal": 70224,
+          "sampled_min_sp": 56578,
+          "sprites": 3,
+          "sprites_max": 40,
+          "stretched": 17
+        },
+        "scenario": "route.json",
+        "sram": 8192,
+        "static_wram": 34,
+        "wram_max": 8192
+      },
+      "rules_route": {
+        "cartridge": 65536,
+        "fixed_max": 16384,
+        "frames": 2982,
+        "missed": 226,
+        "rom": 9472,
+        "rom_sha256": "ef2bd7ba21cf2f74bfb053790a513a43eb7407c77698c163d2bec3a079dccd40",
+        "sample": {
+          "line": 2,
+          "line_max": 10,
+          "longest": 1015900,
+          "normal": 70224,
+          "sampled_min_sp": 56578,
+          "sprites": 3,
+          "sprites_max": 40,
+          "stretched": 17
+        },
+        "scenario": "route.json",
+        "sram": 8192,
+        "static_wram": 36,
+        "wram_max": 8192
+      },
+      "system": "Darwin"
+    },
+    "legacy_archive": "5b238b6d6af0e6cb39f0c8f2ca9d5c21f75d94cad2081110ca4dbf07fae80efd",
+    "watcher": {
+      "builds": 3,
+      "player_starts": 2,
+      "unexpected_exits": 0,
+      "failure": "E0308",
+      "restarts_after_fix": 1
+    },
+    "failed_edits": {
+      "type_error": "src/rules.rs E0308",
+      "art_bytes": 17920,
+      "bank_limit": 16384,
+      "release_bytes_unchanged": true,
+      "studio_bytes_unchanged": true
+    },
+    "full_bank": {
+      "bytes": 14835,
+      "last_page": 128,
+      "rooms": 24
+    },
+    "foundation_reference": "7cda70b06c5e2ad42e4498820ff08be7849e0dbf1390c2b95efef2f70319c8b6",
+    "sdk_minimum": "rustc 1.75.0 (82e1608df 2023-12-21)",
+    "pocket": {
+      "passed": 14,
+      "ignored": 3
+    },
+    "parallel_studio_journal_only_since": "9c8ca14..a6f227f",
+    "first_install_distinct_names": {
+      "arch": "arm64",
+      "archive": "58821fb4e28486752d20b777c6fc6e008a0021854dc3af609e256a81279d04bd",
+      "checkpoints": 2,
+      "offline": true,
+      "roms": {
+        "blank": "0afe225a8c697f6e91954611c6cff88350f6aaa623a028590b1099a2a7a61b8f",
+        "dungeon": "31e1118da610d91c96acaa160a89637da8e8d3e4e8f711d821934d8236733df3",
+        "platformer": "27bc69765fa1d42616f58c308e87086e603490cf84dbc2de13580a3238346bf0",
+        "relay": "03fb705590575bd38ea5569150c62aba27e35bbc3defa239847314e8221371e7",
+        "relay-rules": "69f8c6f4c0a92250558979d5a72ab7ad9cf2fad10c21435776c06076ad037344",
+        "top-down": "9047b3e4306711c41eb2d602902c489f8b6b725cf27bd55c5e0eb69e3a8003e1"
+      },
+      "route": {
+        "cartridge": 65536,
+        "fixed_max": 16384,
+        "frames": 2982,
+        "missed": 226,
+        "rom": 8143,
+        "rom_sha256": "4d9d2f89a17f70dbb5284b1502787cbb6bc6970a54be5f93686fd693555e8a64",
+        "sample": {
+          "line": 2,
+          "line_max": 10,
+          "longest": 1014028,
+          "normal": 70224,
+          "sampled_min_sp": 56578,
+          "sprites": 3,
+          "sprites_max": 40,
+          "stretched": 17
+        },
+        "scenario": "route.json",
+        "sram": 8192,
+        "static_wram": 34,
+        "wram_max": 8192
+      },
+      "rules_route": {
+        "cartridge": 65536,
+        "fixed_max": 16384,
+        "frames": 2982,
+        "missed": 226,
+        "rom": 9472,
+        "rom_sha256": "38f3d13aac2f0412239c8e08b8b28ff3223ccb5efcb0f951b80c98523232f94c",
+        "sample": {
+          "line": 2,
+          "line_max": 10,
+          "longest": 1015900,
+          "normal": 70224,
+          "sampled_min_sp": 56578,
+          "sprites": 3,
+          "sprites_max": 40,
+          "stretched": 17
+        },
+        "scenario": "route.json",
+        "sram": 8192,
+        "static_wram": 36,
+        "wram_max": 8192
+      },
+      "system": "Darwin"
+    },
+    "legacy": {
+      "preserved_files": 5,
+      "host_passed": 3,
+      "cartridge_replay": true
+    },
+    "browser": [
+      "paint",
+      "history",
+      "object placement",
+      "world edits",
+      "breakpoint",
+      "record"
+    ],
+    "test_source": {
+      "file": "tools/studio/scenarios.py",
+      "commit": "9c8ca14f53520e32c186d7f9ef7cb416735f9c28",
+      "symbol": "layers, oversized art bank fixture",
+      "license": "MIT",
+      "use": "Adapted same-project regression fixture in clean_install.failed_edits with SHA-preserving recovery checks. MIT notice retained in LICENSE."
+    },
+    "pocket_scripted": {
+      "status": "passed",
+      "selected_files": 86,
+      "previously_ignored_passed": [
+        "production_session",
+        "transition",
+        "door_images"
+      ],
+      "rom_tool_comparisons": 11
+    },
+    "extra_inspection_experiment": {
+      "studio": "a6f227f4fcf8f95f1229e84e329caeae357d1e88",
+      "relay": {
+        "rom": 8684,
+        "fixed_max": 16384,
+        "static_wram": 48,
+        "wram_max": 8192,
+        "sample": {
+          "sprites": 3,
+          "sprites_max": 40,
+          "line": 2,
+          "line_max": 10,
+          "longest": 1014020,
+          "normal": 70224,
+          "stretched": 17,
+          "sampled_min_sp": 56569
+        },
+        "frames": 2982,
+        "missed": 226,
+        "rom_sha256": "c99b6357aec4965c40a77167bddfc1562567f80934ea16d569db705d9505dd2b",
+        "cartridge": 65536,
+        "sram": 8192,
+        "scenario": "route.json"
+      },
+      "relay-rules": {
+        "rom": 10013,
+        "fixed_max": 16384,
+        "static_wram": 50,
+        "wram_max": 8192,
+        "sample": {
+          "sprites": 3,
+          "sprites_max": 40,
+          "line": 2,
+          "line_max": 10,
+          "longest": 1015892,
+          "normal": 70224,
+          "stretched": 17,
+          "sampled_min_sp": 56569
+        },
+        "frames": 2982,
+        "missed": 226,
+        "rom_sha256": "4a78a0185003b05396aadcb072e09389358997d250e5c92228ddf77daa4ba9e7",
+        "cartridge": 65536,
+        "sram": 8192,
+        "scenario": "route.json"
+      },
+      "matching_ticks": 3682,
+      "patrol_shifts": [
+        4,
+        5
+      ]
+    },
+    "legacy_e2e_production": {
+      "top-down": "50692b0c5b47b470c18da51aed9fcaa0435b1d01eea5dd139cedcf6b91b2136d",
+      "blank": "c5822d194ac997c4fb6340a19cf4039e5438682d4a056aceb7362e91cd7df805",
+      "platformer": "28f020128f2e07e316029849fefedd07e2c47ed91a9bb3915af4940cb4646256",
+      "dungeon": "eabcd11ba99d511ea66cfec16520670776aa2b4baf30c8278314c0eeb6c82117",
+      "relay": "2bd1ed73363e6328a6e1bbccb8bd33ea158180e2620f664531a4a474b66de1b5",
+      "relay-rules": "73a38d572654f3672f741b35a38805dfccaad490345fa670665274cce277a4ab"
+    },
+    "qa": "Three issues repaired and rechecked",
+    "final_source_sha256": "26aa96dc6de31f0c343a71215c9e67ba2d450c94ad58da6690a5abda791a10d2",
+    "final_legacy_sha256": "594738cdcff71190202db5ab03fab617862ae1986cec5f680e3dcfc8dcfeec96",
+    "changed_native_members": [
+      "bundle.json",
+      "crates/xtask/src/starter.rs",
+      "tools/native/tests/offline.rs"
+    ],
+    "changed_legacy_members": [
+      "bundle.json",
+      "crates/xtask/src/starter.rs"
+    ],
+    "linux_distinct_names": {
+      "arch": "x86_64",
+      "archive": "58821fb4e28486752d20b777c6fc6e008a0021854dc3af609e256a81279d04bd",
+      "checkpoints": 2,
+      "offline": true,
+      "roms": {
+        "blank": "0afe225a8c697f6e91954611c6cff88350f6aaa623a028590b1099a2a7a61b8f",
+        "dungeon": "31e1118da610d91c96acaa160a89637da8e8d3e4e8f711d821934d8236733df3",
+        "platformer": "27bc69765fa1d42616f58c308e87086e603490cf84dbc2de13580a3238346bf0",
+        "relay": "03fb705590575bd38ea5569150c62aba27e35bbc3defa239847314e8221371e7",
+        "relay-rules": "69f8c6f4c0a92250558979d5a72ab7ad9cf2fad10c21435776c06076ad037344",
+        "top-down": "9047b3e4306711c41eb2d602902c489f8b6b725cf27bd55c5e0eb69e3a8003e1"
+      },
+      "route": {
+        "cartridge": 65536,
+        "fixed_max": 16384,
+        "frames": 2982,
+        "missed": 226,
+        "rom": 8143,
+        "rom_sha256": "4d9d2f89a17f70dbb5284b1502787cbb6bc6970a54be5f93686fd693555e8a64",
+        "sample": {
+          "line": 2,
+          "line_max": 10,
+          "longest": 1014028,
+          "normal": 70224,
+          "sampled_min_sp": 56578,
+          "sprites": 3,
+          "sprites_max": 40,
+          "stretched": 17
+        },
+        "scenario": "route.json",
+        "sram": 8192,
+        "static_wram": 34,
+        "wram_max": 8192
+      },
+      "rules_route": {
+        "cartridge": 65536,
+        "fixed_max": 16384,
+        "frames": 2982,
+        "missed": 226,
+        "rom": 9472,
+        "rom_sha256": "38f3d13aac2f0412239c8e08b8b28ff3223ccb5efcb0f951b80c98523232f94c",
+        "sample": {
+          "line": 2,
+          "line_max": 10,
+          "longest": 1015900,
+          "normal": 70224,
+          "sampled_min_sp": 56578,
+          "sprites": 3,
+          "sprites_max": 40,
+          "stretched": 17
+        },
+        "scenario": "route.json",
+        "sram": 8192,
+        "static_wram": 36,
+        "wram_max": 8192
+      },
+      "system": "Linux"
+    },
+    "final_macos": {
+      "arch": "arm64",
+      "archive": "26aa96dc6de31f0c343a71215c9e67ba2d450c94ad58da6690a5abda791a10d2",
+      "checkpoints": 2,
+      "offline": true,
+      "roms": {
+        "blank": "0afe225a8c697f6e91954611c6cff88350f6aaa623a028590b1099a2a7a61b8f",
+        "dungeon": "31e1118da610d91c96acaa160a89637da8e8d3e4e8f711d821934d8236733df3",
+        "platformer": "27bc69765fa1d42616f58c308e87086e603490cf84dbc2de13580a3238346bf0",
+        "relay": "5206a6d21a066d87e26ee63d19ee5dce2515dc307f1428dcc1b4a9a878e8cbad",
+        "relay-rules": "4b755819971fbc66dd5fd6160c3e316ad2f1d43b7334c41cb5d2d55d2ee0e40f",
+        "top-down": "9047b3e4306711c41eb2d602902c489f8b6b725cf27bd55c5e0eb69e3a8003e1"
+      },
+      "route": {
+        "cartridge": 65536,
+        "fixed_max": 16384,
+        "frames": 2982,
+        "missed": 226,
+        "rom": 8143,
+        "rom_sha256": "4b412d31237c0a36e0b24e103aef52710314a3a755349cc10deefb6975f9be3d",
+        "sample": {
+          "line": 2,
+          "line_max": 10,
+          "longest": 1014028,
+          "normal": 70224,
+          "sampled_min_sp": 56578,
+          "sprites": 3,
+          "sprites_max": 40,
+          "stretched": 17
+        },
+        "scenario": "route.json",
+        "sram": 8192,
+        "static_wram": 34,
+        "wram_max": 8192
+      },
+      "rules_route": {
+        "cartridge": 65536,
+        "fixed_max": 16384,
+        "frames": 2982,
+        "missed": 226,
+        "rom": 9472,
+        "rom_sha256": "ef2bd7ba21cf2f74bfb053790a513a43eb7407c77698c163d2bec3a079dccd40",
+        "sample": {
+          "line": 2,
+          "line_max": 10,
+          "longest": 1015900,
+          "normal": 70224,
+          "sampled_min_sp": 56578,
+          "sprites": 3,
+          "sprites_max": 40,
+          "stretched": 17
+        },
+        "scenario": "route.json",
+        "sram": 8192,
+        "static_wram": 36,
+        "wram_max": 8192
+      },
+      "system": "Darwin"
+    },
+    "final_linux_generation": {
+      "matching_sources": true,
+      "matching_assets": true,
+      "ignore_file": "host/.gitignore",
+      "unpatched_host_passed": 3,
+      "patched_host_passed": 3
+    },
+    "final_pocket_fixture_manifest": "8dd345662161b8419dea43204cafd1ea4fdcbba4d27f18437630f156767d5f91",
+    "linux_common_header": {
+      "arch": "x86_64",
+      "archive": "58821fb4e28486752d20b777c6fc6e008a0021854dc3af609e256a81279d04bd",
+      "checkpoints": 2,
+      "offline": true,
+      "roms": {
+        "blank": "0afe225a8c697f6e91954611c6cff88350f6aaa623a028590b1099a2a7a61b8f",
+        "dungeon": "31e1118da610d91c96acaa160a89637da8e8d3e4e8f711d821934d8236733df3",
+        "platformer": "27bc69765fa1d42616f58c308e87086e603490cf84dbc2de13580a3238346bf0",
+        "relay": "5206a6d21a066d87e26ee63d19ee5dce2515dc307f1428dcc1b4a9a878e8cbad",
+        "relay-rules": "4b755819971fbc66dd5fd6160c3e316ad2f1d43b7334c41cb5d2d55d2ee0e40f",
+        "top-down": "9047b3e4306711c41eb2d602902c489f8b6b725cf27bd55c5e0eb69e3a8003e1"
+      },
+      "route": {
+        "cartridge": 65536,
+        "fixed_max": 16384,
+        "frames": 2982,
+        "missed": 226,
+        "rom": 8143,
+        "rom_sha256": "4b412d31237c0a36e0b24e103aef52710314a3a755349cc10deefb6975f9be3d",
+        "sample": {
+          "line": 2,
+          "line_max": 10,
+          "longest": 1014028,
+          "normal": 70224,
+          "sampled_min_sp": 56578,
+          "sprites": 3,
+          "sprites_max": 40,
+          "stretched": 17
+        },
+        "scenario": "route.json",
+        "sram": 8192,
+        "static_wram": 34,
+        "wram_max": 8192
+      },
+      "rules_route": {
+        "cartridge": 65536,
+        "fixed_max": 16384,
+        "frames": 2982,
+        "missed": 226,
+        "rom": 9472,
+        "rom_sha256": "ef2bd7ba21cf2f74bfb053790a513a43eb7407c77698c163d2bec3a079dccd40",
+        "sample": {
+          "line": 2,
+          "line_max": 10,
+          "longest": 1015900,
+          "normal": 70224,
+          "sampled_min_sp": 56578,
+          "sprites": 3,
+          "sprites_max": 40,
+          "stretched": 17
+        },
+        "scenario": "route.json",
+        "sram": 8192,
+        "static_wram": 36,
+        "wram_max": 8192
+      },
+      "system": "Linux"
+    },
+    "complete_replay_equal_except": [
+      "arch",
+      "system"
+    ],
+    "color_rules_sha256": "2cfb1790d5bb5d4d7154658b6e5be5104dc2348244cb9bc50eb0557752f1c814",
+    "hosted_ci": null,
+    "hardware": null
+  },
+  "status": "verified locally",
+  "ended_at_utc": "2026-12-27T08:54:09Z",
+  "elapsed_seconds": 1487
+}

@@ -78,6 +78,8 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
     if let Some(name) = identity {
         identity::validate("name", name)
             .map_err(|error| io::Error::new(ErrorKind::InvalidInput, error))?;
+        let use_rules = template == "relay-rules";
+        let template = if use_rules { "relay" } else { template };
         if !matches!(
             template,
             "top-down" | "blank" | "platformer" | "dungeon" | "relay" | "guards" | "layers"
@@ -92,6 +94,30 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
         )?;
         if matches!(template, "dungeon" | "relay" | "guards" | "layers") {
             adventure(root, dest, template)?;
+            if template == "relay" {
+                let variant = if use_rules { "relay-rules" } else { "relay" };
+                let source = game.join("templates").join(variant);
+                fs::copy(
+                    source.join("src/interaction.rs"),
+                    dest.join("src/interaction.rs"),
+                )?;
+                if use_rules {
+                    let guide = fs::read_to_string(dest.join("README.md"))?;
+                    let rules = fs::read_to_string(source.join("rules.md"))?;
+                    fs::write(dest.join("README.md"), format!("{rules}\n{guide}"))?;
+                    fs::create_dir(dest.join("host"))?;
+                    fs::write(dest.join("host/.gitignore"), "/target/\n")?;
+                    for file in [
+                        "src/rules.rs",
+                        "host/Cargo.toml",
+                        "host/Cargo.lock",
+                        "host/quest.rs",
+                        "lens.patch",
+                    ] {
+                        fs::copy(source.join(file), dest.join(file))?;
+                    }
+                }
+            }
         } else {
             starter_room(&game, dest, template)?;
         }
@@ -188,7 +214,11 @@ fn adventure(root: &Path, dest: &Path, template: &str) -> io::Result<()> {
         .join("examples/pressure-plate-rom/templates")
         .join(template);
     fs::create_dir_all(dest.join("crates/rgb-game/src"))?;
-    for file in ["crates/rgb-game/Cargo.toml", "crates/rgb-game/src/lib.rs"] {
+    for file in [
+        "crates/rgb-game/Cargo.toml",
+        "crates/rgb-game/src/lib.rs",
+        "crates/rgb-game/src/rules.rs",
+    ] {
         fs::copy(root.join(file), dest.join(file))?;
     }
     for file in [

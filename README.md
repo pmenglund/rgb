@@ -113,9 +113,11 @@ rgb play --inspect
 rgb load --dry-run
 ```
 
-Choose a starting point with `rgb new my-game --template blank`, `--template top-down`, `--template platformer`, `--template dungeon` or `--template relay`. The default is the top-down Pressure Plate puzzle. Blank gives you an empty room with directional movement. In Platformer, hold Left or Right to run and press A to jump.
+Choose a starting point with `rgb new my-game --template blank`, `--template top-down`, `--template platformer`, `--template dungeon`, `--template relay` or `--template relay-rules`. The default is the top-down Pressure Plate puzzle. Blank gives you an empty room with directional movement. In Platformer, hold Left or Right to run and press A to jump.
 
 For **[Beacon Shift](examples/pressure-plate-rom/templates/relay/README.md)**, start with `rgb new --template relay beacon`. Enter `beacon` and run `rgb edit`. Connect ten lighthouse decks, place switches and sentries, draw sprites, adjust animation timing and script the keeper's quest. Run `rgb dev` alongside the editor. The top lamps show your current power and the bottom lamps show the goal. Press A on a switch to change the circuit.
+
+For the same game with **[typed Rust rules](examples/pressure-plate-rom/templates/relay-rules/rules.md)**, run `rgb new --template relay-rules tower`. In `tower`, run `rgb build` and edit `src/rules.rs`. The included Lens keeper lesson changes a single reaction. Use `cargo test --offline --locked --manifest-path host/Cargo.toml` to check its sound commands and `rgb test --compare` to replay the game in both emulators.
 
 New starters support these tools.
 
@@ -128,7 +130,7 @@ New starters support these tools.
 | `rgb stats --scenario tests/smoke.json --json` | Replay a real test and inspect peak frame time, sprite pressure and memory use. |
 | `rgb export target/game.zip` | Build a local game package with a preview, instructions, metadata, notices and checksums. |
 
-**RGB Studio** opens with `rgb edit` in all five templates. In a dungeon or single-room game, choose **Edit pixels** to change a tile, player or sprite frame. Saving artwork changes every use of that image and leaves unfinished map edits alone. Choose **Fill** for a connected area or right-click a tile to sample it. In a new dungeon, pick an object and click its new position. **Save room** updates the room JSON. Use `rgb edit --no-open` to print the private local URL. Keep the terminal running and press Ctrl-C to close the editor.
+**RGB Studio** opens with `rgb edit` in all six templates. In a dungeon or single-room game, choose **Edit pixels** to change a tile, player or sprite frame. Saving artwork changes every use of that image and leaves unfinished map edits alone. Choose **Fill** for a connected area or right-click a tile to sample it. In a new dungeon, pick an object and click its new position. **Save room** updates the room JSON. Use `rgb edit --no-open` to print the private local URL. Keep the terminal running and press Ctrl-C to close the editor.
 
 New relay games use a 64 KiB MBC5 cartridge. The fixed bank holds code, bank 1 holds artwork and bank 2 holds up to 24 rooms and 128 dialogue pages. Save IDs survive room reordering. Ember Vault uses `assets/save-layout.json` to pin its room and object order. Existing projects keep their own SDK, launcher and compiler. Run `rgb setup` to refresh the managed player and cached Rust dependencies before opening a banked game. [Save compatibility and banking](examples/pressure-plate-rom/templates/relay/README.md#build-another-deck)
 

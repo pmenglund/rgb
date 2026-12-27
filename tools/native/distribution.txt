@@ -55,6 +55,7 @@ crates/rgb-emulator/src/vectors.rs
 crates/rgb-emulator/src/watch.rs
 crates/rgb-game/Cargo.toml
 crates/rgb-game/src/lib.rs
+crates/rgb-game/src/rules.rs
 crates/rgb-hal/Cargo.toml
 crates/rgb-hal/src/lib.rs
 crates/rgb-inspect/Cargo.toml
@@ -124,11 +125,19 @@ examples/pressure-plate-rom/templates/platformer.json
 examples/pressure-plate-rom/templates/platformer.rs
 examples/pressure-plate-rom/templates/platformer.test.json
 examples/pressure-plate-rom/templates/player.png
+examples/pressure-plate-rom/templates/relay-rules/host/Cargo.lock
+examples/pressure-plate-rom/templates/relay-rules/host/Cargo.toml
+examples/pressure-plate-rom/templates/relay-rules/host/quest.rs
+examples/pressure-plate-rom/templates/relay-rules/lens.patch
+examples/pressure-plate-rom/templates/relay-rules/rules.md
+examples/pressure-plate-rom/templates/relay-rules/src/interaction.rs
+examples/pressure-plate-rom/templates/relay-rules/src/rules.rs
 examples/pressure-plate-rom/templates/relay/AGENTS.md
 examples/pressure-plate-rom/templates/relay/README.md
 examples/pressure-plate-rom/templates/relay/assets/studio.json
 examples/pressure-plate-rom/templates/relay/src/game.rs
 examples/pressure-plate-rom/templates/relay/src/inspect_fields.rs
+examples/pressure-plate-rom/templates/relay/src/interaction.rs
 examples/pressure-plate-rom/templates/relay/src/lib.rs
 examples/pressure-plate-rom/templates/relay/tests/golden/Sounding.png
 examples/pressure-plate-rom/templates/relay/tests/golden/dock.png
