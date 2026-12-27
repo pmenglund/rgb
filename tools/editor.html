@@ -23,7 +23,7 @@ nav button{text-transform:capitalize}
 section,aside{padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
 canvas{image-rendering:pixelated;display:block}
 #board{width:100%;aspect-ratio:10/9;cursor:crosshair;touch-action:none}
-.bar{margin-bottom:16px}
+.bar{margin-bottom:16px}[hidden]{display:none!important}
 label{margin-left:auto;accent-color:var(--lime)}
 footer{margin-top:12px;color:var(--dim);justify-content:space-between;font:13px monospace}
 #palette,#objects{margin:14px 0 20px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
@@ -37,6 +37,15 @@ footer{margin-top:12px;color:var(--dim);justify-content:space-between;font:13px 
 p{line-height:1.55;color:var(--dim);margin:8px 0 0}
 code{color:var(--ink)}
 @media(max-width:760px){.workspace{grid-template-columns:1fr}#palette{grid-template-columns:repeat(8,1fr)}header{gap:6px}#status{order:5;width:100%}.bar{gap:5px}button{font-size:13px;padding:7px}}
+dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(378px,96vw)}
+dialog::backdrop{background:#08090ace}
+dialog select{font:inherit;padding:6px;max-width:65%}
+#pixels{display:grid;grid-template-columns:repeat(8,1fr);gap:1px;margin-bottom:16px;background:#6e7073}
+#pixels button,#shades button{padding:0;aspect-ratio:1;border:0;border-radius:0}
+#pixels button:is(:hover,:focus-visible){outline:2px solid #ff8c42;outline-offset:-3px}
+#shades button{width:33px;border-radius:4px}
+#shades button[aria-pressed=true]{outline:2px solid var(--lime);outline-offset:2px}
+#preview{width:48px;margin-left:auto}
 </style>
 <header><strong>RGB</strong><h1>Map Studio</h1>
 <span id="status" role="status">Opening project…</span>
@@ -54,7 +63,15 @@ code{color:var(--ink)}
 <aside>
 <b>Tile palette</b><div id="palette"></div><div id="selection"></div>
 <div id="actors"><b>Place objects</b><div id="objects"></div></div>
+<div class="bar" id="artTools" hidden><button id="editArt">Edit pixels</button></div>
 <b>Live preview</b><p>Run <code>rgb dev</code> in a second terminal. Save the room to rebuild and play.</p>
 <p>Right-click to sample. Use the arrow keys and Space to paint. Keep the outer walls closed.</p>
 </aside>
-</div></main><script src="/editor.js"></script></html>
+</div></main>
+<dialog id="art" aria-label="Pixel editor">
+<div class="bar"><b>Artwork</b><select id="sheet" aria-label="Tile or sprite frame"></select></div>
+<div class="bar" id="shades"><canvas id="preview" width="8" height="8" aria-label="Preview"></canvas></div>
+<div id="pixels" aria-label="Tile pixels"></div>
+<div class="bar"><button id="back">Undo</button><button id="cancel">Cancel</button><button id="saveArt">Save artwork</button></div>
+<p role="status" id="artStatus"></p>
+</dialog><script src="/editor.js"></script></html>

@@ -153,22 +153,76 @@ impl Rooms {
         Ok(json!({"name":name,"room":room,"revision":digest(&data)}))
     }
     pub fn snapshot(&self) -> Result<Value> {
-        let image = |name: &str| -> Result<String> {
-            Ok(format!(
-                "data:image/png;base64,{}",
-                STANDARD.encode(load(&self.assets, name)?)
-            ))
+        let mut art = json!({});
+        let mut image = |name: &str| -> Result<String> {
+            let bytes = load(&self.assets, name)?;
+            art[name] = digest(&bytes).into();
+            Ok(format!("data:image/png;base64,{}", STANDARD.encode(bytes)))
         };
+        let tiles = image("tiles.png")?;
+        let sprites = self.world.then(|| image("sprites.png")).transpose()?;
+        let player = (!self.world).then(|| image("player.png")).transpose()?;
         let docs = self
             .order
             .iter()
             .map(|(n, r)| self.document(n, r))
             .collect::<Result<Vec<_>>>()?;
-        Ok(
-            json!({"rooms":docs,"tiles":image("tiles.png")?,"sprites":self.world.then(||image("sprites.png")).transpose()?}),
-        )
+        Ok(json!({"rooms":docs,"tiles":tiles,"sprites":sprites,"player":player,"art":art}))
+    }
+
+    fn paint(&self, body: &Value) -> Result<Option<Value>> {
+        let name = body["sheet"].as_str().context("missing sheet")?;
+        let width: usize = match (name, self.world) {
+            ("tiles.png", true) => 256,
+            ("tiles.png", false) | ("sprites.png", true) => 64,
+            ("player.png", false) => 8,
+            _ => anyhow::bail!("unknown sheet"),
+        };
+        let tile: usize = serde_json::from_value(body["tile"].clone())?;
+        let pixels = body["pixels"]
+            .as_str()
+            .context("expected pixels")?
+            .as_bytes();
+        ensure!(
+            body.as_object().is_some_and(|o| o.len() == 4)
+                && body["revision"].is_string()
+                && tile < width / 8
+                && !(name == "tiles.png" && !self.world && tile == 2)
+                && pixels.len() == 64
+                && pixels.iter().all(|p| matches!(p, b'.' | b'0'..=b'3')),
+            "invalid tile edit"
+        );
+        let _guard = DirectoryLock::acquire(&self.assets)?;
+        let before = load(&self.assets, name)?;
+        if body["revision"] != digest(&before) {
+            return Ok(None);
+        }
+        let mut rgb =
+            rgb_rom::pixels(&before, width as u32, 8).map_err(|e| anyhow::anyhow!("{e}"))?;
+        for (i, &shade) in pixels.iter().enumerate() {
+            if shade == b'.' {
+                continue;
+            }
+            let offset = 3 * (i / 8 * width + tile * 8 + i % 8);
+            rgb[offset..offset + 3].fill(255 - (shade - b'0') * 85);
+        }
+        let mut bytes = Vec::new();
+        {
+            let mut encoder = png::Encoder::new(&mut bytes, width as u32, 8);
+            encoder.set_color(png::ColorType::Rgb);
+            let mut writer = encoder.write_header()?;
+            writer.write_image_data(&rgb)?;
+            writer.finish()?;
+        }
+        crate::studio::write(&self.assets, name, &bytes, Some(&before))?;
+        Ok(Some(
+            json!({"revision":digest(&bytes),"image":format!("data:image/png;base64,{}", STANDARD.encode(bytes))}),
+        ))
     }
     pub fn save(&self, body: &Value) -> Result<Option<Value>> {
+        if body.get("sheet").is_some() {
+            return self.paint(body);
+        }
         ensure!(
             body.as_object().is_some_and(|o| o.len() == 3) && body["revision"].is_string(),
             "invalid edit"
@@ -229,9 +283,28 @@ mod tests {
             &start,
             include_bytes!("../../../examples/pressure-plate-rom/templates/blank.json"),
         )?;
-        fs::write(p.join("tiles.png"), "x")?;
+        fs::write(
+            p.join("tiles.png"),
+            include_bytes!("../../../examples/pressure-plate-rom/templates/tiles.png"),
+        )?;
+        fs::write(
+            p.join("player.png"),
+            include_bytes!("../../../examples/pressure-plate-rom/templates/player.png"),
+        )?;
         let rooms = Rooms::open(p)?;
-        let mut edit = rooms.snapshot()?["rooms"][0].clone();
+        let snap = rooms.snapshot()?;
+        let mut paint = json!({"sheet":"player.png","revision":snap["art"]["player.png"],"tile":0,"pixels":"2".repeat(64)});
+        assert!(rooms.save(&paint)?.is_some());
+        assert!(rooms.save(&paint)?.is_none());
+        assert_eq!(
+            rgb_rom::pixels(&fs::read(p.join("player.png"))?, 8, 8).unwrap(),
+            vec![85; 192]
+        );
+        paint["tile"] = json!(1);
+        assert!(rooms.save(&paint).is_err());
+        paint["sheet"] = json!("../player.png");
+        assert!(rooms.save(&paint).is_err());
+        let mut edit = snap["rooms"][0].clone();
         edit["room"]["rows"][1] = "13000000000000000001".into();
         assert!(rooms.save(&edit)?.is_some());
         assert!(rooms.save(&edit)?.is_none());

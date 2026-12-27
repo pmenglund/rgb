@@ -50,9 +50,21 @@ cache = workflow.split("        id: rom_cache\n", 1)[1].split("      - name:", 1
 if (workflow.index("id: rom_cache") > workflow.index("id: candidate")
         or "candidate" in cache or "RGB_POCKET_SOURCE" in cache
         or 'pocket/inputs:/rgb:ro' not in cache
-        or "cargo fetch --locked --manifest-path pocket/Cargo.toml" not in cache
-        or "foldhash@0.2.0" not in cache or "sha256sum -c -" not in cache):
+        or "cargo fetch --locked --manifest-path pocket/Cargo.toml" not in cache):
     raise ValueError("ROM tool preparation must use only pinned inputs before checkout")
+
+# Check the complete download and verification commands before any PR code runs.
+for crate, version, checksum in (
+    ("foldhash", "0.2.0", "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"),
+    ("document-features", "0.2.12", "d4b8a88685455ed29a21542a33abd9cb6510b6b129abadabdcef0f4c55bc8f61"),
+    ("litrs", "1.0.0", "11d3d7f243d5c5a8b9bb5d6dd2b1602c0cb0b9db1621bafc7ed66e35ff9fe092"),
+):
+    commands = rf"""              cargo info --registry crates-io {crate}@{version} >/dev/null
+              printf "%s  %s\n" {checksum} \
+                /cache/registry/cache/*/{crate}-{version}.crate | sha256sum -c -
+"""
+    if cache.count(commands) != 1:
+        raise ValueError(f"missing verified cache input for {crate}@{version}")
 
 steps, fallback = workflow.split("        id: failure_record\n")
 record, upload = fallback.split("      - name: ", 1)

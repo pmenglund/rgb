@@ -8,11 +8,11 @@ Use the same player to resume. RGB Pocket keeps a private battery file per ROM d
 
 ## Change the game
 
-Run `rgb edit` and select a room. Choose a tile to paint or fill, or choose the hero, key, bat or chest and click a destination. Keep routes to the arches and spawns clear. Leave room for the bat to fly down eight cells and the hero to stand right of the chest. **Save room** updates one JSON file. Use `rgb dev` in a second terminal for live preview. Run `rgb build` for a production cartridge and `rgb load --dry-run` to preview it offline.
+Run `rgb edit` and select a room. Choose **Edit pixels** to draw a background tile, hero or bat frame. **Save artwork** updates the PNG separately from the map. Choose a tile to paint or fill, or choose the hero, key, bat or chest and click a destination. Keep routes to the arches and spawns clear. Leave room for the bat to fly down eight cells and the hero to stand right of the chest. **Save room** updates one JSON file. Use `rgb dev` in a second terminal for live preview. Run `rgb build` for a production cartridge and `rgb load --dry-run` to preview it offline.
 
 - In `src/game.rs`, try changing the bat's speed or the walk animation's ticks. The two sprites occupy slots 0 and 1. White is transparent in the sprite strip. Frame 0 of the hero is tile 32 and the bat starts at tile 34.
-- Paint opaque 8×8 tiles in a single row. Use 32 background tiles in `assets/tiles.png` and eight sprite tiles in `assets/sprites.png`. RGB converts them to four shades and regenerates `assets/tiles.bin` and `assets/cells.bin` on build. Object coordinates compile to `assets/objects.bin` in the order specified in `assets/world.json`. The four names are `hero`, `bat`, `key` and `chest`. Keep these names in sync with the constants in `src/game.rs`.
-- Each entry in `assets/world.json` is a room name or an array with the room name followed by its required object names. The room name identifies a file in `assets/rooms/` without the extension. The order assigns room IDs starting at zero. Use 1–32 unique names with ASCII letters, digits, hyphens or underscores. Keep the room count, map array and IDs in `src/game.rs` in sync.
+- Paint opaque 8×8 tiles in a single row. Use 32 background tiles in `assets/tiles.png` and eight sprite tiles in `assets/sprites.png`. RGB converts them to four shades and regenerates `assets/tiles.bin` and `assets/cells.bin` on build. Object coordinates compile to `assets/objects.bin` in the order pinned by `assets/save-layout.json`. The four names are `hero`, `bat`, `key` and `chest`. Keep these names in sync with the constants in `src/game.rs`.
+- Each entry in `assets/world.json` is a room name or an array with the room name followed by its required object names. The room name identifies a file in `assets/rooms/` without the extension. Reorder this list freely in the editor’s room list. The original order in `assets/save-layout.json` assigns permanent IDs starting at zero. Removing or renaming a room requires an explicit layout change. Migrate affected saves with `open_save_migrating` before reassigning IDs. A wall over a saved position can prevent restoring that checkpoint. Use 1–32 unique names with ASCII letters, digits, hyphens or underscores. Keep the room count, map array and IDs in `src/game.rs` in sync.
 - Each map contains 18 rows of 20 characters. Use 0–9 and a–v for tiles 0–31. Tiles 1 and 7 block movement and must enclose the room. Keep exits and spawns walkable. Moving an arch also means updating its trigger and destination in Rust.
 
 ## Use the SDK
@@ -27,7 +27,7 @@ Open one save file at startup with `let (mut file, data) = screen.open_save(1);`
 
 ## Test a route
 
-Run `rgb setup --pyboy` once, then `rgb test`. The smoke test tries the locked door, wins and restarts. The ambush test checks the entrance respawn before pickup. The patrol test crosses early and checks that a hit preserves the key.
+Run `rgb test`. The smoke test tries the locked door, wins and restarts. The ambush test checks the entrance respawn before pickup. The patrol test crosses early and checks that a hit preserves the key.
 
 Each JSON file in `tests/` starts at the first inspected frame. Each step holds its buttons for the given frame count. Omit buttons to release them. End an assertion on a stable frame after the room loads. State names come from `src/inspect_fields.rs` and `game_update`.
 

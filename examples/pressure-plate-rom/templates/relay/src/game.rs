@@ -2,8 +2,6 @@
 use rgb_game::{Button, Cell, Effect, Map, Point, SaveFile, Screen, Sprite};
 use rgb_hal::{FrameIo, GameIo};
 
-const DATA: &[u8] = include_bytes!("../assets/objects.bin");
-const MAPS: &[u8] = include_bytes!("../assets/cells.bin");
 const DOOR: u8 = 1;
 const SWITCH: u8 = 2;
 const PICKUP: u8 = 3;
@@ -14,23 +12,30 @@ const SLOTS: usize = 8;
 const HEADER: usize = 3;
 const STRIDE: usize = 82;
 
-fn room(id: u8) -> &'static [u8] {
-    &DATA[HEADER + id as usize * STRIDE..]
+pub struct World {
+    pub maps: [u8; include_bytes!("../assets/cells.bin").len()],
+    pub data: [u8; include_bytes!("../assets/objects.bin").len()],
 }
-fn map(id: u8) -> Map {
-    Map {
-        tiles: &MAPS.as_chunks::<360>().0[id as usize],
-        solid: [1, 7],
+impl World {
+    fn room(&self, id: u8) -> &[u8] {
+        &self.data[HEADER + id as usize * STRIDE..]
     }
-}
-fn actors(id: u8) -> &'static [[u8; 10]] {
-    room(id)[2..STRIDE].as_chunks::<10>().0
+    fn map(&self, id: u8) -> Map<'_> {
+        Map {
+            tiles: &self.maps.as_chunks::<360>().0[id as usize],
+            solid: [1, 7],
+        }
+    }
+    fn actors(&self, id: u8) -> &[[u8; 10]] {
+        self.room(id)[2..STRIDE].as_chunks::<10>().0
+    }
 }
 fn powered(obj: &[u8; 10], power: u8) -> bool {
     power & obj[4] == obj[4] && (!matches!(obj[0], DOOR | BEACON) || power & obj[5] == 0)
 }
 
-pub struct Room {
+pub struct Room<'a> {
+    world: &'a World,
     pub id: u8,
     pub player: Cell,
     pub power: u8,
@@ -43,11 +48,12 @@ pub struct Room {
     reload: bool,
     dirty: bool,
 }
-impl Room {
-    pub fn new() -> Self {
+impl<'a> Room<'a> {
+    pub fn new(world: &'a World) -> Self {
         Self {
+            world,
             id: 0,
-            player: Cell(DATA[3], DATA[4]),
+            player: Cell(world.data[3], world.data[4]),
             power: 0,
             initial: 0,
             won: false,
@@ -59,8 +65,11 @@ impl Room {
             dirty: true,
         }
     }
+    pub fn save_id(&self) -> u8 {
+        self.world.room(self.id)[11]
+    }
     fn enter(&mut self, id: u8) {
-        let data = room(id);
+        let data = self.world.room(id);
         self.id = id;
         self.player = Cell(data[0], data[1]);
         self.initial = self.power;
@@ -71,9 +80,12 @@ impl Room {
     }
     pub fn restore(&mut self, [id, x, y, power, initial, hits]: [u8; 6]) {
         let pos = Cell(x, y);
-        if id < DATA[0] && x < 20 && y < 18 && map(id).fits(Point::at(pos)) {
-            self.id = id;
-            self.player = pos;
+        // Byte 11 is the reserved byte of the first object slot.
+        if let Some(index) = (0..self.world.data[0]).find(|&i| self.world.room(i)[11] == id) {
+            self.enter(index);
+            if x < 20 && y < 18 && self.world.map(index).fits(Point::at(pos)) {
+                self.player = pos;
+            }
             self.power = power;
             self.initial = initial;
             self.hits = hits;
@@ -84,23 +96,24 @@ impl Room {
         Cell(obj[1] + if step == 3 { 1 } else { step }, obj[2])
     }
     fn page_start(&self) -> usize {
-        HEADER + DATA[0] as usize * STRIDE + (self.page - 1) as usize * 33
+        HEADER + self.world.data[0] as usize * STRIDE + (self.page - 1) as usize * 33
     }
     pub fn step(&mut self, screen: &mut Screen<impl FrameIo + GameIo>, file: &mut SaveFile) {
         let input = screen.input();
         if input.pressed(Button::Start) {
-            *self = Self::new();
+            *self = Self::new(self.world);
             return;
         }
         if self.page != 0 {
             if (input.pressed(Button::A) || input.pressed(Button::B))
-                && (!self.won || DATA[self.page_start() + 32] != 0)
+                && (!self.won || self.world.data[self.page_start() + 32] != 0)
             {
-                self.page = if input.pressed(Button::A) && DATA[self.page_start() + 32] != 0 {
-                    self.page + 1
-                } else {
-                    0
-                };
+                self.page =
+                    if input.pressed(Button::A) && self.world.data[self.page_start() + 32] != 0 {
+                        self.page + 1
+                    } else {
+                        0
+                    };
                 self.reload = true;
                 self.dirty = true;
             }
@@ -113,7 +126,7 @@ impl Room {
             screen.save(
                 file,
                 [
-                    self.id,
+                    self.save_id(),
                     self.player.0,
                     self.player.1,
                     self.power,
@@ -138,12 +151,12 @@ impl Room {
                 self.player.0.wrapping_add_signed(dx),
                 self.player.1.wrapping_add_signed(dy),
             );
-            if map(self.id).fits(Point::at(next)) {
+            if self.world.map(self.id).fits(Point::at(next)) {
                 self.player = next;
             }
             self.delay = 6;
         }
-        for obj in actors(self.id) {
+        for obj in self.world.actors(self.id) {
             let kind = obj[0];
             if kind == 0 {
                 break;
@@ -191,13 +204,15 @@ impl Room {
     }
     pub fn draw(&mut self, screen: &mut Screen<impl FrameIo>) {
         if self.reload {
-            screen.draw_room(&map(self.id));
+            screen.draw_room(&self.world.map(self.id));
             self.reload = false;
         }
         let paused = self.page != 0;
         if self.dirty {
             // The bottom rail shows the goal of the first gated exit.
-            let goal = actors(self.id)
+            let goal = self
+                .world
+                .actors(self.id)
                 .iter()
                 .find(|o| matches!(o[0], DOOR | BEACON) && (o[4] | o[5]) != 0);
             for i in 0..8 {
@@ -211,7 +226,7 @@ impl Room {
                 }
                 screen.draw_tile(Cell(6 + i, 0), 18 + ((self.power >> i) & 1));
             }
-            for obj in actors(self.id) {
+            for obj in self.world.actors(self.id) {
                 let kind = obj[0];
                 if kind == 0 {
                     break;
@@ -228,12 +243,15 @@ impl Room {
             if paused {
                 let offset = self.page_start();
                 for i in 0..32u8 {
-                    screen.draw_tile(Cell(2 + (i & 15), 14 + (i >> 4)), DATA[offset + i as usize]);
+                    screen.draw_tile(
+                        Cell(2 + (i & 15), 14 + (i >> 4)),
+                        self.world.data[offset + i as usize],
+                    );
                 }
             }
             self.dirty = false;
         }
-        let tick = (self.clock / DATA[2]) % DATA[1];
+        let tick = (self.clock / self.world.data[2]) % self.world.data[1];
         screen.sprite(
             0,
             (!paused).then_some(Sprite {
@@ -242,7 +260,7 @@ impl Room {
                 flip_x: false,
             }),
         );
-        for (i, obj) in actors(self.id).iter().enumerate().take(SLOTS) {
+        for (i, obj) in self.world.actors(self.id).iter().enumerate().take(SLOTS) {
             let enemy = if obj[0] == ENEMY && !paused {
                 Some(Sprite {
                     pos: Point::at(self.drone(obj)),

@@ -1,6 +1,6 @@
 inspect_fields! {
     |room|
-    room_id: u8 = room.id,
+    room_id: u8 = room.save_id(),
     column: u8 = room.player.0,
     row: u8 = room.player.1,
     power: u8 = room.power,

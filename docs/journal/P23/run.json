@@ -1,0 +1,268 @@
+{
+  "task_id": "P23",
+  "run_id": "P23-20261226T062836Z",
+  "branch": "task/P23-game-authoring",
+  "agent": "Codex",
+  "model": null,
+  "baseline_commit": "bba595c1f609e7dcf98199033b0c687eb7819a89",
+  "result_commit": "7fc1c64c9c82c2c73c98aec3f790d72437cd5489",
+  "started_at_utc": "2026-12-26T06:28:36+00:00",
+  "ended_at_utc": "2026-12-26T06:54:10+00:00",
+  "elapsed_seconds": 1534,
+  "active_seconds": null,
+  "tokens": null,
+  "queue_seconds": null,
+  "measurement": "Wall time includes overlapping tests and independent review. Excludes final journal commit.",
+  "goal": "Extend Studio artwork editing to every starter, bank a larger adventure, preserve saves, profile gameplay and export a local game.",
+  "hypothesis": "The pinned bank mapper, two-slot save API, native loopback editor and scenario clock can serve all five changes without adding a runtime to the player's cartridge.",
+  "environment": {
+    "host": "Darwin 27.3.0 arm64",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+    "mac_python": "Python 3.13.15",
+    "linux": "rgb-p10-setup:local, linux/amd64",
+    "pyboy": "2.9.0",
+    "xcode": "Xcode 27.3\nBuild version 27C47"
+  },
+  "source": {
+    "dependency": "zlfn/rust-gb",
+    "commit": "1f4c0856e13ec4d71f801899e0c64f78cd94e924",
+    "license": "Zlib OR Apache-2.0 OR MIT",
+    "selected": "MIT",
+    "notice": "LICENSES/Rust-GB-MIT.txt",
+    "reference": [
+      "examples/bank-test/src/main.rs:18-43,132-150 (bank::module!, bank::main, banked statics)",
+      "crates/gb-bank/src/model/far.rs:264-270 (FarWith::there)"
+    ],
+    "use": "Use the pinned Rust API directly. The relay template defines its own tile and level groups. No upstream ROM, tiles, sample game logic or GBDK implementation was copied."
+  },
+  "commands": [
+    "cargo xtask verify",
+    "cargo test --offline --locked --manifest-path pocket/Cargo.toml -p rgb-pocket-session",
+    "cargo fmt --all --check && cargo clippy --workspace --all-targets --offline --locked -- -D warnings && cargo test --workspace --offline --locked",
+    "for d in tools/rom tools/studio tools/native; do (cd $d && cargo fmt --check && cargo clippy --all-targets --offline --locked -- -D warnings && cargo test --offline --locked); done",
+    "CHROME_BIN='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' python3 -B tools/test-editor.py",
+    "tools/rgb new --template relay target/tower",
+    "rgb=$PWD/tools/native/target/release/rgb; (cd target/tower && \"$rgb\" export && \"$rgb\" test --compare && \"$rgb\" build)",
+    "python3 -B tools/test_studio.py target/tower tools/rgb",
+    "tools/rgb new --template dungeon target/dungeon",
+    "rgb=$PWD/tools/native/target/release/rgb; (cd target/dungeon && \"$rgb\" build && \"$rgb\" test --compare)",
+    "~/.local/share/rgb/sm83/emulator/bin/python -B tools/test_adventure.py \"$PWD/target/dungeon\" dungeon",
+    "tools/rgb package --source target/final-dist",
+    "python3 -IB .github/scripts/clean_install.py target/final-dist/rgb-source.tar.gz",
+    "docker run --rm --platform linux/amd64 --cap-drop ALL --security-opt no-new-privileges -v \"$PWD/target/final-dist:/archive:ro\" -v \"$PWD/.github/scripts/clean_install.py:/verify.py:ro\" rgb-p10-setup:local python3.13 -IB /verify.py /archive/rgb-source.tar.gz"
+  ],
+  "attempts": [
+    "The first Color-only recovery loaded with a white palette. The first independent Color frame differed at 20,424 pixels because PyBoy presented a left-shifted five-bit channel. Replication to RGB888 now follows the Pocket comparison contract. No DMG reference was changed.",
+    "A Screen contains a callback and cannot be returned across a bank switch. Initialize it inside the tile callback and install the resident inspection hook after mapping the world.",
+    "The first 64 KiB cartridge passed PyBoy but exposed the DMG loader size restriction. Added the supported profile and banked checksum and SRAM tests.",
+    "Homebrew Node had a broken llhttp link. Used installed Node 22.21.1 for JavaScript syntax checks and headless Chrome for UI checks.",
+    "The Studio test harness could not locate its Cargo manifest relative to the raw release binary. Running it with the checkout launcher resolved the path."
+  ],
+  "evidence": {
+    "reference_rom_sha256": "7cda70b06c5e2ad42e4498820ff08be7849e0dbf1390c2b95efef2f70319c8b6",
+    "relay_production_fixed_bytes": 7696,
+    "relay_art_bank": 1152,
+    "relay_level_bank": 5083,
+    "full_level_bank": 14835,
+    "full_world": {
+      "rom": 8087,
+      "fixed_max": 16384,
+      "static_wram": 34,
+      "wram_max": 8192,
+      "sample": {
+        "sprites": 1,
+        "sprites_max": 40,
+        "line": 1,
+        "line_max": 10,
+        "longest": 976004,
+        "normal": 70224,
+        "stretched": 2,
+        "sampled_min_sp": 56603
+      },
+      "frames": 72,
+      "missed": 26,
+      "rom_sha256": "3c52f3c8df1062c3c33544ec823a8cc5eaa2718e954c6f2e68164f386cd701c6",
+      "cartridge": 65536,
+      "sram": 8192,
+      "scenario": "full.json"
+    },
+    "dungeon": {
+      "rom": 9714,
+      "fixed_max": 16384,
+      "static_wram": 40,
+      "wram_max": 8192,
+      "sample": {
+        "sprites": 2,
+        "sprites_max": 40,
+        "line": 2,
+        "line_max": 10,
+        "longest": 891360,
+        "normal": 70224,
+        "stretched": 4,
+        "sampled_min_sp": 57024
+      },
+      "frames": 773,
+      "missed": 48,
+      "rom_sha256": "7b5efed5150b956ee12d53a01184c807e3ea0180edebd88a26f80e30dda97f75",
+      "cartridge": 32768,
+      "sram": 8192,
+      "scenario": "smoke.json"
+    },
+    "tower_zip_sha256": "2b93a9b5387cb3baa2b3a6a84733d894e1d3244d820a4cf39d996cefd0e383e9",
+    "preview_sha256": "29c2fbdc55a373a043e98695873b86e7f342d134d45c0e668b362be5d6ac9b88",
+    "export": "Repeated builds identical, no clobber, nine entries verified against SHA256SUMS.",
+    "migration": "Boot old RAM with a blocked position. Preserve flags and hits. Select writes v2 to the other slot. Reopen the dungeon and recover from a damaged newer slot.",
+    "clean_install": [
+      {
+        "arch": "arm64",
+        "archive": "a0cd614bdb21aa62b7025703aa5c06be27b0e2b2cd585a40de4e0bc1a879b124",
+        "checkpoints": 2,
+        "offline": true,
+        "roms": {
+          "blank": "0afe225a8c697f6e91954611c6cff88350f6aaa623a028590b1099a2a7a61b8f",
+          "dungeon": "31e1118da610d91c96acaa160a89637da8e8d3e4e8f711d821934d8236733df3",
+          "platformer": "27bc69765fa1d42616f58c308e87086e603490cf84dbc2de13580a3238346bf0",
+          "relay": "1df67f399c9d561e47ca7124be76d67ed00ba576c5bf6a961ffbe3636e787002",
+          "top-down": "9047b3e4306711c41eb2d602902c489f8b6b725cf27bd55c5e0eb69e3a8003e1"
+        },
+        "route": {
+          "cartridge": 65536,
+          "fixed_max": 16384,
+          "frames": 2982,
+          "missed": 226,
+          "rom": 8110,
+          "rom_sha256": "45acb4cce221cfaee84ffa683ba0c590efe5c4c6baf2c71f6dd6ed643b061880",
+          "sample": {
+            "line": 2,
+            "line_max": 10,
+            "longest": 1014024,
+            "normal": 70224,
+            "sampled_min_sp": 56578,
+            "sprites": 3,
+            "sprites_max": 40,
+            "stretched": 17
+          },
+          "scenario": "route.json",
+          "sram": 8192,
+          "static_wram": 34,
+          "wram_max": 8192
+        },
+        "system": "Darwin"
+      },
+      {
+        "arch": "x86_64",
+        "archive": "a0cd614bdb21aa62b7025703aa5c06be27b0e2b2cd585a40de4e0bc1a879b124",
+        "checkpoints": 2,
+        "offline": true,
+        "roms": {
+          "blank": "0afe225a8c697f6e91954611c6cff88350f6aaa623a028590b1099a2a7a61b8f",
+          "dungeon": "31e1118da610d91c96acaa160a89637da8e8d3e4e8f711d821934d8236733df3",
+          "platformer": "27bc69765fa1d42616f58c308e87086e603490cf84dbc2de13580a3238346bf0",
+          "relay": "1df67f399c9d561e47ca7124be76d67ed00ba576c5bf6a961ffbe3636e787002",
+          "top-down": "9047b3e4306711c41eb2d602902c489f8b6b725cf27bd55c5e0eb69e3a8003e1"
+        },
+        "route": {
+          "cartridge": 65536,
+          "fixed_max": 16384,
+          "frames": 2982,
+          "missed": 226,
+          "rom": 8110,
+          "rom_sha256": "45acb4cce221cfaee84ffa683ba0c590efe5c4c6baf2c71f6dd6ed643b061880",
+          "sample": {
+            "line": 2,
+            "line_max": 10,
+            "longest": 1014024,
+            "normal": 70224,
+            "sampled_min_sp": 56578,
+            "sprites": 3,
+            "sprites_max": 40,
+            "stretched": 17
+          },
+          "scenario": "route.json",
+          "sram": 8192,
+          "static_wram": 34,
+          "wram_max": 8192
+        },
+        "system": "Linux"
+      },
+      {
+        "arch": "arm64",
+        "archive": "2e302eb331ff8d34ed981cef6da594e1624e0d646627556a90841947c7a342a0",
+        "checkpoints": 2,
+        "offline": true,
+        "roms": {
+          "blank": "0afe225a8c697f6e91954611c6cff88350f6aaa623a028590b1099a2a7a61b8f",
+          "dungeon": "31e1118da610d91c96acaa160a89637da8e8d3e4e8f711d821934d8236733df3",
+          "platformer": "27bc69765fa1d42616f58c308e87086e603490cf84dbc2de13580a3238346bf0",
+          "relay": "1df67f399c9d561e47ca7124be76d67ed00ba576c5bf6a961ffbe3636e787002",
+          "top-down": "9047b3e4306711c41eb2d602902c489f8b6b725cf27bd55c5e0eb69e3a8003e1"
+        },
+        "route": {
+          "cartridge": 65536,
+          "fixed_max": 16384,
+          "frames": 2982,
+          "missed": 226,
+          "rom": 8110,
+          "rom_sha256": "45acb4cce221cfaee84ffa683ba0c590efe5c4c6baf2c71f6dd6ed643b061880",
+          "sample": {
+            "line": 2,
+            "line_max": 10,
+            "longest": 1014024,
+            "normal": 70224,
+            "sampled_min_sp": 56578,
+            "sprites": 3,
+            "sprites_max": 40,
+            "stretched": 17
+          },
+          "scenario": "route.json",
+          "sram": 8192,
+          "static_wram": 34,
+          "wram_max": 8192
+        },
+        "system": "Darwin"
+      }
+    ],
+    "clean_coverage": "The first two hosts used the same source archive. Repeated clean macOS with the CGB fix and additional Color preview test. Only the Studio v1 ordinal compatibility fix and bundle manifest differ in the final archive, which was tested with a P22 document and reproduced byte for byte from the implementation commit."
+  },
+  "checks": {
+    "rust_tests": 161,
+    "native_tests_included": 45,
+    "additional_pocket_session_tests": 29,
+    "headless_chrome": "Map, sprite editing, room order, save warning, recorder and debugger passed.",
+    "legacy": "P22 v1 world imported in a new relay starter and replayed with --compare, 214 steps.",
+    "color": "Fresh 32 and 64 KiB CGB intros matched PyBoy. Hybrid dungeon smoke passed unchanged. Distinct DMG and CGB reference colors are expected.",
+    "color_intro": {
+      "rom": 8374,
+      "fixed_max": 16384,
+      "static_wram": 34,
+      "wram_max": 8192,
+      "sample": {
+        "sprites": 1,
+        "sprites_max": 40,
+        "line": 1,
+        "line_max": 10,
+        "longest": 70224,
+        "normal": 70224,
+        "stretched": 0,
+        "sampled_min_sp": 56604
+      },
+      "frames": 6,
+      "missed": 0,
+      "rom_sha256": "78c9af0e127ee87b306599b603fc5ef732d6ee7726a6ff2b2ca3cbd778576a8b",
+      "cartridge": 65536,
+      "sram": 8192,
+      "scenario": "intro.json"
+    },
+    "final_source_sha256": "63e57c14d5a4692cc66fb69c36a6d9275ca4fb3c17367afae164cfe076538329"
+  },
+  "reviews": {
+    "security": "No actionable findings.",
+    "qa": "CGB-only battery ROMs incorrectly required code 4. Enabled the starter sizes, initialized the palette, expanded PyBoy RGB555 as in tools/pocket/comparison.py and added bank switching, export, metrics and screenshot comparison coverage."
+  },
+  "human_interventions": [],
+  "hardware": "Pending, no cartridge accessed.",
+  "publication": "Local only. No game or ROM redistribution. See THIRD_PARTY_NOTICES.md for logo restrictions.",
+  "notes": "BLOG.md",
+  "next": "Hosted CI and integration after owner requests a PR. Pocket continues to isolate saves per ROM digest."
+}

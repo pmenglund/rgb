@@ -36,6 +36,9 @@ fn main() {
             }
             fs::write("target/test.gb", "test").unwrap();
         }
+        "open" | "python" if env::var_os("TEST_LAUNCH").is_some() => {
+            fs::write("player-args", args[1..].join("\n")).unwrap();
+        }
         "python" => {
             fs::write("running", process::id().to_string()).unwrap();
             while !Path::new("quit").exists() {

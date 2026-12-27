@@ -56,7 +56,7 @@ fn game(path: &Path) -> Result<Vec<u8>> {
     validate(&data)?;
     Ok(data)
 }
-fn project_rom() -> Result<(PathBuf, Option<String>)> {
+pub(crate) fn project_rom() -> Result<(PathBuf, Option<String>)> {
     let v = project::version()?;
     let target = Path::new("target");
     ensure!(!target.is_symlink(), "symlinked target");

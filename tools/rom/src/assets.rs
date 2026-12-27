@@ -1,29 +1,6 @@
 //! Translate the editable starter art into the byte arrays consumed on SM83.
-use rgb_rom::{replace, Result};
-use std::{fs, io::Cursor, path::Path};
-
-fn pixels(data: &[u8], width: u32, height: u32) -> Result<Vec<u8>> {
-    let mut decoder = png::Decoder::new(Cursor::new(data));
-    decoder.set_transformations(png::Transformations::normalize_to_color8());
-    decoder.set_limits(png::Limits { bytes: 1024 * 1024 });
-    let mut reader = decoder.read_info()?;
-    if reader.info().size() != (width, height) || reader.info().animation_control.is_some() {
-        return Err(format!("expected a static {width}x{height} PNG").into());
-    }
-    let mut pixels = vec![0; (width * height * 4) as usize];
-    let frame = reader.next_frame(&mut pixels)?;
-    reader.finish()?;
-    let channels = frame.color_type.samples();
-    let mut rgb = Vec::with_capacity((width * height * 3) as usize);
-    for pixel in pixels[..frame.buffer_size()].chunks_exact(channels) {
-        match pixel {
-            [gray] | [gray, 255] => rgb.extend_from_slice(&[*gray; 3]),
-            [r, g, b] | [r, g, b, 255] => rgb.extend_from_slice(&[*r, *g, *b]),
-            _ => return Err("use opaque pixels".into()),
-        }
-    }
-    Ok(rgb)
-}
+use rgb_rom::{pixels, replace, Result};
+use std::{fs, path::Path};
 
 pub fn screenshot(path: &Path) -> Result<Vec<u8>> {
     pixels(&read(path)?, 160, 144)
@@ -136,7 +113,7 @@ pub fn compile(dir: &Path) -> Result<()> {
             return Err("both studio.json and world.json present".into());
         }
         let data = read(&source)?;
-        if data.len() > 65536 {
+        if data.len() > 131072 {
             return Err("studio document too large".into());
         }
         let result = rgb_rom::studio::compile(&data)?;
@@ -184,6 +161,29 @@ pub fn compile(dir: &Path) -> Result<()> {
             {
                 return Err(format!("invalid or duplicate room name: {name}").into());
             }
+        }
+        // A generated adventure pins its room and object ABI separately
+        // from the order in which the author browses rooms.
+        let layout = dir.join("save-layout.json");
+        if layout.try_exists()? {
+            let saved: Vec<Vec<String>> = serde_json::from_slice(&read(&layout)?)?;
+            let mut ordered = Vec::new();
+            for record in saved {
+                let (room, roles) = record.split_first().ok_or("missing stable room name")?;
+                let index = names
+                    .iter()
+                    .position(|(n, _)| n == room)
+                    .ok_or("room change would invalidate saves, migrate save-layout.json first")?;
+                let (_, current) = names.remove(index);
+                if current.len() != roles.len() || !current.iter().all(|r| roles.contains(r)) {
+                    return Err("object changes require updating save-layout.json".into());
+                }
+                ordered.push((room.clone(), roles.to_vec()));
+            }
+            if !names.is_empty() {
+                return Err("new rooms require updating save-layout.json".into());
+            }
+            names = ordered;
         }
         (load("tiles.png", 256)?, names)
     } else {

@@ -19,12 +19,17 @@ class Policy(unittest.TestCase):
                           actor={"id": 2}, head_sha="abc", head_repository={"id": 1},
                           created_at="2026-12-10T18:31:00Z", pull_requests=[deepcopy(self.pr)],
                           path=f".github/workflows/{name}.yml")
-                     for i, name in enumerate(("foundation", "rgb-pocket"), start=1)]
+                     for i, name in enumerate(("foundation", "rgb-pocket", "native"), start=1)]
         self.event = dict(repository=repo, workflow_run=deepcopy(self.runs[-1]))
         self.run = self.event["workflow_run"]
         self.run.update(head_branch="topic", head_repository={"id": 1, "full_name": "pmenglund/rgb"})
         self.jobs = {1: dict(name="reference", conclusion="success"),
-                     2: dict(name="scripted", conclusion="success")}
+                     2: dict(name="scripted", conclusion="success"),
+                     3: dict(name="linux", conclusion="success"),
+                     4: dict(name="install-linux", conclusion="success"),
+                     5: dict(name="install-macos", conclusion="success")}
+        for job in self.jobs.values():
+            job["status"] = "completed"
         self.writes = []
         self.fresh = None
         self.reads = 0
@@ -41,7 +46,9 @@ class Policy(unittest.TestCase):
         if path == "actions/runs?event=pull_request&head_sha=abc&per_page=100":
             return dict(total_count=len(self.runs), workflow_runs=self.runs)
         if path.startswith("actions/runs/") and "/jobs?" in path:
-            return {"jobs": [self.jobs[int(path.split("/")[2])]]}
+            run = int(path.split("/")[2])
+            jobs = [self.jobs[i] for i in ((3, 4, 5) if run == 3 else (run,))]
+            return dict(total_count=len(jobs), jobs=jobs)
         self.fail(path)
 
     def test_release_requires_tested_merge_and_current_post_merge_success(self):
@@ -56,19 +63,21 @@ class Policy(unittest.TestCase):
         for run in self.runs:
             run["head_branch"] = "topic"
             run["updated_at"] = "2026-12-10T18:39:00Z"
-        for job in self.jobs.values():
-            job["status"] = "completed"
-        check = dict(id=3, created_at="today", status="completed", conclusion="success",
+        check = dict(id=6, created_at="today", status="completed", conclusion="success",
                      event="repository_dispatch", head_sha="new", head_branch="main")
 
+        native = dict(check, id=7)
+        native_jobs = deepcopy(self.api("actions/runs/3/jobs?filter=latest&per_page=100"))
         reference = dict(name="reference", status="completed", conclusion="success")
         result = dict(total_count=1, jobs=[reference])
 
         def get(path):
-            if path == "actions/runs/3/jobs?filter=latest&per_page=100":
+            if path == "actions/runs/6/jobs?filter=latest&per_page=100":
                 return result
-            if path.startswith("actions/runs/") and "/jobs?" in path:
-                return dict(total_count=1, **self.api(path))
+            if path == "actions/runs/7/jobs?filter=latest&per_page=100":
+                return native_jobs
+            if path == "actions/workflows/native.yml/runs?head_sha=new&per_page=100":
+                return dict(total_count=1, workflow_runs=[native])
             if path == "commits/abc":
                 return head
             if path == "commits/abc/pulls":
@@ -85,7 +94,10 @@ class Policy(unittest.TestCase):
         for revision, tag in [("old", "v1.0.0"), ("new", "-bad"), ("new", "v1.0.0/next")]:
             with self.assertRaises(ValueError):
                 verify(repo, revision, tag, get)
-        for obj, field, value in [(check, "conclusion", "failure"), (check, "status", "in_progress"),
+        for obj, field, value in [(native, "head_sha", "old"), (native, "status", "in_progress"),
+                                  (native_jobs["jobs"][2], "conclusion", "skipped"),
+                                  (self.jobs[4], "conclusion", "failure"),
+                                  (check, "conclusion", "failure"), (check, "status", "in_progress"),
                                   (self.jobs[2], "conclusion", "skipped"), (pr, "merged_at", None),
                                   (reference, "name", "renamed"), (reference, "conclusion", "skipped"),
                                   (result, "jobs", []), (result, "total_count", 2),
@@ -114,7 +126,7 @@ class Policy(unittest.TestCase):
         result = process(self.event, self.api)
         self.assertEqual(self.writes, [], result)
 
-    def test_owner_after_both_checks(self):
+    def test_owner_after_all_checks(self):
         process(self.event, self.api)
         self.assertEqual(self.writes, [
             ("PUT", "pulls/11/merge", {"sha": "abc", "merge_method": "merge"}),
@@ -237,9 +249,35 @@ class Policy(unittest.TestCase):
             with patch.dict(self.jobs[1], {key: value}):
                 self.assert_held()
 
-    def test_newer_failed_run_wins(self):
-        self.runs.append(dict(self.runs[-1], id=3, conclusion="cancelled"))
+    def test_native_gates(self):
+        for job in (3, 4, 5):
+            for key, value in (("conclusion", "failure"), ("conclusion", "skipped"),
+                               ("status", "in_progress"), ("name", "renamed")):
+                with self.subTest(job=job, key=key), patch.dict(self.jobs[job], {key: value}):
+                    self.assert_held()
+        self.runs.pop()
         self.assert_held()
+
+    def test_newer_failed_run_wins(self):
+        self.runs.append(dict(self.runs[-1], id=8, conclusion="cancelled"))
+        self.assert_held()
+
+    def test_newer_unlinked_attempt_holds_merge(self):
+        self.runs.append(dict(self.runs[-1], id=9, pull_requests=[], status="in_progress"))
+        self.assert_held()
+
+    def test_duplicate_or_incomplete_job_history_holds_merge(self):
+        def incomplete(path, method="GET", **body):
+            result = self.api(path, method, **body)
+            if path.startswith("actions/runs/3/jobs?"):
+                result["total_count"] += 1
+                if duplicate:
+                    result["jobs"].append(self.jobs[5])
+            return result
+
+        for duplicate in (True, False):
+            process(self.event, incomplete)
+            self.assertFalse(self.writes)
 
     def test_recheck_before_merge(self):
         for change in (dict(draft=True), dict(user={"id": 3}),
@@ -275,7 +313,7 @@ class Workflows(unittest.TestCase):
         self.assertEqual(signal.count("permissions:"), 1)
         for forbidden in ("uses:", "secrets.", "github.token", "write-all"):
             self.assertNotIn(forbidden, signal)
-        self.assertIn("on:\n  workflow_run:\n    workflows: [Foundation, RGB Pocket, PR activity]", policy)
+        self.assertIn("on:\n  workflow_run:\n    workflows: [Foundation, RGB Pocket, Native RGB, PR activity]", policy)
         self.assertIn("name: PR activity\n", signal)
         self.assertNotIn("  pull_request:", policy)
         self.assertIn(ACTIVITY, policy)

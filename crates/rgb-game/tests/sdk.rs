@@ -221,6 +221,24 @@ fn save_versions_wraparound_failed_writes_and_torn_records() {
     assert_eq!(screen.open_save(8).1, None);
     memory.borrow_mut().slots[0][0] = 0;
     assert_eq!(screen.open_save(7).1, Some([255; 6]));
+    let before = memory.borrow().slots;
+    let (mut upgraded, payload) = screen.open_save_migrating(8, 7, |mut old| {
+        old[0] = 42;
+        Some(old)
+    });
+    assert_eq!(memory.borrow().slots, before);
+    let payload = payload.unwrap();
+    assert_eq!(payload[0], 42);
+    memory.borrow_mut().available = false;
+    assert!(!screen.save(&mut upgraded, payload));
+    assert_eq!(screen.open_save(7).1, Some([255; 6]));
+    memory.borrow_mut().available = true;
+    assert!(screen.save(&mut upgraded, payload));
+    assert_eq!(
+        screen.open_save_migrating(8, 7, |_| panic!()).1,
+        Some(payload)
+    );
+    assert_eq!(screen.open_save(7).1, Some([255; 6]));
     memory.borrow_mut().slots[1][4] ^= 1;
     assert_eq!(screen.open_save(7).1, None);
 }

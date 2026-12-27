@@ -127,7 +127,7 @@ impl Session {
         let body = if post {
             let size: usize = header("Content-Length")?.parse()?;
             ensure!(
-                (1..=65536).contains(&size)
+                (1..=if endpoint == "/world" { 131072 } else { 65536 }).contains(&size)
                     && header("Content-Type")?.split(';').next() == Some("application/json"),
                 "expected small JSON document"
             );
