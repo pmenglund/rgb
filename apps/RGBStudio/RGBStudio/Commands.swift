@@ -58,7 +58,14 @@ extension Project {
                     }.value
                     let output=String(decoding:result,as:UTF8.self)
                     buildLog=String(output.suffix(8000))
-                    if args.first=="stats" { measurement=result; measuredRevision=submitted; section = .budget }
+                    if args.first=="stats" {
+                        try ensureStudio(CartridgeReport.read(result) != nil,"Unsupported statistics report. Check the RGB version.")
+                        previousMeasurement=measurement
+                        measurement=result
+                        measuredRevision=submitted
+                        includeBudget=false
+                        section = .budget
+                    }
                     status="\(args[0].capitalized) finished · saved revision \(submitted)" + (submitted != revision ? " · newer draft open" : "")
                 }catch{
                     buildLog=error.localizedDescription

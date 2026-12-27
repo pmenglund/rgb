@@ -112,7 +112,7 @@ extension Project {
                 pending = try change("Edit Rust",[path:Data(next.joined(separator:"\n").utf8)],
                                      details:"Lines \(area.lowerBound+1)–\(area.upperBound) · Shared rule")
             }
-            evidence = e
+            evidence = withBudget(e)
         }
     }
 }

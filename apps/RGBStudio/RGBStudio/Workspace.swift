@@ -69,7 +69,7 @@ struct Workspace: View {
                     case .room: MapCanvas(project:project)
                     case .art: ArtCanvas(project:project)
                     case .code: SourceView(project:project)
-                    case .budget: Text(project.buildLog.isEmpty ? "No measurements for this build" : project.buildLog)
+                    case .budget: BudgetView(p:project)
                     }
                 }.frame(minWidth:440,maxWidth:.infinity,maxHeight:.infinity)
                 ScrollView {

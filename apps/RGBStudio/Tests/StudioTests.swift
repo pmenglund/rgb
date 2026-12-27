@@ -135,4 +135,18 @@ final class StudioTests: XCTestCase {
         XCTAssertTrue(q.settings.terrainLocked)
         XCTAssertTrue(q.terrainVisible)
     }
+    func testMeasurementScope() throws {
+        let sha=String(repeating:"1",count:64)
+        func report(_ mode:String,_ route:String,_ line:Int) throws ->CartridgeReport {
+            let data=try JSONSerialization.data(withJSONObject:["mode":mode,"route":route,"frames":30,"first_frame":1,"rom_sha256":sha,"sample":["line":line]])
+            return try XCTUnwrap(CartridgeReport.read(data))
+        }
+        let a=try report("inspection","A",11)
+        XCTAssertTrue(a.warning)
+        XCTAssertTrue(try a.matches(report("inspection","A",10)))
+        XCTAssertFalse(try a.matches(report("inspection","B",11)))
+        XCTAssertFalse(try a.matches(report("preview","A",11)))
+        XCTAssertFalse(try report("inspection","A",10).warning)
+        XCTAssertTrue(a.context.contains("unknown"))
+    }
 }

@@ -54,6 +54,8 @@ enum Section: String, CaseIterable, Identifiable {
     var trusted = false
     @Published var showLog = false
     @Published var measurement:Data?
+    @Published var previousMeasurement:Data?
+    @Published var includeBudget = false
     @Published var measuredRevision:UInt64?
     @Published var buildLog = ""
     var saved: [String:Data] { original.mapValues(\.bytes) }

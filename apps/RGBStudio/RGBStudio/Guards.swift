@@ -51,7 +51,7 @@ struct GuardInspector:View {
                     try ensureStudio(project?.revision==change.revision)
                     project?.pending=change
                 }
-                project.evidence=e
+                project.evidence=project.withBudget(e)
             } else { project.pending=change }
         }
     }

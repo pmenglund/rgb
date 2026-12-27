@@ -114,7 +114,7 @@ extension Project {
             guard let x=Int(value),String(x)==value else {throw StudioError("Only an integer column is permitted.")}
             pending=try move(x,room:index,slot:target)
         }
-        evidence=packet
+        evidence=withBudget(packet)
     }
     func artChange(tile n:Int, points:[[Int]]) throws -> ChangeSet {
         let relay=files[worldFile] != nil
@@ -141,7 +141,7 @@ extension Project {
                     Set(points.map{$0[0]}).count==points.count,"One or more pixels fall outside this selection.")
                 pending=try artChange(tile:n,points:points)
             }
-            evidence=packet
+            evidence=withBudget(packet)
         }
     }
 
