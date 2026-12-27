@@ -38,6 +38,7 @@ def inputs(mac):
     for name in ("rgb-hal", "rgb-target", "rgb-inspect", "rgb-game"):
         yield f"crates/{name}/Cargo.toml"
         yield f"crates/{name}/src/lib.rs"
+    yield "crates/rgb-game/src/rules.rs"
     game = "examples/pressure-plate-rom"
     for name in ("Cargo.toml", "Cargo.lock", "header.toml", "assets/tiles.bin", "assets/cells.bin",
                  "starter-play.sh", "starter-agents.md", "starter-guide.md", "inspect-objects.json",

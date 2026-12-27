@@ -112,10 +112,26 @@ def exercise(game, rgb, env):
     with session(game, rgb, env, "edit") as send:
         doc = send()
         original = deepcopy(doc)
-        bad = deepcopy(doc)
-        bad["world"]["rooms"][0]["objects"][-1]["target"] = "Missing"
-        send(bad, 400)
-        assert before == world.read_bytes()
+        for field, value, expected in (
+            ("target", "Missing", "target: missing room Missing"),
+            ("give", 3, "need/give: a lamp cannot be both on and off"),
+            ("locked", "bad", "locked: use uppercase"),
+        ):
+            bad = deepcopy(doc)
+            bad["world"]["rooms"][0]["objects"][-1][field] = value
+            diagnostic = send(bad, 400)
+            assert "Dock object 5 (door): " + expected in diagnostic, diagnostic
+            assert before == world.read_bytes()
+            cartridge = game / "target/cartridge" / (slug + ".gb")
+            playable = cartridge.read_bytes()
+            try:
+                world.write_text(json.dumps(bad["world"]))
+                result = subprocess.run([rgb, "build"], cwd=game, env=env, text=True,
+                                        capture_output=True, timeout=120)
+                assert result.returncode and diagnostic in result.stderr, result.stderr
+                assert cartridge.read_bytes() == playable
+            finally:
+                world.write_bytes(before)
         data = doc["world"]
         data["rooms"][0]["spawn"] = [4, 9]
         data["art"][32] = "3"*64

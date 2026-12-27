@@ -31,6 +31,7 @@ crates/rgb-emulator/src/vectors.rs
 crates/rgb-emulator/src/watch.rs
 crates/rgb-game/Cargo.toml
 crates/rgb-game/src/lib.rs
+crates/rgb-game/src/rules.rs
 crates/rgb-hal/Cargo.toml
 crates/rgb-hal/src/lib.rs
 crates/rgb-inspect/Cargo.toml

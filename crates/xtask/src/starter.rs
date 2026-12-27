@@ -186,7 +186,11 @@ fn adventure(root: &Path, dest: &Path, template: &str) -> io::Result<()> {
         .join("examples/pressure-plate-rom/templates")
         .join(template);
     fs::create_dir_all(dest.join("crates/rgb-game/src"))?;
-    for file in ["crates/rgb-game/Cargo.toml", "crates/rgb-game/src/lib.rs"] {
+    for file in [
+        "crates/rgb-game/Cargo.toml",
+        "crates/rgb-game/src/lib.rs",
+        "crates/rgb-game/src/rules.rs",
+    ] {
         fs::copy(root.join(file), dest.join(file))?;
     }
     for file in [
