@@ -165,6 +165,12 @@ examples/pressure-plate-rom/templates/relay/AGENTS.md
 examples/pressure-plate-rom/templates/relay/README.md
 examples/pressure-plate-rom/templates/relay/assets/studio.json
 examples/pressure-plate-rom/templates/relay/src/game.rs
+examples/pressure-plate-rom/templates/relay/src/interaction.rs
+examples/pressure-plate-rom/templates/relay-rules/src/interaction.rs
+examples/pressure-plate-rom/templates/relay-rules/src/rules.rs
+examples/pressure-plate-rom/templates/relay-rules/host/Cargo.toml
+examples/pressure-plate-rom/templates/relay-rules/host/Cargo.lock
+examples/pressure-plate-rom/templates/relay-rules/host/quest.rs
 examples/pressure-plate-rom/templates/relay/src/lib.rs
 examples/pressure-plate-rom/templates/relay/src/inspect_fields.rs
 examples/pressure-plate-rom/templates/relay/tests/golden/Sounding.png

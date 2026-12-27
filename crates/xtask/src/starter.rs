@@ -78,6 +78,8 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
     if let Some(name) = identity {
         identity::validate("name", name)
             .map_err(|error| io::Error::new(ErrorKind::InvalidInput, error))?;
+        let use_rules = template == "relay-rules";
+        let template = if use_rules { "relay" } else { template };
         if !matches!(
             template,
             "top-down" | "blank" | "platformer" | "dungeon" | "relay"
@@ -92,6 +94,25 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
         )?;
         if matches!(template, "dungeon" | "relay") {
             adventure(root, dest, template)?;
+            if template == "relay" {
+                let variant = if use_rules { "relay-rules" } else { "relay" };
+                let source = game.join("templates").join(variant);
+                fs::copy(
+                    source.join("src/interaction.rs"),
+                    dest.join("src/interaction.rs"),
+                )?;
+                if use_rules {
+                    fs::create_dir(dest.join("host"))?;
+                    for file in [
+                        "src/rules.rs",
+                        "host/Cargo.toml",
+                        "host/Cargo.lock",
+                        "host/quest.rs",
+                    ] {
+                        fs::copy(source.join(file), dest.join(file))?;
+                    }
+                }
+            }
         } else {
             starter_room(&game, dest, template)?;
         }

@@ -27,6 +27,37 @@ fn project(path: &Path, template: &str) -> Result<()> {
     Ok(())
 }
 #[test]
+fn relay_rules_is_an_opt_in_overlay() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let plain = tmp.path().join("plain");
+    let rules = tmp.path().join("rules");
+    project(&plain, "relay")?;
+    project(&rules, "relay-rules")?;
+    for file in [
+        "assets/studio.json",
+        "src/game.rs",
+        "src/lib.rs",
+        "tests/route.json",
+        "tests/golden/keeper.png",
+    ] {
+        assert_eq!(
+            fs::read(plain.join(file))?,
+            fs::read(rules.join(file))?,
+            "{file}"
+        );
+    }
+    assert!(!plain.join("src/rules.rs").exists());
+    for file in [
+        "src/rules.rs",
+        "src/interaction.rs",
+        "crates/rgb-game/src/rules.rs",
+    ] {
+        assert!(rules.join(file).is_file(), "{file}");
+    }
+    Ok(())
+}
+
+#[test]
 fn cartridge_guards() -> Result<()> {
     let d = tempfile::tempdir()?;
     let root = d.path();

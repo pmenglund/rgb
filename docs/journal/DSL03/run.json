@@ -1,0 +1,226 @@
+{
+  "task_id": "DSL03",
+  "run_id": "DSL03-20261227T082026Z",
+  "started_at_utc": "2026-12-27T08:20:26Z",
+  "baseline_commit": "6744f974467b514f9f00c0e969c7fcf424d4a38f",
+  "branch": "task/DSL03-relay-rules",
+  "result_commit": null,
+  "goal": "Run Beacon Shift with typed rules",
+  "hypothesis": "Compile the same world and frame loop with a different interaction module. Preserve state, timing, pictures, saves and the P23 budgets.",
+  "environment": {
+    "platform": "Darwin 27.3.0 arm64",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)",
+    "python": "Python 3.13.15",
+    "pins": "d8c54bae3367853526a38e34e6323a8e6272803c958d526d125e6e68ac62f39b"
+  },
+  "agent": "Codex",
+  "model": null,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "wait_seconds": null,
+  "tokens": null,
+  "human_interventions": [],
+  "commands": [
+    "tools/rgb new --template relay-rules --name beacon GAME",
+    "rgb build",
+    "rgb test --compare",
+    "rgb stats --scenario tests/route.json --json",
+    "rgb stats --frames 300 --json",
+    "rgb export",
+    "cmp for tiles.bin, cells.bin, objects.bin",
+    "RGB_RELAY_TEST=CONTROL RGB_RULES_TEST=CANDIDATE cargo test --release --locked --offline --manifest-path tools/studio/Cargo.toml --lib route::rule_parity -- --ignored --exact --nocapture",
+    "RGB_RELAY_TEST=GAME cargo test --release --locked --offline --manifest-path tools/studio/Cargo.toml --lib route::beacon_shift -- --ignored --exact",
+    "python3.13 -B tools/chromatic/test_chromatic.py TestInputs.test_rules_starter_opt_in",
+    "tools/rgb-legacy new --template relay-rules target/dsl/legacy",
+    "cargo test --offline --locked --manifest-path tools/native/Cargo.toml --test offline relay_rules_is_an_opt_in_overlay",
+    "python3.13 -B tools/test_studio.py target/dsl/PLAIN_OR_CANDIDATE tools/rgb",
+    "cargo test --offline --locked --manifest-path host/Cargo.toml"
+  ],
+  "attempts": [],
+  "evidence": {
+    "first": {
+      "inspected": {
+        "rom": 9684,
+        "fixed_max": 16384,
+        "static_wram": 34,
+        "wram_max": 8192,
+        "sample": {
+          "sprites": 3,
+          "sprites_max": 40,
+          "line": 2,
+          "line_max": 10,
+          "longest": 1016504,
+          "normal": 70224,
+          "stretched": 17,
+          "sampled_min_sp": 56578
+        },
+        "frames": 2982,
+        "missed": 226,
+        "rom_sha256": "a0019f41351d8b4c2279a21f1ec7ddea0922a2e7287a3facb304c06995fde92a",
+        "cartridge": 65536,
+        "sram": 8192,
+        "scenario": "route.json"
+      },
+      "idle": {
+        "rom": 9270,
+        "fixed_max": 16384,
+        "static_wram": 15,
+        "wram_max": 8192,
+        "sample": {
+          "sprites": 1,
+          "sprites_max": 40,
+          "line": 1,
+          "line_max": 10,
+          "longest": 70224,
+          "normal": 70224,
+          "stretched": 0,
+          "sampled_min_sp": 56617
+        },
+        "frames": 300,
+        "cartridge": 65536,
+        "sram": 8192
+      },
+      "release_sha256": "37350ab724210eae6e5f175ea0a12f45095ca15b8436afb4474a159017996ad5"
+    },
+    "plain": {
+      "inspected": {
+        "rom": 8143,
+        "fixed_max": 16384,
+        "static_wram": 34,
+        "wram_max": 8192,
+        "sample": {
+          "sprites": 3,
+          "sprites_max": 40,
+          "line": 2,
+          "line_max": 10,
+          "longest": 1014028,
+          "normal": 70224,
+          "stretched": 17,
+          "sampled_min_sp": 56578
+        },
+        "frames": 2982,
+        "missed": 226,
+        "rom_sha256": "4b412d31237c0a36e0b24e103aef52710314a3a755349cc10deefb6975f9be3d",
+        "cartridge": 65536,
+        "sram": 8192,
+        "scenario": "route.json"
+      },
+      "idle": {
+        "rom": 7729,
+        "fixed_max": 16384,
+        "static_wram": 15,
+        "wram_max": 8192,
+        "sample": {
+          "sprites": 1,
+          "sprites_max": 40,
+          "line": 1,
+          "line_max": 10,
+          "longest": 70224,
+          "normal": 70224,
+          "stretched": 0,
+          "sampled_min_sp": 56617
+        },
+        "frames": 300,
+        "cartridge": 65536,
+        "sram": 8192
+      },
+      "release_sha256": "5206a6d21a066d87e26ee63d19ee5dce2515dc307f1428dcc1b4a9a878e8cbad"
+    },
+    "candidate": {
+      "inspected": {
+        "rom": 9472,
+        "fixed_max": 16384,
+        "static_wram": 36,
+        "wram_max": 8192,
+        "sample": {
+          "sprites": 3,
+          "sprites_max": 40,
+          "line": 2,
+          "line_max": 10,
+          "longest": 1015900,
+          "normal": 70224,
+          "stretched": 17,
+          "sampled_min_sp": 56578
+        },
+        "frames": 2982,
+        "missed": 226,
+        "rom_sha256": "ef2bd7ba21cf2f74bfb053790a513a43eb7407c77698c163d2bec3a079dccd40",
+        "cartridge": 65536,
+        "sram": 8192,
+        "scenario": "route.json"
+      },
+      "idle": {
+        "rom": 9058,
+        "fixed_max": 16384,
+        "static_wram": 17,
+        "wram_max": 8192,
+        "sample": {
+          "sprites": 1,
+          "sprites_max": 40,
+          "line": 1,
+          "line_max": 10,
+          "longest": 70224,
+          "normal": 70224,
+          "stretched": 0,
+          "sampled_min_sp": 56617
+        },
+        "frames": 300,
+        "cartridge": 65536,
+        "sram": 8192
+      },
+      "release_sha256": "4b755819971fbc66dd5fd6160c3e316ad2f1d43b7334c41cb5d2d55d2ee0e40f"
+    },
+    "matching_ticks_per_pair": {
+      "route": 2982,
+      "smoke": 422,
+      "contact": 278
+    },
+    "pairs": [
+      {
+        "control": "reference",
+        "builds": {
+          "reference": {
+            "cartridge": "cab287e0b24e6cb2e425711c26f3bdbc09ef91fd8b445724d1dcfad795313286",
+            "inspection": "7054bcd0e44f568f77c1251706bef82d3254e98e933e2c108d381cc958f48e5c"
+          },
+          "candidate": {
+            "cartridge": "4b755819971fbc66dd5fd6160c3e316ad2f1d43b7334c41cb5d2d55d2ee0e40f",
+            "inspection": "643d09d85abff0413208f5c3da50cd26cf94d5760c892c0982ce3ac09762adc3"
+          }
+        },
+        "matching_ticks": 3682
+      },
+      {
+        "control": "plain",
+        "builds": {
+          "plain": {
+            "cartridge": "5206a6d21a066d87e26ee63d19ee5dce2515dc307f1428dcc1b4a9a878e8cbad",
+            "inspection": "24059aa04cd639564148fb3e9c560d715628b21f2dc61b5c8a2fa77cbffe045a"
+          },
+          "candidate": {
+            "cartridge": "4b755819971fbc66dd5fd6160c3e316ad2f1d43b7334c41cb5d2d55d2ee0e40f",
+            "inspection": "643d09d85abff0413208f5c3da50cd26cf94d5760c892c0982ce3ac09762adc3"
+          }
+        },
+        "matching_ticks": 3682
+      }
+    ],
+    "reordered_restore": "passed both versions on both variants",
+    "dock_tones": [
+      [
+        1,
+        950,
+        162
+      ],
+      [
+        3,
+        1790,
+        162
+      ]
+    ]
+  },
+  "status": "verified locally",
+  "ended_at_utc": "2026-12-27T08:26:37Z",
+  "elapsed_seconds": 371
+}

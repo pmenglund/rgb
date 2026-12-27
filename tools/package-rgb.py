@@ -59,6 +59,11 @@ def inputs(mac):
                  "tests/smoke.json","tests/route.json","tests/golden/dock.png","tests/golden/lit.png",
                  "tests/golden/keeper.png","tests/golden/Sounding.png"):
         yield f"{game}/templates/relay/{name}"
+    yield f"{game}/templates/relay/src/interaction.rs"
+    yield f"{game}/templates/relay-rules/src/interaction.rs"
+    yield f"{game}/templates/relay-rules/src/rules.rs"
+    for name in ("Cargo.toml", "Cargo.lock", "quest.rs"):
+        yield f"{game}/templates/relay-rules/host/{name}"
     if mac:
         # The session build script binds the app and observer to a common source digest.
         yield from ("Cargo.toml", "Cargo.lock", "pocket/session/build.rs", "reference/rgb-pocket.json",

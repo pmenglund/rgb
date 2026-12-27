@@ -1,0 +1,19 @@
+[workspace]
+
+[package]
+name = "relay-host-tests"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.89"
+publish = false
+
+[dependencies]
+rgb-game = {path = "../crates/rgb-game"}
+rgb-hal = {path = "../crates/rgb-hal"}
+
+[[test]]
+name = "quest"
+path = "quest.rs"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(rgb_inspect)"] }

@@ -57,11 +57,28 @@ def exercise(game, rgb, env):
     manifest = Path(rgb).resolve().parent/"studio/Cargo.toml"
     if not manifest.exists():
         manifest = Path(rgb).resolve().parents[1]/"tools/studio/Cargo.toml"
-    subprocess.run(["cargo", "test", "--release", "--offline", "--locked", "--manifest-path",
-                    manifest, "--lib", "route::beacon_shift", "--", "--exact", "--ignored"],
-                   cwd=manifest.parent, check=True, timeout=240,
-                   env=dict(env, RGB_RELAY_TEST=str(game), RGB_RELAY_SLUG=slug,
-                            CARGO_TARGET_DIR=str(game/"target/studio-tests")))
+    def check(name):
+        subprocess.run(["cargo", "test", "--release", "--offline", "--locked", "--manifest-path",
+                        manifest, "--lib", "route::" + name, "--", "--exact", "--ignored"],
+                       cwd=manifest.parent, check=True, timeout=240,
+                       env=dict(env, RGB_RELAY_TEST=str(game),
+                                CARGO_TARGET_DIR=str(game/"target/studio-tests")))
+
+    check("beacon_shift")
+    world = game/"assets/studio.json"
+    original = world.read_bytes()
+    reordered = json.loads(original)
+    rooms = reordered["rooms"]
+    rooms.append(rooms.pop(1))
+    try:
+        world.write_text(json.dumps(reordered))
+        run("build")
+        run("test", "tests/smoke.json")
+        check("moved_intake")
+    finally:
+        world.write_bytes(original)
+    run("build")
+    run("test", "tests/smoke.json")
     report = json.loads(run("stats", "--frames", "12", "--json"))
     assert report["frames"] == 12 and report["cartridge"] == 65536
     assert 0 < report["static_wram"] < report["wram_max"]

@@ -303,34 +303,137 @@ mod route {
         Ok(out)
     }
 
+    fn buttons(step: &Value) -> u8 {
+        let mut mask = 0u8;
+        for key in step["buttons"].as_array().into_iter().flatten() {
+            let bit = ["right", "left", "up", "down", "a", "b", "select", "start"]
+                .iter()
+                .position(|s| key == s)
+                .unwrap();
+            mask |= 1 << bit;
+        }
+        mask
+    }
+
+    struct Game {
+        inspected: Machine,
+        production: Machine,
+        layout: Value,
+    }
+
+    impl Game {
+        fn load(base: &Path) -> Result<Self> {
+            let release = base.join("target/cartridge");
+            let receipt: Value = serde_json::from_slice(&fs::read(release.join("build.json"))?)?;
+            let name = receipt["file"].as_str().ok_or("missing cartridge")?;
+            let rom = base.join("target/inspection").join(name);
+            let layout: Value =
+                serde_json::from_slice(&fs::read(rom.with_extension("inspect.json"))?)?;
+            let bytes = fs::read(rom)?;
+            let published = fs::read(release.join(name))?;
+            assert_eq!(layout["rom_sha256"], rgb_rom::digest(&bytes));
+            assert_eq!(receipt["rom_sha256"], rgb_rom::digest(&published));
+            let mut game = Self {
+                inspected: machine(bytes)?,
+                production: machine(published)?,
+                layout,
+            };
+            game.boot()?;
+            Ok(game)
+        }
+
+        fn boot(&mut self) -> Result<()> {
+            for _ in 0..600 {
+                tick(&mut self.inspected, 0)?;
+                tick(&mut self.production, 0)?;
+                if !state(&self.inspected, &self.layout)?.is_null() {
+                    return Ok(());
+                }
+            }
+            Err("missing startup frame".into())
+        }
+
+        fn play(&mut self, mask: u8) -> Result<Value> {
+            replay_tick(&mut self.inspected, mask)?;
+            replay_tick(&mut self.production, mask)?;
+            state(&self.inspected, &self.layout)
+        }
+    }
+
+    // A matching pair of emulators alone cannot detect the same rule bug in both.
+    #[test]
+    #[ignore = "requires two built relay projects with release and inspection cartridges"]
+    fn rule_parity() -> Result<()> {
+        let reference = std::path::PathBuf::from(std::env::var("RGB_RELAY_TEST")?);
+        let candidate = std::path::PathBuf::from(std::env::var("RGB_RULES_TEST")?);
+        let mut hit = false;
+        for case in ["route", "smoke", "contact"] {
+            let file = if case == "contact" { "route" } else { case };
+            let path = format!("tests/{file}.json");
+            let script = fs::read(reference.join(&path))?;
+            assert_eq!(script, fs::read(candidate.join(&path))?);
+            let mut steps: Vec<Value> = serde_json::from_slice(&script)?;
+            if case == "contact" {
+                // Enter Intake, approach the sentry from below and interact
+                // while stepping onto its current cell. Then test reset priority.
+                steps.truncate(12);
+                steps.extend([
+                    json!({"frames":12,"buttons":["down"]}),
+                    json!({"frames":4}),
+                    json!({"frames":28,"buttons":["right"]}),
+                    json!({"frames":1,"buttons":["right","a"]}),
+                    json!({"frames":30}),
+                    json!({"frames":4,"buttons":["a","b","select","start"]}),
+                    json!({"frames":30}),
+                ]);
+            }
+            let mut left = Game::load(&reference)?;
+            let mut right = Game::load(&candidate)?;
+            let mut elapsed = 0;
+            for (step_index, step) in steps.iter().enumerate() {
+                let mask = buttons(step);
+                for _ in 0..field(step, "frames", 3600)? {
+                    elapsed += 1;
+                    let a = left.play(mask)?;
+                    let b = right.play(mask)?;
+                    assert_eq!(a, b, "{case} step {} tick {elapsed}", step_index + 1);
+                    if case == "contact" && a["hits"] == 1 {
+                        hit = true;
+                    }
+                    for (label, x, y) in [
+                        ("inspected", &left.inspected, &right.inspected),
+                        ("release", &left.production, &right.production),
+                    ] {
+                        assert_eq!(x.frames(), y.frames(), "{case} {label} tick {elapsed}");
+                        assert!(
+                            x.pixels() == y.pixels(),
+                            "{case} {label} picture tick {elapsed}"
+                        );
+                    }
+                }
+            }
+            assert_eq!(left.inspected.save_ram(), right.inspected.save_ram());
+            assert_eq!(left.production.save_ram(), right.production.save_ram());
+            eprintln!("{case}: {elapsed} matching ticks");
+        }
+        assert!(hit, "collision case did not reach the sentry");
+        Ok(())
+    }
+
     // Called by the disposable installed-project test after independent PyBoy replay.
     #[test]
     #[ignore = "tools/test_studio.py supplies both builds and the external captures"]
     fn beacon_shift() -> Result<()> {
         let base = std::path::PathBuf::from(std::env::var("RGB_RELAY_TEST")?);
-        let name = std::env::var("RGB_RELAY_SLUG")?;
-        let rom = base.join("target/inspection").join(format!("{name}.gb"));
-        let layout: Value = serde_json::from_slice(&fs::read(rom.with_extension("inspect.json"))?)?;
-        let bytes = fs::read(&rom)?;
-        assert_eq!(layout["rom_sha256"], rgb_rom::digest(&bytes));
-        let mut inspected = machine(bytes)?;
-        let mut production = machine(fs::read(
-            base.join("target/cartridge").join(format!("{name}.gb")),
-        )?)?;
-        let boot = |inspected: &mut Machine, production: &mut Machine| -> Result<()> {
-            for _ in 0..600 {
-                tick(inspected, 0)?;
-                tick(production, 0)?;
-                if !state(inspected, &layout)?.is_null() {
-                    return Ok(());
-                }
-            }
-            Err("missing startup frame".into())
-        };
-        boot(&mut inspected, &mut production)?;
+        let mut game = Game::load(&base)?;
+        let Game {
+            inspected,
+            production,
+            ..
+        } = &mut game;
         for _ in 0..6 {
-            replay_tick(&mut inspected, 0)?;
-            replay_tick(&mut production, 0)?;
+            replay_tick(inspected, 0)?;
+            replay_tick(production, 0)?;
         }
         let dock = pixels(&base.join("tests/golden/dock.png"))?;
         assert!(
@@ -339,26 +442,24 @@ mod route {
         );
         inspected.reset();
         production.reset();
-        boot(&mut inspected, &mut production)?;
+        game.boot()?;
+        let Game {
+            inspected,
+            production,
+            layout,
+        } = &mut game;
         let route: Vec<Value> = serde_json::from_slice(&fs::read(base.join("tests/route.json"))?)?;
         let mut visited = 1u16;
         let mut win = false;
         let mut count = 0;
         for (index, step) in route.iter().enumerate() {
-            let mut mask = 0u8;
-            for key in step["buttons"].as_array().into_iter().flatten() {
-                let bit = ["right", "left", "up", "down", "a", "b", "select", "start"]
-                    .iter()
-                    .position(|s| key == s)
-                    .unwrap();
-                mask |= 1 << bit;
-            }
+            let mask = buttons(step);
             for _ in 0..field(step, "frames", 3600)? {
-                replay_tick(&mut inspected, mask)?;
-                replay_tick(&mut production, mask)?;
+                replay_tick(inspected, mask)?;
+                replay_tick(production, mask)?;
                 count += 1;
             }
-            let actual = state(&inspected, &layout)?;
+            let actual = state(inspected, layout)?;
             for (name, value) in step["expect"].as_object().into_iter().flatten() {
                 assert_eq!(&actual[name], value, "step {} field {name}", index + 1);
             }
@@ -381,6 +482,24 @@ mod route {
         }
         assert_eq!((visited, win, count), (0x3ff, true, 2982));
 
+        checkpoint(game)
+    }
+
+    #[test]
+    #[ignore = "tools/test_studio.py moves Intake to the final room before this test"]
+    fn moved_intake() -> Result<()> {
+        let base = std::path::PathBuf::from(std::env::var("RGB_RELAY_TEST")?);
+        let records = fs::read(base.join("assets/objects.bin"))?;
+        assert_eq!(records[3 + 9 * 82 + 11], 1);
+        checkpoint(Game::load(&base)?)
+    }
+
+    fn checkpoint(mut game: Game) -> Result<()> {
+        let Game {
+            inspected,
+            production,
+            ..
+        } = &mut game;
         // Boot a real v1 checkpoint with a now-blocked coordinate. Restore
         // progress at Intake's spawn, then upgrade only on explicit Select.
         let mut ram = [0xffu8; 8192];
@@ -391,19 +510,33 @@ mod route {
         inspected.reset();
         inspected.import_save_ram(&ram)?;
         production.reset();
-        boot(&mut inspected, &mut production)?;
-        let restored = state(&inspected, &layout)?;
+        game.boot()?;
+        let Game {
+            inspected, layout, ..
+        } = &mut game;
+        let restored = state(inspected, layout)?;
         assert_eq!(restored["room_id"], 1);
         assert_eq!(restored["hits"], 7);
         assert_eq!(restored["power"], 5);
-        assert_ne!(restored["column"], 0);
+        assert_eq!(restored["column"], 2);
+        assert_eq!(restored["row"], 9);
         assert_eq!(inspected.save_ram().unwrap(), ram);
         for _ in 0..6 {
-            replay_tick(&mut inspected, 1 << 6)?;
+            replay_tick(inspected, 1 << 6)?;
         }
         let saved = inspected.save_ram().unwrap();
         assert_eq!(&saved[..10], &ram[..10]);
         assert_eq!(&saved[16..20], &[0xb6, 2, 1, 1]);
+        let upgraded = saved.to_vec();
+        inspected.reset();
+        inspected.import_save_ram(&upgraded)?;
+        game.production.reset();
+        game.boot()?;
+        let reopened = state(&game.inspected, &game.layout)?;
+        for key in ["room_id", "power", "hits", "column", "row"] {
+            assert_eq!(reopened[key], restored[key], "v2 reopen: {key}");
+        }
+        assert_eq!(game.inspected.save_ram().unwrap(), upgraded);
         Ok(())
     }
 }
