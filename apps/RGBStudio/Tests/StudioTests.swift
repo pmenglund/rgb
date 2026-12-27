@@ -83,4 +83,15 @@ final class StudioTests: XCTestCase {
         let after=try q.pixels(2)
         XCTAssertEqual(after.indices.filter{prior[$0] != after[$0]},[27])
     }
+    func testInheritanceAndLinks() throws {
+        var rules=try GuardRules(Data("200001111\n".utf8))
+        rules.values[1]=3
+        rules.values[0]=4
+        rules=try GuardRules(rules.data)
+        XCTAssertEqual(rules.speeds,[3,4,4,4])
+        rules.values[1]=0
+        XCTAssertEqual(try GuardRules(rules.data).speeds,[4,4,4,4])
+        XCTAssertThrowsError(try rules.linked([0,1,5]))
+        XCTAssertEqual(try rules.linked([0,1,2]).data,Data("400001110\n".utf8))
+    }
 }

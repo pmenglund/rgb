@@ -157,6 +157,9 @@ struct ItemInspector:View {
     @ObservedObject var project:Project
     var body: some View {
         if project.section == .room,let room = project.level {
+            if let data=project.files[guardFile],let rules=try? GuardRules(data) {
+                GuardInspector(project:project,rules:rules)
+            }
             Picker("Placement",selection:$project.slot) {
                 Text("Terrain").tag(-1)
                 ForEach(Array((room.objects ?? []).enumerated()),id:\.offset) { i,obj in
@@ -164,7 +167,7 @@ struct ItemInspector:View {
                 }
             }
             if let actor=project.actor {
-                if actor.kind=="enemy" {
+                if actor.kind=="enemy" && project.files[guardFile]==nil {
                     Text("Patrol \(actor.x)–\(actor.x+2) · row \(actor.y)").font(.headline)
                     Stepper("Column \(actor.x)",value:Binding(get:{actor.x},set:{ x in
                         project.handle{ try project.apply(project.move(x,room:project.room,slot:project.slot)) }
