@@ -4,8 +4,8 @@
   "baseline_commit": "06fce646fb1f12a5d6af317af9c5de49927e2cee",
   "accepted_plan_commit": "b7c8bb543af77b6e8c7be37959ea307e15c24879",
   "start_utc": "2026-12-27T07:47:44+00:00",
-  "end_utc": "2026-12-27T08:06:07+00:00",
-  "wall_seconds": 1103.0,
+  "end_utc": "2026-12-27T08:13:40+00:00",
+  "wall_seconds": 1556.0,
   "active_seconds": null,
   "tokens": null,
   "environment": [
@@ -123,13 +123,38 @@
     "keyboard_focus": null,
     "voiceover": null,
     "physical_1x": null,
-    "fresh_macos_account": null
+    "fresh_macos_account": null,
+    "pocket_xcode": 12,
+    "keyboard_menu_events": [
+      "cmd+j",
+      "cmd+]",
+      "cmd+[",
+      "cmd+]",
+      "cmd+]"
+    ],
+    "selection_order": [
+      "Player",
+      "Door",
+      "Player",
+      "Door"
+    ],
+    "pocket_ax_state": true,
+    "studio_ax_state": true,
+    "stale_hint_absent": true,
+    "clean_home_recovery": true,
+    "play_dev_loaded_rom_sha256": "0851c1abb542ef8bae3c717efd670ff1a8a40fe697f76e24c01f512f744104fe",
+    "login_probe_model_requests": 0
   },
   "commands": [
     "cargo xtask verify-studio (target CLI, demo and door roots enabled)",
     "xcodebuild -project apps/RGBStudio/RGBStudio.xcodeproj -scheme RGBStudio -destination platform=macOS CODE_SIGNING_ALLOWED=NO test",
     "RGB_STUDIO_IMAGE=$IMAGE_ID_FILE sh tools/studio/build-mac.sh \"$NEW_PAIR\"",
-    "python3 -B tools/studio/live.py \"$PAIR\" --attended (manual reproduction only)"
+    "python3 -B tools/studio/live.py \"$PAIR\" --attended (manual reproduction only)",
+    "xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -destination platform=macOS CODE_SIGNING_ALLOWED=NO test",
+    "python3 -B tools/studio/clean_profile.py \"$PAIR\" \"$MAC_TOOLCHAIN_ARCHIVE\"",
+    "python3 -B tools/studio/live.py \"$PAIR\" --check-login",
+    "python3 -B tools/studio/play_parity.py \"$PAIR\"",
+    "python3 -B tools/studio/check_pair.py \"$PRIVATE_ROOT\""
   ],
   "local_driver_invocations": [
     "d=target/GE16; pair=\"$HOME/Applications/RGB Studio Development\"",
@@ -138,7 +163,8 @@
     "set -eu; umask 077; d=\"$PWD/target/GE16\"; cli=\"$HOME/Applications/RGB Studio Development/Tools/bin/rgb\"; \"$cli\" new --template relay \"$d/preflight\"; \"$d/Check.app/Contents/MacOS/Check\" verify \"$d/preflight\" \"$cli\"",
     "set -eu; umask 077; d=\"$PWD/target/GE16\"; cli=\"$HOME/Applications/RGB Studio Development/Tools/bin/rgb\"; \"$cli\" new --template relay \"$d/intake\"; \"$d/Check.app/Contents/MacOS/Check\" authorized-three \"$d/intake\" \"$cli\"",
     "CARGO_NET_OFFLINE=true python3 -B target/GE16/patrol.py",
-    "python3 -B target/GE16/native.py"
+    "python3 -B target/GE16/native.py",
+    "python3 -B target/GE16/axboth.py"
   ],
   "hosted_ci": {
     "draft_pr": 18,
@@ -150,7 +176,8 @@
   "paid_pocket_job": false,
   "review": [
     "QA on initial scoring and CI tooling",
-    "QA on SwiftUI changes"
+    "QA on SwiftUI changes",
+    "UX rechecked Image region notice and shortcut help"
   ],
   "reviewed_documents": {
     "INTENT.md": "2e849e77dcaba5d78243872ff4e8d39e4ac637b0f38584897789c41f711df8af",
@@ -167,16 +194,24 @@
     "target/GE16/Final/RGBStudio.app/Contents/MacOS/RGBStudio": "2788063b94e952f4d8245dd002163d944848be9fe6c19d596455b7fafda66819",
     "target/GE16/Final/RGBPocket.app/Contents/MacOS/RGBPocket": "c8ce480f5a210a21c91e2a8e6e914ac1c13248f1ba608f5117497d98f17c3da6",
     "target/GE16/Final/Tools/bin/rgb": "7f45f063434a665b2ecfc9401a7f38392cb253bcabff8f4d2d4eafdf17c74dd7",
-    "target/GE16/Check.app/Contents/Helpers/rgb-studio": "56bdef475b63c94bd8d73b9e162a83d89a75df69fc19fe20df78a5ce1b19a3cf"
+    "target/GE16/Check.app/Contents/Helpers/rgb-studio": "56bdef475b63c94bd8d73b9e162a83d89a75df69fc19fe20df78a5ce1b19a3cf",
+    "target/GE16/AXCheck.swift": "42a90006bae014a5ad8e38815d7c90d55d89da6cb43f2ac3b57e10f4fe318370",
+    "target/GE16/axboth.py": "afd1920b2b30ffce117c2a8c890c7f065c5cee0821b0423206a0b0eb3ff9483a",
+    "target/GE16/ax.swift": "968e45c91f94d9641bba1452d5e733cbcdf2e533f60d4160c015911325c22c18"
   },
   "local_check_utc": "2026-12-27T08:05:29+00:00",
-  "result_commit": "58cf31c751b80cef789fb5b1542538f41baa0ffa",
-  "duration_scope": "Live checks, CI repairs and local verification through the SwiftUI fix. Subsequent hosted CI is recorded separately on the draft PR.",
+  "result_commit": "9c8ca14f53520e32c186d7f9ef7cb416735f9c28",
+  "duration_scope": "Live checks, CI repairs, keyboard and accessibility fixes and local verification. Subsequent hosted CI is recorded separately on the draft PR.",
   "pending": [
     "hosted CI on latest candidate",
     "attended foreground keyboard and pointer checks",
     "spoken VoiceOver",
     "separate clean OS user",
     "physical 1x display"
-  ]
+  ],
+  "installed_sha256": {
+    "RGBStudio.app/Contents/MacOS/RGBStudio": "2788063b94e952f4d8245dd002163d944848be9fe6c19d596455b7fafda66819",
+    "RGBPocket.app/Contents/MacOS/RGBPocket": "9265aaa3f237d01f3215f0a223f210493a8cd7f19ba647a6967189d995220c4c",
+    "Tools/bin/rgb": "7f45f063434a665b2ecfc9401a7f38392cb253bcabff8f4d2d4eafdf17c74dd7"
+  }
 }
