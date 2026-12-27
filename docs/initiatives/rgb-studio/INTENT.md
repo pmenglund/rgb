@@ -10,6 +10,8 @@
 
 ## Why we want this
 
+Build RGB Studio as a **native macOS app written in Swift**. Use it to create and edit Rust games, then play and inspect them in RGB Pocket.
+
 A game maker steps on a switch. The door still looks closed. They pause **RGB Pocket**, click the door and ask Codex, **“Why are the bars still there?”** They can follow the answer straight to the Rust that draws the door, try a fix and watch the same moment again.
 
 Picking an object in play or in the level editor should lead to the same inspector, artwork, behavior and source. The author never has to tell Codex where to find it.
@@ -31,9 +33,11 @@ Start with [Pressure Plate](../../../examples/pressure-plate-rom/src/game.rs). I
 
 **“Why did this enemy walk through the wall?”** Trace that instance across the available frames. Show its movement, the wall's collision boundary and the relevant Rust handler. If the crucial frames or fields are missing, say what to capture next.
 
-## What the author sees
+## The Mac editing experience
 
-Extend the [existing graphical editor](../../../tools/studio/world.html) behind `rgb edit`. A first-time author can build a playable room with the mouse or keyboard. A Rust developer can open the code behind a selection, edit it directly and come back to the same place. Both work on the same project, even with Codex disconnected.
+Launch RGB Studio from Finder and open an existing game folder with **File → Open**. A project sidebar, level or sprite canvas, Rust editor, inspector and Codex panel share a native Mac window. An author can build a room with the mouse or keyboard, jump to the Rust behind a selection and return to the same spot. Standard menus, shortcuts and undo work with or without Codex. No browser or terminal is required.
+
+Choose **Play in RGB Pocket** to build and launch the game. From a paused object, **Open in RGB Studio** brings the matching project window forward with that object selected and the captured frame available for comparison. Preserve unsaved edits in both directions.
 
 Borrow GameMaker's distinction between [objects and instances](https://manual.gamemaker.io/lts/en/Quick_Start_Guide/Objects_And_Instances.htm). Offer these actions wherever they apply in Pocket and Studio.
 
@@ -77,6 +81,8 @@ Show ROM and RAM usage, tile and sprite counts, palette limits and warnings wher
 
 ## How we could build it
 
+Build the editor surfaces in SwiftUI and AppKit, following [RGB Pocket’s Mac app](../../../apps/RGBPocket/RGBPocket/Application.swift). Use the [existing browser editor](../../../tools/studio/world.html) as a reference for editing workflows. Reuse the CLI’s Rust tools to load and validate projects, build cartridges and replay tests.
+
 First connect the Pressure Plate door in Pocket to Studio's inspector and prove the read-only question works. Then make the Intake move by hand and through Codex using the same undoable operation. A small editor SDK lets templates describe how a selection maps to source, editable properties, events, references and checks. Extend that model to groups, pixel regions and Rust functions. Where no reliable link exists, let the author select the source by hand. Add automatic tiling, brushes and onion skinning once selection and review work across the editors.
 
 **Share context.** Consider the [Codex App Server](https://developers.openai.com/codex/app-server/) for the conversation. Show the destination, retention policy and exact snapshot before submission. Exclude credentials, saves and private session links. Studio reads the frame locally as a [Pocket observer](../../../pocket/mcp/README.md). Controlling the session requires a separate grant. Keep replay data local unless the author explicitly includes selected inputs. Keep prompts, source, frames and replies out of logs and publications by default. Codex sees only approved context, treats asset text as data and has no direct access to the working project.
@@ -91,11 +97,11 @@ Studio edits the same JSON, PNG and Rust files as an external editor. Generated 
 
 ## How we’ll know it works
 
-**First demonstration.** In the two Pressure Plate builds, pause and pick the door. Ask the same question without naming a file. Codex identifies the missed redraw only in the faulty build and cites the matching frame and latch. Resume while it answers and verify the evidence stays fixed. Try the repair separately and confirm the bars disappear when the latch opens. Repeat without inspection metadata and verify that Pocket offers only a region, with no invented object or source link.
+**First demonstration.** In the two Pressure Plate builds, pause and pick the door. Ask the same question without naming a file. Codex identifies the missed redraw only in the faulty build and cites the matching frame and latch. Resume while it answers and verify the evidence stays fixed. Open the captured door in Studio and verify the inspector selects it without disturbing unsaved edits. Try the repair separately and confirm the bars disappear when the latch opens. Repeat without inspection metadata and verify that Pocket offers only a region, with no invented object or source link.
 
 **Editing checks**
 
-1. With Codex off, paint a room, edit a sprite frame and change a Rust rule. Reopen the project and play the saved result through `rgb dev`.
+1. Launch RGB Studio from Finder with Codex off. Open a project, paint a room, edit a sprite frame and change a Rust rule. Save with ⌘S, reopen and play in Pocket without opening a browser or terminal. Check that `rgb dev` plays the same saved changes.
 2. Ask Codex to move the Intake sentry. Only its `x` changes. See the shifted patrol in Pocket, check a second room and replay the [route](../../../examples/pressure-plate-rom/templates/relay/tests/route.json) with `rgb test`. Undo restores the old patrol and preserves unrelated work.
 3. Decline the wider scope for a blink. No files change. Select frame 36 explicitly and preview an edit across all fourteen placements. Reject it and verify that every pixel is unchanged.
 4. Request column 14, where a wall blocks the patrol, or reorder the objects while a proposal is pending. Studio explains the problem, preserves unsaved work and applies nothing.
