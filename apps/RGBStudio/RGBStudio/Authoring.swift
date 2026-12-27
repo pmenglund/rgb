@@ -25,7 +25,8 @@ struct World: Decodable {
             world = World(rooms:[level],art:[],frames:1,ticks:1)
         }
         try ensureStudio((1...24).contains(world.rooms.count) && (world.art.isEmpty || world.art.count==72) &&
-              world.rooms.allSatisfy{$0.rows.count == 18 && $0.rows.allSatisfy{$0.count==20}} &&
+              world.rooms.allSatisfy{$0.rows.count == 18 && $0.rows.allSatisfy{$0.count==20} && ($0.objects ?? []).count <= 8 &&
+              ($0.objects ?? []).allSatisfy{(0..<20).contains($0.x) && (0..<18).contains($0.y)}} &&
               world.art.allSatisfy{$0.count==64},"Unsupported room or sprite dimensions.")
         return world
     }
@@ -80,6 +81,8 @@ extension Project {
     }
 
     func asset(_ path:String,_ operation:String,_ args:[String:Any],title:String,description:String) throws -> ChangeSet {
+        if operation=="terrain" {try ensureStudio(!locked && !settings.terrainLocked,"Unlock terrain first.")}
+        if ["place","remove"].contains(operation) {try ensureStudio(!settings.actorsLocked,"Unlock actors first.")}
         guard let data=files[path] else { throw StudioError("Missing asset.") }
         var input=args
         input["room"]=room
@@ -87,6 +90,7 @@ extension Project {
         return try change(title,[path:bytes],details:description)
     }
     func move(_ x:Int,room index:Int,slot target:Int) throws -> ChangeSet {
+        try ensureStudio(!settings.actorsLocked,"Unlock actors first.")
         guard let w=world, w.rooms.indices.contains(index), let actors=w.rooms[index].objects,
               actors.indices.contains(target), actors[target].kind=="enemy",let bytes=files[worldFile] else { throw StudioError("Select one sentry.") }
         let actor=actors[target]

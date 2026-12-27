@@ -32,6 +32,9 @@ enum Section: String, CaseIterable, Identifiable {
     @Published var room = 0
     @Published var cell = 0
     @Published var slot = -1
+    @Published var terrainVisible = true
+    @Published var collisionVisible = false
+    @Published var guides = false
     @Published var locked = false
     @Published var selectedPixels = Set<Int>()
     @Published var section: Section = .room
@@ -71,7 +74,7 @@ enum Section: String, CaseIterable, Identifiable {
         try ensureStudio(inspection || ["rgb-starter-v1\n","rgb-starter-v2\n"].contains(String(decoding:marker,as:UTF8.self)),
                          "Choose a game created with RGB.")
         let prefix = inspection ? "examples/pressure-plate-rom/" : ""
-        let candidates = inspection ? [] : [roomFile,worldFile,playerFile,artFile,settingsFile,guardFile]
+        let candidates = inspection ? [] : [roomFile,worldFile,playerFile,artFile,settingsFile,guardFile,collisionFile]
         for file in candidates + ["game.rs","lib.rs","inspect_fields.rs","art.rs","inspection.rs"].map({prefix+"src/"+$0}) {
             guard FileManager.default.fileExists(atPath:root.appendingPathComponent(file).path) else { continue }
             original[file] = try SourceFile.read(file,in:root)

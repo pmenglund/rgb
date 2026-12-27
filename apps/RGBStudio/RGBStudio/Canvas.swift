@@ -21,7 +21,7 @@ struct MapCanvas: View {
                         Text("Paint").tag(true)
                     }.labelsHidden().pickerStyle(.segmented).frame(width:145)
                     Toggle("Actors",isOn:$showActors)
-                    Toggle("Lock terrain",isOn:$project.locked)
+                    if project.files[collisionFile]==nil {Toggle("Lock terrain",isOn:$project.locked)}
                 }
                 ScrollView([.horizontal,.vertical]){
                     let u=24*project.zoom
@@ -31,13 +31,17 @@ struct MapCanvas: View {
                                 for (x,digit) in row.enumerated() {
                                     let id=Int(String(digit),radix:32) ?? 0
                                     let rect=CGRect(x:CGFloat(x)*u,y:CGFloat(y)*u,width:u,height:u)
-                                    if tiles.indices.contains(id) {
+                                    if project.terrainVisible && tiles.indices.contains(id) {
                                         let d=u/8
                                         for (offset,color) in tiles[id].prefix(64).enumerated() where SpriteImage.palette.indices.contains(color) {
                                             let part=CGRect(x:rect.minX+CGFloat(offset%8)*d,y:rect.minY+CGFloat(offset/8)*d,width:d+0.1,height:d+0.1)
                                             context.fill(Path(part),with:.color(SpriteImage.palette[color]))
                                         }
                                     }
+                                    if project.collisionVisible, let mask=project.files[collisionFile], mask.count==721, (0...1).contains(project.room), mask[project.room*360+y*20+x]==49 {
+                                        context.fill(Path(rect),with:.color(.red.opacity(0.45)))
+                                    }
+                                    if project.cell==y*20+x {context.stroke(Path(rect),with:.color(.orange),lineWidth:2)}
                                     context.stroke(Path(rect),with:.color(.black.opacity(0.15)),lineWidth:0.4)
                                     if path.contains(y*20+x) { context.fill(Path(rect),with:.color(.orange.opacity(0.6))) }
                                 }
@@ -113,6 +117,11 @@ struct ArtCanvas: View {
                 let u = 44 * project.zoom
                 ZStack(alignment:.topLeading) {
                     SpriteImage(colors:pixels)
+                    if project.guides,let w=project.world,w.art.count==72,(32...35).contains(project.tile) {
+                        let n=max(1,min(4,w.frames))
+                        SpriteImage(colors:w.art[32+(project.tile-32+n-1)%n].compactMap(\.wholeNumberValue))
+                            .opacity(0.28).allowsHitTesting(false)
+                    }
                     ForEach(0..<64,id:\.self) { i in
                         let marked = project.selectedPixels.contains(i)
                         Rectangle().fill(stroke.contains(i) ? SpriteImage.palette[shade] : Color.clear)
@@ -157,6 +166,7 @@ struct ItemInspector:View {
     @ObservedObject var project:Project
     var body: some View {
         if project.section == .room,let room = project.level {
+            if project.files[collisionFile] != nil { LayerInspector(p:project) }
             if let data=project.files[guardFile],let rules=try? GuardRules(data) {
                 GuardInspector(project:project,rules:rules)
             }
@@ -187,6 +197,7 @@ struct ItemInspector:View {
             }
         }
         if project.section == .art {
+            if let w=project.world,w.art.count==72 { AnimationPanel(p:project,world:w) }
             Button("Ask Codex About Selection…"){ project.askArt() }
             if project.tile==36 || project.tile==37,let w=project.world {
                 Text("\(w.sentries.count) shared uses").bold()

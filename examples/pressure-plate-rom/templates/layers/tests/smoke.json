@@ -1,0 +1,7 @@
+[
+  {"frames": 4, "expect": {"room":0,"x":2,"y":9}},
+  {"frames": 3, "buttons":["right"]},
+  {"frames": 2, "expect": {"x":3}},
+  {"frames": 3, "buttons":["a"]},
+  {"frames": 18, "expect":{"room":1,"x":2,"y":9},"screenshot":"arrive"}
+]

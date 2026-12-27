@@ -94,4 +94,45 @@ final class StudioTests: XCTestCase {
         XCTAssertThrowsError(try rules.linked([0,1,5]))
         XCTAssertEqual(try rules.linked([0,1,2]).data,Data("400001110\n".utf8))
     }
+    @MainActor func testLayerBrushAndTiming() throws {
+        let fm=FileManager.default
+        let src=URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("examples/pressure-plate-rom/templates/layers")
+        let root=fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.copyItem(at:src,to:root)
+        defer {try? fm.removeItem(at:root)}
+        try Data("rgb-starter-v2\n".utf8).write(to:root.appendingPathComponent(".rgb-project"))
+        let p=try Project(root:root)
+        let original=p.files
+        for room in 0...1 {
+            p.room=room
+            p.cell=105
+            let stamp=try p.stamp(remove:false)
+            XCTAssertEqual(stamp.description,"(5, 4) → 20  (5, 5) → 19  (6, 5) → 24")
+            try p.apply(stamp)
+            XCTAssertThrowsError(try p.collision())
+            p.cell=106
+            let erase=try p.stamp(remove:true)
+            XCTAssertEqual(erase.description,"(5, 5) → 17  (6, 5) → 0")
+            try p.apply(erase)
+            p.undo()
+            XCTAssertEqual(p.files,stamp.after)
+            try p.apply(p.stamp(remove:true))
+        }
+        p.updateSettings{$0.terrainLocked=true;$0.actorsLocked=true}
+        XCTAssertThrowsError(try p.stamp(remove:false))
+        XCTAssertThrowsError(try p.asset(worldFile,"remove",["slot":0],title:"Remove",description:""))
+        try p.apply(p.asset(worldFile,"timing",["ticks":9,"frames":3],title:"Change timing",description:""))
+        let before=p.files
+        p.guides=true
+        p.terrainVisible=false
+        XCTAssertEqual(before,p.files)
+        try p.save()
+        let q=try Project(root:root)
+        XCTAssertEqual(q.files[collisionFile],original[collisionFile])
+        XCTAssertEqual(q.files,before)
+        XCTAssertEqual(q.world?.ticks,9)
+        XCTAssertEqual(q.world?.frames,3)
+        XCTAssertTrue(q.settings.terrainLocked)
+        XCTAssertTrue(q.terrainVisible)
+    }
 }

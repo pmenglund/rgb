@@ -1,0 +1,41 @@
+{
+  "task_id": "GE11",
+  "run_id": "GE11-20261227",
+  "agent": "Codex",
+  "model": null,
+  "goal": "Add a layered starter and native authoring with locked groups, reusable stamps and editor-only guides.",
+  "hypothesis": "Add a layered starter and native authoring with locked groups, reusable stamps and editor-only guides.",
+  "baseline_commit": "9273c08637bdfb794d155f7c4086b4b15089b1ac",
+  "result_commit": null,
+  "result_ref": "task/GE11-layer-tools",
+  "start_utc": "2026-12-27 04:16:46 UTC",
+  "end_utc": "2026-12-27 04:22:06 UTC",
+  "wall_seconds": 320,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "environment": {
+    "host": "Darwin arm64 27.3.0",
+    "swift": "6.4.4",
+    "xcode": "27.3",
+    "cargo": "1.100.1",
+    "python": "3.9.6"
+  },
+  "commands": [
+    "rgb new --template layers target/GE11/layers",
+    "rgb test tests/smoke.json",
+    "xcodebuild -scheme RGBStudio test",
+    "cargo test --locked --offline -p xtask"
+  ],
+  "observations": [
+    "The generated layers project passed the five-step route through the first door to room 1",
+    "Native tests stamped both rooms and checked complete previews for tile IDs 20, 19, 24 and 17, 0 on erase",
+    "They compared collision bytes, undid a stroke and reopened saved locks and three frames at nine ticks"
+  ],
+  "outcome": "The generated layers project passed the five-step route through the first door to room 1. Native tests stamped both rooms and checked complete previews for tile IDs 20, 19, 24 and 17, 0 on erase. They compared collision bytes, undid a stroke and reopened saved locks and three frames at nine ticks. Both example instructions now refer to their own inspection fields. Independent visual, trace and grouped interaction review remains with GE13.",
+  "authorizations": "Owner accepted PLAN.md and requested full execution",
+  "publication": "Private development evidence only. No publication.",
+  "benchmarks": null,
+  "review": "See GE13 integration record for follow-up checks and outstanding gates.",
+  "next_action": "GE12 and integration verification"
+}

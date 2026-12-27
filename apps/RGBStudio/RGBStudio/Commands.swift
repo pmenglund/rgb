@@ -78,7 +78,7 @@ extension StudioApp {
             panel.title="New RGB Game"
             panel.nameFieldStringValue="my-game"
             let choice=NSPopUpButton(frame:NSRect(x:0,y:0,width:260,height:32))
-            choice.addItems(withTitles:["blank","relay","guards","platformer","top-down","dungeon"])
+            choice.addItems(withTitles:["blank","relay","guards","layers","platformer","top-down","dungeon"])
             choice.setAccessibilityLabel("Template")
             panel.accessoryView=choice
             guard panel.runModal() == .OK,let url=panel.url,let template=choice.titleOfSelectedItem else { return }
