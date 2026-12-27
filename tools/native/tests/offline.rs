@@ -47,6 +47,10 @@ fn relay_rules_is_an_opt_in_overlay() -> Result<()> {
         );
     }
     assert!(!plain.join("src/rules.rs").exists());
+    assert_eq!(
+        fs::read_to_string(rules.join("host/.gitignore"))?,
+        "/target/\n"
+    );
     for file in [
         "src/rules.rs",
         "src/interaction.rs",

@@ -106,6 +106,7 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
                     let rules = fs::read_to_string(source.join("rules.md"))?;
                     fs::write(dest.join("README.md"), format!("{rules}\n{guide}"))?;
                     fs::create_dir(dest.join("host"))?;
+                    fs::write(dest.join("host/.gitignore"), "/target/\n")?;
                     for file in [
                         "src/rules.rs",
                         "host/Cargo.toml",
