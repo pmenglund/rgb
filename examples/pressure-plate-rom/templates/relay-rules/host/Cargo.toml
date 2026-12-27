@@ -11,6 +11,9 @@ publish = false
 rgb-game = {path = "../crates/rgb-game"}
 rgb-hal = {path = "../crates/rgb-hal"}
 
+[features]
+chime = []
+
 [[test]]
 name = "quest"
 path = "quest.rs"

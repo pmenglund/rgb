@@ -51,6 +51,10 @@ fn relay_rules_is_an_opt_in_overlay() -> Result<()> {
         "src/rules.rs",
         "src/interaction.rs",
         "crates/rgb-game/src/rules.rs",
+        "host/Cargo.toml",
+        "host/Cargo.lock",
+        "host/quest.rs",
+        "lens.patch",
     ] {
         assert!(rules.join(file).is_file(), "{file}");
     }

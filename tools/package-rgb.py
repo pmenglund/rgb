@@ -62,6 +62,8 @@ def inputs(mac):
     yield f"{game}/templates/relay/src/interaction.rs"
     yield f"{game}/templates/relay-rules/src/interaction.rs"
     yield f"{game}/templates/relay-rules/src/rules.rs"
+    yield f"{game}/templates/relay-rules/lens.patch"
+    yield f"{game}/templates/relay-rules/rules.md"
     for name in ("Cargo.toml", "Cargo.lock", "quest.rs"):
         yield f"{game}/templates/relay-rules/host/{name}"
     if mac:

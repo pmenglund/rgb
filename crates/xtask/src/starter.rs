@@ -102,12 +102,16 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
                     dest.join("src/interaction.rs"),
                 )?;
                 if use_rules {
+                    let guide = fs::read_to_string(dest.join("README.md"))?;
+                    let rules = fs::read_to_string(source.join("rules.md"))?;
+                    fs::write(dest.join("README.md"), format!("{rules}\n{guide}"))?;
                     fs::create_dir(dest.join("host"))?;
                     for file in [
                         "src/rules.rs",
                         "host/Cargo.toml",
                         "host/Cargo.lock",
                         "host/quest.rs",
+                        "lens.patch",
                     ] {
                         fs::copy(source.join(file), dest.join(file))?;
                     }

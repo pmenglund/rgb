@@ -61,3 +61,38 @@ fn invalid_rules_have_no_partial_effects() {
     }
     assert_eq!(toggle(Flags(6)).flags_after(Flags(3)), Flags(5));
 }
+
+#[test]
+fn only_the_last_linked_guard_opens_the_chest() {
+    use rgb_game::Effect;
+    const OPEN: Flags = Flags(0x80);
+    let chime = Effect {
+        period: 1900,
+        volume: 10,
+        decay: 2,
+    };
+    for (links, expected) in [
+        (0b0111, [false, false, false, true, true]),
+        (0b1001, [false, false, true, true, true]),
+        (0, [false; 5]),
+    ] {
+        let unlock = on(Defeated)
+            .when(all_on(Flags(links)).and(all_off(OPEN)))
+            .then(grant(OPEN).say(Page(0)).play(chime))
+            .otherwise(say(Page(0)).silent());
+        assert!(unlock.is_valid());
+        let mut state = Flags(0);
+        let mut sounds = 0;
+        for (guard, open) in [1, 2, 8, 4, 4].into_iter().zip(expected) {
+            state = grant(Flags(guard)).flags_after(state);
+            // No event is wired for an empty group or an unrelated defeat.
+            if links & guard != 0 {
+                let result = unlock.decide(Defeated, state).unwrap();
+                state = result.change.flags_after(state);
+                sounds += usize::from(result.sound.is_some());
+            }
+            assert_eq!(all_on(OPEN).allows(state), open);
+            assert_eq!(sounds, usize::from(open));
+        }
+    }
+}
