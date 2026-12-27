@@ -188,3 +188,4 @@ tools/chromatic/README.md
 apps/RGBPocket/RGBPocket/Inspector.swift
 apps/StudioKit/Sources/StudioKit/Selection.swift
 apps/StudioKit/Sources/StudioKit/Ask.swift
+apps/StudioKit/Sources/StudioKit/Handoff.swift

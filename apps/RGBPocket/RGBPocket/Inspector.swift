@@ -130,6 +130,18 @@ extension Game {
             }
         }
     }
+    func link(_ frame: Capture, _ target: PickTarget, _ map: BuildMap, symbol:String? = nil) -> () -> Void {
+        let packet = Handoff(nonce:UUID(),created:Date(),capture:frame,selection:target.id,revision:map.receipt.revision,symbol:symbol)
+        return { [weak self] in
+            Task {
+                do {
+                    let fresh = Handoff(nonce:UUID(),created:Date(),capture:packet.capture,selection:packet.selection,
+                        revision:packet.revision,symbol:packet.symbol)
+                    try await fresh.open()
+                } catch { self?.notice = error.localizedDescription }
+            }
+        }
+    }
     func step(_ delta:Int) {
         if let s = capture?.state { load(UInt64(max(1,Int(s.frame)+delta))) }
     }
@@ -186,9 +198,15 @@ struct InspectorView: View {
                         Text(target.summary(frame.state)).font(.headline).textSelection(.enabled)
                         ForEach(target.links,id:\.self) { link in
                             DisclosureGroup(link.symbol) {
+                                if let map = model.map {
+                                    Button("Open Source in RGB Studio", action:model.link(frame,target,map,symbol:link.symbol))
+                                }
                                 Text((try? model.map?.excerpt(link)) ?? "Rebuild to refresh this source.")
                                     .font(.caption.monospaced()).textSelection(.enabled)
                             }
+                        }
+                        if let map = model.map {
+                            Button("Open in RGB Studio",action:model.link(frame,target,map))
                         }
                         Button("Trace last 16 frames") { model.trace() }
                         if !model.history.isEmpty {
@@ -199,8 +217,10 @@ struct InspectorView: View {
                     }
                     Button("Ask Codex…") {
                         do {
-                            review = try Evidence.paused(frame,target:model.item,map:model.map,
+                            var evidence = try Evidence.paused(frame,target:model.item,map:model.map,
                                 region:model.outline ?? model.region,history:model.history)
+                            if let t = model.item, let map = model.map { evidence.follow = model.link(frame,t,map) }
+                            review = evidence
                         } catch { model.notice = error.localizedDescription }
                     }.buttonStyle(.borderedProminent).disabled(model.busy)
                     Button("Choose Trusted Build…") { model.authorize() }
