@@ -30,5 +30,7 @@ if test -n "${RGB_STUDIO_TARGET_CLI:-}"; then
     python3 -B tools/studio/scenarios.py "$RGB_STUDIO_TARGET_CLI"
 fi
 if test -n "${RGB_STUDIO_DOORS:-}"; then
+    cargo build --manifest-path pocket/Cargo.toml --locked --offline -p rgb-pocket-ffi --bin studio-compare
+    cargo test --manifest-path pocket/Cargo.toml --locked --offline -p rgb-pocket-ffi --bin studio-compare -- --ignored --exact tests::nonempty_initial_save
     python3 -B tools/studio/compare_test.py "$RGB_STUDIO_DOORS"
 fi

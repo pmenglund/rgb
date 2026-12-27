@@ -42,14 +42,19 @@ fn png_op(req: &Value, bytes: &[u8]) -> Result<Value> {
             / 1000;
         palette.push(3 - (y + 42) / 85);
     }
+    let bytes = encode_rgb(width as u32, &rgb)?;
+    Ok(json!({"version":1,"bytes":bytes,"pixels":palette}))
+}
+
+fn encode_rgb(width: u32, rgb: &[u8]) -> Result<Vec<u8>> {
     let mut bytes = Vec::new();
-    let mut enc = png::Encoder::new(&mut bytes, width as u32, 8);
+    let mut enc = png::Encoder::new(&mut bytes, width, 8);
     enc.set_color(png::ColorType::Rgb);
     enc.set_depth(png::BitDepth::Eight);
     let mut writer = enc.write_header()?;
-    writer.write_image_data(&rgb)?;
+    writer.write_image_data(rgb)?;
     writer.finish()?;
-    Ok(json!({"version":1,"bytes":bytes,"pixels":palette}))
+    Ok(bytes)
 }
 
 fn operation(req: &Value) -> Result<Value> {
@@ -61,6 +66,16 @@ fn operation(req: &Value) -> Result<Value> {
         return Err("asset too large".into());
     }
     let op = req["op"].as_str().ok_or("missing operation")?;
+    if op == "export_frame" {
+        if bytes.len() != 64 || bytes.iter().any(|&shade| shade > 3) {
+            return Err("expected 64 shades from 0 through 3".into());
+        }
+        let rgb: Vec<_> = bytes
+            .iter()
+            .flat_map(|shade| [255 - shade * 85; 3])
+            .collect();
+        return Ok(json!({"version":1,"bytes":encode_rgb(8, &rgb)?}));
+    }
     if op == "png" {
         return png_op(req, &bytes);
     }

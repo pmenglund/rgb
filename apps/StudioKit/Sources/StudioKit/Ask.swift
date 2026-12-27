@@ -33,7 +33,9 @@ struct Evidence: Identifiable {
     return Evidence(
       title: "\(target?.name ?? "Region") · Frame \(s.frame)", facts: values,
       attachments: sources, image: capture.png,
-      inputs: target.flatMap { history.isEmpty ? nil : $0.trace(history).joined(separator: "\n") })
+      inputs: target.flatMap {
+        history.isEmpty ? nil : $0.trace(history, endingAt: s).joined(separator: "\n")
+      })
   }
 }
 

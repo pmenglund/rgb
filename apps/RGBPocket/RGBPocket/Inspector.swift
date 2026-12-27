@@ -139,11 +139,12 @@ extension Game {
     let ticket = generation
     Game.owner.async { [weak self] in
       var frames = [Observation]()
-      for n in max(s.first, s.frame > 15 ? s.frame - 15 : 1)...s.frame {
+      for n in stride(from: s.frame, through: max(s.first, s.frame > 15 ? s.frame - 15 : 1), by: -1)
+      {
         guard let f = try? game.inspect(n).state, s.sameRun(as: f) else { break }
         frames.append(f)
       }
-      let result = frames
+      let result = Array(frames.reversed())
       DispatchQueue.main.async { [weak self] in
         guard let self, generation == ticket else { return }
         history = result
@@ -252,7 +253,7 @@ struct InspectorView: View {
             }
             Button("Trace last 16 frames") { model.trace() }
             if !model.history.isEmpty {
-              let rows = target.trace(model.history)
+              let rows = target.trace(model.history, endingAt: frame.state)
               Text(rows.joined(separator: "\n")).font(.caption.monospaced())
               if rows.count != model.history.count {
                 Text("Trace stopped at a gap or instance change.")

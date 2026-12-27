@@ -77,6 +77,33 @@ def guards(game):
     run(game, "test", "tests/smoke.json")
 
 
+def patrol_collision(game, route, bits):
+    # Approach from below the switch, then hold on (7, 11). Keep one
+    # continuous input sequence through the display-off room reload.
+    steps = route[:12] + [
+        {"frames": 12, "buttons": ["down"]}, {"frames": 4},
+        {"frames": 28, "buttons": ["right"], "screenshot": "approach"},
+        {"frames": 1, "buttons": ["right"]},
+        {"frames": 25, "screenshot": "early"},
+        {"frames": 37, "screenshot": "late"},
+        {"frames": 26, "screenshot": "reset"},
+    ]
+    (game / "tests/contact.json").write_text(json.dumps(steps))
+    run(game, "test", "tests/contact.json")
+    out = game / "target/tests/contact"
+    def point(name):
+        state = read_inspection((out / (name + ".png")).read_bytes())["state"]
+        return tuple(state[k] for k in ("clock", "room_lifetime", "column", "row", "hits", "sentry_x"))
+    approach, early, late, reset = map(point, ("approach", "early", "late", "reset"))
+    assert approach == (63, 2, 6, 11, 0, 8), approach
+    if bits == 4:
+        assert early[1:5] == (3, 2, 9, 1), early
+    else:
+        assert early == (89, 2, 7, 11, 0, 9), early
+        assert late == (126, 2, 7, 11, 0, 8), late
+    assert reset[1:5] == (3, 2, 9, 1), reset
+
+
 def relay(game):
     world = game / "assets/studio.json"
     initial = hashlib.sha256(world.read_bytes()).hexdigest()
@@ -93,6 +120,7 @@ def relay(game):
                    s["sentry_x"] == 7 + [0, 1, 2, 1][(s["clock"] >> bits) & 3] for s in states)
         transitions = [b["clock"] for a, b in zip(states, states[1:]) if a["sentry_x"] != b["sentry_x"]]
         assert len(transitions) >= 3 and all(y-x == 2**bits for x, y in zip(transitions, transitions[1:]))
+        patrol_collision(game, route, bits)
         assert hashlib.sha256(world.read_bytes()).hexdigest() == initial
     rule.write_text(source)
     level = json.loads(world.read_bytes())

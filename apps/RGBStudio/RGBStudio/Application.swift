@@ -85,17 +85,22 @@ import SwiftUI
     return project
   }
 
+  func focusLive(_ packet: Handoff) throws {
+    guard let id = packet.liveID,
+      let (window, p) = windows.first(where: { $0.value.launches[id] == packet.revision })
+    else { throw StudioError("The game window closed. Play again from RGB Studio.") }
+    let map = try BuildMap(
+      authorized: PrivateFiles.base.appendingPathComponent("Live/" + id.uuidString),
+      for: packet.capture.state)
+    try p.focus(packet, map: map)
+    window.makeKeyAndOrderFront(nil)
+  }
+
   @objc func receive(_ note: Notification) {
     guard let packet = try? Handoff.receive(note) else { return }
     attempt {
-      if let id = packet.liveID {
-        guard let (window, p) = windows.first(where: { $0.value.launches[id] == packet.revision })
-        else { throw StudioError("The game window closed. Play again from RGB Studio.") }
-        let map = try BuildMap(
-          authorized: PrivateFiles.base.appendingPathComponent("Live/" + id.uuidString),
-          for: packet.capture.state)
-        try p.focus(packet, map: map)
-        window.makeKeyAndOrderFront(nil)
+      if packet.liveID != nil {
+        try focusLive(packet)
         return
       }
       let base = try PrivateFiles.folder("Builds")

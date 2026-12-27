@@ -128,9 +128,13 @@ enum Section: String, CaseIterable, Identifiable {
     do { try action() } catch { status = error.localizedDescription }
   }
   func focus(_ packet: Handoff, map: BuildMap) throws {
-    guard packet.revision == map.receipt.revision,
+    guard packet.revision == map.receipt.revision, packet.liveID == map.liveID,
+      packet.capture.state.rom == map.receipt.rom,
+      packet.capture.state.descriptor == map.receipt.descriptor,
       let target = map.targets.first(where: { $0.id == packet.selection }),
-      let link = target.links.first(where: { $0.symbol == packet.symbol }) ?? target.links.last
+      target.bounds(packet.capture.state) != nil,
+      let link = packet.symbol == nil
+        ? target.links.last : target.links.first(where: { $0.symbol == packet.symbol })
     else { throw StudioError("No matching source. Choose the recorded build.") }
     _ = try map.excerpt(link)
     try ensureStudio(

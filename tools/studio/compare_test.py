@@ -48,6 +48,10 @@ for case in ("repaired", "still-closed", "wrong-build", "missing-input", "initia
             report = json.loads(check.stdout)
             assert report["pass"] == (case == "repaired")
             assert report["before"] == report["after"] == 16
+            samples = report["samples"]
+            assert samples["mode"] == "inspection" and (samples["first"], samples["last"]) == (1, 56)
+            assert samples["sprites"] == samples["peak_line"] == [0, 0]
+            assert all(0 < address <= 65535 for address in samples["min_sp"])
             assert report["crossed"] and report["clear"] == report["pass"]
         else:
             assert check.returncode != 0, case

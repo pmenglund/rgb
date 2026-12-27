@@ -61,7 +61,12 @@ struct Handoff: Codable {
   let selection, revision: String
   let symbol: String?
   var liveID: UUID? = nil
-  static let event = Notification.Name("org.rgb.studio.inspect")
+  #if RGB_HANDOFF_TEST
+    static let namespace = "org.rgb.handofftest"
+  #else
+    static let namespace = "org.rgb"
+  #endif
+  static let event = Notification.Name(namespace + ".studio.inspect")
   // Release peers are pinned to one another by the trusted, local paired
   // installation. A bundle identifier alone does not identify an executable.
   static func verifyPeer(_ url: URL, name: String, digest: String) throws {
@@ -69,7 +74,7 @@ struct Handoff: Codable {
     try ensureStudio(
       PrivateFiles.validDigest(digest)
         && Bundle(url: url)?.executableURL?.standardizedFileURL.path
-          == url.appendingPathComponent(relative).path,
+          == url.appendingPathComponent(relative).standardizedFileURL.path,
       "Invalid peer bundle.")
     let binary = try SourceFile.read(relative, in: url, limit: 64 * 1024 * 1024)
     try ensureStudio(
@@ -81,7 +86,7 @@ struct Handoff: Codable {
       name + ".app")
     try ensureStudio(
       Bundle(url: url)?.bundleIdentifier
-        == (name == "RGBStudio" ? "org.rgb.studio" : "org.rgb.pocket")
+        == namespace + (name == "RGBStudio" ? ".studio" : ".pocket")
         && url.standardizedFileURL.path == url.resolvingSymlinksInPath().path,
       "Install RGB Studio and RGB Pocket together in the same folder.")
     guard let file = Bundle.main.url(forResource: "peer", withExtension: "sha256") else {
@@ -100,20 +105,26 @@ struct Handoff: Codable {
     let url = folder.appendingPathComponent(nonce.uuidString)
     let data = try JSONEncoder().encode(self)
     try PrivateFiles.write(data, at: url)
-    Task {
-      try? await Task.sleep(nanoseconds: 60_000_000_000)
-      try? FileManager.default.removeItem(at: url)
-    }
+    defer { try? FileManager.default.removeItem(at: url) }
     let options = NSWorkspace.OpenConfiguration()
     options.activates = true
     let application = try await NSWorkspace.shared.openApplication(
       at: destination, configuration: options)
     try ensureStudio(
       application.bundleURL?.standardizedFileURL.path == destination.standardizedFileURL.path)
-    // No path, image, source, credential or session handle travels on the notification bus.
-    DistributedNotificationCenter.default().postNotificationName(
-      Self.event, object: nonce.uuidString,
-      userInfo: ["digest": data.fingerprint, "sender": Int(getpid())], deliverImmediately: true)
+    // Launch Services may return before Studio has installed its observer.
+    // Repeat only the opaque signal. Studio atomically claims the file once.
+    let digest = data.fingerprint
+    for _ in 0..<25 {
+      guard FileManager.default.fileExists(atPath: url.path) else { return }
+      DistributedNotificationCenter.default().postNotificationName(
+        Self.event, object: nonce.uuidString,
+        userInfo: ["digest": digest, "sender": Int(getpid())], deliverImmediately: true)
+      try await Task.sleep(nanoseconds: 200_000_000)
+    }
+    if FileManager.default.fileExists(atPath: url.path) {
+      throw StudioError("Studio did not accept this handoff. Open the paired apps and try again.")
+    }
   }
   @MainActor static func receive(_ note: Notification) throws -> Handoff {
     guard let sender = note.userInfo?["sender"] as? Int32,

@@ -4,9 +4,24 @@ import SwiftUI
 struct PreviewResult {
   let before, after: Data?
   let summary: String
+  let budget: String
   let report: Data
   let passed: Bool
   let proposal: UUID
+
+  static func sampleSummary(_ info: [String: Any]) -> String {
+    guard let data = info["samples"] as? [String: Any], data["mode"] as? String == "inspection",
+      data["first"] as? Int == 1, let last = data["last"] as? Int, (1...3600).contains(last)
+    else { return "Different or incomplete frame intervals. No comparable sample." }
+    func pair(_ field: String, _ limit: Int) -> String {
+      guard let values = data[field] as? [Int], values.count == 2,
+        values.allSatisfy({ (0...limit).contains($0) })
+      else { return "unknown" }
+      return "\(values[0]) → \(values[1])"
+    }
+    return
+      "Inspection · same inputs · frames 1–\(last)\nLowest stack pointer \(pair("min_sp",65535)) · sprites \(pair("sprites",40)) / 40 · per line \(pair("peak_line",40)) / 10"
+  }
 
   static func compare(
     _ change: ChangeSet, build: URL, capture: Handoff, recording: URL, imageID: String
@@ -66,7 +81,8 @@ struct PreviewResult {
       : "First open frame \(a) → \(b) · \(b-a) frames · \(pass ? "Clear and crossed" : "Regression")"
     return PreviewResult(
       before: try? SourceFile.read("before.png", in: folder).bytes,
-      after: try? SourceFile.read("after.png", in: folder).bytes, summary: summary, report: report,
+      after: try? SourceFile.read("after.png", in: folder).bytes, summary: summary,
+      budget: sampleSummary(info), report: report,
       passed: pass, proposal: change.id)
   }
 }
@@ -81,7 +97,8 @@ extension Project {
       let chooser = NSOpenPanel()
       chooser.canChooseFiles = false
       chooser.canChooseDirectories = true
-      chooser.message = "Choose the private original Pocket replay folder, including the crossing."
+      chooser.message =
+        "Choose the original Pocket replay through the crossing. For battery games include the private initial.sav copy in that folder."
       let included = PrivateFiles.base.appendingPathComponent("Replays/" + packet.capture.state.rom)
       let recording: URL
       if FileManager.default.fileExists(atPath: included.appendingPathComponent("replay.json").path)

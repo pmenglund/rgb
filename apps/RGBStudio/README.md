@@ -1,6 +1,6 @@
 # RGB Studio for macOS
 
-RGB Studio edits local Rust games. RGB Pocket runs them. Keep both applications and the Tools folder together. The [accepted plan](../../docs/initiatives/rgb-studio/PLAN.md) and [verification record](../../docs/journal/GE13/PROGRESS.md) describe the development build and remaining checks.
+RGB Studio edits local Rust games. RGB Pocket runs them. Keep both applications and the Tools folder together. The [accepted plan](../../docs/initiatives/rgb-studio/PLAN.md) and [verification record](../../docs/journal/GE15/PROGRESS.md) describe the development build and remaining checks.
 
 ## First session
 
@@ -10,11 +10,15 @@ RGB Studio edits local Rust games. RGB Pocket runs them. Keep both applications 
 4. In RGB Pocket, press ⌘P to pause. Click an object or press ⌘J to inspect the frame. When objects overlap, use the Inspect picker to choose between them. **Ask Codex** reviews a question about that exact picture. **Open in RGB Studio** returns to the matching source. Keep the originating Studio window open for authored games. Rebuild after changing source.
 5. In Studio, review a proposed change before applying it to the draft. Save explicitly. The author can discard a proposal or undo an applied change. A lock, conflict or missing build can disable an operation.
 
+**Guard events.** Select three guards and the chest. Link shows the full proposal before a draft changes. If the starter's defeat handler, notification or chime is missing, review the request for additional Rust scope. The optional repair restores recognized omissions from the installed template. Review customized handlers in the Rust editor.
+
+**Sprite export.** Select a walk frame and choose **Export Frame as PNG**. The output contains only the selected 8 × 8 grayscale pixels. Onion skinning, selection outlines and brushes stay in the editor.
+
 ### Try the door example
 
 Choose **Try Pressure Plate in Pocket** in the welcome window or **Game → Pressure Plate Example**. Head toward the center wall, step onto the switch at (7, 9), pause, and select the doorway at (9, 8). The example deliberately omits one redraw. Compare the door's open flag with the visible bars. The display write link points to the source that produced this build.
 
-Open the door in Studio, create an editable copy and select the display write. Ask for a change to the write count when the latch changes. In the proposal review, **Try → Use Included Example** runs the original input sequence against the candidate. Check the two pictures at the first open latch, timing and crossing before applying. The included replay starts from power on. An incompatible save or missing initial state stops the comparison. Saved regression reports describe the comparison and retain its digests. Keep the original recording separately.
+Open the door in Studio, create an editable copy and select the display write. Ask for a change to the write count when the latch changes. In the proposal review, **Try → Use Included Example** runs the original input sequence against the candidate. Check the two pictures at the first open latch, timing and crossing before applying. The included replay starts from power on. For a compatible battery-backed recording, place a private copy of the original Pocket save named `initial.sav` in the selected replay folder. It must match both the original cartridge and the recorded initial digest. Only the local replay workers receive the starting bytes. An incompatible save or missing initial state stops the comparison. Stack pointer and sprite samples are shown together only for matching intervals. Saved regression reports describe the comparison and retain its digests. Keep the original recording separately.
 
 ### Context and trust
 
@@ -41,5 +45,13 @@ You can also open the shared RGBStudio scheme in Xcode. Standalone debug apps do
 **Optional isolated Try.** On the trusted development host, use Docker Desktop with the pinned Linux base and the verified Linux SM83 kit. Build the offline image with `sh tools/studio/preview/prepare.sh "$LINUX_SM83_KIT" > "$PRIVATE_IMAGE_FILE"`. Supply that file to Studio when prompted, or set `RGB_STUDIO_IMAGE` to its path when building the pair. A missing or different kit blocks Try. Host Play and Test are separate trusted actions.
 
 **Additional checks.** Set `RGB_STUDIO_TARGET_CLI` to the absolute path of a compatible CLI for compiled scenarios. Set `RGB_STUDIO_DOORS` to the private directory containing Builds and Replays to include door comparisons. Build the comparison binary first with `cargo build --offline --locked --manifest-path pocket/Cargo.toml -p rgb-pocket-ffi --bin studio-compare`. The macOS suite uses a graphical session. CI has no live API calls.
+
+**Additional Mac exercises.** With the paired build, compiled Pocket debug library, private fixtures and cached Mac toolchain archive available, the following commands check the handoff, Play parity and offline setup. The first two open disposable test apps. The setup check uses an empty temporary home and the existing Cargo cache.
+
+```sh
+python3 -B tools/studio/check_pair.py "$RGB_STUDIO_DOORS"
+python3 -B tools/studio/play_parity.py "$PAIR"
+python3 -B tools/studio/clean_profile.py "$PAIR" "$MAC_TOOLCHAIN_ARCHIVE"
+```
 
 **Attended evaluation.** Run `python3 -B tools/studio/live.py "$PAIR"` to verify local prerequisites. Append `--check-login` to verify your local ChatGPT login and isolation without sending a prompt. Only in an authorized Codex test environment, append `--attended` to open the two examples in random order and a disposable Intake project. An author explicitly reviews and submits each request in the app. An independent scorer records only factual scores. The script checks the exact Intake diff and route.

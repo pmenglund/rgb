@@ -9,9 +9,53 @@ final class SelectionTests: XCTestCase {
       for p in [CGPoint(x: 72, y: 64), CGPoint(x: 79, y: 71), CGPoint(x: 80, y: 72)] {
         XCTAssertEqual(Capture.pixel(CGPoint(x: p.x * scale, y: p.y * scale), in: size), p)
       }
+      for backing in [1.0, 2.0] {
+        let epsilon = 0.5 / backing
+        for (x, y, inside) in [
+          (72 * scale + epsilon, 64 * scale + epsilon, true),
+          (80 * scale - epsilon, 72 * scale - epsilon, true),
+          (72 * scale - epsilon, 64 * scale, false), (80 * scale, 71 * scale, false),
+        ] {
+          let pixel = Capture.pixel(CGPoint(x: x, y: y), in: size)!
+          XCTAssertEqual(CGRect(x: 72, y: 64, width: 8, height: 8).contains(pixel), inside)
+        }
+      }
       XCTAssertNil(Capture.pixel(CGPoint(x: -1, y: 3), in: size))
       XCTAssertNil(Capture.pixel(CGPoint(x: size.width, y: 0), in: size))
     }
+  }
+  func testTraceStaysWithTheSelectedInstance() throws {
+    func sample(_ n: UInt64, _ lifetime: Int, _ x: Int, _ room: Int = 1) throws -> Observation {
+      let values = ["x": x, "y": 11, "life": lifetime, "room": room]
+      let objects = try JSONDecoder().decode(
+        [String: Observation.Field].self,
+        from: JSONSerialization.data(
+          withJSONObject: values.mapValues { ["type": "u8", "value": $0] as [String: Any] }))
+      return Observation(
+        version: 1, session: "s", run: "r", engine: "e", rom: "a", descriptor: "b", frame: n,
+        first: 1,
+        cycle: n * 100, buttons: 0,
+        game: .init(available: true, game_update: nil, objects: ["game": objects]))
+    }
+    let actor = PickTarget(
+      id: "sentry", name: "Sentry", room: "Intake", layer: "Actors", order: 1, x: 0, y: 0, w: 8,
+      h: 8,
+      column: "game.x", row: "game.y", lifetime: "game.life", scale: 8,
+      fields: ["game.x", "game.y"], links: [],
+      roomField: "game.room", roomCode: 1, placement: 4)
+    let old = try sample(10, 1, 7)
+    let first = try sample(11, 2, 7)
+    let moved = try sample(12, 2, 8)
+    let end = try sample(13, 2, 9)
+    XCTAssertEqual(actor.bounds(first)?.minX, 56)
+    XCTAssertEqual(actor.bounds(moved)?.minX, 64)
+    XCTAssertEqual(actor.trace([old, first, moved, end], endingAt: end).count, 3)
+    XCTAssertEqual(actor.trace([first, end], endingAt: end).count, 1)
+    XCTAssertEqual(actor.trace([old], endingAt: end), [])
+    let absent = try sample(12, 2, 255)
+    XCTAssertNil(actor.bounds(absent))
+    XCTAssertNil(actor.bounds(try sample(12, 2, 7, 2)))
+    XCTAssertEqual(actor.trace([first, absent, end], endingAt: end).count, 1)
   }
   func testNoLinkedOrEscapingFiles() throws {
     let folder = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()

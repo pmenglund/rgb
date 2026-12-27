@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 
 @testable import RGBStudio
@@ -120,6 +121,47 @@ final class StudioTests: XCTestCase {
     XCTAssertThrowsError(try rules.linked([0, 1, 5]))
     XCTAssertEqual(try rules.linked([0, 1, 2]).data, Data("400001110\n".utf8))
   }
+  @MainActor func testGuardScopeAndRecovery() throws {
+    let fm = FileManager.default
+    let template = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("examples/pressure-plate-rom/templates/guards")
+    let root = try PrivateFiles.folder("StudioTests").appendingPathComponent(UUID().uuidString)
+    try fm.copyItem(at: template, to: root)
+    defer { try? fm.removeItem(at: root) }
+    try Data("rgb-starter-v2\n".utf8).write(to: root.appendingPathComponent(".rgb-project"))
+    let p = try Project(root: root)
+    let path = GuardDependencies.path
+    let source = p.text(path)
+    let normal = try p.guardChange([0, 1, 2], allowRepair: false)
+    XCTAssertEqual(normal.paths, [guardFile])
+    for (start, end) in [
+      ("    fn defeat(", "    pub fn step("),
+      ("            screen.play(Effect {", "        }\n    }\n    pub fn step("),
+      (
+        "                self.defeat(id, screen);",
+        "            }\n        }\n        if screen.input()"
+      ),
+    ] {
+      let lower = try XCTUnwrap(source.range(of: start)?.lowerBound)
+      let upper = try XCTUnwrap(source.range(of: end, range: lower..<source.endIndex)?.lowerBound)
+      let partial = source.replacingCharacters(in: lower..<upper, with: "")
+      p.edit(Data(partial.utf8), file: path)
+      XCTAssertThrowsError(try p.guardChange([0, 1, 2], allowRepair: false))
+      let expanded = try p.guardChange([0, 1, 2], allowRepair: true)
+      XCTAssertEqual(expanded.paths, [guardFile, path])
+      XCTAssertEqual(expanded.after[path], Data(source.utf8))
+      try p.apply(expanded)
+      p.undo()
+      XCTAssertEqual(p.text(path), partial)
+      p.undo()
+      XCTAssertEqual(p.text(path), source)
+    }
+    p.edit(
+      Data(source.replacingOccurrences(of: "period: 1790", with: "period: 1789").utf8), file: path)
+    XCTAssertThrowsError(try p.guardChange([0, 1, 2], allowRepair: true))
+  }
+
   @MainActor func testLayerBrushAndTiming() throws {
     let fm = FileManager.default
     let src = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
@@ -157,13 +199,21 @@ final class StudioTests: XCTestCase {
       p.asset(
         worldFile, "timing", ["ticks": 9, "frames": 3], title: "Change timing", description: ""))
     let before = p.files
+    p.tile = 33
+    let noGuides = try p.exportFrame()
     p.guides = true
+    let visibleGuides = try p.exportFrame()
+    XCTAssertEqual(noGuides, visibleGuides)
+    let exported = try Author.run(visibleGuides, "png", ["width": 8, "frame": 0]).1
+    XCTAssertEqual(exported, try p.pixels(33))
     p.terrainVisible = false
     XCTAssertEqual(before, p.files)
     try p.save()
     let q = try Project(root: root)
     XCTAssertEqual(q.files[collisionFile], original[collisionFile])
     XCTAssertEqual(q.files, before)
+    q.tile = 33
+    XCTAssertEqual(try q.exportFrame(), noGuides)
     XCTAssertEqual(q.world?.ticks, 9)
     XCTAssertEqual(q.world?.frames, 3)
     XCTAssertTrue(q.settings.terrainLocked)
@@ -312,17 +362,35 @@ final class StudioTests: XCTestCase {
     let handoff = Handoff(
       nonce: UUID(), created: Date(), capture: capture, selection: hits.last!.id,
       revision: revision, symbol: "Room::step", liveID: id)
-    let project = try Project(root: game)
+    let studio = StudioApp()
+    defer { for w in NSApp.windows where w.delegate === studio { w.close() } }
+    let project = try studio.show(game)
     project.launches[id] = revision
-    try project.focus(handoff, map: map)
+    let other = try studio.show(stage)
+    let draft = Data("// unsaved work".utf8)
+    other.edit(draft, file: "src/game.rs")
+    other.zoom = 1.5
+    try studio.focusLive(handoff)
+    XCTAssertTrue(try studio.show(game) === project)
     XCTAssertEqual(project.actor?.kind, "door")
+    XCTAssertEqual(project.captured?.capture.rgb, capture.rgb)
+    XCTAssertEqual(project.selectedLink?.symbol, "Room::step")
+    XCTAssertEqual(other.files["src/game.rs"], draft)
+    XCTAssertEqual(other.zoom, 1.5)
+    XCTAssertTrue(other.dirty)
+    let invalid = Handoff(
+      nonce: UUID(), created: Date(), capture: capture, selection: handoff.selection,
+      revision: revision, symbol: "removed symbol", liveID: id)
+    XCTAssertThrowsError(try studio.focusLive(invalid))
+    XCTAssertEqual(project.selectedLink?.symbol, "Room::step")
+    other.undo()
     try Data("externally changed".utf8).write(to: game.appendingPathComponent("src/extra.rs"))
     XCTAssertThrowsError(try project.focus(handoff, map: map))
     var mismatch = json
     mismatch["run"] = "other"
-    let other = try JSONDecoder().decode(
+    let otherRun = try JSONDecoder().decode(
       Observation.self, from: JSONSerialization.data(withJSONObject: mismatch))
-    XCTAssertFalse(state.sameRun(as: other))
+    XCTAssertFalse(state.sameRun(as: otherRun))
     mismatch["rom"] = String(repeating: "0", count: 64)
     let unrelated = try JSONDecoder().decode(
       Observation.self, from: JSONSerialization.data(withJSONObject: mismatch))
@@ -373,6 +441,24 @@ final class StudioTests: XCTestCase {
     }.value
     XCTAssertTrue(result.passed)
     XCTAssertNotEqual(result.before, result.after)
+    XCTAssertTrue(result.budget.contains("frames 1–56"))
+    XCTAssertFalse(result.budget.contains("unknown"))
+    // Delay only the first latch write by one VBlank. A comparison must follow
+    // the transition on each run rather than sampling a fixed reference frame.
+    let source = String(decoding: try XCTUnwrap(proposal.after[path]), as: UTF8.self)
+    let delayed = source.replacingOccurrences(
+      of: "let count = if was_open",
+      with:
+        "if was_open != room.door_open { display(&mut port, &[]); }\n            let count = if was_open"
+    )
+    let later = try p.change("Delay one update", [path: Data(delayed.utf8)])
+    let shifted = try await Task.detached {
+      try PreviewResult.compare(
+        later, build: faulty, capture: packet, recording: recording, imageID: image)
+    }.value
+    XCTAssertTrue(shifted.passed)
+    XCTAssertTrue(shifted.summary.contains("16 → 17"), shifted.summary)
+    XCTAssertEqual(shifted.after, result.after)
     XCTAssertEqual(p.files[path], bytes)
     try p.verifyDisk()
   }

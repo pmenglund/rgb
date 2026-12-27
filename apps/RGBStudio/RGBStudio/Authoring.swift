@@ -93,6 +93,15 @@ extension Project {
     return try Author.run(bytes, "png", ["width": player ? 8 : 64, "frame": player ? 0 : tile]).1
   }
 
+  func exportFrame() throws -> Data {
+    let shades = try pixels(tile)
+    try ensureStudio(
+      shades.count == 64 && shades.allSatisfy { (0...3).contains($0) },
+      "The frame requires 64 pixels in shades 0 through 3.")
+    // Export the selected model frame only. Guides and selection are view state.
+    return try Author.run(Data(shades.map(UInt8.init)), "export_frame", [:]).0
+  }
+
   func asset(
     _ path: String, _ operation: String, _ args: [String: Any], title: String, description: String
   ) throws -> ChangeSet {

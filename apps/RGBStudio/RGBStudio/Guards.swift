@@ -24,6 +24,73 @@ struct GuardRules {
   }
 }
 
+// Only restore exact omissions from the bundled starter. A custom function
+// cannot be recognized safely from an event name or a comment alone.
+struct GuardDependencies {
+  static let path = "src/game.rs"
+  let missing: [String]
+  let restored: Data
+
+  init(_ source: String) throws {
+    guard let url = Bundle.main.url(forResource: "guard-template", withExtension: "rs"),
+      let template = try? String(contentsOf: url, encoding: .utf8)
+    else { throw StudioError("Rebuild Studio to restore the guard event template.") }
+    func region(_ start: String, _ end: String) throws -> String {
+      guard let a = template.range(of: start),
+        let b = template.range(of: end, range: a.upperBound..<template.endIndex)
+      else { throw StudioError("The installed guard template is incompatible.") }
+      return String(template[a.lowerBound..<b.lowerBound])
+    }
+    let events = try region("    fn defeat(", "    pub fn draw(")
+    let handler = try region("    fn defeat(", "    pub fn step(")
+    let audio = try region("            screen.play(Effect {", "        }\n    }\n    pub fn step(")
+    let count = "            self.sounds += 1;\n"
+    let call = "                self.defeat(id, screen);\n"
+    guard source.components(separatedBy: "fn step(").count == 2,
+      source.components(separatedBy: "fn defeat(").count <= 2
+    else {
+      throw StudioError("Open the customized guard handlers in Rust before linking.")
+    }
+    for (omitted, dependency) in [
+      ("", ""), (count + audio, "sound and counter"), (audio, "sound"),
+      (count, "sound counter"), (handler, "defeat event and sound"),
+    ] {
+      let base = omitted.isEmpty ? events : events.replacingOccurrences(of: omitted, with: "")
+      for lacksCaller in [false, true] {
+        let variant = lacksCaller ? base.replacingOccurrences(of: call, with: "") : base
+        guard let span = source.range(of: variant),
+          source.components(separatedBy: variant).count == 2,
+          omitted != handler || !source.contains("fn defeat(")
+        else { continue }
+        missing = [dependency, lacksCaller ? "defeat notification" : ""].filter { !$0.isEmpty }
+        restored = Data(source.replacingCharacters(in: span, with: events).utf8)
+        return
+      }
+    }
+    throw StudioError(
+      "Custom guard handler. Review Room::step and Room::defeat in Rust before linking.")
+  }
+}
+
+extension Project {
+  func guardChange(_ selection: Set<Int>, allowRepair: Bool) throws -> ChangeSet {
+    guard let data = files[guardFile] else { throw StudioError("Missing guard properties.") }
+    let properties = try GuardRules(data).linked(selection)
+    let dependencies = try GuardDependencies(text(GuardDependencies.path))
+    let names = selection.sorted().map { ["A", "B", "C", "D"][$0] }.joined(separator: ", ")
+    var changes = [guardFile: properties.data]
+    var details =
+      "Guards \(names) → Chest. Room::step reports each defeat to Room::defeat. The last selected defeat unlocks the chest and plays one sound. Speeds stay unchanged."
+    if !dependencies.missing.isEmpty {
+      let extra = "Restore " + dependencies.missing.joined(separator: ", ") + " in src/game.rs."
+      try ensureStudio(allowRepair, "Additional scope required. " + extra)
+      changes[GuardDependencies.path] = dependencies.restored
+      details += "\n" + extra
+    }
+    return try change("Connect guards to chest", changes, details: details)
+  }
+}
+
 struct GuardInspector: View {
   @ObservedObject var project: Project
   let rules: GuardRules
@@ -31,6 +98,14 @@ struct GuardInspector: View {
   @State private var group = Set<Int>()
   @State private var chest = false
   @State private var pin: String?
+  @State private var repairRevision: UInt64?
+  private var dependencies: Result<GuardDependencies, Error> {
+    Result { try GuardDependencies(project.text(GuardDependencies.path)) }
+  }
+  private var scopeReady: Bool {
+    guard case .success(let plan) = dependencies else { return false }
+    return plan.missing.isEmpty || repairRevision == project.revision
+  }
   func set(_ ids: [Int], _ value: Int) {
     project.handle {
       var updated = rules
@@ -43,16 +118,13 @@ struct GuardInspector: View {
     project.handle {
       let selected = group
       let names = selected.sorted().map { labels[$0] }.joined(separator: ", ")
-      let updated = try rules.linked(selected)
-      let change = try project.change(
-        "Connect guards to chest", [guardFile: updated.data],
-        details:
-          "Only \(names) count toward the unlock. Room::defeat plays one chime on the last selected defeat. Other speeds and events stay unchanged."
-      )
+      let change = try project.guardChange(
+        selected, allowRepair: repairRevision == project.revision)
       if ask {
         var e = Evidence(title: "Guards \(names) → Chest", facts: change.description)
+        for path in change.paths { e.attachments[path] = change.diff(path) }
         e.change =
-          "Return LINK to approve only the listed guard links. If another resource is needed, describe the reason instead."
+          "Return LINK for exactly this change to \(change.paths.joined(separator:", ")). If another resource is needed, describe it instead."
         e.receive = { [weak project] response in
           try ensureStudio(
             response.trimmingCharacters(in: .whitespacesAndNewlines) == "LINK",
@@ -95,18 +167,42 @@ struct GuardInspector: View {
       }
       if let pin { Label(pin, systemImage: "pin") }
       Toggle("Chest", isOn: $chest)
+      if group.count == 3 && chest {
+        Text("Selected guards report defeats. The chest receives the unlock and plays one sound.")
+        switch dependencies {
+        case .success(let plan):
+          if !plan.missing.isEmpty {
+            Text("Missing " + plan.missing.joined(separator: ", ")).foregroundStyle(.orange)
+            Toggle(
+              "Include the missing Rust code from the installed guards template",
+              isOn: Binding(
+                get: { repairRevision == project.revision },
+                set: { repairRevision = $0 ? project.revision : nil }))
+          }
+        case .failure(let error): Text(error.localizedDescription).foregroundStyle(.orange)
+        }
+      }
       HStack {
         Button("Link") { link(false) }
         Button("Ask Codex…") { link(true) }
-      }.disabled(group.count != 3 || !chest)
+      }.disabled(group.count != 3 || !chest || !scopeReady)
+        .onChange(of: group) { repairRevision = nil }
+        .onChange(of: chest) { repairRevision = nil }
       Text("Events").bold()
-      ForEach(["new", "step", "defeat", "draw"], id: \.self) { event in
+      ForEach(["new", "step", "defeat", "draw", "speed"], id: \.self) { event in
+        let usage = [
+          "new": "Create · Game startup and Start", "step": "Update · Game loop",
+          "defeat": "Interact · Room::step → chest and sound", "draw": "Render · Game loop",
+          "speed": "Property · Room::draw → guards A–D",
+        ]
+        Text(usage[event] ?? "").font(.caption)
         Button("Room::\(event)") {
           project.source = "src/game.rs"
           project.selectedLink = SourceLink(
             file: project.source, symbol: "Room::" + event, anchor: "fn " + event + "(")
           project.section = .code
-        }.buttonStyle(.link)
+        }.buttonStyle(.link).disabled(
+          !project.text(GuardDependencies.path).contains("fn " + event + "("))
       }
     }
   }

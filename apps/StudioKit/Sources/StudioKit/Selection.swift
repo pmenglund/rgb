@@ -156,21 +156,24 @@ struct PickTarget: Codable, Identifiable {
     let values = fields.compactMap { key in state.field(key).map { "\(key) = \($0.text)" } }
     return ([room, layer, name] + values).joined(separator: " · ")
   }
-  func trace(_ states: [Observation]) -> [String] {
-    guard let start = states.first else { return [] }
+  func trace(_ states: [Observation], endingAt selected: Observation) -> [String] {
+    // Walk back from the selection. A reused slot in an older lifetime must
+    // never displace the history of the object the author actually picked.
+    guard states.last?.cycle == selected.cycle else { return [] }
     var output: [String] = []
-    var next = start.frame
-    for state in states {
-      guard state.sameRun(as: start), state.frame == next,
-        lifetime.map({ state.field($0)?.value == start.field($0)?.value }) ?? true,
+    var next = selected.frame
+    for state in states.reversed() {
+      guard state.sameRun(as: selected), state.frame == next,
+        lifetime.map({ state.field($0)?.value == selected.field($0)?.value }) ?? true,
         let rect = bounds(state)
       else { break }
       output.append(
         "Frame \(next)  (\(Int(rect.minX)), \(Int(rect.minY)))  \(summary(state))  input \(state.buttons)"
       )
-      next &+= 1
+      guard next > 1 else { break }
+      next -= 1
     }
-    return output
+    return output.reversed()
   }
 }
 

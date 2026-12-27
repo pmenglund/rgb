@@ -200,6 +200,7 @@ struct ReviewPane: View {
           }
           if result.passed { Button("Save Regression…") { project.saveRegression(result) } }
         }
+        Text(result.budget).font(.caption.monospacedDigit()).textSelection(.enabled)
       }
       Text(project.status).foregroundStyle(.secondary).lineLimit(3)
       HStack {
@@ -212,6 +213,6 @@ struct ReviewPane: View {
           .borderedProminent
         ).disabled(project.busy)
       }
-    }.padding(24).frame(width: 650, height: 500)
+    }.padding(24).frame(width: 650, height: project.comparison == nil ? 500 : 630)
   }
 }

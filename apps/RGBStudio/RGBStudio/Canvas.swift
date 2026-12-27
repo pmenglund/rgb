@@ -326,6 +326,17 @@ struct ItemInspector: View {
     }
     if project.section == .art {
       if let w = project.world, w.art.count == 72 { AnimationPanel(p: project, world: w) }
+      Button("Export Frame as PNG…") {
+        project.handle {
+          let data = try project.exportFrame()
+          let save = NSSavePanel()
+          save.nameFieldStringValue = "Frame \(project.tile).png"
+          save.message = "Save an 8 × 8 grayscale image without guides. Choose a new filename."
+          guard save.runModal() == .OK, let url = save.url else { return }
+          try PrivateFiles.write(data, at: url)
+          project.status = "Exported \(url.lastPathComponent)"
+        }
+      }
       Button("Ask Codex About Selection…") { project.askArt() }
       if project.tile == 36 || project.tile == 37, let w = project.world {
         Text("\(w.sentries.count) shared uses").bold()
