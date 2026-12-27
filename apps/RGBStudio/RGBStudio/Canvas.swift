@@ -190,75 +190,7 @@ struct ArtCanvas: View {
         Button("Clear Selection") { project.selectedPixels = [] }
       }
       ScrollView([.horizontal, .vertical]) {
-        let u = 44 * project.zoom
-        ZStack(alignment: .topLeading) {
-          SpriteImage(colors: pixels)
-          if project.guides, let w = project.world, w.art.count == 72,
-            (32...35).contains(project.tile)
-          {
-            let n = max(1, min(4, w.frames))
-            SpriteImage(
-              colors: w.art[32 + (project.tile - 32 + n - 1) % n].compactMap(\.wholeNumberValue)
-            )
-            .opacity(0.28).allowsHitTesting(false)
-          }
-          ForEach(0..<64, id: \.self) { i in
-            let marked = project.selectedPixels.contains(i)
-            Rectangle().fill(stroke.contains(i) ? SpriteImage.palette[shade] : Color.clear)
-              .overlay(
-                Rectangle().strokeBorder(
-                  i == cursor ? .blue : marked ? .orange : .black.opacity(0.2),
-                  lineWidth: marked ? 2 : 0.5)
-              )
-              .frame(width: u, height: u).offset(x: CGFloat(i % 8) * u, y: CGFloat(i / 8) * u)
-          }
-        }.frame(width: 8 * u, height: 8 * u).contentShape(Rectangle())
-          .gesture(
-            DragGesture(minimumDistance: 0).onChanged { g in
-              func cell(_ p: CGPoint) -> Int {
-                min(7, max(0, Int(p.y / u))) * 8 + min(7, max(0, Int(p.x / u)))
-              }
-              let a = cell(g.startLocation)
-              let b = cell(g.location)
-              cursor = b
-              if select {
-                project.selectedPixels = Set(
-                  (0..<64).filter {
-                    (min(a % 8, b % 8)...max(a % 8, b % 8)).contains($0 % 8)
-                      && (min(a / 8, b / 8)...max(a / 8, b / 8)).contains($0 / 8)
-                  })
-              } else if project.selectedPixels.isEmpty || project.selectedPixels.contains(b) {
-                stroke.insert(b)
-              }
-            }.onEnded { _ in
-              if !select && !stroke.isEmpty {
-                project.handle {
-                  try project.apply(
-                    project.artChange(tile: project.tile, points: stroke.map { [$0, shade] }),
-                    reviewed: false)
-                }
-              }
-              stroke = []
-            }
-          )
-          .modifier(
-            GridCursor(
-              index: $cursor, columns: 8, rows: 8,
-              label:
-                "Sprite grid, shade \(pixels.indices.contains(cursor) ? String(pixels[cursor]) : "unknown")"
-            ) {
-              if select {
-                if !project.selectedPixels.insert(cursor).inserted {
-                  project.selectedPixels.remove(cursor)
-                }
-              } else if project.selectedPixels.isEmpty || project.selectedPixels.contains(cursor) {
-                project.handle {
-                  try project.apply(
-                    project.artChange(tile: project.tile, points: [[cursor, shade]]),
-                    reviewed: false)
-                }
-              }
-            })
+        pixelGrid
       }
       HStack {
         ForEach(0..<4, id: \.self) { n in
@@ -267,7 +199,7 @@ struct ArtCanvas: View {
             select = false
           } label: {
             Circle().fill(SpriteImage.palette[n]).frame(width: 32, height: 32)
-              .overlay(Circle().stroke(shade == n ? .orange : .secondary, lineWidth: 2))
+              .overlay(Circle().stroke(shade == n ? Color.orange : Color.secondary, lineWidth: 2))
           }.buttonStyle(.plain).accessibilityLabel("Shade \(n)")
         }
         Spacer()
@@ -275,6 +207,81 @@ struct ArtCanvas: View {
       }
     }.padding().task(id: "\(project.tile)-\(project.revision)") {
       project.handle { pixels = try project.pixels(project.tile) }
+    }
+  }
+
+  private var cellSize: CGFloat { 44 * project.zoom }
+
+  private var pixelGrid: some View {
+    let u = cellSize
+    let tone = pixels.indices.contains(cursor) ? String(pixels[cursor]) : "unknown"
+    return ZStack(alignment: .topLeading) {
+      SpriteImage(colors: pixels)
+      if project.guides, let w = project.world, w.art.count == 72,
+        (32...35).contains(project.tile)
+      {
+        let n = max(1, min(4, w.frames))
+        SpriteImage(
+          colors: w.art[32 + (project.tile - 32 + n - 1) % n].compactMap(\.wholeNumberValue)
+        )
+        .opacity(0.28).allowsHitTesting(false)
+      }
+      ForEach(0..<64, id: \.self) { i in
+        let marked = project.selectedPixels.contains(i)
+        let outline: Color = i == cursor ? .blue : marked ? .orange : .black.opacity(0.2)
+        Rectangle().fill(stroke.contains(i) ? SpriteImage.palette[shade] : Color.clear)
+          .overlay(
+            Rectangle().strokeBorder(outline, lineWidth: marked ? 2 : 0.5)
+          )
+          .frame(width: u, height: u).offset(x: CGFloat(i % 8) * u, y: CGFloat(i / 8) * u)
+      }
+    }
+    .frame(width: 8 * u, height: 8 * u)
+    .contentShape(Rectangle())
+    .gesture(paintGesture)
+    .modifier(
+      GridCursor(
+        index: $cursor, columns: 8, rows: 8, label: "Sprite grid, shade \(tone)",
+        action: activatePixel))
+  }
+
+  private func cell(_ p: CGPoint) -> Int {
+    min(7, max(0, Int(p.y / cellSize))) * 8 + min(7, max(0, Int(p.x / cellSize)))
+  }
+
+  private var paintGesture: some Gesture {
+    DragGesture(minimumDistance: 0).onChanged { g in
+      let a = cell(g.startLocation)
+      let b = cell(g.location)
+      cursor = b
+      if select {
+        let columns = min(a % 8, b % 8)...max(a % 8, b % 8)
+        let rows = min(a / 8, b / 8)...max(a / 8, b / 8)
+        project.selectedPixels = Set(
+          (0..<64).filter {
+            columns.contains($0 % 8) && rows.contains($0 / 8)
+          })
+      } else if project.selectedPixels.isEmpty || project.selectedPixels.contains(b) {
+        stroke.insert(b)
+      }
+    }.onEnded { _ in
+      if !select && !stroke.isEmpty { paint(stroke) }
+      stroke = []
+    }
+  }
+
+  private func activatePixel() {
+    if select {
+      if !project.selectedPixels.insert(cursor).inserted { project.selectedPixels.remove(cursor) }
+    } else if project.selectedPixels.isEmpty || project.selectedPixels.contains(cursor) {
+      paint([cursor])
+    }
+  }
+
+  private func paint(_ indices: Set<Int>) {
+    project.handle {
+      let change = try project.artChange(tile: project.tile, points: indices.map { [$0, shade] })
+      try project.apply(change, reviewed: false)
     }
   }
 }

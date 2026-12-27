@@ -118,80 +118,98 @@ struct BudgetView: View {
           }.disabled(p.busy)
         }
         if let r {
-          if p.measuredRevision != p.revision {
-            Label("Older revision · measure again before sharing", systemImage: "clock")
-              .foregroundStyle(.orange)
-          }
-          Text(
-            p.template + " · " + (r.mode ?? "unknown") + " · "
-              + (r.scenario ?? r.route ?? "unknown"))
-          Text("ROM " + (r.rom_sha256 ?? "unknown")).font(.caption.monospaced()).textSelection(
-            .enabled)
-          row("First period", r.first_frame)
-          row("Periods sampled", r.frames)
-          row("Periods without picture", r.missed)
+          overview(r)
           Divider()
-          Text("Linked sizes and hardware limits").font(.headline)
-          row("Fixed ROM", r.rom, 16384, "B")
-          row("Cartridge including padding", r.cartridge, nil, "B")
-          row("Static work RAM", r.static_wram, 8192, "B")
-          row("Save RAM", r.sram, nil, "B")
-          if let banks = r.banks, !banks.isEmpty {
-            ForEach(banks, id: \.index) { bank in
-              row("Bank \(bank.index) · \(16384-bank.used) B free", bank.used, 16384, "B")
-            }
-          } else {
-            Text("Switched banks · unknown")
-          }
-          Text("DMG · 4 shades per palette")
+          sizes(r)
           Divider()
-          Text("Sampled peaks · this run only").font(.headline)
-          row("Lowest stack pointer", r.sample?.sampled_min_sp, nil, "address")
-          row("Background map indices", r.sample?.background_indices, 256)
-          row("Sprites overlapping the screen vertically", r.sample?.sprites, 40)
-          row("Sprites on one line", r.sample?.line, 10)
-          row("Longest interval", r.sample?.longest, r.sample?.normal, "cycles")
-          row("Intervals over budget", r.sample?.stretched)
-          if r.warning {
-            Label(
-              "Scanline limit exceeded. Later slots can disappear.",
-              systemImage: "exclamationmark.triangle.fill"
-            ).foregroundStyle(.orange)
-          }
-          if let peak = r.sample?.peak {
-            Text("Line \(peak.scanline) · picture \(peak.frame) · \(peak.height) px sprites").font(
-              .headline)
-            ForEach(peak.contributors) { item in
-              HStack {
-                Text("Slot \(item.slot) · (\(item.x), \(item.y))")
-                Spacer()
-                if p.world?.art.indices.contains(item.tile) == true
-                  && p.revision == p.measuredRevision && peak.height == 8
-                {
-                  Button("Tile \(item.tile)") {
-                    p.tile = item.tile
-                    p.section = .art
-                  }
-                } else {
-                  Text("Tile \(item.tile) · source unknown")
-                }
-              }
-            }
-          }
-          if let previous {
-            Divider()
-            if r.matches(previous), let current = r.sample?.line, let old = previous.sample?.line {
-              Text("Previous comparable peak \(old) → \(current) sprites per line")
-            } else {
-              Text("No comparable measurement. Match the route, build mode and interval.")
-            }
-          }
+          samples(r)
+          if let peak = r.sample?.peak { contributors(peak) }
+          comparison(r)
           Toggle("Offer this report in the next Codex review", isOn: $p.includeBudget).disabled(
             p.measuredRevision != p.revision)
         } else {
           Text("Measure a saved game to inspect the cartridge and see which sprites share a line.")
         }
       }.padding(18)
+    }
+  }
+
+  @ViewBuilder private func overview(_ r: CartridgeReport) -> some View {
+    if p.measuredRevision != p.revision {
+      Label("Older revision · measure again before sharing", systemImage: "clock")
+        .foregroundStyle(.orange)
+    }
+    let mode = r.mode ?? "unknown"
+    let route = r.scenario ?? r.route ?? "unknown"
+    Text("\(p.template) · \(mode) · \(route)")
+    Text("ROM " + (r.rom_sha256 ?? "unknown")).font(.caption.monospaced()).textSelection(
+      .enabled)
+    row("First period", r.first_frame)
+    row("Periods sampled", r.frames)
+    row("Periods without picture", r.missed)
+  }
+
+  @ViewBuilder private func sizes(_ r: CartridgeReport) -> some View {
+    Text("Linked sizes and hardware limits").font(.headline)
+    row("Fixed ROM", r.rom, 16384, "B")
+    row("Cartridge including padding", r.cartridge, nil, "B")
+    row("Static work RAM", r.static_wram, 8192, "B")
+    row("Save RAM", r.sram, nil, "B")
+    if let banks = r.banks, !banks.isEmpty {
+      ForEach(banks, id: \.index) { bank in
+        row("Bank \(bank.index) · \(16384-bank.used) B free", bank.used, 16384, "B")
+      }
+    } else {
+      Text("Switched banks · unknown")
+    }
+    Text("DMG · 4 shades per palette")
+  }
+
+  @ViewBuilder private func samples(_ r: CartridgeReport) -> some View {
+    Text("Sampled peaks · this run only").font(.headline)
+    row("Lowest stack pointer", r.sample?.sampled_min_sp, nil, "address")
+    row("Background map indices", r.sample?.background_indices, 256)
+    row("Sprites overlapping the screen vertically", r.sample?.sprites, 40)
+    row("Sprites on one line", r.sample?.line, 10)
+    row("Longest interval", r.sample?.longest, r.sample?.normal, "cycles")
+    row("Intervals over budget", r.sample?.stretched)
+    if r.warning {
+      Label(
+        "Scanline limit exceeded. Later slots can disappear.",
+        systemImage: "exclamationmark.triangle.fill"
+      ).foregroundStyle(.orange)
+    }
+  }
+
+  @ViewBuilder private func contributors(_ peak: CartridgeReport.Peak) -> some View {
+    Text("Line \(peak.scanline) · picture \(peak.frame) · \(peak.height) px sprites").font(
+      .headline)
+    ForEach(peak.contributors) { item in
+      HStack {
+        Text("Slot \(item.slot) · (\(item.x), \(item.y))")
+        Spacer()
+        if p.world?.art.indices.contains(item.tile) == true
+          && p.revision == p.measuredRevision && peak.height == 8
+        {
+          Button("Tile \(item.tile)") {
+            p.tile = item.tile
+            p.section = .art
+          }
+        } else {
+          Text("Tile \(item.tile) · source unknown")
+        }
+      }
+    }
+  }
+
+  @ViewBuilder private func comparison(_ r: CartridgeReport) -> some View {
+    if let previous {
+      Divider()
+      if r.matches(previous), let current = r.sample?.line, let old = previous.sample?.line {
+        Text("Previous comparable peak \(old) → \(current) sprites per line")
+      } else {
+        Text("No comparable measurement. Match the route, build mode and interval.")
+      }
     }
   }
 }
