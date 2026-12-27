@@ -26,6 +26,16 @@ struct Workspace: View {
     @ObservedObject var project:Project
     var body: some View {
         VStack(spacing:0) {
+            HStack {
+                Button("Save",systemImage:"square.and.arrow.down") { project.handle { try project.save() } }.disabled(!project.dirty)
+                Button("Undo",systemImage:"arrow.uturn.backward") { project.undo() }.disabled(project.undos.isEmpty)
+                Button("Redo",systemImage:"arrow.uturn.forward") { project.undo(true) }.disabled(project.redos.isEmpty)
+                Spacer()
+                if project.section == .code {
+                    Button("Ask Codex",systemImage:"bubble.left") { project.propose() }
+                }
+            }.padding(10)
+            Divider()
             HSplitView {
                 VStack(alignment:.leading,spacing:12) {
                     Label(project.name,systemImage:"shippingbox.fill").font(.headline).lineLimit(1)
@@ -62,6 +72,15 @@ struct Workspace: View {
                             Text("Build "+packet.capture.state.rom.prefix(10)).font(.caption.monospaced())
                             Text(packet.selection.capitalized)
                         }
+                        if project.section == .code {
+                            Text("FUNCTIONS").font(.caption.bold()).foregroundStyle(.secondary)
+                            ForEach(Array(project.text(project.source).components(separatedBy:"\n").enumerated().filter{$0.element.contains("fn ")}),id:\.offset) { pair in
+                                let symbol = pair.element.trimmingCharacters(in:.whitespaces)
+                                Button(symbol) {
+                                    project.selectedLink = SourceLink(file:project.source,symbol:symbol,anchor:symbol)
+                                }.buttonStyle(.link)
+                            }
+                        }
                         Text(project.source).font(.caption.monospaced()).textSelection(.enabled)
                     }.padding().frame(maxWidth:.infinity,alignment:.leading)
                 }.frame(minWidth:220,idealWidth:270,maxWidth:370)
@@ -74,6 +93,7 @@ struct Workspace: View {
                 Text(project.dirty ? "Unsaved changes" : "Saved").foregroundStyle(.secondary)
             }.padding(10)
         }.frame(minWidth:900,minHeight:570)
+        .sheet(item:$project.pending) { ReviewPane(project:project,change:$0) }
         .sheet(item:$project.evidence) { AskView(evidence:$0) }
     }
 }

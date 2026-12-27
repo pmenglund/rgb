@@ -36,6 +36,9 @@ enum Section: String, CaseIterable, Identifiable {
     @Published var evidence: Evidence?
     @Published var zoom = 1.0
     @Published var revision: UInt64 = 0
+    @Published var undos = [ChangeSet]()
+    @Published var redos = [ChangeSet]()
+    @Published var pending: ChangeSet?
     @Published var busy = false
     @Published var buildLog = ""
     var saved: [String:Data] { original.mapValues(\.bytes) }
@@ -50,6 +53,7 @@ enum Section: String, CaseIterable, Identifiable {
         var st = stat()
         try ensureStudio(lstat(root.path,&st)==0 && st.st_mode & S_IFMT == S_IFDIR,"Choose an unlinked game folder.")
         identity = st.st_ino
+        try SaveTransaction(root:root,identity:st.st_ino).recover()
         let marker = try SourceFile.read(".rgb-project",in:root,limit:64).bytes
         inspection = marker == Data("rgb-inspection-copy-v1\n".utf8)
         try ensureStudio(inspection || ["rgb-starter-v1\n","rgb-starter-v2\n"].contains(String(decoding:marker,as:UTF8.self)),
@@ -84,7 +88,6 @@ enum Section: String, CaseIterable, Identifiable {
     }
     func edit(_ bytes:Data, file:String) {
         guard files[file] != bytes else { return }
-        revision &+= 1
-        files[file] = bytes
+        handle { try apply(change("Edit "+file,[file:bytes]),reviewed:false) }
     }
 }

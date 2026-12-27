@@ -135,6 +135,9 @@ import SwiftUI
         return true
     }
 
+    @objc func save() { active?.handle { try active?.save() } }
+    @objc func undoEdit() { active?.undo() }
+    @objc func redoEdit() { active?.undo(true) }
     func installMenu() {
         let bar = NSMenu()
         func menu(_ name:String) -> NSMenu {
@@ -145,8 +148,11 @@ import SwiftUI
         menu("RGB Studio").addItem(withTitle:"Quit RGB Studio", action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         let file = menu("File")
         file.addItem(withTitle:"Open…",action:#selector(open),keyEquivalent:"o").target = self
+        file.addItem(withTitle:"Save",action:#selector(save),keyEquivalent:"s").target = self
         file.addItem(withTitle:"Close",action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
         let edit = menu("Edit")
+        edit.addItem(withTitle:"Undo",action:#selector(undoEdit),keyEquivalent:"z").target = self
+        edit.addItem(withTitle:"Redo",action:#selector(redoEdit),keyEquivalent:"Z").target = self
         for (title,key,action) in [("Cut","x","cut:"),("Copy","c","copy:"),("Paste","v","paste:"),("Select All","a","selectAll:")] {
             edit.addItem(withTitle:title,action:Selector(action),keyEquivalent:key)
         }
