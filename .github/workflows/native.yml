@@ -75,7 +75,7 @@ jobs:
       - name: Select Pocket's host Rust toolchain
         run: |
           version=$(awk -F'"' '/^channel = /{print $2}' pocket/rust-toolchain.toml)
-          rustup toolchain install "$version" --profile minimal
+          rustup toolchain install "$version" --profile minimal --component rustfmt --component clippy
           rustup default "$version"
           rustc -Vv
       - name: Verify Studio contracts and native editing without credentials
