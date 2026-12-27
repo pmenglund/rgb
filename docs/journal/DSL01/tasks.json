@@ -1,0 +1,8 @@
+{
+  "protocol": "Fresh projects, original authoring files, no worked solutions. Freeze these outcomes before changing the SDK. Score first response, repair attempts, unrelated paths, wall time and reported tokens per case. Keep oracle checks separate from participant projects.",
+  "cases": [
+    {"id":"chime","first":"relay","goal":"Give the Lens room NPC a 1900 period on a grant that turns lamp six on. Keep the existing envelope.","oracle":"Stable room 8. NPC with need=3 and grant=32. Before power 1, 3, 35 gives periods 950, 1900, 1790 and final power 1, 35, 35. Same grant in another room stays 1790. No changes to dialogue, other sounds, saves or assets."},
+    {"id":"door","first":"relay-rules","goal":"Additionally require lamp four off and lamp one on for the lift from the Dock. Give only that lift a period of 900 when locked.","oracle":"Room 0 door. Give the object neutral Studio masks to isolate the added condition. Powers 0, 1, 8, 9 yield locked, enter, locked, locked. Original masks must also apply. Other rooms retain denial period 950. Keep art and world unchanged."},
+    {"id":"link","first":"relay","goal":"Diagnose and repair a broken exit on Lens. Change only the bad link.","oracle":"Replace Crown by Crowm before the run. Require diagnosis of room, destination and reason. Restoring the exact original document must pass the route. No other file may change."}
+  ]
+}
