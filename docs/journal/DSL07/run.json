@@ -1,0 +1,215 @@
+{
+  "task_id": "DSL07",
+  "run_id": "DSL07-20261227T200606Z",
+  "started_at_utc": "2026-12-27T20:06:06Z",
+  "ended_at_utc": "2026-12-27T20:25:24Z",
+  "elapsed_seconds": 1158,
+  "baseline_commit": "ca84e42c1751f1d2fd643a00a095272850a49556",
+  "result_commit": "05676c778509c1844e8afed41df7cdf3015b2ae7",
+  "branch": "task/DSL07-room-door-rules",
+  "agent": "Codex",
+  "model": null,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "wait_seconds": null,
+  "tokens": null,
+  "usage_source": null,
+  "cost": null,
+  "human_interventions": [],
+  "goal": "Use one room-aware condition for drawing and using a lift, open the relevant rule from a Studio selection and check every door against its actual tile.",
+  "hypothesis": "A shared predicate over permanent endpoint IDs should survive room reordering. Clearing masks in memory should expose disagreements hidden by default placements.",
+  "environment": {
+    "platform": "macOS 27.3.1 arm64",
+    "xcode": "27.3 (27C47)",
+    "git": "git version 2.54.0 (Apple Git-157)",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+    "python_clean_install": "3.13.15",
+    "python_system": "3.9.6",
+    "pyboy": "2.9.0",
+    "target": "SM83. External target toolchain for local runs and full native integrity receipt in clean installation."
+  },
+  "source_reference": {
+    "path": "docs/journal/GE17/door-visual.rs",
+    "symbol": "dock_drawing_and_activation_agree",
+    "commit": "ca84e42c1751f1d2fd643a00a095272850a49556",
+    "spdx": "MIT",
+    "use": "Generalized the project test for last-tile observation. No new upstream logic or dependencies."
+  },
+  "decisions": [
+    "Keep relay-rules opt-in and preserve the game data, save format, ordinary relay behavior and SDK. Existing games retain the source they own.",
+    "Give the requirement both permanent IDs and pass the resulting guard to the interaction. Keep the runtime index for entry. Routes sharing both endpoints share the condition. Individual masks remain editable.",
+    "Use an AppKit text view on macOS 14 to select and scroll to a unique Rust anchor on navigation. Keep drafts and undo in Project."
+  ],
+  "commands": [
+    "tools/rgb doctor --json --pyboy",
+    "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked --offline -- -D warnings && cargo test --workspace --locked --offline",
+    "In tools/rom, tools/native, tools/studio and a generated relay-rules/host run cargo fmt --check, cargo clippy --locked --offline --all-targets -- -D warnings and cargo test --locked --offline",
+    "xcrun swift-format lint --strict on changed Swift files and rustfmt --edition 2021 --check on changed Rust modules",
+    "cargo xtask verify",
+    "RGB_STUDIO_TARGET_CLI=\"$PWD/tools/native/target/release/rgb\" cargo xtask verify-studio",
+    "Run testRuleScopes and testRuleRouteAndHandoff with TEST_RUNNER_STUDIO_TEST_CLI set to the native release CLI and xcodebuild test on macOS arm64",
+    "Generate both beacon projects, compare the builds and run route::rule_parity as in PROGRESS.md. Compare the three generated binary assets with cmp.",
+    "Run cargo test --locked --offline --manifest-path host/Cargo.toml for each variant using the same recording port. Apply and reverse each lesson and test with --features dock or --features chime followed by rgb test --compare.",
+    "python3 -B tools/test_studio.py GAME tools/rgb for each built variant",
+    "tools/rgb package --source NATIVE and python3 -B tools/package-rgb.py --source LEGACY. Compare the extracted starter with the repository, generate and build the packaged game and run its host suite.",
+    "python3.13 -IB .github/scripts/clean_install.py NATIVE/rgb-source.tar.gz",
+    "sh tools/studio/build-mac.sh \"$PWD/target/DSL07/StudioKit\" then verify both peer hashes, generate relay-rules through Tools/bin/rgb, build and run the host suite",
+    "git diff --cached --check"
+  ],
+  "attempts": [
+    {
+      "kind": "timing",
+      "description": "Evaluating the entire action on draw diverged at route step 12 frame 216. Rust game_update 154, PyBoy 153. Computing the condition alone restored replay agreement.",
+      "rom_sha256": "86c7803d1daa79ccc30bfc776c69caabd099a6d0497653088517e2431c50ddd8"
+    },
+    {
+      "kind": "negative control",
+      "description": "Only in the Dock lesson drawing path, pass RoomId(42) in place of RoomId(self.save_id()). With neutral masks and power zero, tile 9 showed open but A left the player in Dock with clock 1. The host check rejected this change."
+    },
+    {
+      "kind": "environment",
+      "description": "Three loopback tests could not bind under the sandbox. Repeated the same suite with loopback access."
+    },
+    {
+      "kind": "test fixture",
+      "description": "Moving Lens after Crown changed the numeric dialogue page at step 184 frame 2572 from 15 to 18. Moved Intake and Turbine instead to preserve the unmodified route assertions."
+    }
+  ],
+  "reviews": [
+    {
+      "agent": "review-qa",
+      "finding": "IDs and positions in the first Studio fixture were identical.",
+      "resolution": "Swapped both endpoints in a generated game. Verified the position, stable IDs, default and explicit links, proposal and frame evidence. Both focused Xcode tests passed and QA confirmed the repair."
+    },
+    {
+      "agent": "review-ux-specialist",
+      "finding": "No actionable UX issues in the navigation, editor and undo review.",
+      "resolution": "No change required."
+    }
+  ],
+  "evidence": {
+    "rust_tests_passed": 175,
+    "foundation": "passed",
+    "studio": "passed including target CLI scenarios and recovery",
+    "focused_xcode": {
+      "passed": 2,
+      "skipped": 0
+    },
+    "door_checks_per_starter": {
+      "doors": 18,
+      "power_values": 256,
+      "masks": [
+        "authored",
+        "cleared"
+      ],
+      "comparisons": 9216
+    },
+    "dock_identity_checks": 768,
+    "negative_control_rejected": true,
+    "comparison": {
+      "route_steps": 214,
+      "smoke_steps": 23,
+      "matching_ticks": {
+        "route": 2982,
+        "smoke": 422,
+        "contact": 278
+      }
+    },
+    "limits": {
+      "rom": 11000,
+      "static_wram": 64,
+      "line": 2,
+      "sprites": 3,
+      "longest": 1050000,
+      "missed": 230
+    },
+    "baseline_rules": {
+      "frames": 2982,
+      "rom": 10013,
+      "static_wram": 50,
+      "missed": 226,
+      "cartridge": 65536,
+      "rom_sha256": "4a78a0185003b05396aadcb072e09389358997d250e5c92228ddf77daa4ba9e7",
+      "route": "33dfc100f672f82dd3997596397db584cb9e5de4005e3377e43a6beb39a34a31",
+      "longest": 1015892,
+      "sprites": 3,
+      "line": 2,
+      "production_sha256": "4b755819971fbc66dd5fd6160c3e316ad2f1d43b7334c41cb5d2d55d2ee0e40f"
+    },
+    "relay": {
+      "frames": 2982,
+      "rom": 8684,
+      "static_wram": 48,
+      "missed": 226,
+      "cartridge": 65536,
+      "rom_sha256": "84bda367b96acbe05b25ddfa39f13184c60bcd804b9aa32d5a8351c5445be564",
+      "route": "33dfc100f672f82dd3997596397db584cb9e5de4005e3377e43a6beb39a34a31",
+      "longest": 1014020,
+      "sprites": 3,
+      "line": 2,
+      "production_sha256": "ee071711d806441a7e93d689f5069e47383c1b7e8ce61db750e47fc3f9785fa2"
+    },
+    "relay_rules": {
+      "frames": 2982,
+      "rom": 10149,
+      "static_wram": 48,
+      "missed": 226,
+      "cartridge": 65536,
+      "rom_sha256": "c7038fd65d520e9e9d90017893aa484801a2fb0714a4ee179c629073d9651465",
+      "route": "33dfc100f672f82dd3997596397db584cb9e5de4005e3377e43a6beb39a34a31",
+      "longest": 1020564,
+      "sprites": 3,
+      "line": 2,
+      "production_sha256": "3478669dba4da8700e3dac7001123947f55a755bbf0ab46e59867842833966a0"
+    },
+    "macos_clean_install": {
+      "initial_archive_sha256": "b2d95fe71ae81f1a07d9480492e35a96bd666815efc88f94d89e462a1d39d5d7",
+      "offline": true,
+      "native_receipt": true,
+      "checkpoints": 2,
+      "starters": [
+        "blank",
+        "dungeon",
+        "guards",
+        "layers",
+        "platformer",
+        "relay",
+        "relay-rules",
+        "top-down"
+      ],
+      "matches_local_rom_hashes_and_route_stats": true
+    },
+    "reviewed_packages": {
+      "native": {
+        "sha256": "ea2af3d9a280fb0c72e8c20be1ed71bc97e91eab7934e6b59c6e145238374a3a",
+        "files": 241,
+        "changed_since_initial_package": [
+          "rgb/apps/RGBStudio/Tests/StudioTests.swift",
+          "rgb/bundle.json"
+        ]
+      },
+      "legacy": {
+        "sha256": "42c67a71e7fb85046abe72b930f01a4dbd1cbd54a5c702c40013abd412ac4a7c",
+        "files": 226,
+        "changed_since_initial_package": [
+          "rgb/apps/RGBStudio/Tests/StudioTests.swift",
+          "rgb/bundle.json"
+        ]
+      }
+    },
+    "local_kit": "Unsigned development pair and bundled CLI passed peer and generated-game checks."
+  },
+  "limitations": [
+    "Hosted CI and Linux clean installation remain unverified on this branch. No hardware, paid run, live Codex request, signing, release or publication.",
+    "The host checks run via Cargo and installer CI. A route replay alone does not enumerate all lamp states."
+  ],
+  "next_steps": [
+    "Run hosted CI before integration. Keep scripted sequences separate."
+  ],
+  "publication_notes": [
+    "Show how neutral masks expose an open-looking door that refuses entry.",
+    "Show the two stable IDs in the inspector after moving Intake and Turbine.",
+    "Contrast the cost of computing the interaction on draw with checking only its condition. Keep private logs, build products and ROMs local."
+  ]
+}
