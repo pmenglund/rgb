@@ -2,11 +2,11 @@
 
 | Review | Details |
 | --- | --- |
-| Status | Draft for review |
+| Status | accepted |
 | Author | Codex |
 | Created and updated | 2026-12-27 UTC |
-| Accepted by | Pending |
-| Accepted on | Pending |
+| Accepted by | Martin Englund |
+| Accepted on | 2026-12-27 UTC |
 | Sources | [Intent](INTENT.md) accepted at `2d97c86` and [specification](SPEC.md) accepted at `249f206` by Martin Englund on 2026-12-27 UTC |
 
 ## What the author can try first
