@@ -131,11 +131,24 @@ struct ReviewPane: View {
                     }
                 }.frame(maxWidth:.infinity,alignment:.leading)
             }
+            if let result = project.comparison,result.proposal == change.id {
+                HStack {
+                    ForEach([result.before,result.after].indices,id:\.self) { index in
+                        if let data = [result.before,result.after][index],let picture = NSImage(data:data) {
+                            Image(nsImage:picture).interpolation(.none).resizable().frame(width:160,height:144)
+                        }
+                    }
+                    if result.passed { Button("Save Regression…") { project.saveRegression(result) } }
+                }
+            }
             Text(project.status).foregroundStyle(.secondary).lineLimit(3)
             HStack {
                 Button("Discard") { project.pending = nil }
                 Spacer()
-                Button("Apply to Draft") { project.handle { try project.apply(change) } }.buttonStyle(.borderedProminent)
+                if project.inspection {
+                    Button("Try") { project.preview(change) }.disabled(project.busy)
+                }
+                Button("Apply to Draft") { project.handle { try project.apply(change) } }.buttonStyle(.borderedProminent).disabled(project.busy)
             }
         }.padding(24).frame(width:650,height:500)
     }

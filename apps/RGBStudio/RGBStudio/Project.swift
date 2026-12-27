@@ -40,6 +40,8 @@ enum Section: String, CaseIterable, Identifiable {
     @Published var redos = [ChangeSet]()
     @Published var pending: ChangeSet?
     @Published var busy = false
+    @Published var comparison:PreviewResult?
+    var buildFolder:URL?
     @Published var buildLog = ""
     var saved: [String:Data] { original.mapValues(\.bytes) }
     var dirty: Bool { files != saved }

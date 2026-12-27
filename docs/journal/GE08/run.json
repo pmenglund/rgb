@@ -1,0 +1,50 @@
+{
+  "task_id": "GE08",
+  "run_id": "GE08-20261227",
+  "agent": "Codex",
+  "model": null,
+  "goal": "Run untrusted candidate code only inside an isolated Linux guest with no host mounts or network.",
+  "hypothesis": "Run untrusted candidate code only inside an isolated Linux guest with no host mounts or network.",
+  "baseline_commit": "38526e65a07ecdab3d1787cd01ee6962d140eeac",
+  "result_commit": null,
+  "result_ref": "task/GE08-isolated-preview",
+  "start_utc": "2026-12-27 04:04:44 UTC",
+  "end_utc": "2026-12-27 04:09:33 UTC",
+  "wall_seconds": 289,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "environment": {
+    "host": "Darwin arm64 27.3.0",
+    "swift": "6.4.4",
+    "xcode": "27.3",
+    "cargo": "1.100.1",
+    "python": "3.9.6"
+  },
+  "commands": [
+    "sh tools/studio/preview/prepare.sh \"$LINUX_SM83\"",
+    "cargo clippy --manifest-path pocket/Cargo.toml --locked --offline -p rgb-pocket-ffi --all-targets -- -D warnings",
+    "studio-compare ORIGINAL REPLAY CANDIDATE"
+  ],
+  "observations": [
+    "A first preflight rejected inactive Linux tunnel interfaces",
+    "The corrected probe checks routes and enabled devices in the guest and child",
+    "The guest built a synthetic redraw repair and strict original verification plus independent playback passed at frame 16 including crossing, unchanged surrounding pixels and tile digest"
+  ],
+  "outcome": "A first preflight rejected inactive Linux tunnel interfaces. The corrected probe checks routes and enabled devices in the guest and child. The guest built a synthetic redraw repair and strict original verification plus independent playback passed at frame 16 including crossing, unchanged surrounding pixels and tile digest. The installed preview supports cold-boot Pressure Plate only. Save-backed and general projects remain unavailable.",
+  "authorizations": "Owner accepted PLAN.md and requested full execution",
+  "publication": "Private development evidence only. No publication.",
+  "benchmarks": null,
+  "review": "See GE13 integration record for follow-up checks and outstanding gates.",
+  "next_action": "GE09 and integration verification",
+  "verified": {
+    "before": 16,
+    "after": 16,
+    "clear": true,
+    "crossed": true,
+    "engine": "868dbd1d8d47e10ed32844e7bb002a4962631da277759a42b0bba1e4a1d9d373",
+    "schedule": "08eac9d95c1a8e5868683357c2389cc90898fe4e8d9c4812de5bba21c87ab5c5",
+    "original": "aacf2bf63c4b183d2ae6d8737c29cafe5cbff61fa1e2e570253bbc929056b144",
+    "candidate": "4698834cea4ec760ed905a6ad67b48aff0981d1e478064ade3ac380d0c59f3c9"
+  }
+}

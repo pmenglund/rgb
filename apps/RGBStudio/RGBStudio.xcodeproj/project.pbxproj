@@ -14,8 +14,12 @@
         C5DC5DA70A4CEB93D60B0EA8 = {isa = PBXBuildFile; fileRef = B5DC5DA70A4CEB93D60B0EA8;};
         B226B8609C8B3D5BF4136220 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Transaction.swift"; sourceTree = "<group>";};
         C226B8609C8B3D5BF4136220 = {isa = PBXBuildFile; fileRef = B226B8609C8B3D5BF4136220;};
+        BD2B5067D8D815D33F9DE348 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Run.swift"; sourceTree = "<group>";};
+        CD2B5067D8D815D33F9DE348 = {isa = PBXBuildFile; fileRef = BD2B5067D8D815D33F9DE348;};
         BD9F98ADC995A21CDCE3B38F = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Project.swift"; sourceTree = "<group>";};
         CD9F98ADC995A21CDCE3B38F = {isa = PBXBuildFile; fileRef = BD9F98ADC995A21CDCE3B38F;};
+        B64565E8089EA8FE93C2FCC0 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Preview.swift"; sourceTree = "<group>";};
+        C64565E8089EA8FE93C2FCC0 = {isa = PBXBuildFile; fileRef = B64565E8089EA8FE93C2FCC0;};
         BE5972CAB054F6F49501CADF = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Changes.swift"; sourceTree = "<group>";};
         CE5972CAB054F6F49501CADF = {isa = PBXBuildFile; fileRef = BE5972CAB054F6F49501CADF;};
         BF3666C41341120B93AFA5CB = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Application.swift"; sourceTree = "<group>";};
@@ -25,12 +29,12 @@
         A00000000000000000000003 = {isa = PBXGroup; name = Products; children = (A00000000000000000000008,A00000000000000000000009); sourceTree = "<group>";};
         A00000000000000000000004 = {isa = PBXNativeTarget; buildConfigurationList = A00000000000000000000021; buildPhases = (A00000000000000000000010,A00000000000000000000011); buildRules = (); dependencies = (); name = RGBStudio; productName = RGBStudio; productReference = A00000000000000000000008; productType = "com.apple.product-type.application";};
         A00000000000000000000005 = {isa = PBXNativeTarget; buildConfigurationList = A00000000000000000000022; buildPhases = (A00000000000000000000012); buildRules = (); dependencies = (A00000000000000000000013); name = RGBStudioTests; productName = RGBStudioTests; productReference = A00000000000000000000009; productType = "com.apple.product-type.bundle.unit-test";};
-        A00000000000000000000006 = {isa = PBXGroup; path = RGBStudio; children = (BF3666C41341120B93AFA5CB,BE5972CAB054F6F49501CADF,BD9F98ADC995A21CDCE3B38F,B226B8609C8B3D5BF4136220,B5DC5DA70A4CEB93D60B0EA8,B580B6B7CC1F022B7ECA4B76,B820B50B8D41080285A5C926,B57C0C60958525C578E01671); sourceTree = "<group>";};
+        A00000000000000000000006 = {isa = PBXGroup; path = RGBStudio; children = (BF3666C41341120B93AFA5CB,BE5972CAB054F6F49501CADF,B64565E8089EA8FE93C2FCC0,BD9F98ADC995A21CDCE3B38F,BD2B5067D8D815D33F9DE348,B226B8609C8B3D5BF4136220,B5DC5DA70A4CEB93D60B0EA8,B580B6B7CC1F022B7ECA4B76,B820B50B8D41080285A5C926,B57C0C60958525C578E01671); sourceTree = "<group>";};
         A00000000000000000000007 = {isa = PBXGroup; path = Tests; children = (B00000000000000000000004); sourceTree = "<group>";};
         A00000000000000000000008 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = RGBStudio.app; sourceTree = BUILT_PRODUCTS_DIR;};
         A00000000000000000000009 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = RGBStudioTests.xctest; sourceTree = BUILT_PRODUCTS_DIR;};
         A00000000000000000000010 = {isa = PBXShellScriptBuildPhase; alwaysOutOfDate = 1; buildActionMask = 2147483647; files = (); inputPaths = (); name = "Bundle Studio data helper"; outputPaths = ("$(BUILT_PRODUCTS_DIR)/librgb_pocket_ffi.a"); runOnlyForDeploymentPostprocessing = 0; shellPath = /bin/sh; shellScript = "sh \"$SRCROOT/build-rust.sh\"\n";};
-        A00000000000000000000011 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (CF3666C41341120B93AFA5CB,CE5972CAB054F6F49501CADF,CD9F98ADC995A21CDCE3B38F,C226B8609C8B3D5BF4136220,C5DC5DA70A4CEB93D60B0EA8,C580B6B7CC1F022B7ECA4B76,C820B50B8D41080285A5C926,C57C0C60958525C578E01671); runOnlyForDeploymentPostprocessing = 0;};
+        A00000000000000000000011 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (CF3666C41341120B93AFA5CB,CE5972CAB054F6F49501CADF,C64565E8089EA8FE93C2FCC0,CD9F98ADC995A21CDCE3B38F,CD2B5067D8D815D33F9DE348,C226B8609C8B3D5BF4136220,C5DC5DA70A4CEB93D60B0EA8,C580B6B7CC1F022B7ECA4B76,C820B50B8D41080285A5C926,C57C0C60958525C578E01671); runOnlyForDeploymentPostprocessing = 0;};
         A00000000000000000000012 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (C00000000000000000000004); runOnlyForDeploymentPostprocessing = 0;};
         A00000000000000000000013 = {isa = PBXTargetDependency; target = A00000000000000000000004; targetProxy = A00000000000000000000014;};
         A00000000000000000000014 = {isa = PBXContainerItemProxy; containerPortal = A00000000000000000000001; proxyType = 1; remoteGlobalIDString = A00000000000000000000004; remoteInfo = RGBStudio;};

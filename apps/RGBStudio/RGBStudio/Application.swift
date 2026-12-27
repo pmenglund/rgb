@@ -112,6 +112,7 @@ import SwiftUI
             }
             let p = try show(project)
             try p.focus(packet,map:map)
+            p.buildFolder = root
         }
     }
 

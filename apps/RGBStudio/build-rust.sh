@@ -7,3 +7,5 @@ cargo build --manifest-path tools/studio/Cargo.toml --release --locked --offline
 dest="$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers"
 mkdir -p "$dest"
 cp "$CARGO_TARGET_DIR/release/rgb-studio" "$dest/rgb-studio"
+cargo build --manifest-path pocket/Cargo.toml --release --locked --offline -p rgb-pocket-ffi --bin studio-compare
+cp "$CARGO_TARGET_DIR/release/studio-compare" "$dest/studio-compare"
