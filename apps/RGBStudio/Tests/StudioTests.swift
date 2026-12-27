@@ -341,6 +341,28 @@ final class StudioTests: XCTestCase {
     p.slot = 7
     let door = try XCTUnwrap(p.ruleSelection)
     XCTAssertEqual(door.fields.target, "Crown")
+    XCTAssertEqual(door.route, "Lens (ID 8) → Crown (ID 9)")
+    p.showRule()
+    XCTAssertEqual(p.selectedLink, RuleFunction.requirement.link)
+    p.propose()
+    let gate = try XCTUnwrap(p.evidence)
+    XCTAssertTrue(gate.facts.contains("room ID 8, target room ID 9"))
+    XCTAssertTrue(gate.facts.contains("fn requirement("))
+    XCTAssertFalse(gate.facts.contains("fn interaction("))
+    let editor = RuleSourceEditor.Coordinator(p)
+    let view = NSTextView()
+    editor.update(view)
+    XCTAssertEqual(
+      (view.string as NSString).substring(with: view.selectedRange()), "fn requirement(")
+    view.setSelectedRange(NSRange(location: 0, length: 0))
+    editor.update(view)
+    XCTAssertEqual(view.selectedRange().location, 0)
+    p.showRule()
+    editor.update(view)
+    XCTAssertEqual(
+      (view.string as NSString).substring(with: view.selectedRange()), "fn requirement(")
+    XCTAssertEqual(p.files, original)
+    XCTAssertFalse(p.dirty)
     XCTAssertEqual(RuleFields.effect("switch"), "Toggle")
     XCTAssertEqual(RuleFields.effect("pickup"), "Grant")
     XCTAssertEqual(RuleFields.effect("npc"), "Grant")
@@ -355,8 +377,25 @@ final class StudioTests: XCTestCase {
     XCTAssertEqual(try p.interactionChange(door, fields: exit.json()).paths, [worldFile])
     exit.need = exit.give
     XCTAssertThrowsError(try p.interactionChange(door, fields: exit.json()))
+
+    // Inserting a Unicode comment must not move the next jump into a different function.
+    view.delegate = editor
+    view.insertText("// Lamp 💡\n", replacementRange: NSRange(location: 0, length: 0))
+    XCTAssertTrue(p.dirty)
+    XCTAssertTrue(p.text(rulesFile).hasPrefix("// Lamp 💡\n"))
+    p.showRule()
+    editor.update(view)
+    XCTAssertEqual(
+      (view.string as NSString).substring(with: view.selectedRange()), "fn requirement(")
+    p.undo()
+    editor.update(view)
+    XCTAssertEqual(p.files, original)
+    XCTAssertEqual(view.string, p.text(rulesFile))
     p.slot = 6
     let keeper = try XCTUnwrap(p.ruleSelection)
+    p.showRule()
+    XCTAssertEqual(p.selectedLink, RuleFunction.interaction.link)
+    XCTAssertNil(keeper.route)
     XCTAssertEqual(keeper.fields.need, 3)
     XCTAssertEqual(keeper.fields.give, 32)
     p.askInteraction(keeper)
@@ -437,14 +476,26 @@ final class StudioTests: XCTestCase {
     defer { try? fm.removeItem(at: root) }
     let game = root.appendingPathComponent("beacon")
     let stage: URL
+    let intakeIndex: Int
     if let folder = env["STUDIO_RULES_FIXTURE"] {
       // The clean installation has already built and replayed this exact cartridge.
       // Treat its files as read-only. Mutations below belong to our private copy.
       stage = URL(fileURLWithPath: folder)
       try BuildInputs(stage).stage(in: game)
+      intakeIndex = 1
     } else if let path = env["STUDIO_TEST_CLI"] {
       let cli = URL(fileURLWithPath: path)
       _ = try Run.execute(cli, ["new", "--template", "relay-rules", game.path], showErrors: true)
+      // Move both ends of the lift before building. Pocket and the author use
+      // permanent IDs, while Studio selects by position in the current draft.
+      let worldURL = game.appendingPathComponent(worldFile)
+      var world = try XCTUnwrap(
+        JSONSerialization.jsonObject(with: Data(contentsOf: worldURL)) as? [String: Any])
+      var rooms = try XCTUnwrap(world["rooms"] as? [[String: Any]])
+      rooms.swapAt(1, 2)
+      intakeIndex = 2
+      world["rooms"] = rooms
+      try JSONSerialization.data(withJSONObject: world).write(to: worldURL)
       stage = root.appendingPathComponent("stage")
       try BuildInputs(game).stage(in: stage)
       _ = try Run.execute(
@@ -462,17 +513,20 @@ final class StudioTests: XCTestCase {
     let revision = try inputs.publish(stage, id: id)
     let record = try JSONDecoder().decode(
       BuildMap.Receipt.self, from: SourceFile.read("receipt.json", in: live).bytes)
-    let fields: [String: Any] = [
-      "room_id": ["type": "u8", "value": 8], "power": ["type": "u8", "value": 3],
-      "dialogue": ["type": "u8", "value": 0], "room_lifetime": ["type": "u16", "value": 10],
-    ]
-    let json: [String: Any] = [
-      "game": ["available": true, "objects": ["game": fields]], "version": 1, "frame": 24,
-      "first": 1, "cycle": 2000, "buttons": 0, "session": "a", "run": "b", "engine": "test",
-      "rom": record.rom, "descriptor": record.descriptor,
-    ]
-    let state = try JSONDecoder().decode(
-      Observation.self, from: JSONSerialization.data(withJSONObject: json))
+    func observation(room: Int) throws -> Observation {
+      let fields: [String: Any] = [
+        "room_id": ["type": "u8", "value": room], "power": ["type": "u8", "value": 3],
+        "dialogue": ["type": "u8", "value": 0], "room_lifetime": ["type": "u16", "value": 10],
+      ]
+      let json: [String: Any] = [
+        "game": ["available": true, "objects": ["game": fields]], "version": 1, "frame": 24,
+        "first": 1, "cycle": 2000, "buttons": 0, "session": "a", "run": "b", "engine": "test",
+        "rom": record.rom, "descriptor": record.descriptor,
+      ]
+      return try JSONDecoder().decode(
+        Observation.self, from: JSONSerialization.data(withJSONObject: json))
+    }
+    let state = try observation(room: 8)
     let map = try BuildMap(authorized: live, for: state)
     let keeper = try XCTUnwrap(map.targets.first { $0.id == "placement.8.6" })
     XCTAssertEqual(keeper.bounds(state), CGRect(x: 104, y: 72, width: 8, height: 8))
@@ -489,6 +543,23 @@ final class StudioTests: XCTestCase {
       nonce: UUID(), created: Date(), capture: capture, selection: keeper.id,
       revision: revision, symbol: "rules::interaction", liveID: id)
     project.launches[id] = revision
+    let entrance = Capture(state: try observation(room: 1), rgb: capture.rgb)
+    let intake = try BuildMap(authorized: live, for: entrance.state)
+    let door = try XCTUnwrap(intake.targets.first { $0.id == "placement.1.5" })
+    for symbol in [nil, "rules::interaction"] as [String?] {
+      let packet = Handoff(
+        nonce: UUID(), created: Date(), capture: entrance, selection: door.id,
+        revision: revision, symbol: symbol, liveID: id)
+      try project.focus(packet, map: intake)
+      XCTAssertEqual(project.room, intakeIndex)
+      XCTAssertEqual(project.slot, 5)
+      XCTAssertEqual(project.ruleSelection?.route, "Intake (ID 1) → Turbine (ID 2)")
+      XCTAssertEqual(project.selectedLink?.symbol, symbol ?? "rules::requirement")
+      project.propose()
+      let proposal = try XCTUnwrap(project.evidence)
+      XCTAssertTrue(proposal.facts.contains("room ID 1, target room ID 2"))
+      XCTAssertNotNil(proposal.image)
+    }
     try project.focus(handoff, map: map)
     XCTAssertEqual(project.room, 8)
     XCTAssertEqual(project.slot, 6)

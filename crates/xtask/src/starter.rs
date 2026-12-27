@@ -112,6 +112,7 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
                         "host/Cargo.toml",
                         "host/Cargo.lock",
                         "host/quest.rs",
+                        "host/dock.patch",
                         "lens.patch",
                     ] {
                         fs::copy(source.join(file), dest.join(file))?;

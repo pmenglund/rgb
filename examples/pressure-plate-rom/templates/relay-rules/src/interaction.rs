@@ -1,7 +1,7 @@
 //! Adapt the compiler's ten-byte slots to authored rules. No ROM references
 //! leave the mapped world and no effect is applied until the branch fits.
 use super::*;
-use rgb_game::rules::{Change, Destination, Event, Flags, Page};
+use rgb_game::rules::{on, Change, Destination, Event, Flags, Page};
 
 #[path = "rules.rs"]
 mod rules;
@@ -9,7 +9,7 @@ mod rules;
 #[derive(Clone, Copy)]
 enum Role {
     Keeper(Flags),
-    Door(Destination),
+    Door(Destination, RoomId),
     Pickup(Flags),
     Switch(Flags),
     Beacon,
@@ -29,10 +29,13 @@ struct Actor {
 struct RoomId(u8);
 
 impl Actor {
-    fn read(slot: &[u8; 10]) -> Option<Self> {
+    fn read(world: &World, slot: &[u8; 10]) -> Option<Self> {
         let role = match slot[0] {
             NPC => Role::Keeper(Flags(slot[5])),
-            DOOR => Role::Door(Destination(slot[6])),
+            DOOR if slot[6] < world.data[0] => {
+                // Keep the runtime index for entry and the permanent ID for authored rules.
+                Role::Door(Destination(slot[6]), RoomId(world.room(slot[6])[11]))
+            }
             SWITCH => Role::Switch(Flags(slot[5])),
             PICKUP => Role::Pickup(Flags(slot[5])),
             BEACON => Role::Beacon,
@@ -52,17 +55,21 @@ impl Actor {
     }
 }
 
-pub(super) fn powered(obj: &[u8; 10], power: u8) -> bool {
-    Actor::read(obj).is_some_and(|actor| rules::requirement(actor).allows(Flags(power)))
-}
-
 impl Room<'_> {
+    pub(super) fn powered(&self, obj: &[u8; 10]) -> bool {
+        Actor::read(self.world, obj).is_some_and(|actor| {
+            rules::requirement(actor, RoomId(self.save_id())).allows(Flags(self.power))
+        })
+    }
+
     pub(super) fn interact(&mut self, obj: &[u8; 10], screen: &mut Screen<impl FrameIo + GameIo>) {
-        let Some(actor) = Actor::read(obj) else {
+        let Some(actor) = Actor::read(self.world, obj) else {
             return;
         };
         let before = Flags(self.power);
-        let rule = rules::interaction(actor, RoomId(self.save_id()), before);
+        let room = RoomId(self.save_id());
+        let gate = on(Event::Interact).when(rules::requirement(actor, room));
+        let rule = rules::interaction(actor, room, before, gate);
         let Some(result) = rule.decide(Event::Interact, before) else {
             return;
         };

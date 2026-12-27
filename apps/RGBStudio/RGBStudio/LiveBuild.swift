@@ -87,7 +87,7 @@ extension BuildInputs {
                 name: RuleFields.name(obj.kind),
                 room: room, layer: "Objects", order: 0, x: obj.x * 8, y: obj.y * 8, w: 8, h: 8,
                 column: nil, row: nil, lifetime: nil, scale: nil,
-                fields: ["game.power", "game.dialogue"], links: RuleFunction.allCases.map(\.link),
+                fields: ["game.power", "game.dialogue"], links: RuleFunction.links(for: obj.kind),
                 roomField: condition, roomCode: code, placement: slot,
                 ruleSummary: fields.summary(obj.kind)))
           } else if layers {

@@ -117,7 +117,7 @@ Choose a starting point with `rgb new my-game --template blank`, `--template top
 
 For **[Beacon Shift](examples/pressure-plate-rom/templates/relay/README.md)**, start with `rgb new --template relay beacon`. Enter `beacon` and run `rgb edit`. Connect ten lighthouse decks, place switches and sentries, draw sprites, adjust animation timing and script the keeper's quest. Run `rgb dev` alongside the editor. The top lamps show your current power and the bottom lamps show the goal. Press A on a switch to change the circuit.
 
-For the same game with **[typed Rust rules](examples/pressure-plate-rom/templates/relay-rules/rules.md)**, run `rgb new --template relay-rules tower`. In `tower`, run `rgb build` and edit `src/rules.rs`. The included Lens keeper lesson changes a single reaction. Use `cargo test --offline --locked --manifest-path host/Cargo.toml` to check its sound commands and `rgb test --compare` to replay the game in both emulators.
+For the same game with **[typed Rust rules](examples/pressure-plate-rom/templates/relay-rules/rules.md)**, run `rgb new --template relay-rules tower`. In `tower`, run `rgb build` and edit `src/rules.rs`. The Dock lesson adds a room-specific door condition and the Lens lesson changes a single reaction. Use `cargo test --offline --locked --manifest-path host/Cargo.toml` to check every door’s tile and destination across all lamp states and verify the sound commands and `rgb test --compare` to replay the game in both emulators.
 
 New starters support these tools.
 

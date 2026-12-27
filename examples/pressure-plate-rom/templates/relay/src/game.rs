@@ -32,7 +32,6 @@ impl World {
 }
 #[path = "interaction.rs"]
 mod interaction;
-use interaction::powered;
 
 pub struct Room<'a> {
     world: &'a World,
@@ -99,7 +98,7 @@ impl<'a> Room<'a> {
             self.hits = hits;
         }
     }
-    #[cfg(rgb_inspect)]
+    #[cfg(any(rgb_inspect, test))]
     pub fn clock(&self) -> u8 {
         self.clock
     }
@@ -245,7 +244,7 @@ impl<'a> Room<'a> {
                 }
                 let lit = match kind {
                     SWITCH | PICKUP => self.power & obj[5] == obj[5],
-                    _ => powered(obj, self.power),
+                    _ => self.powered(obj),
                 };
                 screen.draw_tile(Cell(obj[1], obj[2]), obj[3] + u8::from(lit));
             }

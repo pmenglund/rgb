@@ -10,20 +10,29 @@ struct SourceView: View {
       }
       if let link = project.selectedLink, link.file == project.source {
         Text(link.symbol).font(.headline)
-        if let line = project.text(link.file).components(separatedBy: "\n").firstIndex(where: {
-          $0.contains(link.anchor)
-        }) {
+        let lines = project.text(link.file).components(separatedBy: "\n")
+        let line =
+          link.file == rulesFile
+          ? (try? ruleRange(lines, anchor: link.anchor))?.lowerBound
+          : lines.firstIndex(where: { $0.contains(link.anchor) })
+        if let line {
           Text("Line \(line+1) · \(link.anchor)").font(.body.monospaced()).textSelection(.enabled)
+        } else if link.file == rulesFile {
+          Text("Cannot locate a unique rule. Check the function in the source below.")
         }
       }
-      TextEditor(
-        text: Binding(
-          get: { project.text(project.source) },
-          set: { project.edit(Data($0.utf8), file: project.source) })
-      )
-      .font(.system(size: 14 * project.zoom, design: .monospaced))
-      .disableAutocorrection(true)
-      .id(project.source)
+      if project.source == rulesFile && project.hasRules {
+        RuleSourceEditor(project: project)
+      } else {
+        TextEditor(
+          text: Binding(
+            get: { project.text(project.source) },
+            set: { project.edit(Data($0.utf8), file: project.source) })
+        )
+        .font(.system(size: 14 * project.zoom, design: .monospaced))
+        .disableAutocorrection(true)
+        .id(project.source)
+      }
     }.padding()
   }
 }
@@ -62,7 +71,7 @@ struct Workspace: View {
           Label(project.name, systemImage: "shippingbox.fill").font(.headline).lineLimit(1)
           if project.hasRules {
             Button("Rust Rules", systemImage: "function") {
-              project.showRule(.interaction)
+              project.showRule()
             }
           }
           Text("PROJECT").font(.caption.bold()).foregroundStyle(.secondary)
@@ -124,7 +133,7 @@ struct Workspace: View {
                   "Edit the condition or response here. Change individual lamps and dialogue in Rooms."
                 )
                 if let selection = project.ruleSelection {
-                  Text(selection.title).font(.callout.bold())
+                  Text(selection.route ?? selection.title).font(.callout.bold())
                   Text(selection.fields.summary(selection.actor.kind)).font(.callout)
                 }
                 DisclosureGroup("Rule API") {
@@ -171,5 +180,60 @@ struct Workspace: View {
       }
       .sheet(item: $project.pending) { ReviewPane(project: project, change: $0) }
       .sheet(item: $project.evidence) { AskView(evidence: $0) }
+  }
+}
+
+// TextEditor has no selection binding on macOS 14. Keep the full draft editable,
+// and jump only on an explicit navigation request, never on each keystroke.
+struct RuleSourceEditor: NSViewRepresentable {
+  @ObservedObject var project: Project
+
+  @MainActor final class Coordinator: NSObject, NSTextViewDelegate {
+    let project: Project
+    private var lastJump: UInt64?
+
+    init(_ project: Project) { self.project = project }
+
+    func textDidChange(_ notification: Notification) {
+      guard let view = notification.object as? NSTextView else { return }
+      project.edit(Data(view.string.utf8), file: rulesFile)
+    }
+
+    func update(_ view: NSTextView) {
+      let text = project.text(rulesFile)
+      if view.string != text { view.string = text }
+      let font = NSFont.monospacedSystemFont(ofSize: 14 * project.zoom, weight: .regular)
+      if view.font != font { view.font = font }
+      guard lastJump != project.sourceJump else { return }
+      lastJump = project.sourceJump
+      guard let link = project.selectedLink, link.file == rulesFile else { return }
+      let lines = text.components(separatedBy: "\n")
+      guard let area = try? ruleRange(lines, anchor: link.anchor) else { return }
+      let line = lines[area.lowerBound]
+      let start = lines[..<area.lowerBound].reduce(0) { $0 + $1.utf16.count + 1 }
+      var name = (line as NSString).range(of: link.anchor)
+      name.location += start
+      view.setSelectedRange(name)
+      view.scrollRangeToVisible(name)
+    }
+  }
+
+  func makeCoordinator() -> Coordinator { Coordinator(project) }
+
+  func makeNSView(context: Context) -> NSScrollView {
+    let scroll = NSTextView.scrollableTextView()
+    let view = scroll.documentView as! NSTextView
+    view.isRichText = false
+    view.isAutomaticQuoteSubstitutionEnabled = false
+    view.isAutomaticDashSubstitutionEnabled = false
+    view.isAutomaticSpellingCorrectionEnabled = false
+    view.isAutomaticTextReplacementEnabled = false
+    view.setAccessibilityLabel("Rust rules")
+    view.delegate = context.coordinator
+    return scroll
+  }
+
+  func updateNSView(_ scroll: NSScrollView, context: Context) {
+    if let view = scroll.documentView as? NSTextView { context.coordinator.update(view) }
   }
 }

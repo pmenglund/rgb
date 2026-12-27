@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import shutil
 from select import select
 import subprocess
 import sys
@@ -174,6 +175,11 @@ def smoke(archive, root):
     subprocess.run(["cargo", "test", "--release", "--offline", "--locked", "--lib",
                     "route::rule_parity", "--", "--exact", "--ignored", "--nocapture"],
                    cwd=root/"moved source/tools/studio", env=pair_env, check=True, timeout=300)
+    # Use the same recording port on the unmodified reference starter.
+    with TemporaryDirectory(dir=plain) as host:
+        shutil.copytree(rules / "host", host, dirs_exist_ok=True)
+        run("cargo", "test", "--offline", "--locked", "--manifest-path", Path(host) / "Cargo.toml",
+            cwd=plain)
     if sys.platform == "darwin":
         verify_studio_rules(rules, root)
     failed_edits(rules, rgb, env)
@@ -251,12 +257,13 @@ def exercise_rules(game, run, rgb, env):
     original = world.read_bytes()
     rules = game/"src/rules.rs"
     before = rules.read_bytes()
-    run("patch", "-p1", "-i", "lens.patch", cwd=game)
-    check("--features", "chime")
-    run(rgb, "test", "--compare", cwd=game)
-    assert world.read_bytes() == original
-    run("patch", "-R", "-p1", "-i", "lens.patch", cwd=game)
-    assert rules.read_bytes() == before
+    for lesson, feature in (("lens.patch", "chime"), ("host/dock.patch", "dock")):
+        run("patch", "-p1", "-i", lesson, cwd=game)
+        check("--features", feature)
+        run(rgb, "test", "--compare", cwd=game)
+        assert world.read_bytes() == original
+        run("patch", "-R", "-p1", "-i", lesson, cwd=game)
+        assert rules.read_bytes() == before
 
     # Editing the existing tutorial can change its requirement and text
     # without touching the Rust rule. Reopen in a fresh editor session.

@@ -58,6 +58,7 @@ fn relay_rules_is_an_opt_in_overlay() -> Result<()> {
         "host/Cargo.toml",
         "host/Cargo.lock",
         "host/quest.rs",
+        "host/dock.patch",
         "lens.patch",
     ] {
         assert!(rules.join(file).is_file(), "{file}");

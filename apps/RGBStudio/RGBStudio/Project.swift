@@ -48,7 +48,10 @@ enum Section: String, CaseIterable, Identifiable {
     didSet { if !status.isEmpty { AccessibilityNotification.Announcement(status).post() } }
   }
   @Published var captured: Handoff?
-  @Published var selectedLink: SourceLink?
+  private(set) var sourceJump: UInt64 = 0
+  @Published var selectedLink: SourceLink? {
+    didSet { sourceJump &+= 1 }
+  }
   @Published var evidence: Evidence?
   @Published var zoom = 1.0
   @Published var revision: UInt64 = 0

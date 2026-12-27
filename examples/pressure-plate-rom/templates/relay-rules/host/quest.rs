@@ -10,6 +10,8 @@ use std::cell::{Cell as Counter, RefCell};
 #[derive(Default)]
 struct Port {
     buttons: Counter<u8>,
+    watch: Counter<u16>,
+    tile: Counter<Option<u8>>,
     update: Counter<u16>,
     sounds: RefCell<Vec<(u16, u16, u8)>>,
     saves: RefCell<[[u8; 10]; 2]>,
@@ -19,6 +21,11 @@ impl FrameIo for &Port {
         self.buttons.get()
     }
     fn end_frame(&mut self, writes: &[VideoWrite]) -> usize {
+        for write in writes {
+            if write.address.address() == self.watch.get() {
+                self.tile.set(Some(write.value));
+            }
+        }
         writes.len()
     }
 }
@@ -135,4 +142,82 @@ fn dock_tones_match_the_cartridge_contract() {
     assert_eq!((locked.0, locked.2), (0, 5));
     assert_eq!((open.0, open.2), (1, 0));
     assert_eq!(*port.sounds.borrow(), [(1, 950, 0xa2), (3, 1790, 0xa2)]);
+}
+
+// Observe the last tile sent to the LCD, then press A on that same game instance.
+// Do not ask the gate under test whether it thinks the door is open.
+fn check_door(world: &World, room: u8, door: &[u8], power: u8) -> bool {
+    let (x, y, tile) = (door[1], door[2], door[3]);
+    let target = world.data[3 + usize::from(door[6]) * 82 + 11];
+    let port = Port::default();
+    port.watch.set(0x9800 + u16::from(y) * 32 + u16::from(x));
+    let mut screen = Screen::new(&port, &[]);
+    let (mut file, _) = screen.open_save(2);
+    let mut game = Room::new(world);
+    game.restore([room, x, y, power, power, 0]);
+    assert_eq!((game.save_id(), game.player), (room, Cell(x, y)));
+    game.draw(&mut screen);
+    port.buttons.set(A);
+    screen.present();
+    let drawn = port.tile.get().expect("missing door tile");
+    assert!(drawn == tile || drawn == tile + 1);
+    let open = drawn == tile + 1;
+    port.update.set(1);
+    game.step(&mut screen, &mut file);
+    assert_eq!(
+        // Entry resets the clock even when the destination is this same room.
+        (game.save_id(), game.clock(), game.hits),
+        if open { (target, 0, 0) } else { (room, 1, 0) },
+        "room {room} door ({x}, {y}) to {target}, power {power}, tile {drawn}"
+    );
+    open
+}
+
+#[test]
+fn every_door_draws_its_actual_entry_state() {
+    let mut world = world();
+    let mut doors = 0;
+    for i in 0..usize::from(world.data[0]) {
+        let record = 3 + i * 82;
+        let room = world.data[record + 11];
+        for slot in 0..8 {
+            let start = record + 2 + slot * 10;
+            if world.data[start] != 1 {
+                continue;
+            }
+            doors += 1;
+            let masks = [world.data[start + 4], world.data[start + 5]];
+            // Neutral masks expose custom gates hidden by the original world.
+            for values in [masks, [0, 0]] {
+                world.data[start + 4..start + 6].copy_from_slice(&values);
+                for power in 0..=u8::MAX {
+                    check_door(&world, room, &world.data[start..start + 10], power);
+                }
+            }
+            world.data[start + 4..start + 6].copy_from_slice(&masks);
+        }
+    }
+    assert!(doors > 0);
+}
+
+#[cfg(feature = "dock")]
+#[test]
+fn dock_gate_follows_both_room_ids() {
+    let mut world = world();
+    let door = 3 + 2 + 4 * 10;
+    assert_eq!(&world.data[door..door + 7], &[1, 17, 9, 8, 3, 252, 1]);
+    world.data[door + 4..door + 6].fill(0);
+    // Change only the permanent IDs. Runtime indices and gate masks stay identical.
+    for (from, to) in [(0, 1), (42, 1), (0, 43)] {
+        world.data[3 + 11] = from;
+        world.data[3 + 82 + 11] = to;
+        for power in 0..=u8::MAX {
+            let open = check_door(&world, from, &world.data[door..door + 10], power);
+            assert_eq!(
+                open,
+                (from, to) != (0, 1) || power & 9 == 1,
+                "{from} to {to}, power {power}"
+            );
+        }
+    }
 }

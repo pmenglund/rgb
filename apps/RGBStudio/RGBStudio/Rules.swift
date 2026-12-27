@@ -6,12 +6,27 @@ import SwiftUI
 enum RuleFunction: String, CaseIterable {
   case requirement, interaction
 
+  static func primary(for kind: String) -> RuleFunction {
+    kind == "door" ? .requirement : .interaction
+  }
+
+  // Pocket hands off the last link when the player does not pick a symbol.
+  static func links(for kind: String) -> [SourceLink] {
+    let preferred = primary(for: kind)
+    return (allCases.filter { $0 != preferred } + [preferred]).map(\.link)
+  }
+
   static let guide = """
     relay-rules starter API. RoomId(u8) is a stable save ID. Flags(u8) is a lamp mask.
     all_on(mask).and(all_off(other)).allows(before) tests the pre-interaction flags.
     grant(flags), toggle(flags), enter(destination) and Change::Finish select one change.
     change.flags_after(before) predicts the result. Page(0) means no dialogue.
-    on(Interact).when(condition).then(change.say(page).play(effect)).otherwise(say(page).silent())
+    Change door conditions in requirement so drawing and A agree. Use the project's signatures.
+    When requirement takes a RoomId, match both permanent IDs. For example, from 8 to 9:
+    room == RoomId(8) && matches!(actor.role, Role::Door(_, RoomId(9)))
+    Rename _room to room when using it. Keep the supplied gate in interaction.
+    Earlier starters use on(Interact).when(requirement(actor)) to construct the gate.
+    gate.then(change.say(page).play(effect)).otherwise(say(page).silent())
     """
 
   var link: SourceLink {
@@ -71,14 +86,21 @@ struct RuleSelection: Identifiable {
   let revision: UInt64
   let room, slot, roomID: Int
   let roomName: String
+  let targetID: Int?
   let actor: Level.Actor
   let fields: RuleFields
   var title: String {
     let name = RuleFields.name(actor.kind)
     return "\(roomName) · \(name) (\(actor.x), \(actor.y))"
   }
+  var route: String? {
+    guard let targetID else { return nil }
+    return "\(roomName) (ID \(roomID)) → \(actor.target) (ID \(targetID))"
+  }
   var context: String {
-    "\(title), room ID \(roomID), object \(slot + 1). Lamp 1 is bit 0. need = \(fields.need), give = \(fields.give). \(fields.summary(actor.kind))."
+    let destination = targetID.map { ", target room ID \($0)" } ?? ""
+    return
+      "\(title), room ID \(roomID)\(destination), object \(slot + 1). Lamp 1 is bit 0. need = \(fields.need), give = \(fields.give). \(fields.summary(actor.kind))."
   }
 }
 
@@ -88,9 +110,14 @@ extension Project {
   }
   var ruleSelection: RuleSelection? {
     guard hasRules, let level, let actor, let fields = RuleFields(actor) else { return nil }
+    var targetID: Int?
+    if actor.kind == "door", let rooms = world?.rooms {
+      let matches = rooms.indices.filter { rooms[$0].name == actor.target }
+      if matches.count == 1, let i = matches.first { targetID = rooms[i].id ?? i }
+    }
     return RuleSelection(
       epoch: epoch, revision: revision, room: room, slot: slot, roomID: level.id ?? room,
-      roomName: level.name ?? "Room", actor: actor, fields: fields)
+      roomName: level.name ?? "Room", targetID: targetID, actor: actor, fields: fields)
   }
 
   func withRuleCapture(_ packet: Evidence, for selection: RuleSelection?) -> Evidence {
@@ -169,7 +196,10 @@ extension Project {
     }
   }
 
-  func showRule(_ function: RuleFunction) {
+  var primaryRule: RuleFunction { RuleFunction.primary(for: actor?.kind ?? "") }
+
+  func showRule(_ choice: RuleFunction? = nil) {
+    let function = choice ?? primaryRule
     section = .code
     source = rulesFile
     selectedLink = function.link
@@ -193,6 +223,10 @@ struct RuleInspector: View {
       Text("Interaction settings").font(.headline)
       Text(selection.fields.summary(selection.actor.kind)).font(.callout)
       Button("Edit This Object…") { editing = selection }
+      Button(selection.actor.kind == "door" ? "Open Door Requirement" : "Open Interaction") {
+        project.showRule()
+      }
+      .help("Open the shared Rust function for this object.")
       GroupBox("Ask Codex") {
         VStack(alignment: .leading, spacing: 6) {
           Button("This Placement Only…") { project.askInteraction(selection) }
