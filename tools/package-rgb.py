@@ -68,7 +68,7 @@ def inputs(mac):
     yield f"{game}/templates/relay-rules/src/rules.rs"
     yield f"{game}/templates/relay-rules/lens.patch"
     yield f"{game}/templates/relay-rules/rules.md"
-    for name in ("Cargo.toml", "Cargo.lock", "quest.rs"):
+    for name in ("Cargo.toml", "Cargo.lock", "quest.rs", "dock.patch"):
         yield f"{game}/templates/relay-rules/host/{name}"
     if mac:
         # The session build script binds the app and observer to a common source digest.

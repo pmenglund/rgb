@@ -101,7 +101,7 @@ extension Project {
       let value = text(path)
       let lines = value.components(separatedBy: "\n")
       let shared = path == rulesFile && hasRules
-      let fallback = shared ? RuleFunction.interaction.link.anchor : "fn drone("
+      let fallback = shared ? primaryRule.link.anchor : "fn drone("
       let anchor = selectedLink.flatMap { $0.file == path ? $0.anchor : nil } ?? fallback
       let area: Range<Int>
       if shared {

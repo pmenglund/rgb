@@ -1,15 +1,17 @@
 //! The original relay rules, shared with the map compiler through object records.
 use super::*;
 
-pub(super) fn powered(obj: &[u8; 10], power: u8) -> bool {
-    power & obj[4] == obj[4] && (!matches!(obj[0], DOOR | BEACON) || power & obj[5] == 0)
-}
-
 impl Room<'_> {
+    // Both drawing and activation come here. Use self.save_id() for room-specific gates.
+    pub(super) fn powered(&self, obj: &[u8; 10]) -> bool {
+        self.power & obj[4] == obj[4]
+            && (!matches!(obj[0], DOOR | BEACON) || self.power & obj[5] == 0)
+    }
+
     #[inline(always)]
     pub(super) fn interact(&mut self, obj: &[u8; 10], screen: &mut Screen<impl FrameIo + GameIo>) {
         let kind = obj[0];
-        let ready = powered(obj, self.power);
+        let ready = self.powered(obj);
         if ready {
             match kind {
                 DOOR => self.enter(obj[6]),

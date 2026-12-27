@@ -13,6 +13,7 @@ rgb-hal = {path = "../crates/rgb-hal"}
 
 [features]
 chime = []
+dock = []
 
 [[test]]
 name = "quest"

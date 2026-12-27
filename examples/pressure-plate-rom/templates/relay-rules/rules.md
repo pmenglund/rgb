@@ -4,6 +4,23 @@ This is the opt-in `relay-rules` starter. The standard relay walkthrough below a
 
 A rule checks its condition against the state before the button press. Choose one transition, one page chain and one sound or silence. `Page(0)` skips dialogue. The gate condition also determines whether a door looks open. Adding `enter(Page(1))` by mistake makes the Rust compiler point at the invalid destination. A missing door target in Studio reports the room, object and field.
 
+### Give one route an extra condition
+
+In Studio, select the lift at (17, 9) in Dock and choose **Open Door Requirement**. The inspector shows Dock (ID 0) → Intake (ID 1). Edit `requirement` in `src/rules.rs` to change both the door tile and what happens when the player presses A. Keep the supplied `gate` in `interaction` for the success and denial responses.
+
+The example in `host/dock.patch` requires lamp 1 on and lamp 4 off in addition to the placement settings. It matches the two permanent room IDs. The first field of `Role::Door` is the runtime destination used by `enter`. The second is the destination's stable ID. Doors with the same source and destination share this condition. Use **Edit This Object** for the individual lamp settings.
+
+The original Dock already satisfies these constraints whenever it opens. To expose the difference, the host test clears the masks in memory and repeats the test with each room ID changed. The saved world stays intact.
+
+```sh
+rgb build
+patch -p1 < host/dock.patch
+cargo test --locked --offline --manifest-path host/Cargo.toml --features dock
+patch -R -p1 < host/dock.patch
+```
+
+After editing a door, run `rgb build` and `cargo test --locked --offline --manifest-path host/Cargo.toml every_door_draws_its_actual_entry_state`. This checks the last tile drawn and the actual destination after A for every door, with all 256 lamp combinations, first with the authored masks and then with both masks cleared.
+
 ### Try a chime for the Lens keeper
 
 Start with an unedited game. Build once to compile the world. The host tests run the real game with a recording controller and sound port.

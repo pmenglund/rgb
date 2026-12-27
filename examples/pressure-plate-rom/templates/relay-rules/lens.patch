@@ -1,19 +1,19 @@
 --- a/src/rules.rs
 +++ b/src/rules.rs
-@@ -16,17 +16,28 @@
- pub(super) fn requirement(actor: Actor) -> Condition {
+@@ -17,7 +17,7 @@
      all_on(actor.required).and(all_off(actor.forbidden))
  }
 
--pub(super) fn interaction(actor: Actor, _room: RoomId, _before: Flags) -> Rule {
-+pub(super) fn interaction(actor: Actor, room: RoomId, before: Flags) -> Rule {
+-pub(super) fn interaction(actor: Actor, _room: RoomId, _before: Flags, gate: Guard) -> Rule {
++pub(super) fn interaction(actor: Actor, room: RoomId, before: Flags, gate: Guard) -> Rule {
      let change = match actor.role {
          Role::Keeper(reward) => grant(reward),
-         Role::Door(destination) => enter(destination),
-         Role::Switch(lamps) => toggle(lamps),
+         Role::Door(destination, _target) => enter(destination),
+@@ -25,6 +25,17 @@
          Role::Pickup(item) => grant(item),
          Role::Beacon => Change::Finish,
      };
+-    gate.then(change.say(actor.success).play(CONFIRM))
 +    const LENS_ROOM: RoomId = RoomId(8);
 +    const LENS: Flags = Flags(1 << 5);
 +    const CHIME: Effect = Effect {
@@ -25,9 +25,6 @@
 +        && all_off(LENS).allows(before)
 +        && all_on(LENS).allows(change.flags_after(before));
 +    let sound = if received_lens { CHIME } else { CONFIRM };
-     on(Interact)
-         .when(requirement(actor))
--        .then(change.say(actor.success).play(CONFIRM))
-+        .then(change.say(actor.success).play(sound))
++    gate.then(change.say(actor.success).play(sound))
          .otherwise(say(actor.locked).play(DENIED))
  }

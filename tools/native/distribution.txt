@@ -128,6 +128,7 @@ examples/pressure-plate-rom/templates/platformer.test.json
 examples/pressure-plate-rom/templates/player.png
 examples/pressure-plate-rom/templates/relay-rules/host/Cargo.lock
 examples/pressure-plate-rom/templates/relay-rules/host/Cargo.toml
+examples/pressure-plate-rom/templates/relay-rules/host/dock.patch
 examples/pressure-plate-rom/templates/relay-rules/host/quest.rs
 examples/pressure-plate-rom/templates/relay-rules/lens.patch
 examples/pressure-plate-rom/templates/relay-rules/rules.md

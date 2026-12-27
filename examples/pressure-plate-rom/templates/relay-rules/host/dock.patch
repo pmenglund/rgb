@@ -1,0 +1,19 @@
+--- a/src/rules.rs
++++ b/src/rules.rs
+@@ -13,8 +13,14 @@
+     ..CONFIRM
+ };
+
+-pub(super) fn requirement(actor: Actor, _room: RoomId) -> Condition {
+-    all_on(actor.required).and(all_off(actor.forbidden))
++pub(super) fn requirement(actor: Actor, room: RoomId) -> Condition {
++    let base = all_on(actor.required).and(all_off(actor.forbidden));
++    // Dock to Intake, even after reordering rooms or changing the lamp settings.
++    if room == RoomId(0) && matches!(actor.role, Role::Door(_, RoomId(1))) {
++        base.and(all_on(Flags(1))).and(all_off(Flags(8)))
++    } else {
++        base
++    }
+ }
+
+ pub(super) fn interaction(actor: Actor, _room: RoomId, _before: Flags, gate: Guard) -> Rule {

@@ -1,6 +1,6 @@
 //! Behavior for this game. Edit placement, requirements and text in Studio.
 use super::{Actor, Role, RoomId};
-use rgb_game::rules::{Event::Interact, *};
+use rgb_game::rules::*;
 use rgb_game::Effect;
 
 const CONFIRM: Effect = Effect {
@@ -13,20 +13,18 @@ const DENIED: Effect = Effect {
     ..CONFIRM
 };
 
-pub(super) fn requirement(actor: Actor) -> Condition {
+pub(super) fn requirement(actor: Actor, _room: RoomId) -> Condition {
     all_on(actor.required).and(all_off(actor.forbidden))
 }
 
-pub(super) fn interaction(actor: Actor, _room: RoomId, _before: Flags) -> Rule {
+pub(super) fn interaction(actor: Actor, _room: RoomId, _before: Flags, gate: Guard) -> Rule {
     let change = match actor.role {
         Role::Keeper(reward) => grant(reward),
-        Role::Door(destination) => enter(destination),
+        Role::Door(destination, _target) => enter(destination),
         Role::Switch(lamps) => toggle(lamps),
         Role::Pickup(item) => grant(item),
         Role::Beacon => Change::Finish,
     };
-    on(Interact)
-        .when(requirement(actor))
-        .then(change.say(actor.success).play(CONFIRM))
+    gate.then(change.say(actor.success).play(CONFIRM))
         .otherwise(say(actor.locked).play(DENIED))
 }
