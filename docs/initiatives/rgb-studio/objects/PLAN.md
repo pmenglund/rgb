@@ -4,10 +4,10 @@
 | --- | --- |
 | Status | Draft for review |
 | Author | Codex |
-| Created and updated | 2026-12-28 UTC |
+| Created and updated | 2026-12-28 UTC · revised for folders, Code and sprite sheets |
 | Accepted by | Pending |
 | Accepted on | Pending |
-| Source | Standalone request for reusable player, mob and item objects in the left sidebar, followed by the owner’s GB Studio Game World reference and [documentation](https://www.gbstudio.dev/docs/) |
+| Source | Standalone request for reusable player, mob and item objects in the left sidebar, followed by the owner’s GB Studio Game World reference and [documentation](https://www.gbstudio.dev/docs/). The owner requested folders for Rooms and Objects, the label Code and support for sprite sheets in Sprites. |
 | Baseline | `26b316b` · [Planning record](../../../journal/OBJ00/PROGRESS.md) |
 
 **Create a Power Cell once, drop it into two rooms and edit both from the sidebar.** The author can still give the cell in Intake its own message. The library belongs to the game. An **object** defines what something is and how it behaves. An **instance** records where it appears and what is different there.
@@ -18,7 +18,7 @@ Use the [GameMaker object and instance model](https://manual.gamemaker.io/lts/en
 
 ## The first five minutes
 
-1. In **New Game → Objects**, expand **Objects** in the left sidebar and choose **+ → Pickup**. Name it **Power Cell**, select its two tile states, choose lamp 1 as its reward and enter `POWER CELL` as the message. The new row has zero uses.
+1. In **New Game → Objects**, expand **Objects → Items** in the left sidebar and choose **+ → Pickup**. Name it **Power Cell**, select **Sprites → Station → Cell** for its two tile states, choose lamp 1 as its reward and enter `POWER CELL` as the message. The new row has zero uses.
 2. Drag it onto an open tile in Dock. Switch to Intake and place another using **Place in Room**, arrow keys and Space. The row now shows two uses. Press Escape to cancel placement. Selecting a row alone never changes the map.
 3. Click the Intake cell and override its message with `BACKUP CELL`. Choose **Edit Object**, change the shared message to `CELL FOUND` and review **1 instance changes · 1 keeps its override**. Dock changes. Intake retains its message.
 4. Save, reopen and press A on each item in play. Verify the two messages. Choose **Reset Field** in Intake and see both use `CELL FOUND`. Undo restores the override. Moving or removing either placement leaves the other alone.
@@ -35,51 +35,80 @@ GB Studio’s [prefabs](https://www.gbstudio.dev/docs/project-editor/prefabs/) a
 
 Make Unique gives the selected placement independent defaults. Art and Rust references remain shared and the inspector lists their uses. This achieves the useful part of unpacking while keeping every ordinary placement linked. For v2 projects the copy workflow below is the entry point.
 
+## Organizing 100+ objects and rooms
+
+Ship **nested folders in both Rooms and Objects** with the first playable library. Use the same native outline controls in each section. The author can choose their own structure, from a flat list to **Rooms → Station → Intake** and **Objects → Items → Power Cell**.
+
+- **Organize.** Create an empty folder at the root or inside another folder. Create items directly in the selected folder. Rename inline. Drag one or several items or an entire folder, or choose **Move to…** from the keyboard. Offer the section root as a destination. Prevent cycles, duplicate sibling folder names and moves across sections. **Remove Folder** moves children to the parent and preserves all content. Resolve name conflicts before changing anything. Each action has one undo step.
+- **Find.** Search names, roles and folder paths across collapsed branches. Show matching paths and distinguish definitions from room instances. Selecting a match opens the right target. Clearing search restores the previous expansion and scroll position. **Reveal in Objects** or **Reveal in Rooms** opens the selected path explicitly. Use arrow keys to navigate and expand branches, Return to open and Escape to clear search.
+- **Keep counts meaningful.** A folder counts all descendant definitions or rooms once, including unused objects. A definition shows its number of placements. Room children are actual instances. Keep these counts distinct from the eight slots available in a room. Use a lazy outline with a per-draft index for paths and usages so search and expansion need no per-row helper calls.
+- **Keep play unchanged.** A folder move never renames a game entity, moves a file or changes a room's entry point, save ID, door links, build order or position on the World canvas. Moving a room card leaves its folder intact. Dropping an object onto a room canvas places an instance. Moving it inside the outline only changes organization.
+
 ## One selection across the world, room and inspector
 
 The most useful idea in the GB Studio reference is seeing **where an object lives, what it does and what it connects to** at the same time. Use RGB's existing term **Room** for a scene. Keep a single window. World and Room are two zoom levels of the same project.
 
 ```text
 PROJECT               WORLD  /  ROOM                   INSPECTOR
-▾ Rooms               Dock               2 / 8 slots   Power Cell · Instance
-  ▸ Dock              ┌────────────────────────┐       Intake   X 6   Y 9
-  ▾ Intake            │ P ◆                Door├──┐    Edit Object · 2 uses
-      Player start    └────────────────────────┘  │
-      Power Cell                                  │    Sprite     Tiles 12–13
-      Sentry          Intake             3 / 8 slots   Reward     Lamp 1  Inherited
-      Return door     ┌────────────────────────┐  │
+  Search project      Dock               2 / 8 slots   Power Cell · Instance
+▾ Rooms           +   ┌────────────────────────┐       Intake   X 6   Y 9
+  ▸ Harbor        1   │ P ◆                Door├──┐    Edit Object · 2 uses
+  ▾ Station       1   └────────────────────────┘  │
+    ▾ Intake                                      │    Sprite     Station › Cell
+        Power Cell    Intake             3 / 8 slots   Reward     Lamp 1  Inherited
+        Sentry        ┌────────────────────────┐  │
 ▾ Objects         +   │ P ◆      S ┄ ┄         │  │    Interact
-    Player        2   │ ↑                      │  │      Grant Lamp 1
-    Sentry        1   │ └──────────────────────┼──┘      Display BACKUP CELL
-    Power Cell    2   └────────────────────────┘         Override · Reset
-    Door          2
-▸ Scripts             Links   Collision   Fit          Open Rust   Show Uses
+  ▸ Characters    1   │ ↑                      │  │      Grant Lamp 1
+  ▸ Mobs          1   │ └──────────────────────┼──┘      Display BACKUP CELL
+  ▾ Items         1   └────────────────────────┘         Override · Reset
+      Power Cell  2
+  ▸ Doors         1   Links   Collision   Fit          Open Code   Show Uses
+▾ Sprites         +
+  ▾ Station
+      Walk        4
+      Sentry      2
+      Cell        2
+▸ Code
 ▸ Variables
-▸ Source
+  Dialogue Review
+  Cartridge
 ```
 
-The sketch shows the selected outbound link. Player counts room starts. Other rows count placements. The room counter excludes the player. Selecting a library entry highlights all its uses. Selecting a room child, sprite or search result picks exactly one placement. **Show Uses** and Back preserve the author's location.
+This small example shows one definition under Items and two uses of Power Cell. The Player definition counts room starts. The room counter excludes the player. Numbers under Sprites count frames. Selecting an object highlights all its uses. Selecting a room child or an actor on the map picks exactly one placement. **Show Uses** and Back preserve the author's location.
 
 | Bring over from the screenshot | RGB behavior |
 | --- | --- |
-| [Grouped navigation](https://www.gbstudio.dev/docs/project-editor/navigator/) and search | Expand rooms to see their instances. Search rooms, objects, scripts and variables by name. Show a room breadcrumb on repeated names. Folders organize the outline without changing build order. Keep raw Rust files under Source. |
+| [Grouped navigation](https://www.gbstudio.dev/docs/project-editor/navigator/) and search | Expand rooms to see their instances. Search rooms, objects, sheets, sprites, code and variables by name. Show folder paths in results. Group Rust files, functions and their callers under **Code**. Keep **Dialogue Review** separate. |
 | [Connected rooms](https://www.gbstudio.dev/docs/project-editor/scenes/) | Pan, zoom, fit and open any room. Click empty space to inspect project settings. Mark the starting room separately from each room’s entry point. Draw directed links from doors to destination starts. Choose a link to inspect its source door, gate and destination. Show selected links first in dense worlds. Offer the same destinations as a keyboard list. Moving a room card arranges the view. **Change Destination** edits gameplay separately. |
 | Room tools and [limits](https://www.gbstudio.dev/docs/project-editor/scenes/limits/) | Add Place and Erase alongside Select and Paint. Erase previews the affected layer and placement. Toggle collision, patrol bounds, starts and links. Show occupied slots out of eight on each thumbnail. Keep measured sprite peaks in [Cartridge](../../../../apps/RGBStudio/RGBStudio/Budget.swift) with their run and frame. A pickup drawn as a tile occupies a slot without consuming a hardware sprite. |
 | [Actor inspector](https://www.gbstudio.dev/docs/project-editor/actors/) | Edit tile X/Y alongside a [sprite preview](https://www.gbstudio.dev/docs/assets/sprites/) with dimensions, frames and art uses. Show movement and animation timing separately. Describe the actual collision response. Pin a selection for comparison. Offer facing, collision groups or screen-fixed actors only when a template implements and tests them. |
 | [Event tabs](https://www.gbstudio.dev/docs/scripting/) and dialogue | Show applicable Create, Update, Interact and Collision tabs. For a supported interaction show the requirement, success action, dialogue pages, sound and locked branch in play order. Preview the 32-character pages and game font. Each editable field shows its scope. Custom Rust gets a source link and an unknown behavior label when an accurate summary is unavailable. |
 | [Dialogue Review](https://www.gbstudio.dev/docs/project-editor/) | Search messages across rooms. Show a shared success or locked message once, list its uses and show each local override separately. Jump to the right field in the inspector. Show both authored text and expanded cartridge page cost. |
-| [Scripts](https://www.gbstudio.dev/docs/scripting/custom-scripts/) and [Variables](https://www.gbstudio.dev/docs/scripting/script-glossary/variables/) | List verified Rust handlers and callers. Give the eight lamp bits readable labels and link to known readers and writers. For example, follow a pickup grant to a door that requires it. A door's forbidden mask is a read. A switch toggles a bit. A pickup grants it. Distinguish a captured value from the authored condition. |
+| [Code](https://www.gbstudio.dev/docs/scripting/custom-scripts/) and [Variables](https://www.gbstudio.dev/docs/scripting/script-glossary/variables/) | List verified Rust handlers and callers. Give the eight lamp bits readable labels and link to known readers and writers. For example, follow a pickup grant to a door that requires it. A door's forbidden mask is a read. A switch toggles a bit. A pickup grants it. Distinguish a captured value from the authored condition. |
 | [Debugging](https://www.gbstudio.dev/docs/debugger/) in context | Link build errors and test failures to the affected room and instance. Keep Play & Inspect in Pocket. Return with the selected frame and observed values beside the authoring fields. Let authors watch a published flag across recorded frames. Mark missing samples. Keep this view read-only. |
 
 **Second demonstration.** Select the Dock door on the world map and require Lamp 1. Name the flag **Auxiliary Power**. Find the Dock writer through Variables and follow it to the Dock cell. In play the door denies entry before collection and opens after the cell grants power. Enter Intake, inspect the second cell's local message and return from Pocket to that instance. Changing the flag's display name must leave both masks untouched.
 
 ## How the editor should feel
 
-- **Browse.** Put a collapsible, scrollable Objects group between Project and Source in [Workspace.swift](../../../../apps/RGBStudio/RGBStudio/Workspace.swift). Filter by name or role. A click selects the definition in the inspector while keeping the canvas visible. Double-click or Return opens its editor in the center. Back returns to the same room, zoom and selection. Show thumbnails and accessible names.
+- **Browse.** In [Workspace.swift](../../../../apps/RGBStudio/RGBStudio/Workspace.swift) order the main groups **Rooms → Objects → Sprites → Code**. Keep Cartridge accessible. Filter by name or role. A click selects the definition in the inspector while keeping the canvas visible. Double-click or Return opens its editor in the center. Back returns to the same room, zoom and selection. Show thumbnails and accessible names.
 - **Create and organize.** Offer New, Rename, Duplicate and Delete from the keyboard and context menu. Duplicate gives an object independent defaults and no uses. It retains links to the same artwork and Rust handlers. Show their full usage before editing either. Block deleting a used definition and link to its uses. Duplicating a room instance instead places a new use of the same object with its own copy of the local overrides. Keep each operation in one undo group.
 - **Place.** Preview the sprite, occupied cells and patrol path under the cursor. Reject walls, occupied cells, locked layers, invalid paths and a ninth placement with a reason at the affected cell. Use the same validation for pointer, keyboard and proposed edits. Repeat placement only while Place is active. Show a distinct player start marker.
 - **Edit.** Keep **This Instance** and **Edit Object** visibly distinct. Position always belongs to the placement. Show each field's source and a per-field reset. For multi-selection expose common fields, mark mixed values, allow pinning for comparison and write only touched fields. Preview affected rooms, skipped overrides and any wider art or Rust scope before applying shared changes.
 - **Follow behavior.** Show only events the template provides, with links to their Rust handlers, callers and uses. A pickup can open the shared interaction rule. A sentry can open movement and collision. A missing or ambiguous handler gets an explanation. Opening a game runs no project code. All manual work functions offline.
+
+## Sprites and sprite sheets
+
+Keep the existing [Sprites section](../../../../apps/RGBStudio/RGBStudio/Project.swift) and [pixel editor](../../../../apps/RGBStudio/RGBStudio/Canvas.swift). Add a searchable library above the frame level. A **sheet** groups artwork from one image. A **sprite** names an ordered selection of cells on that sheet. An **object** chooses a compatible sprite and supplies the behavior. Two objects may look identical and grant different rewards. A sprite row opens its art. Only an object can be placed in a room.
+
+1. **Sprites → + → Import PNG Sheet…** accepts a strip or a multirow grid. Show the image dimensions, numbered 8×8 cells and RGB's four-shade preview. Support a single frame too. Use [GB Studio’s frame and animation workflow](https://www.gbstudio.dev/docs/assets/sprites/) as inspiration. Start with RGB's native cell size. Defer composite actors and arbitrary frame sizes.
+2. **Select and name.** Pick cells in order by mouse or keyboard. Scrub, reorder and preview before committing. For a 32×16 sheet called **Station**, select the top row as **Walk**, then the two lower pairs as **Sentry** and **Cell**. Label the pickup states **Unlit** and **Lit**. Show a state toggle for the pickup and playback with timing for a walk. The starter includes these sprites so making the first object never requires an external image.
+3. **Assign.** In the object inspector pick **Sprite → Station → Cell** with a thumbnail and both states. **Edit Sprite** opens the same selection in Sprites. **Show Uses** lists every referencing definition and its room placements. Reassigning a definition changes its appearance across its instances. Editing shared pixels affects every consumer, including terrain. Show this scope before applying. Offer **Make Sprite Unique** only when a compatible free range exists.
+4. **Reimport…** lets the author pick a new PNG explicitly. Match by saved cell coordinates and preserve sprite IDs, frame order and object bindings. Show changed frames, local pixel edits at risk and affected uses. Require remapping if the grid changes. Cancel leaves the draft intact. Each accepted import, reimport or reassignment is a single undoable edit saved with the rest of the draft.
+
+**Runtime mapping.** Keep the existing 72 art tiles. Pack chosen cells in the requested order into a compatible range. For a pickup, reserve two consecutive tiles within 0–31, such as 12–13. The player uses 1–4 frames at 32–35 with 1–32 ticks per frame. Sentries share 36–37 with the existing animation cadence. Patrol speed is independent. Show the destination, any sharing and remaining compatible space before applying. Protect terrain, font, interface and reserved art using the starter's declared layout and actual uses. Never infer free space from a blank tile. Reject incompatible counts or exhausted ranges with an explanation. Distinct graphics per sentry would need a runtime change.
+
+**Import boundary.** Send bounded bytes to the author helper. Check PNG size, static format, dimensions, cell alignment and decoded memory limits before allocating the pixel grid. Reuse [the bounded opaque PNG reader](../../../../tools/rom/src/lib.rs) and [the compiler’s shade conversion](../../../../tools/rom/src/assets.rs). For the first release reject non-opaque input with instructions to flatten it. Preview shade zero as transparent on hardware sprites and as a visible shade on background tiles. Keep importing separate from building. Retain selected cells only, with unused cells shown as empty in the saved grid. Reopen the source PNG explicitly to add more cells. Builds and existing selections must work without it.
 
 ## What each object can do
 
@@ -92,7 +121,7 @@ The sketch shows the selected outbound link. Player counts room starts. Other ro
 
 The first release offers named objects built from supported behaviors. A designer can create many different pickups and sentries. New mechanics stay in ordinary Rust. A new handler needs a declared template binding before Studio can expose its fields. The current rules support one state change per branch with optional text and sound.
 
-**Next runtime candidate.** GB Studio’s [triggers](https://www.gbstudio.dev/docs/project-editor/triggers/) suggest reusable invisible areas for doors or encounter zones. Model a rectangle with Enter and Leave events as a future object behavior. RGB’s existing single-cell switch requires interaction in Relay. Before adding an area tool, specify edge transitions, overlap order, spawn inside a region, room changes, reset and storage cost. Prove one entry, no repeats while standing still and one exit. Leave screen pinning, new collision groups, free-form scripts, new save types, dynamic spawning and object inheritance for separate decisions.
+**Next runtime candidate.** GB Studio’s [triggers](https://www.gbstudio.dev/docs/project-editor/triggers/) suggest reusable invisible areas for doors or encounter zones. Model a rectangle with Enter and Leave events as a future object behavior. RGB’s existing single-cell switch requires interaction in Relay. Before adding an area tool, specify edge transitions, overlap order, spawn inside a region, room changes, reset and storage cost. Prove one entry, no repeats while standing still and one exit. Leave screen pinning, new collision groups, arbitrary event sequences, new save types, dynamic spawning and object inheritance for separate decisions.
 
 ## Storage and compatibility
 
@@ -102,13 +131,16 @@ The current [compiler](../../../../tools/rom/src/studio.rs) checks exact fields.
 
 | Authored record | Contract |
 | --- | --- |
-| Object | Permanent project-local ID, unique display name, supported behavior, art reference and typed defaults. Reuse existing tile storage. The template maps behaviors to Rust symbols and declares allowed overrides, ranges and required fields. |
+| Sheet and sprite | Store stable IDs and names in v3. A sheet records its grid dimensions. Each sprite records its sheet ID, role, ordered source cells and assigned tile range. Keep normalized pixels once in the existing art array. The source PNG stays external. Store no absolute path. Validate references and prevent deletion of used art. |
+| Object | Permanent project-local ID, unique display name, supported behavior, sprite ID and typed defaults. The template maps behaviors to Rust symbols and declares allowed overrides, ranges and required fields. |
 | Instance | Permanent project-local ID, object ID, tile coordinates and sparse overrides. Absence means inherit. An explicit value equal to today's default remains pinned until reset. |
 | Room | Keep the stable room ID, ordered placements, terrain and player spawn. A spawn refers to the sole player through the world. Store door destinations by room ID and resolve them for the compiler. Keep room save IDs and their retirement rules separate from object and instance IDs. |
 
-**Editor-only data.** Extend [the existing settings](../../../../apps/RGBStudio/RGBStudio/Layers.swift) with a versioned, backward-compatible section for room layout, folders and optional flag labels keyed by stable IDs or bit positions. Preserve brushes and locks. Use deterministic layout and default labels without the file. Keep personal zoom, search and selection local. Layout changes participate in undo and Save. They leave the build inputs unchanged.
+**Editor-only data.** Extend [the existing settings](../../../../apps/RGBStudio/RGBStudio/Layers.swift) with a versioned, backward-compatible section for room layout, folders and optional flag labels keyed by stable IDs or bit positions. Preserve brushes and locks. Use deterministic layout and default labels without the file. Keep personal expansion, scroll, zoom, search and selection local. Layout changes participate in undo and Save. They leave the build inputs unchanged.
 
-Allocate opaque IDs once. Rename and reorder preserve references. Duplicating or placing creates a fresh ID. Resolve references in a **single Rust implementation** in `tools/rom`. Validate even unused definitions, then merge defaults and overrides, validate every effective placement and pass the ordered records to the current compiler. Return a host-only map from IDs to room and slot for that revision. Keep display names, definition and instance IDs, inheritance and editor lookup tables off the cartridge. Never edit generated binaries.
+**Folder storage.** In `.rgb-studio/settings.json`, each folder has its own ID, section, label and optional parent ID. Map each permanent room or object ID to at most one folder in its section. Keep folder labels independent of unique game names. Unassigned items appear at the root. On stale or corrupt membership keep all live items reachable exactly once and report the problem. Never overwrite unreadable or newer settings. Only offer persistent grouping where stable IDs exist.
+
+Allocate opaque IDs once. Rename and reorder preserve references. Duplicating or placing creates a fresh ID. Resolve references in a **single Rust implementation** in `tools/rom`. Validate even unused definitions and sprite ranges, then merge defaults and overrides, validate every effective placement and pass the ordered records to the current compiler. Return a host-only map from IDs to room and slot for that revision. Keep display names, definition and instance IDs, inheritance and editor lookup tables off the cartridge. Never edit generated binaries.
 
 Preserve the 128 KiB input bound, 24 banked rooms, eight ten-byte slots per room, page limits and 16 KiB map/dialogue bank. A shared message can occupy several compiled pages. Report the cost after expansion. Reject the entire edit if one affected room fails. Identify the object, instance, room and field. Show the author how to correct it. Use RGB’s actual limits throughout, including 128 expanded dialogue pages for banked worlds.
 
@@ -124,13 +156,21 @@ Each step depends on the previous one. OBJ02 is the first usable library. OBJ04 
 
 The compiler and starter owners agree on the v3 schema, behavior capabilities, ID rules and compatibility fixtures. Implement the resolver alongside [studio.rs](../../../../tools/rom/src/studio.rs). Start with a paired flat and linked two-room world using the same art, open doors between Dock and Intake, player starts and a pickup. Separately freeze the unmodified Beacon Shift route, production assets and disposable saves. Keep the existing compiler path intact for older files. From the first v3 build, block incompatible editors from writing the new format.
 
-**Exit.** Compare `tiles.bin`, `cells.bin` and `objects.bin` byte for byte for equivalent worlds. Prove a rename changes no cartridge data. Test missing references, duplicate IDs, invalid unused defaults, invalid overrides, blocked spawns, overflow after expansion and room reorder with retired IDs. Keep the last good output on failure.
+**Exit.** Compare `tiles.bin`, `cells.bin` and `objects.bin` byte for byte for equivalent worlds. Prove a rename changes no cartridge data. Test missing references, duplicate IDs, invalid unused defaults, invalid overrides, illegal sprite ranges, blocked spawns, overflow after expansion and room reorder with retired IDs. Keep the last good output on failure.
 
 ### OBJ02 · Make the two-room example playable from the sidebar
 
 The tooling owner extends [the author helper](../../../../tools/studio/src/author.rs) with a bounded, versioned query for the resolved view and operations for definitions, placements, overrides and reset. Never save the flattened view. Adapt [the generator](../../../../crates/xtask/src/starter.rs), [New Game](../../../../apps/RGBStudio/RGBStudio/Commands.swift), [native distribution](../../../../tools/native/distribution.txt) and [source packaging](../../../../tools/package-rgb.py) together, including every new compiler module. Ship a fresh, playable two-room starter with (6, 9) free in each room. Give the Power Cell a visible powered frame in this starter. The original Relay tile 13 is blank, which would hide both cells after the first grant. Leave the original tiles unchanged.
 
-The Studio owner adds searchable Rooms and Objects groups, a sprite and coordinate inspector and dialogue preview under Interact. Separate definition, placement and placement-tool selection in [Project.swift](../../../../apps/RGBStudio/RGBStudio/Project.swift). Route [canvas](../../../../apps/RGBStudio/RGBStudio/Canvas.swift) actions and [inspector edits](../../../../apps/RGBStudio/RGBStudio/Authoring.swift) through the helper. Use [ChangeSet](../../../../apps/RGBStudio/RGBStudio/Changes.swift) and [SaveTransaction](../../../../apps/RGBStudio/RGBStudio/Transaction.swift). One gesture or shared change is one undo group. Apply edits to the draft and write only on explicit Save.
+The Studio owner adds searchable, nested folders to Rooms and Objects, the Code section, a sprite and coordinate inspector and dialogue preview under Interact. Separate definition, placement and placement-tool selection in [Project.swift](../../../../apps/RGBStudio/RGBStudio/Project.swift). Route [canvas](../../../../apps/RGBStudio/RGBStudio/Canvas.swift) actions and [inspector edits](../../../../apps/RGBStudio/RGBStudio/Authoring.swift) through the helper. Use [ChangeSet](../../../../apps/RGBStudio/RGBStudio/Changes.swift) and [SaveTransaction](../../../../apps/RGBStudio/RGBStudio/Transaction.swift). One gesture or shared change is one undo group. Apply edits to the draft and write only on explicit Save.
+
+Extend the Sprites section with the sheet grid, named selections, usage links, explicit reimport and a compatible sprite picker for pickups. Add a bounded sheet operation to the Rust author helper and keep the legacy single-frame and strip operations available. Bundle Station as normalized starter art. OBJ03 enables assignment and playback checks for the player and sentries.
+
+Initialize neutral in-memory settings for Objects projects as [Project.swift](../../../../apps/RGBStudio/RGBStudio/Project.swift) already does for Layers. Opening or searching creates no files. After a first folder save, Undo and Save must restore an empty tree even though the settings file now exists. Preserve unrelated keys, brushes and locks. Include any simultaneous membership and authored changes in a single save transaction.
+
+**Sprite check.** Import a synthetic multirow PNG and select an out-of-order pair. Share it between two pickup definitions, edit one frame and verify both uses. Reimport with the same grid, then change the grid and cancel. Check undo, reopen, CLI tile bytes and emulator pixels with the source PNG removed. Verify untouched tiles and legacy frame editing. Reject malformed, oversized, animated, translucent or misaligned input, missing cells, occupied ranges and capacity overflow without partial edits.
+
+**Folder check.** Use 120 definitions, including unused entries, and 24 rooms within the 128 KiB input bound. Search for a deeply nested item in a closed branch, reveal it and move it with peers. Repeat for rooms. Rename and remove a parent, reject cycles and cross-section drops, then undo, redo and reopen. Verify selection follows IDs, every definition and room appears exactly once and links still resolve. Compare `studio.json`, world positions, build digest, compiled assets and replay before and after organizational edits. Test missing settings, first-save undo, stale membership and external conflicts. Open a handler under Code and return to the same selected instance.
 
 **Exit.** Complete the first five minutes by mouse and keyboard with Codex disconnected. Compare message pixels and reward bits in both rooms after a clean CLI rebuild. Test an explicit override equal to the old default, reset, rename, duplicate, Make Unique preserving the effective values and instance ID, delete protection, undo/redo and reopen. Reject a stale draft, disk conflict and failed save without losing unrelated edits.
 
@@ -138,13 +178,13 @@ The Studio owner adds searchable Rooms and Objects groups, a sprite and coordina
 
 The starter owner maps player animation and starts onto the existing header and room records. In the new starter, extend [the patrol calculation](../../../../examples/pressure-plate-rom/templates/relay/src/game.rs) with a bounded interval. Review the enemy record layout first. A candidate is the enemy-only interpretation of offset 4, with zero retaining the original 16-tick patrol. Preserve byte 9 of slot zero for the save ID. Keep existing games' records and movement unchanged. If the encoding is unsuitable, keep this control disabled and revisit the contract before claiming different patrols work.
 
-The editor owner exposes the remaining roles, shared art references, typed fields, event links, Apply to Object, Reset Event, mixed selection and pinning. Use the resolved data for [rule editing](../../../../apps/RGBStudio/RGBStudio/Rules.swift) and [CLI rule checks](../../../../tools/native/src/rules.rs), including mapping a failing slot back to its exact instance.
+The editor owner exposes the remaining roles, typed fields, event links, Apply to Object, Reset Event, mixed selection and pinning. Extend [animation controls](../../../../apps/RGBStudio/RGBStudio/Layers.swift) to the selected Walk sprite. Match preview and play for one and four frames at both timing limits. Replacing the Sentry pair must preview every affected sentry. Use the resolved data for [rule editing](../../../../apps/RGBStudio/RGBStudio/Rules.swift) and [CLI rule checks](../../../../tools/native/src/rules.rs), including mapping a failing slot back to its exact instance.
 
 **Exit.** Promote one instance’s message and check an inheriting second instance and a third with its own override. Undo, save and reopen. A locked or invalid recipient blocks the whole change. Move the start in just one room, restore an existing save and verify the player still works with eight occupied slots. Give one of two sentries an override and change the default. Check movement, drawing and contact on the same ticks, including clock wrap. Verify shared and independent reward bits, incorrect targets, contradictory gates, blocked patrols and the original Guards speed/reset and chest checks. Compare every door's drawing and activation across 256 lamp states with authored and cleared masks.
 
 ### OBJ04 · Connect the world map to events and variables
 
-The Studio owner adds the World canvas, shared selection, folders, link list and editor-only layout. Reuse the resolved room data and existing [layer controls](../../../../apps/RGBStudio/RGBStudio/Layers.swift). Relay uses terrain tiles 1 and 7 for walls. Layers uses a separate two-room mask. Obtain overlays from each template's real collision rules. Index scripts and flag reads and writes from declared behavior, with explicit gaps for custom code. Derive Dialogue Review from the same draft. Connect supported event summaries, typed edits and links to the same handlers. Do not execute or rewrite Rust to populate the inspector.
+The Studio owner adds the World canvas, shared selection, folder-aware room navigation, link list and editor-only layout. Reuse the resolved room data and existing [layer controls](../../../../apps/RGBStudio/RGBStudio/Layers.swift). Relay uses terrain tiles 1 and 7 for walls. Layers uses a separate two-room mask. Obtain overlays from each template's real collision rules. Index Rust handlers under Code and identify flag reads and writes from declared behavior, with explicit gaps for custom code. Derive Dialogue Review from the same draft. Connect supported event summaries, typed edits and links to the same handlers. Do not execute or rewrite Rust to populate the inspector.
 
 **Exit.** Perform the second demonstration by keyboard as far as play. Verify denial, successful entry, repeated interaction and save/restore. Review a shared two-page message and one override, then verify their page counts and display. Reject unsupported glyphs, empty middle pages, pages over 32 characters and overflow after expansion. Test a one-way link, two doors into the same room, rename, reorder, invalid destination and undo. Exercise 24 rooms and a full eight-slot room. Save and reopen a rearranged world. Compare room order, door targets, save IDs, build input digest, ROM and replay before and after layout, label and overlay changes. Removing editor settings leaves the game playable.
 

@@ -13,3 +13,11 @@
 **06:17 UTC** · Checked the conversation preview with sample project art. Changing the default updated Dock while Intake kept its override. Reset and Undo behaved as proposed. Added one pickup to two rooms. Moved the connection label clear of the second room name. These checks cover the sketch only. The original Relay tile 13 is blank, so the new starter needs a visible powered frame for the two-cell example.
 
 **06:18:53 UTC** · [Draft plan](../../initiatives/rgb-studio/objects/PLAN.md) ready for review after 900 seconds. Verified six ordered steps, 33 local links, 16 official references and two shell blocks for syntax. The existing compiler accepted both flat pickup records at the example coordinates. [Run record](run.json) contains the evidence and limits. No implementation or integration.
+
+**06:23:09 UTC** · Reopened the standalone draft to cover 100+ objects, folders in Rooms and Objects and the label Code. Check that navigation can preserve IDs, references, World layout and cartridge output. Review settings, build inputs, undo and the prior plan. Keep the accepted documents unchanged.
+
+**06:28 UTC** · The owner also requested sprite sheets. Confirmed the existing Sprites section, single-frame editor and player animation controls. Reviewed the [GB Studio sprite guide](https://www.gbstudio.dev/docs/assets/sprites/) and the existing Rust decoder and drawing rules. The same read-only planner checked both revisions. Proposed named selections from PNG sheets with explicit reimport and usage previews.
+
+**06:33 UTC** · The current v2 compiler accepted a 52,052-byte example with 24 rooms and 120 placements. Separately, the conversation preview showed 120 definitions and two rooms. Checked nested search, moves, Undo, Code, linked instances, sprite states and animation playback. The 120-definition, 24-room v3 test remains an implementation gate.
+
+**06:34:24 UTC** · Revised [plan](../../initiatives/rgb-studio/objects/PLAN.md) ready for review after 675 seconds. Verified 39 local link occurrences, six milestones with exit checks, two shell blocks for syntax and the five previous source hashes. See the [revision record](folders.json). No product changes.
