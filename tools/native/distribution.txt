@@ -61,6 +61,7 @@ crates/rgb-emulator/src/timing.rs
 crates/rgb-emulator/src/vectors.rs
 crates/rgb-emulator/src/watch.rs
 crates/rgb-game/Cargo.toml
+crates/rgb-game/src/camera.rs
 crates/rgb-game/src/lib.rs
 crates/rgb-game/src/rules.rs
 crates/rgb-hal/Cargo.toml
@@ -89,6 +90,19 @@ examples/pressure-plate-rom/templates/authoring.md
 examples/pressure-plate-rom/templates/blank.json
 examples/pressure-plate-rom/templates/blank.rs
 examples/pressure-plate-rom/templates/blank.test.json
+examples/pressure-plate-rom/templates/camera/AGENTS.md
+examples/pressure-plate-rom/templates/camera/README.md
+examples/pressure-plate-rom/templates/camera/assets/rooms/grove.json
+examples/pressure-plate-rom/templates/camera/assets/rooms/meadow.json
+examples/pressure-plate-rom/templates/camera/assets/rooms/orchard.json
+examples/pressure-plate-rom/templates/camera/assets/rooms/pond.json
+examples/pressure-plate-rom/templates/camera/assets/sprites.png
+examples/pressure-plate-rom/templates/camera/assets/tiles.png
+examples/pressure-plate-rom/templates/camera/assets/world.json
+examples/pressure-plate-rom/templates/camera/src/game.rs
+examples/pressure-plate-rom/templates/camera/src/inspect_fields.rs
+examples/pressure-plate-rom/templates/camera/src/lib.rs
+examples/pressure-plate-rom/templates/camera/tests/smoke.json
 examples/pressure-plate-rom/templates/dungeon/AGENTS.md
 examples/pressure-plate-rom/templates/dungeon/Cargo.lock
 examples/pressure-plate-rom/templates/dungeon/README.md

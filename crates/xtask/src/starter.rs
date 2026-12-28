@@ -84,7 +84,14 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
         let template = if use_rules { "relay" } else { template };
         if !matches!(
             template,
-            "top-down" | "blank" | "platformer" | "dungeon" | "relay" | "guards" | "layers"
+            "top-down"
+                | "blank"
+                | "platformer"
+                | "dungeon"
+                | "relay"
+                | "guards"
+                | "layers"
+                | "camera"
         ) {
             return Err(io::Error::new(ErrorKind::InvalidInput, "unknown template"));
         }
@@ -94,7 +101,10 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
             root.join("tools/game_test.py"),
             dest.join("tools/game_test.py"),
         )?;
-        if matches!(template, "dungeon" | "relay" | "guards" | "layers") {
+        if matches!(
+            template,
+            "dungeon" | "relay" | "guards" | "layers" | "camera"
+        ) {
             adventure(root, dest, template, objects)?;
             if template == "relay" {
                 let variant = if use_rules { "relay-rules" } else { "relay" };
@@ -148,6 +158,7 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
         let config = format!("[game]\nname = \"{name}\"\ntitle = \"{title}\"\noutput = \"{name}\"\ntarget = \"dmg\"\n");
         fs::write(dest.join("rgb.toml"), config)?;
         let controls = match template {
+            "camera" => "Hold the D-pad to explore the crossroads. Try diagonals and follow a road to the edge.",
             "layers" => "Move one square per press. Press A to use a switch or door.",
             "guards" => "Left, Up, Right and Down defeat guards A through D. Start resets the room.",
             "relay" if objects => "Walk east to the door and press A. Select saves. B resets the room or skips dialogue.",
@@ -223,6 +234,7 @@ fn adventure(root: &Path, dest: &Path, template: &str, objects: bool) -> io::Res
     for file in [
         "crates/rgb-game/Cargo.toml",
         "crates/rgb-game/src/lib.rs",
+        "crates/rgb-game/src/camera.rs",
         "crates/rgb-game/src/rules.rs",
     ] {
         fs::copy(root.join(file), dest.join(file))?;
@@ -240,7 +252,7 @@ fn adventure(root: &Path, dest: &Path, template: &str, objects: bool) -> io::Res
         src.with_file_name("dungeon").join("Cargo.lock"),
         dest.join("Cargo.lock"),
     )?;
-    if template != "dungeon" {
+    if !matches!(template, "dungeon" | "camera") {
         let path = dest.join("Cargo.toml");
         fs::write(
             &path,
@@ -283,6 +295,16 @@ fn adventure(root: &Path, dest: &Path, template: &str, objects: bool) -> io::Res
             dest.join("assets/studio.json"),
         )?;
         &[]
+    } else if template == "camera" {
+        &[
+            "assets/tiles.png",
+            "assets/sprites.png",
+            "assets/world.json",
+            "assets/rooms/grove.json",
+            "assets/rooms/pond.json",
+            "assets/rooms/meadow.json",
+            "assets/rooms/orchard.json",
+        ]
     } else if template == "layers" {
         &["assets/studio.json", "assets/collision.txt"]
     } else if template == "guards" {

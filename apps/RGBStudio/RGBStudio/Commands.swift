@@ -4,7 +4,7 @@ import SwiftUI
 @MainActor enum Tools {
   static let starters = [
     "blank", "objects", "relay", "relay-rules", "guards", "layers", "platformer", "top-down",
-    "dungeon",
+    "dungeon", "camera",
   ]
   nonisolated static func requireObjects(_ cli: URL) throws {
     let response = try? Run.execute(cli, ["studio-world-version"], limit: 64, timeout: 8)
@@ -160,7 +160,8 @@ extension StudioApp {
       panel.nameFieldStringValue = "my-game"
       let choice = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 260, height: 32))
       choice.addItems(withTitles: Tools.starters.map { $0 == "objects" ? "Objects" : $0 })
-      choice.toolTip = "Choose Objects for reusable players, sentries and items."
+      choice.toolTip =
+        "Choose Objects for reusable players, sentries and items, camera for a scrolling world or relay-rules for Rust interactions."
       choice.setAccessibilityLabel("Template")
       panel.accessoryView = choice
       guard panel.runModal() == .OK, let url = panel.url,
