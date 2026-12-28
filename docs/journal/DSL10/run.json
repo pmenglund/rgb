@@ -1,0 +1,253 @@
+{
+  "task_id": "DSL10",
+  "run_id": "DSL10-20261228T055828Z",
+  "started_at_utc": "2026-12-28T05:58:28Z",
+  "ended_at_utc": "2026-12-28T06:24:54Z",
+  "elapsed_seconds": 1586,
+  "baseline_commit": "26b316bbe74afc5be5689e4ce3609121164e771e",
+  "result_commit": "65aac81e4e9e2e23ffc2e3aab5f017ee2ac087c3",
+  "branch": "task/DSL10-rule-expectations-and-cli-discovery",
+  "agent": "Codex",
+  "model": null,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "wait_seconds": null,
+  "tokens": null,
+  "usage_source": null,
+  "cost": null,
+  "human_interventions": [],
+  "environment": {
+    "platform": "macOS 27.3.1 arm64",
+    "xcode": "27.3 (27C47)",
+    "rustc": "1.100.1 (Homebrew)",
+    "cargo": "1.100.1 (Homebrew)",
+    "python_clean_install": "3.13.15",
+    "pyboy": "2.9.0",
+    "target": "SM83. Existing external compiler tree for development, managed install with receipt in a disposable home."
+  },
+  "goal": "Test intended game behavior in the native CLI and Studio, and keep a selected native CLI discoverable across login shells.",
+  "hypotheses": [
+    "A door may look and act open under the same incorrect condition. An independent expected condition can expose this error.",
+    "An explicit executable path should survive login shell PATH changes without running alternate commands during discovery."
+  ],
+  "sources": [
+    {
+      "commit": "26b316bbe74afc5be5689e4ce3609121164e771e",
+      "path": "examples/pressure-plate-rom/templates/relay-rules/host/quest.rs",
+      "symbols": [
+        "check_door",
+        "every_door_draws_its_actual_entry_state",
+        "run",
+        "Port"
+      ],
+      "spdx": "MIT"
+    },
+    {
+      "commit": "26b316bbe74afc5be5689e4ce3609121164e771e",
+      "path": "tools/native/src/rules.rs",
+      "symbols": [
+        "check",
+        "run",
+        "failure"
+      ],
+      "spdx": "MIT"
+    }
+  ],
+  "decisions": [
+    "Keep the ordinary relay and the opt-in rule starter. Leave cases optional in tests/rules/expectations.json, separate from top-level replay files. Preserve the original report when no suite is present.",
+    "Run the game with only placement and input values in the private harness. Compare observations against the author’s cases in the CLI. Reuse the door walk and actual button press for appearance, destination and sound.",
+    "Use a versioned report so Studio can reject an incomplete success from an older CLI. Resolve the placement by stable room ID, slot and tile before opening its function.",
+    "Show executable and PATH selection. Different paths can also indicate a working user wrapper. Keep an explicit launcher override and pass it to author sessions."
+  ],
+  "commands": [
+    "git pull --ff-only origin main",
+    "sh tools/studio/build-mac.sh <new-absolute-output>",
+    "cargo xtask verify",
+    "RGB_STUDIO_TARGET_CLI=$PWD/tools/native/target/release/rgb cargo xtask verify-studio",
+    "In the workspace and tools/{native,studio,rom} run cargo fmt --all --check, cargo clippy --workspace --locked --offline --all-targets -- -D warnings and cargo test --workspace --locked --offline",
+    "rustfmt --edition 2021 --config skip_children=true --check examples/pressure-plate-rom/templates/relay-rules/host/quest.rs tools/native/src/rules/observe.rs",
+    "xcrun swift-format lint --strict apps/RGBStudio/RGBStudio/{Rules,Commands}.swift apps/RGBStudio/Tests/StudioTests.swift",
+    "tools/rgb package --source <out>",
+    "python3.13 -B tools/package-rgb.py --source <legacy-out>",
+    "python3.13 -IB .github/scripts/clean_install.py <out>/rgb-source.tar.gz",
+    "rgb new --template relay-rules --name beacon <game>",
+    "Apply lens.patch and save the README example with the first keeper period set to 1900. Run ./play --test --rules --json, rgb build, cargo test --locked --offline --manifest-path host/Cargo.toml --features chime and rgb test --compare.",
+    "rgb doctor --json --pyboy",
+    "rgb install --upgrade --prefix <disposable-copy>",
+    "git diff --check",
+    "cargo test --offline --locked --test offline -- platform_player_and_pyboy_override native_studio_commands watcher_retains_and_reaps_players (five runs from tools/native)",
+    "cargo test --locked --offline --test offline bundle_checks -- --exact (from tools/native)"
+  ],
+  "attempts_and_failures": [
+    "Fixed a local variable shadowing the executable check during compilation and corrected the lamp diagnostic uncovered by an invalid-input test.",
+    "Two full runs encountered intermittent empty exits from the simulated inspector on macOS. The player override passed three isolated reruns but a later Studio test showed the same symptom. Changed the fake Cargo step to link the existing test double once, avoiding in-place binary overwrites. Five runs of all three affected tests passed, then the full Rust suite passed with 176 enabled and four fixture-dependent tests skipped by default.",
+    "A first standalone host test ran before the sample had generated binary assets. Running rgb build first fixed the test order. The CLI rule checks passed before the build."
+  ],
+  "benchmarks": null,
+  "publication_notes": [
+    "At zero power with the original masks cleared, the unpatched Dock door both looked open and let the player enter. The new game-owned condition exposed why that was wrong for the lesson.",
+    "The Lens lesson records period 1900 for a first grant at power 3 and 1790 when power already contains the lens at 35.",
+    "A login shell can put a wrapper back ahead of a freshly installed CLI. An explicit native command worked even with spaces in its path. No author speed or productivity claims."
+  ],
+  "scope": "Local implementation and verification. Elapsed time includes overlapping work. CI, merge and cleanup are tracked separately in the PR and private integration receipt.",
+  "review": {
+    "review-qa": "Added explicit checks for the version 2 Dock failure and source selection in both variants. Added the login-shell regression using the real author environment and a shadowing older command. Rechecked both. Also cleared the twice-upgraded CLI and immutable fake inspector after repeat testing.",
+    "review-ux-specialist": "Clarified keeper starting and expected power, removed irrelevant mask text from keeper failures and added copyable shell advice. Follow-up review identified version-specific upgrade advice. The stable link is now recommended only when it resolves to the running CLI. Re-review cleared the findings.",
+    "review-security": "No actionable findings in the harness, staging and trust boundaries, explicit command selection, quoting, stable link check or test double."
+  },
+  "tests": {
+    "reference": "cargo xtask verify passed",
+    "studio": "cargo xtask verify-studio passed. Three focused Xcode tests passed with zero skips. The clean macOS installation ran two rule tests with zero skips.",
+    "rust": "Workspace and three tool crates passed on rerun. Four fixture-dependent tests are opt-in in standard Cargo runs. The Studio and clean installation gates also ran route checks including rule parity.",
+    "formatting": "Rustfmt, Clippy with warnings denied, swift-format on changed Swift and git diff --check passed.",
+    "cases": "9,216 door checks on 18 doors plus 514 observations for three example cases in each starter and the two lessons. Negative tests caught a consistent but incorrect gate, wrong denial tone, grant, and repeat tone. Studio rejected stale data and an older CLI’s incomplete pass.",
+    "sample": "Lens patch, 4 host tests, 214-step route and 23-step smoke replay with PyBoy comparison passed.",
+    "discovery": "Verified a PATH collision, a custom path containing spaces, the author environment and launch via a login shell. A disposable copy upgraded from the legacy managed CLI with the previous command intact.",
+    "clean_install": {
+      "arch": "arm64",
+      "archive": "1576bde40d44d7fc10d3d04edd236acbdbecad3f936ec5d109e056249c8aef85",
+      "checkpoints": 2,
+      "offline": true,
+      "roms": {
+        "blank": "0afe225a8c697f6e91954611c6cff88350f6aaa623a028590b1099a2a7a61b8f",
+        "dungeon": "31e1118da610d91c96acaa160a89637da8e8d3e4e8f711d821934d8236733df3",
+        "guards": "2e18b6125715fe09d8bde82e520006c965f972f3dc7863f4ca5a0a15b5fadabb",
+        "layers": "c88485e1dd79bbca0e8b097bbcaffdff48b113f2a5569583496b0245ceafa6b3",
+        "platformer": "27bc69765fa1d42616f58c308e87086e603490cf84dbc2de13580a3238346bf0",
+        "relay": "ee071711d806441a7e93d689f5069e47383c1b7e8ce61db750e47fc3f9785fa2",
+        "relay-rules": "3478669dba4da8700e3dac7001123947f55a755bbf0ab46e59867842833966a0",
+        "top-down": "9047b3e4306711c41eb2d602902c489f8b6b725cf27bd55c5e0eb69e3a8003e1"
+      },
+      "route": {
+        "banks": [
+          {
+            "index": 1,
+            "used": 1152
+          },
+          {
+            "index": 2,
+            "used": 5083
+          }
+        ],
+        "cartridge": 65536,
+        "first_frame": 48,
+        "fixed_max": 16384,
+        "frames": 2982,
+        "missed": 226,
+        "mode": "inspection",
+        "rom": 8684,
+        "rom_sha256": "84bda367b96acbe05b25ddfa39f13184c60bcd804b9aa32d5a8351c5445be564",
+        "route": "33dfc100f672f82dd3997596397db584cb9e5de4005e3377e43a6beb39a34a31",
+        "sample": {
+          "background_indices": 30,
+          "line": 2,
+          "line_max": 10,
+          "longest": 1014020,
+          "normal": 70224,
+          "peak": {
+            "contributors": [
+              {
+                "slot": 0,
+                "tile": 33,
+                "x": 88,
+                "y": 88
+              },
+              {
+                "slot": 5,
+                "tile": 37,
+                "x": 64,
+                "y": 88
+              }
+            ],
+            "frame": 293,
+            "height": 8,
+            "scanline": 88
+          },
+          "sampled_min_sp": 56569,
+          "sprites": 3,
+          "sprites_max": 40,
+          "stretched": 17
+        },
+        "scenario": "route.json",
+        "sram": 8192,
+        "static_wram": 48,
+        "studio_version": 1,
+        "wram_max": 8192
+      },
+      "rules_route": {
+        "banks": [
+          {
+            "index": 1,
+            "used": 1152
+          },
+          {
+            "index": 2,
+            "used": 5083
+          }
+        ],
+        "cartridge": 65536,
+        "first_frame": 48,
+        "fixed_max": 16384,
+        "frames": 2982,
+        "missed": 226,
+        "mode": "inspection",
+        "rom": 10149,
+        "rom_sha256": "c7038fd65d520e9e9d90017893aa484801a2fb0714a4ee179c629073d9651465",
+        "route": "33dfc100f672f82dd3997596397db584cb9e5de4005e3377e43a6beb39a34a31",
+        "sample": {
+          "background_indices": 30,
+          "line": 2,
+          "line_max": 10,
+          "longest": 1020564,
+          "normal": 70224,
+          "peak": {
+            "contributors": [
+              {
+                "slot": 0,
+                "tile": 33,
+                "x": 88,
+                "y": 88
+              },
+              {
+                "slot": 5,
+                "tile": 37,
+                "x": 64,
+                "y": 88
+              }
+            ],
+            "frame": 293,
+            "height": 8,
+            "scanline": 88
+          },
+          "sampled_min_sp": 56569,
+          "sprites": 3,
+          "sprites_max": 40,
+          "stretched": 17
+        },
+        "scenario": "route.json",
+        "sram": 8192,
+        "static_wram": 48,
+        "studio_version": 1,
+        "wram_max": 8192
+      },
+      "system": "Darwin"
+    }
+  },
+  "artifacts": {
+    "local_only": true,
+    "sha256": {
+      "studio": "f21356e7175a6deb24fe3374cbfe944a16d82135131ff62b97ab272305d01dca",
+      "pocket": "cf19b6a13fbc963e02641e01d3d357c80e9a139b42b6e5a1375424115c00e91f",
+      "native": "612dbcdbaae413ae6ddbc6350c3d46ff02a8b67d624afc7f0e560f68f6926c12",
+      "sample_rom": "4ab811e82fd1ce546e23d42298c5cafa8c2cbbfebd9955b8bd1eb7439c2cb1c0"
+    },
+    "evidence": "Run logs, paired builds, local games and integration receipt retained privately. No ROM or private session data in the repository."
+  },
+  "unresolved_issues": [
+    "Tests execute trusted game code. Keeper cases describe a single A press from a specified state. Sequential hold and reset checks remain in the standalone quest tests.",
+    "This run used local login-shell checks. No paid author retries or hardware runs."
+  ],
+  "next_steps": [
+    "Push reviewed branch, check CI for the current main and head, integrate, verify the merged installation and remove only the task branch and worktree."
+  ]
+}
