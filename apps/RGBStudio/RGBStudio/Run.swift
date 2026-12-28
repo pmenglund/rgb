@@ -70,6 +70,11 @@ struct Run {
     }
     p.waitUntilExit()
     try ensureStudio(!handle.cancelled, "Command cancelled or timed out.")
+    if args == RuleReport.arguments, p.terminationReason == .exit, p.terminationStatus == 1,
+      RuleReport.decode(result)?.passed == false
+    {
+      return result
+    }
     guard p.terminationStatus == 0 else {
       throw StudioError(
         showErrors && !result.isEmpty

@@ -1,0 +1,269 @@
+{
+  "task_id": "DSL08",
+  "run_id": "DSL08-20261228T040830Z",
+  "started_at_utc": "2026-12-28T04:08:30Z",
+  "ended_at_utc": "2026-12-28T04:31:46Z",
+  "elapsed_seconds": 1396,
+  "baseline_commit": "44a93861a442a3269afafcd61b4f0572b7a9b51e",
+  "result_commit": "2d1ef691ac09c25eb7baa998f88504ea9e6bf6d0",
+  "branch": "task/DSL08-rule-testing-and-trials",
+  "agent": "Codex",
+  "model": null,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "wait_seconds": null,
+  "tokens": null,
+  "usage_source": null,
+  "cost": null,
+  "human_interventions": [],
+  "environment": {
+    "platform": "macOS 27.3.1 arm64",
+    "xcode": "27.3 (27C47)",
+    "git": "git version 2.54.0 (Apple Git-157)",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+    "python_clean_install": "3.13.15",
+    "python_system": "3.9.6",
+    "pyboy": "2.9.0",
+    "target": "SM83. External target toolchain for local runs and full native integrity receipt in clean installation."
+  },
+  "review": {
+    "review-qa": "No blocking coverage gaps. Verified the CLI, recorded tile, Studio source and placement checks, packaging and preserved strict scores.",
+    "review-ux-specialist": "Resolved all three findings. Name the entered room and ID, use Open powered() in plain relay and announce the current Rust source filename. Added a wrong-destination test and updated the guide.",
+    "review-security": "Resolved both findings in the research harness. Pass an allowlist to child processes, isolate grader home and caches, enforce private folders and use exclusive owner-only logs. Only execute trusted local games."
+  },
+  "goal": "Offer the same offline rule check in Studio and the CLI. Identify the first placement where the tile and A disagree.",
+  "hypothesis": "The real game and a recording port can test all lamp combinations on fresh saved inputs before the first cartridge build.",
+  "source_reference": {
+    "path": "examples/pressure-plate-rom/templates/relay-rules/host/quest.rs",
+    "symbols": [
+      "check_door",
+      "every_door_draws_its_actual_entry_state"
+    ],
+    "commit": "44a93861a442a3269afafcd61b4f0572b7a9b51e",
+    "spdx": "MIT",
+    "use": "Embed the starter recording port with a structured mismatch signal. No new upstream dependencies."
+  },
+  "decisions": [
+    "Build a private host test from saved project sources and recompiled Studio data. Retain the Studio save, trust, staging, cancellation and input checks.",
+    "Look up the placement by permanent room ID and coordinates. Verify the destination and slot again before navigating. Leave game code, assets, saves, goldens and templates' default selection unchanged."
+  ],
+  "commands": [
+    "tools/rgb doctor --json --pyboy",
+    "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked --offline -- -D warnings && cargo test --workspace --locked --offline",
+    "Repeat cargo fmt --check, cargo clippy --all-targets --locked --offline -- -D warnings and cargo test --locked --offline in tools/native, tools/studio and tools/rom",
+    "xcrun swift-format lint --strict on changed Swift files and rustfmt --edition 2021 --config skip_children=true --check examples/pressure-plate-rom/templates/relay-rules/host/quest.rs",
+    "cargo xtask verify",
+    "RGB_STUDIO_TARGET_CLI=\"$PWD/tools/native/target/release/rgb\" cargo xtask verify-studio",
+    "Set TEST_RUNNER_STUDIO_TEST_CLI to the native release executable and run xcodebuild test for testRuleScopes, testRuleChecksAndNavigation and testRuleRouteAndHandoff on macOS arm64",
+    "tools/rgb package --source NATIVE && python3.13 -B tools/package-rgb.py --source LEGACY",
+    "python3.13 -IB .github/scripts/clean_install.py NATIVE/rgb-source.tar.gz",
+    "sh tools/studio/build-mac.sh ABSOLUTE_PATH_TO_KIT. Verify both peer hashes and use Tools/bin/rgb to generate relay-rules, run test --rules --json, build and cargo test --offline --locked --manifest-path host/Cargo.toml",
+    "git diff --cached --check"
+  ],
+  "attempts": [
+    "Verified the fresh-game CLI first. Added two negative controls after the first full suite, kept prior probe output handling and reran Rust verification.",
+    "Tested local external target tools and repeated package verification with a fresh home, the managed compiler integrity receipt and offline builds."
+  ],
+  "results": {
+    "rust": "passed",
+    "native_offline_tests": 11,
+    "foundation": "passed",
+    "verify_studio": "passed",
+    "swift_lint": "passed",
+    "focused_xcode": {
+      "passed": 3,
+      "skipped": 0
+    },
+    "installed_xcode": {
+      "passed": 2,
+      "skipped": 0
+    },
+    "starters": [
+      "relay",
+      "relay-rules"
+    ],
+    "doors": 18,
+    "configurations_per_door": 512,
+    "checks_per_starter": 9216,
+    "negatives": [
+      "wrong drawing with saved masks and reordered room",
+      "mismatch only with cleared masks",
+      "invalid Rust",
+      "missing destination",
+      "no doors",
+      "unsupported game",
+      "conflicting options",
+      "stale draft and external edits",
+      "wrong destination reported by permanent ID and name"
+    ],
+    "clean_install": {
+      "arch": "arm64",
+      "archive": "50ba3d0e8f1ceead0b844de5356497e9ab7686ff9872599db3e397bcee28aab6",
+      "checkpoints": 2,
+      "offline": true,
+      "roms": {
+        "blank": "0afe225a8c697f6e91954611c6cff88350f6aaa623a028590b1099a2a7a61b8f",
+        "dungeon": "31e1118da610d91c96acaa160a89637da8e8d3e4e8f711d821934d8236733df3",
+        "guards": "2e18b6125715fe09d8bde82e520006c965f972f3dc7863f4ca5a0a15b5fadabb",
+        "layers": "c88485e1dd79bbca0e8b097bbcaffdff48b113f2a5569583496b0245ceafa6b3",
+        "platformer": "27bc69765fa1d42616f58c308e87086e603490cf84dbc2de13580a3238346bf0",
+        "relay": "ee071711d806441a7e93d689f5069e47383c1b7e8ce61db750e47fc3f9785fa2",
+        "relay-rules": "3478669dba4da8700e3dac7001123947f55a755bbf0ab46e59867842833966a0",
+        "top-down": "9047b3e4306711c41eb2d602902c489f8b6b725cf27bd55c5e0eb69e3a8003e1"
+      },
+      "route": {
+        "banks": [
+          {
+            "index": 1,
+            "used": 1152
+          },
+          {
+            "index": 2,
+            "used": 5083
+          }
+        ],
+        "cartridge": 65536,
+        "first_frame": 48,
+        "fixed_max": 16384,
+        "frames": 2982,
+        "missed": 226,
+        "mode": "inspection",
+        "rom": 8684,
+        "rom_sha256": "84bda367b96acbe05b25ddfa39f13184c60bcd804b9aa32d5a8351c5445be564",
+        "route": "33dfc100f672f82dd3997596397db584cb9e5de4005e3377e43a6beb39a34a31",
+        "sample": {
+          "background_indices": 30,
+          "line": 2,
+          "line_max": 10,
+          "longest": 1014020,
+          "normal": 70224,
+          "peak": {
+            "contributors": [
+              {
+                "slot": 0,
+                "tile": 33,
+                "x": 88,
+                "y": 88
+              },
+              {
+                "slot": 5,
+                "tile": 37,
+                "x": 64,
+                "y": 88
+              }
+            ],
+            "frame": 293,
+            "height": 8,
+            "scanline": 88
+          },
+          "sampled_min_sp": 56569,
+          "sprites": 3,
+          "sprites_max": 40,
+          "stretched": 17
+        },
+        "scenario": "route.json",
+        "sram": 8192,
+        "static_wram": 48,
+        "studio_version": 1,
+        "wram_max": 8192
+      },
+      "rules_route": {
+        "banks": [
+          {
+            "index": 1,
+            "used": 1152
+          },
+          {
+            "index": 2,
+            "used": 5083
+          }
+        ],
+        "cartridge": 65536,
+        "first_frame": 48,
+        "fixed_max": 16384,
+        "frames": 2982,
+        "missed": 226,
+        "mode": "inspection",
+        "rom": 10149,
+        "rom_sha256": "c7038fd65d520e9e9d90017893aa484801a2fb0714a4ee179c629073d9651465",
+        "route": "33dfc100f672f82dd3997596397db584cb9e5de4005e3377e43a6beb39a34a31",
+        "sample": {
+          "background_indices": 30,
+          "line": 2,
+          "line_max": 10,
+          "longest": 1020564,
+          "normal": 70224,
+          "peak": {
+            "contributors": [
+              {
+                "slot": 0,
+                "tile": 33,
+                "x": 88,
+                "y": 88
+              },
+              {
+                "slot": 5,
+                "tile": 37,
+                "x": 64,
+                "y": 88
+              }
+            ],
+            "frame": 293,
+            "height": 8,
+            "scanline": 88
+          },
+          "sampled_min_sp": 56569,
+          "sprites": 3,
+          "sprites_max": 40,
+          "stretched": 17
+        },
+        "scenario": "route.json",
+        "sram": 8192,
+        "static_wram": 48,
+        "studio_version": 1,
+        "wram_max": 8192
+      },
+      "system": "Darwin"
+    },
+    "artifacts_sha256": {
+      "finalnative/rgb-source.tar.gz": "50ba3d0e8f1ceead0b844de5356497e9ab7686ff9872599db3e397bcee28aab6",
+      "finallegacy/rgb-source.tar.gz": "b5f911cc534123557e90d1907638637eb8398d4523680558fc88ad0693c0b019",
+      "FinalKit/RGBStudio.app/Contents/MacOS/RGBStudio": "e1fb4cbe30e8198ea5a8ae5d1d584c45bf7cd04592487cc69da6c5bd15b01f6a",
+      "FinalKit/RGBPocket.app/Contents/MacOS/RGBPocket": "554d77319cda4c89b6ae957b58ac0e6cfa52a4706eac3a9a96dfec03114a2e21",
+      "FinalKit/Tools/bin/rgb": "3f51787a0d8f4a8504daca28f28d1819d2c22e8cdb321ea192194e08bde5747d",
+      "verified/target/cartridge/verified.gb": "6efc2746ead1900aab61d77bb40ebeb87bcddc9efbd6ccaf7e80db7277e8322f"
+    }
+  },
+  "limitations": [
+    "Only trusted, compatible relay sources can be tested. The check executes Rust through host Cargo. Agreement alone cannot prove a new predicate has the intended meaning.",
+    "Unsigned development apps only. No hardware checks or public release. Task time overlaps DSL09."
+  ],
+  "next_steps": [
+    "Use hosted checks for both platforms before merging. Keep full route, sound and task-specific checks alongside rule checks."
+  ],
+  "publication_notes": [
+    "Show the two mask settings revealing different faults at the same Dock placement.",
+    "Follow a failed check through a room reorder to the selected tile and Rust function. Keep builds and private logs local."
+  ],
+  "integration_followups": [
+    {
+      "utc": "2026-12-28T04:54:13+00:00",
+      "pr": "https://github.com/pmenglund/rgb/pull/23",
+      "head": "5ac580f16e7c30a8f0ccd27162e8e0456ea23947",
+      "job": 161499021253,
+      "failed_test": "testRuleChecksAndNavigation",
+      "diagnosis": "Original xcresult unavailable. Missing Cargo on the sanitized app path reproduced the same failing test.",
+      "change": "Launch the real CLI under the allowlisted offline installation environment and surface xcresult failures.",
+      "controls": [
+        "No Cargo on PATH produced a failing test and a specific error.",
+        "Two passed and zero skipped with Cargo under a nonstandard path."
+      ],
+      "review": [
+        "review-qa",
+        "review-security"
+      ],
+      "next": "Repeat all hosted checks on the revised head before merging."
+    }
+  ]
+}

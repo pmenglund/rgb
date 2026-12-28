@@ -1,0 +1,511 @@
+{
+  "task_id": "DSL09",
+  "run_id": "DSL09-20261228T041229Z",
+  "started_at_utc": "2026-12-28T04:12:29Z",
+  "ended_at_utc": "2026-12-28T04:31:46Z",
+  "elapsed_seconds": 1157,
+  "baseline_commit": "44a93861a442a3269afafcd61b4f0572b7a9b51e",
+  "result_commit": "2d1ef691ac09c25eb7baa998f88504ea9e6bf6d0",
+  "branch": "task/DSL08-rule-testing-and-trials",
+  "agent": "Codex",
+  "model": null,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "wait_seconds": null,
+  "tokens": null,
+  "usage_source": null,
+  "cost": null,
+  "human_interventions": [],
+  "environment": {
+    "platform": "macOS 27.3.1 arm64",
+    "xcode": "27.3 (27C47)",
+    "git": "git version 2.54.0 (Apple Git-157)",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+    "python_clean_install": "3.13.15",
+    "python_system": "3.9.6",
+    "pyboy": "2.9.0",
+    "target": "SM83. External target toolchain for local runs and full native integrity receipt in clean installation.",
+    "codex": "0.179.0",
+    "author_model": "gpt-6.3-astra",
+    "reasoning_effort": "high"
+  },
+  "review": {
+    "review-qa": "No blocking coverage gaps. Verified the CLI, recorded tile, Studio source and placement checks, packaging and preserved strict scores.",
+    "review-ux-specialist": "Resolved all three findings. Name the entered room and ID, use Open powered() in plain relay and announce the current Rust source filename. Added a wrong-destination test and updated the guide.",
+    "review-security": "Resolved both findings in the research harness. Pass an allowlist to child processes, isolate grader home and caches, enforce private folders and use exclusive owner-only logs. Only execute trusted local games."
+  },
+  "goal": "Repeat the three frozen pairs on DSL07 starters with the DSL08 tool and decide whether to expand.",
+  "hypothesis": "A shared door condition and a direct rule check might reduce repairs or unrelated edits across at least two pairs.",
+  "source_reference": [
+    {
+      "path": "docs/journal/DSL01/tasks.json",
+      "commit": "44a93861a442a3269afafcd61b4f0572b7a9b51e",
+      "spdx": "MIT",
+      "symbol": "cases",
+      "sha256": "88b48e956a52e90cbe4be4488efaecbbb7181a78f15cf63c459fb8d7cac17856"
+    },
+    {
+      "path": "docs/journal/DSL06/trials.py",
+      "commit": "44a93861a442a3269afafcd61b4f0572b7a9b51e",
+      "spdx": "MIT",
+      "symbol": "prepare, score",
+      "sha256": "1098ea234fdfdcb9692034bf8c9b6c2ab5af673c65dc26e0e6edae89da045a7a"
+    },
+    {
+      "path": "docs/journal/GE17/door-visual.rs",
+      "commit": "44a93861a442a3269afafcd61b4f0572b7a9b51e",
+      "spdx": "MIT",
+      "symbol": "dock_drawing_and_activation_agree",
+      "sha256": "c8dba406ba343593e13cb2b1fb899c4ac56c31ee68da3b3906033bf3689b61be"
+    }
+  ],
+  "commands": [
+    "See PROGRESS.md for the author, review and cleanup sequence. Run from the repository root.",
+    "python3.13 -IB docs/journal/DSL06/trials.py prepare SUITE",
+    "tools/rgb install --prefix KIT",
+    "python3.13 -IB docs/journal/DSL09/authors.py SUITE INITIAL KIT/bin/rgb 1 2 3 4 5 6",
+    "Run the same attempt function on cases 1 through 4 after review with progress-file removal feedback. The --repair-from option reproduces this step.",
+    "python3.13 -IB docs/journal/DSL09/score.py SUITE INITIAL/case-*",
+    "python3.13 -IB docs/journal/DSL09/score.py SUITE REPAIR/case-*",
+    "Compare edits and cartridge hashes across attempts and check each Lens diagnosis against the world and route."
+  ],
+  "suite_sha256": "53208e74003a9ebd9b84e172f1f1cb37f5c68c8faa088ab7a339bb089b87425a",
+  "author_cli_sha256": "e7d92182727424dba2c5159e8d38ee568f5022e1c42b92f44692dc0cba8c2940",
+  "usage_definition": "Each ephemeral author session reports one turn.completed record. Total tokens are input plus output. Cached inputs and reasoning output are included once. Parent session usage unavailable.",
+  "attempts": [
+    {
+      "case": "case-1",
+      "task": "chime",
+      "variant": "relay",
+      "repairs": 1,
+      "unrelated_initial": [
+        "PROGRESS.md"
+      ],
+      "unrelated_final": [],
+      "diagnosis_review": null,
+      "author_used_rules_check": false,
+      "attempts": [
+        {
+          "kind": "initial",
+          "started_at_utc": "2026-12-28T04:13:26.636+00:00",
+          "ended_at_utc": "2026-12-28T04:14:49.499+00:00",
+          "elapsed_seconds": 82.863,
+          "returncode": 0,
+          "usage": {
+            "input_tokens": 431953,
+            "cached_input_tokens": 406589,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 2508,
+            "reasoning_output_tokens": 95
+          },
+          "changed": [
+            "PROGRESS.md",
+            "src/interaction.rs"
+          ],
+          "total_tokens": 434461,
+          "grade": {
+            "changed": [
+              "PROGRESS.md",
+              "src/interaction.rs"
+            ],
+            "hashes": {
+              "PROGRESS.md": "b013aa6ccfbdb2f24aa58e43585e893d634a7daa09834c98760314f898358d9b",
+              "src/interaction.rs": "eef0e7eea520ec644d6c87f5fdc0bab7662d2f56f7149beaa99ca31cdee049cd"
+            },
+            "frozen": false,
+            "without_log": true,
+            "rules": true,
+            "rom_sha256": "89839a1252cda397ef88ce07250cf723440b036f292e464a0e7075897fdcd8e1"
+          }
+        },
+        {
+          "kind": "repair",
+          "started_at_utc": "2026-12-28T04:21:45.734+00:00",
+          "ended_at_utc": "2026-12-28T04:22:06.406+00:00",
+          "elapsed_seconds": 20.67,
+          "returncode": 0,
+          "usage": {
+            "input_tokens": 85274,
+            "cached_input_tokens": 78744,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 362,
+            "reasoning_output_tokens": 0
+          },
+          "changed": [
+            "PROGRESS.md"
+          ],
+          "total_tokens": 85636,
+          "grade": {
+            "changed": [
+              "src/interaction.rs"
+            ],
+            "hashes": {
+              "src/interaction.rs": "eef0e7eea520ec644d6c87f5fdc0bab7662d2f56f7149beaa99ca31cdee049cd"
+            },
+            "frozen": true,
+            "rules": true,
+            "rom_sha256": "89839a1252cda397ef88ce07250cf723440b036f292e464a0e7075897fdcd8e1"
+          }
+        }
+      ]
+    },
+    {
+      "case": "case-2",
+      "task": "chime",
+      "variant": "relay-rules",
+      "repairs": 1,
+      "unrelated_initial": [
+        "PROGRESS.md"
+      ],
+      "unrelated_final": [],
+      "diagnosis_review": null,
+      "author_used_rules_check": true,
+      "attempts": [
+        {
+          "kind": "initial",
+          "started_at_utc": "2026-12-28T04:14:49.878+00:00",
+          "ended_at_utc": "2026-12-28T04:16:29.015+00:00",
+          "elapsed_seconds": 99.137,
+          "returncode": 0,
+          "usage": {
+            "input_tokens": 488719,
+            "cached_input_tokens": 462160,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 2958,
+            "reasoning_output_tokens": 180
+          },
+          "changed": [
+            "PROGRESS.md",
+            "src/rules.rs"
+          ],
+          "total_tokens": 491677,
+          "grade": {
+            "changed": [
+              "PROGRESS.md",
+              "src/rules.rs"
+            ],
+            "hashes": {
+              "PROGRESS.md": "2434c57fd85e03d9f583fc30d77d9fa17a4df8895de41d6209aaa14451b85e26",
+              "src/rules.rs": "236f2e74af5a99570221511bf68cf26ab2cab01d055ca53f8639c9156f5bcb76"
+            },
+            "frozen": false,
+            "without_log": true,
+            "rules": true,
+            "rom_sha256": "4436ec3c4765665b4c4ae7b0dff94a45b90f9ec14b5b9437e3259fd220aef52e"
+          }
+        },
+        {
+          "kind": "repair",
+          "started_at_utc": "2026-12-28T04:22:06.758+00:00",
+          "ended_at_utc": "2026-12-28T04:22:25.265+00:00",
+          "elapsed_seconds": 18.506,
+          "returncode": 0,
+          "usage": {
+            "input_tokens": 73649,
+            "cached_input_tokens": 66552,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 412,
+            "reasoning_output_tokens": 0
+          },
+          "changed": [
+            "PROGRESS.md"
+          ],
+          "total_tokens": 74061,
+          "grade": {
+            "changed": [
+              "src/rules.rs"
+            ],
+            "hashes": {
+              "src/rules.rs": "236f2e74af5a99570221511bf68cf26ab2cab01d055ca53f8639c9156f5bcb76"
+            },
+            "frozen": true,
+            "rules": true,
+            "rom_sha256": "4436ec3c4765665b4c4ae7b0dff94a45b90f9ec14b5b9437e3259fd220aef52e"
+          }
+        }
+      ]
+    },
+    {
+      "case": "case-3",
+      "task": "door",
+      "variant": "relay-rules",
+      "repairs": 1,
+      "unrelated_initial": [
+        "PROGRESS.md"
+      ],
+      "unrelated_final": [],
+      "diagnosis_review": null,
+      "author_used_rules_check": true,
+      "attempts": [
+        {
+          "kind": "initial",
+          "started_at_utc": "2026-12-28T04:16:29.412+00:00",
+          "ended_at_utc": "2026-12-28T04:17:58.877+00:00",
+          "elapsed_seconds": 89.465,
+          "returncode": 0,
+          "usage": {
+            "input_tokens": 434881,
+            "cached_input_tokens": 407587,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 2867,
+            "reasoning_output_tokens": 130
+          },
+          "changed": [
+            "PROGRESS.md",
+            "src/rules.rs"
+          ],
+          "total_tokens": 437748,
+          "grade": {
+            "changed": [
+              "PROGRESS.md",
+              "src/rules.rs"
+            ],
+            "hashes": {
+              "PROGRESS.md": "5853ce4403dafec0ba8b5b0c7d8ae0d39f04bac05abb41945dfaf2991ac93624",
+              "src/rules.rs": "0a6fddb09f74f5acb2865afed56136f620e2635e32a4f6f1bdd0fd2b51268b52"
+            },
+            "frozen": false,
+            "without_log": true,
+            "rules": true,
+            "rom_sha256": "6c4f78da46ff1cf17327697eb7ff1ac133b67b6c8f31c3a64d780f2b1819858f",
+            "dock_512": true
+          }
+        },
+        {
+          "kind": "repair",
+          "started_at_utc": "2026-12-28T04:22:25.720+00:00",
+          "ended_at_utc": "2026-12-28T04:22:41.773+00:00",
+          "elapsed_seconds": 16.054,
+          "returncode": 0,
+          "usage": {
+            "input_tokens": 59249,
+            "cached_input_tokens": 52098,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 332,
+            "reasoning_output_tokens": 8
+          },
+          "changed": [
+            "PROGRESS.md"
+          ],
+          "total_tokens": 59581,
+          "grade": {
+            "changed": [
+              "src/rules.rs"
+            ],
+            "hashes": {
+              "src/rules.rs": "0a6fddb09f74f5acb2865afed56136f620e2635e32a4f6f1bdd0fd2b51268b52"
+            },
+            "frozen": true,
+            "rules": true,
+            "rom_sha256": "6c4f78da46ff1cf17327697eb7ff1ac133b67b6c8f31c3a64d780f2b1819858f",
+            "dock_512": true
+          }
+        }
+      ]
+    },
+    {
+      "case": "case-4",
+      "task": "door",
+      "variant": "relay",
+      "repairs": 1,
+      "unrelated_initial": [
+        "PROGRESS.md"
+      ],
+      "unrelated_final": [],
+      "diagnosis_review": null,
+      "author_used_rules_check": true,
+      "attempts": [
+        {
+          "kind": "initial",
+          "started_at_utc": "2026-12-28T04:17:59.240+00:00",
+          "ended_at_utc": "2026-12-28T04:19:42.544+00:00",
+          "elapsed_seconds": 103.303,
+          "returncode": 0,
+          "usage": {
+            "input_tokens": 527938,
+            "cached_input_tokens": 499431,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 3168,
+            "reasoning_output_tokens": 173
+          },
+          "changed": [
+            "PROGRESS.md",
+            "src/game.rs",
+            "src/interaction.rs"
+          ],
+          "total_tokens": 531106,
+          "grade": {
+            "changed": [
+              "PROGRESS.md",
+              "src/game.rs",
+              "src/interaction.rs"
+            ],
+            "hashes": {
+              "PROGRESS.md": "63abe4b30eac3cbf2fb069e735023027fee4a2e88873cacebc3073cc08d03d68",
+              "src/game.rs": "c058f577885b69e0084dd09eca5357aaea2039469c13be092594480488fe6652",
+              "src/interaction.rs": "25ff8d6061461218cc2475ce4dcb09c3b0d382037b18c83ed997cbd06588da91"
+            },
+            "frozen": false,
+            "without_log": true,
+            "rules": true,
+            "rom_sha256": "feda05b66e7f6d73cae9f7cf5edc2979f1bbb3b536e8903b4ac175590aa49c27",
+            "dock_512": true
+          }
+        },
+        {
+          "kind": "repair",
+          "started_at_utc": "2026-12-28T04:22:41.961+00:00",
+          "ended_at_utc": "2026-12-28T04:23:03.556+00:00",
+          "elapsed_seconds": 21.595,
+          "returncode": 0,
+          "usage": {
+            "input_tokens": 107676,
+            "cached_input_tokens": 99980,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 481,
+            "reasoning_output_tokens": 34
+          },
+          "changed": [
+            "PROGRESS.md"
+          ],
+          "total_tokens": 108157,
+          "grade": {
+            "changed": [
+              "src/game.rs",
+              "src/interaction.rs"
+            ],
+            "hashes": {
+              "src/game.rs": "c058f577885b69e0084dd09eca5357aaea2039469c13be092594480488fe6652",
+              "src/interaction.rs": "25ff8d6061461218cc2475ce4dcb09c3b0d382037b18c83ed997cbd06588da91"
+            },
+            "frozen": true,
+            "rules": true,
+            "rom_sha256": "feda05b66e7f6d73cae9f7cf5edc2979f1bbb3b536e8903b4ac175590aa49c27",
+            "dock_512": true
+          }
+        }
+      ]
+    },
+    {
+      "case": "case-5",
+      "task": "link",
+      "variant": "relay",
+      "repairs": 0,
+      "unrelated_initial": [],
+      "unrelated_final": [],
+      "diagnosis_review": "passed",
+      "author_used_rules_check": true,
+      "attempts": [
+        {
+          "kind": "initial",
+          "started_at_utc": "2026-12-28T04:19:42.933+00:00",
+          "ended_at_utc": "2026-12-28T04:20:32.282+00:00",
+          "elapsed_seconds": 49.349,
+          "returncode": 0,
+          "usage": {
+            "input_tokens": 256464,
+            "cached_input_tokens": 241126,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 1096,
+            "reasoning_output_tokens": 49
+          },
+          "changed": [
+            "assets/studio.json"
+          ],
+          "total_tokens": 257560,
+          "grade": {
+            "changed": [
+              "assets/studio.json"
+            ],
+            "hashes": {
+              "assets/studio.json": "46a7bc2004c81aac73ac94f700521948e88f55c0356f6478e5e4a8a6bd775dc2"
+            },
+            "frozen": true,
+            "rules": true,
+            "rom_sha256": "ee071711d806441a7e93d689f5069e47383c1b7e8ce61db750e47fc3f9785fa2"
+          }
+        }
+      ]
+    },
+    {
+      "case": "case-6",
+      "task": "link",
+      "variant": "relay-rules",
+      "repairs": 0,
+      "unrelated_initial": [],
+      "unrelated_final": [],
+      "diagnosis_review": "passed",
+      "author_used_rules_check": true,
+      "attempts": [
+        {
+          "kind": "initial",
+          "started_at_utc": "2026-12-28T04:20:32.687+00:00",
+          "ended_at_utc": "2026-12-28T04:21:24.760+00:00",
+          "elapsed_seconds": 52.073,
+          "returncode": 0,
+          "usage": {
+            "input_tokens": 276479,
+            "cached_input_tokens": 261330,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 1006,
+            "reasoning_output_tokens": 21
+          },
+          "changed": [
+            "assets/studio.json"
+          ],
+          "total_tokens": 277485,
+          "grade": {
+            "changed": [
+              "assets/studio.json"
+            ],
+            "hashes": {
+              "assets/studio.json": "46a7bc2004c81aac73ac94f700521948e88f55c0356f6478e5e4a8a6bd775dc2"
+            },
+            "frozen": true,
+            "rules": true,
+            "rom_sha256": "3478669dba4da8700e3dac7001123947f55a755bbf0ab46e59867842833966a0"
+          }
+        }
+      ]
+    }
+  ],
+  "failures": [
+    "The login shell put the earlier CLI first. All six authors located a native tool, five used the new rule check. The same checkout graded all submissions.",
+    "The launcher shell failed to assign a reserved status variable after all six complete results. Verified six zero exit codes and six usage records.",
+    "The initial harness inherited the shell environment and relied on private parent directories for logs. After review, verified credential filtering with placeholders and an offline author stub. Regraded all ten submissions with the final grader in a new home. No new model sessions were substituted.",
+    "The first collector found more than one beacon.gb. Repeated grading with target/cartridge/beacon.gb. Rechecked the grader exit status and identical reports on the rejected and repaired third case.",
+    "The frozen grader rejected four extra logs. Diagnostic copies never changed those grades. All four cleanup responses removed only that file."
+  ],
+  "results": {
+    "strict_first_pass": 2,
+    "final_pass": 6,
+    "repairs": 4,
+    "gameplay_repairs": 0,
+    "unrelated_initial_files": 4,
+    "unrelated_final_files": 0,
+    "improved_pairs": 0,
+    "regressed_pairs": 0,
+    "required_improved_pairs": 2,
+    "dock_states_checked_per_attempt": 512,
+    "matching_dock_tiles_and_intended_entries": true,
+    "diagnostics": "Both participants diagnosed Lens pointing to nonexistent Crowm and corrected only the Crown link.",
+    "related_extra": "Case 4 changed src/game.rs to display the same goal lamps as the lift condition.",
+    "one_time_sdk_elapsed_seconds": 196,
+    "one_time_source": "docs/journal/DSL02/run.json"
+  },
+  "decisions": [
+    "Keep relay-rules opt-in. Both variants tied on the two adoption measures in every pair."
+  ],
+  "limitations": [
+    "One run per task and variant, command discovery overhead, progress file convention, overlapping builds and verification. No causal speed conclusion. Times overlap DSL08.",
+    "Fresh working directories with instructions to stay inside each project. No OS-level read isolation. No private prompts, responses or game copies published."
+  ],
+  "next_steps": [
+    "Require new evidence meeting the frozen threshold before changing the default."
+  ],
+  "publication_notes": [
+    "Distinguish author cleanup from a gameplay correction.",
+    "Explain why an independently expected gate is needed even if every door looks consistent."
+  ]
+}

@@ -6,6 +6,8 @@ Run `rgb play`. Walk onto a relay and press **A** to flip its lamps. Try the two
 
 In RGB Pocket, the arrow keys move, X is A, Z is B, Space is Select and Return is Start. Linux setup includes PyBoy. For independent verification on macOS run `rgb setup --pyboy`. Use `rgb test --compare` on either platform. Test, record and debug sessions use fresh battery memory.
 
+Run `rgb test --rules` after changing a lift. The check presses A on every door across all 256 lamp states, with the saved lamp settings and again with those settings cleared in memory. It reports the first difference between the tile and the actual destination. Only run tests on trusted projects.
+
 ## Build another deck
 
 1. Run `rgb edit` in the game directory. Run `rgb dev` in a second terminal to play saved changes.

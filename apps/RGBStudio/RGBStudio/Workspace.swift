@@ -3,6 +3,9 @@ import SwiftUI
 
 struct SourceView: View {
   @ObservedObject var project: Project
+  private var isRuleSource: Bool {
+    project.canTestRules && (project.source == rulesFile || project.source == interactionFile)
+  }
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       Picker("Source", selection: $project.source) {
@@ -12,17 +15,17 @@ struct SourceView: View {
         Text(link.symbol).font(.headline)
         let lines = project.text(link.file).components(separatedBy: "\n")
         let line =
-          link.file == rulesFile
+          isRuleSource
           ? (try? ruleRange(lines, anchor: link.anchor))?.lowerBound
           : lines.firstIndex(where: { $0.contains(link.anchor) })
         if let line {
           Text("Line \(line+1) · \(link.anchor)").font(.body.monospaced()).textSelection(.enabled)
-        } else if link.file == rulesFile {
+        } else if isRuleSource {
           Text("Cannot locate a unique rule. Check the function in the source below.")
         }
       }
-      if project.source == rulesFile && project.hasRules {
-        RuleSourceEditor(project: project)
+      if isRuleSource {
+        RuleSourceEditor(project: project).id(project.source)
       } else {
         TextEditor(
           text: Binding(
@@ -118,6 +121,7 @@ struct Workspace: View {
         ScrollView {
           VStack(alignment: .leading, spacing: 12) {
             Text("Inspector").font(.title3.bold())
+            if project.canTestRules { RuleChecks(project: project) }
             ItemInspector(project: project)
             if let packet = project.captured, let image = packet.capture.image {
               Text("Pocket · Frame \(packet.capture.state.frame)")
@@ -140,8 +144,6 @@ struct Workspace: View {
                   Text(RuleFunction.guide).font(.callout.monospaced()).textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
                 }
-                Button("Test Route") { project.command(["test", "tests/route.json"]) }
-                  .disabled(project.busy)
               }
               Text("FUNCTIONS").font(.caption.bold()).foregroundStyle(.secondary)
               ForEach(
@@ -192,21 +194,26 @@ struct RuleSourceEditor: NSViewRepresentable {
     let project: Project
     private var lastJump: UInt64?
 
-    init(_ project: Project) { self.project = project }
+    private let file: String
+
+    init(_ project: Project) {
+      self.project = project
+      self.file = project.source
+    }
 
     func textDidChange(_ notification: Notification) {
       guard let view = notification.object as? NSTextView else { return }
-      project.edit(Data(view.string.utf8), file: rulesFile)
+      project.edit(Data(view.string.utf8), file: file)
     }
 
     func update(_ view: NSTextView) {
-      let text = project.text(rulesFile)
+      let text = project.text(file)
       if view.string != text { view.string = text }
       let font = NSFont.monospacedSystemFont(ofSize: 14 * project.zoom, weight: .regular)
       if view.font != font { view.font = font }
       guard lastJump != project.sourceJump else { return }
       lastJump = project.sourceJump
-      guard let link = project.selectedLink, link.file == rulesFile else { return }
+      guard let link = project.selectedLink, link.file == file else { return }
       let lines = text.components(separatedBy: "\n")
       guard let area = try? ruleRange(lines, anchor: link.anchor) else { return }
       let line = lines[area.lowerBound]
@@ -228,7 +235,7 @@ struct RuleSourceEditor: NSViewRepresentable {
     view.isAutomaticDashSubstitutionEnabled = false
     view.isAutomaticSpellingCorrectionEnabled = false
     view.isAutomaticTextReplacementEnabled = false
-    view.setAccessibilityLabel("Rust rules")
+    view.setAccessibilityLabel("Rust source, \(project.source)")
     view.delegate = context.coordinator
     return scroll
   }

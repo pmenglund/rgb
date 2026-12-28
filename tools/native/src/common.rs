@@ -127,7 +127,7 @@ pub fn run(c: &mut Command) -> Result<()> {
     Ok(())
 }
 // Temporary files avoid pipe deadlock while enforcing a deadline on probes.
-pub fn probe(c: &mut Command, seconds: u64) -> Result<String> {
+pub fn capture(c: &mut Command, seconds: u64) -> Result<(bool, File, File)> {
     let mut out = tempfile::tempfile()?;
     let mut err = tempfile::tempfile()?;
     let mut child = c
@@ -142,8 +142,12 @@ pub fn probe(c: &mut Command, seconds: u64) -> Result<String> {
     };
     err.rewind()?;
     out.rewind()?;
+    Ok((status.success(), out, err))
+}
+pub fn probe(c: &mut Command, seconds: u64) -> Result<String> {
+    let (ok, out, err) = capture(c, seconds)?;
     ensure!(
-        status.success(),
+        ok,
         "{:?} failed: {}",
         c.get_program(),
         String::from_utf8_lossy(&bounded(err, 1024 * 1024)?)

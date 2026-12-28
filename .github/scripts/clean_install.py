@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import shlex
 import shutil
 from select import select
 import subprocess
@@ -175,13 +176,17 @@ def smoke(archive, root):
     subprocess.run(["cargo", "test", "--release", "--offline", "--locked", "--lib",
                     "route::rule_parity", "--", "--exact", "--ignored", "--nocapture"],
                    cwd=root/"moved source/tools/studio", env=pair_env, check=True, timeout=300)
+    for game in (plain, rules):
+        report = json.loads(run(rgb, "test", "--rules", "--json", cwd=game, capture=True))
+        assert report["version"] == 1 and report["passed"] is True
+        assert report["doors"] == 18 and report["checks"] == 9216
     # Use the same recording port on the unmodified reference starter.
     with TemporaryDirectory(dir=plain) as host:
         shutil.copytree(rules / "host", host, dirs_exist_ok=True)
         run("cargo", "test", "--offline", "--locked", "--manifest-path", Path(host) / "Cargo.toml",
             cwd=plain)
     if sys.platform == "darwin":
-        verify_studio_rules(rules, root)
+        verify_studio_rules(rules, root, rgb, env)
     failed_edits(rules, rgb, env)
     exercise_rules(rules, run, rgb, env)
     for name in ("relay", "relay-rules"):
@@ -189,23 +194,34 @@ def smoke(archive, root):
     print(json.dumps(dict(evidence, checkpoints=2, offline=True), sort_keys=True))
 
 
-def verify_studio_rules(game, root):
-    # Reuse the offline install's actual inspection cartridge. The Xcode test
-    # operates on a private project copy and needs no access to the target kit.
+def verify_studio_rules(game, root, rgb, install_env):
+    # Studio deliberately starts tools with its own HOME and PATH. Keep Xcode
+    # on the host, but run the real CLI with the same offline home and compiler
+    # paths as the other clean-install checks, even with a nonstandard rustup.
+    launcher = root / "studio-rgb"
+    command = ["/usr/bin/env", "-i", *(f"{k}={v}" for k, v in install_env.items()), str(rgb)]
+    launcher.write_text('#!/bin/sh\nexec ' + shlex.join(command) + ' "$@"\n')
+    launcher.chmod(0o700)
     repo = Path(__file__).resolve().parents[2]
     result = root / "rules.xcresult"
-    env = dict(os.environ, CARGO_NET_OFFLINE="true", TEST_RUNNER_STUDIO_RULES_FIXTURE=str(game))
-    subprocess.run([
+    env = dict(os.environ, CARGO_NET_OFFLINE="true", TEST_RUNNER_STUDIO_RULES_FIXTURE=str(game),
+               TEST_RUNNER_STUDIO_TEST_CLI=str(launcher))
+    tests = subprocess.run([
         "xcodebuild", "-quiet", "-project", "apps/RGBStudio/RGBStudio.xcodeproj",
         "-scheme", "RGBStudio", "-destination", f"platform=macOS,arch={platform.machine()}",
         "-derivedDataPath", str(repo / "target/verify-studio/Xcode"),
         "-resultBundlePath", result, "CODE_SIGNING_ALLOWED=NO",
-        "-only-testing:RGBStudioTests/StudioTests/testRuleRouteAndHandoff", "test",
-    ], check=True, cwd=repo, env=env, timeout=600)
+        "-only-testing:RGBStudioTests/StudioTests/testRuleRouteAndHandoff",
+        "-only-testing:RGBStudioTests/StudioTests/testRuleChecksAndNavigation", "test",
+    ], cwd=repo, env=env, timeout=600)
+    if tests.returncode and result.is_dir():
+        subprocess.run(["xcrun", "xcresulttool", "get", "test-results", "summary",
+                        "--path", result], timeout=60)
+    tests.check_returncode()
     report = json.loads(subprocess.check_output(
         ["xcrun", "xcresulttool", "get", "test-results", "summary", "--path", result],
         timeout=60))
-    assert report["passedTests"] == 1 and report["skippedTests"] == 0, report
+    assert report["passedTests"] == 2 and report["skippedTests"] == 0, report
 
 
 def failed_edits(game, rgb, env):
@@ -260,6 +276,7 @@ def exercise_rules(game, run, rgb, env):
     for lesson, feature in (("lens.patch", "chime"), ("host/dock.patch", "dock")):
         run("patch", "-p1", "-i", lesson, cwd=game)
         check("--features", feature)
+        run(rgb, "test", "--rules", cwd=game)
         run(rgb, "test", "--compare", cwd=game)
         assert world.read_bytes() == original
         run("patch", "-R", "-p1", "-i", lesson, cwd=game)

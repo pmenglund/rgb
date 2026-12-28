@@ -12,6 +12,7 @@ mod prebuilt;
 mod project;
 mod protocol;
 mod rooms;
+mod rules;
 mod scenario;
 mod setup;
 mod studio;
@@ -67,8 +68,14 @@ enum Task {
         #[arg(long, default_value = "top-down")]
         template: String,
     },
-    /// Run inspected gameplay scenarios and exact PNG comparisons
+    /// Run inspected gameplay scenarios or check every relay door
     Test {
+        /// Check every door's appearance and activation across all lamp states
+        #[arg(long, conflicts_with_all = ["pyboy", "compare", "scripts"])]
+        rules: bool,
+        /// Print the door check result as JSON
+        #[arg(long, requires = "rules")]
+        json: bool,
         #[arg(long, conflicts_with = "compare")]
         pyboy: bool,
         #[arg(long)]
@@ -176,6 +183,11 @@ fn execute(task: Task) -> Result<bool> {
             println!("Created {}. Run rgb dev inside the game.", dest.display());
         }
         Task::Test {
+            rules: true, json, ..
+        } => return rules::check(json),
+        Task::Test {
+            rules: false,
+            json: _,
             pyboy,
             compare,
             scripts,

@@ -469,6 +469,73 @@ final class StudioTests: XCTestCase {
     XCTAssertThrowsError(try Project(root: root))
   }
 
+  @MainActor func testRuleChecksAndNavigation() throws {
+    guard let path = ProcessInfo.processInfo.environment["STUDIO_TEST_CLI"] else {
+      throw XCTSkip("Requires the native CLI and host Cargo.")
+    }
+    let cli = URL(fileURLWithPath: path)
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    for name in ["relay", "relay-rules"] {
+      let game = root.appendingPathComponent(name)
+      _ = try Run.execute(cli, ["new", "--template", name, game.path], showErrors: true)
+      let p = try Project(root: game)
+      XCTAssertTrue(p.canTestRules)
+      func check(_ run: String) throws -> (Data, String) {
+        let dir = root.appendingPathComponent(run + name)
+        let inputs = try BuildInputs(game)
+        try inputs.stage(in: dir)
+        let output = try Run.execute(cli, RuleReport.arguments, directory: dir, showErrors: true)
+        XCTAssertEqual(try BuildInputs(dir).digest, inputs.digest)
+        return (output, inputs.digest)
+      }
+      let (valid, original) = try check("valid")
+      try p.acceptRules(valid, inputs: original, submitted: p.revision)
+      XCTAssertEqual(p.ruleResult?.report.checks, 9216)
+      XCTAssertThrowsError(try p.followRuleFailure(source: false))
+      let oldRevision = p.revision
+      var world = try XCTUnwrap(
+        JSONSerialization.jsonObject(with: XCTUnwrap(p.files[worldFile])) as? [String: Any])
+      var rooms = try XCTUnwrap(world["rooms"] as? [[String: Any]])
+      rooms.swapAt(0, 4)
+      world["rooms"] = rooms
+      p.edit(try JSONSerialization.data(withJSONObject: world), file: worldFile)
+      XCTAssertNil(p.ruleResult)
+      let gameSource = "src/game.rs"
+      let faulty = p.text(gameSource).replacingOccurrences(
+        of: "_ => self.powered(obj),", with: "_ => self.save_id() == 0 || self.powered(obj),")
+      p.edit(Data(faulty.utf8), file: gameSource)
+      try p.save()
+      XCTAssertThrowsError(try p.acceptRules(valid, inputs: original, submitted: oldRevision))
+      let (failure, inputs) = try check("broken")
+      try p.acceptRules(failure, inputs: inputs, submitted: p.revision)
+      let error = try XCTUnwrap(p.ruleResult?.report)
+      XCTAssertFalse(error.passed)
+      XCTAssertTrue(error.message.contains("Dock → Intake"))
+      XCTAssertEqual(error.door?.target, 1)
+      p.room = 1
+      try p.followRuleFailure(source: false)
+      XCTAssertEqual(p.section, .room)
+      XCTAssertEqual(p.room, 4)
+      XCTAssertEqual(p.slot, 4)
+      XCTAssertEqual(p.cell, 197)
+      p.room = 2
+      try p.followRuleFailure(source: true)
+      XCTAssertEqual(p.section, .code)
+      XCTAssertEqual(p.room, 4)
+      XCTAssertEqual(p.source, name == "relay" ? interactionFile : rulesFile)
+      let view = NSTextView()
+      RuleSourceEditor.Coordinator(p).update(view)
+      XCTAssertEqual(
+        (view.string as NSString).substring(with: view.selectedRange()),
+        name == "relay" ? "fn powered(" : "fn requirement(")
+      XCTAssertFalse(p.dirty)
+      try Data("// changed".utf8).write(to: game.appendingPathComponent(gameSource))
+      XCTAssertThrowsError(try p.followRuleFailure(source: false))
+      XCTAssertNil(p.ruleResult)
+    }
+  }
+
   @MainActor func testRuleRouteAndHandoff() throws {
     let env = ProcessInfo.processInfo.environment
     let fm = FileManager.default
