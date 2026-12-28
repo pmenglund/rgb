@@ -245,5 +245,25 @@
   "publication_notes": [
     "Show the two mask settings revealing different faults at the same Dock placement.",
     "Follow a failed check through a room reorder to the selected tile and Rust function. Keep builds and private logs local."
+  ],
+  "integration_followups": [
+    {
+      "utc": "2026-12-28T04:54:13+00:00",
+      "pr": "https://github.com/pmenglund/rgb/pull/23",
+      "head": "5ac580f16e7c30a8f0ccd27162e8e0456ea23947",
+      "job": 161499021253,
+      "failed_test": "testRuleChecksAndNavigation",
+      "diagnosis": "Original xcresult unavailable. Missing Cargo on the sanitized app path reproduced the same failing test.",
+      "change": "Launch the real CLI under the allowlisted offline installation environment and surface xcresult failures.",
+      "controls": [
+        "No Cargo on PATH produced a failing test and a specific error.",
+        "Two passed and zero skipped with Cargo under a nonstandard path."
+      ],
+      "review": [
+        "review-qa",
+        "review-security"
+      ],
+      "next": "Repeat all hosted checks on the revised head before merging."
+    }
   ]
 }
