@@ -55,6 +55,7 @@ fn relay_rules_is_an_opt_in_overlay() -> Result<()> {
         "src/rules.rs",
         "src/interaction.rs",
         "crates/rgb-game/src/rules.rs",
+        "crates/rgb-game/src/camera.rs",
         "host/Cargo.toml",
         "host/Cargo.lock",
         "host/quest.rs",

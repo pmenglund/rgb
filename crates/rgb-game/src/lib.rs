@@ -1,8 +1,11 @@
-//! Allocation-free helpers for single-screen, 8×8-tile games.
-//! Positions are top-left screen pixels. Cells are zero-based map coordinates.
+//! Allocation-free helpers for fixed rooms and scrolling 8×8-tile worlds.
+//! Point uses screen pixels and WorldPoint uses world pixels. Both refer to
+//! the top-left corner. Cells are zero-based tile coordinates.
 #![no_std]
 #![forbid(unsafe_code)]
 
+mod camera;
+pub use camera::{Camera, World, WorldPoint};
 pub mod rules;
 
 use rgb_hal::{FrameIo, VideoAddress, VideoWrite};
@@ -197,12 +200,13 @@ pub struct Screen<P> {
     count: usize,
     objects: [[u8; 4]; 40],
     loading: bool,
+    scrolling: bool,
     before_load: Option<fn()>,
 }
 
 impl<P: FrameIo> Screen<P> {
     /// Own the DMG display. Upload a combined background and object tile bank.
-    /// Follow with draw_room and present to start the display.
+    /// Call draw_room or Camera::new, then present to start the display.
     pub fn new(port: P, tiles: &[u8]) -> Self {
         assert!(tiles.len() <= 4096 && tiles.len() % 16 == 0);
         let mut s = Self {
@@ -212,6 +216,7 @@ impl<P: FrameIo> Screen<P> {
             count: 0,
             objects: [[0; 4]; 40],
             loading: true,
+            scrolling: false,
             before_load: None,
         };
         s.send(&[write(0xff40, 0)]);
@@ -266,8 +271,7 @@ impl<P: FrameIo> Screen<P> {
         self.before_load = Some(notify);
     }
 
-    /// Replace the map with the LCD off. Submit actors before present().
-    pub fn draw_room(&mut self, map: &Map) {
+    fn begin_load(&mut self) {
         if let Some(notify) = self.before_load {
             notify();
         }
@@ -275,6 +279,16 @@ impl<P: FrameIo> Screen<P> {
             self.flush();
             self.send(&[write(0xff40, 0)]);
             self.loading = true;
+        }
+    }
+
+    /// Replace the map with the LCD off. Submit actors before present().
+    pub fn draw_room(&mut self, map: &Map) {
+        self.begin_load();
+        if self.scrolling {
+            self.push(write(0xff42, 0));
+            self.push(write(0xff43, 0));
+            self.scrolling = false;
         }
         for (y, row) in map.tiles.chunks_exact(20).enumerate() {
             for (x, &tile) in row.iter().enumerate() {
@@ -288,12 +302,23 @@ impl<P: FrameIo> Screen<P> {
     }
     /// Persistent object slots 0..39. Pass None to hide a previously drawn actor.
     pub fn sprite(&mut self, slot: u8, sprite: Option<Sprite>) {
+        self.object(
+            slot,
+            sprite.filter(|s| s.pos.x < 160 && s.pos.y < 144).map(|s| {
+                [
+                    s.pos.y + 16,
+                    s.pos.x + 8,
+                    s.tile,
+                    if s.flip_x { 0x20 } else { 0 },
+                ]
+            }),
+        );
+    }
+
+    fn object(&mut self, slot: u8, next: Option<[u8; 4]>) {
         assert!(slot < 40);
         let base = 0xfe00 + u16::from(slot) * 4;
-        if let Some(Sprite { pos, tile, flip_x }) =
-            sprite.filter(|s| s.pos.x < 160 && s.pos.y < 144)
-        {
-            let next = [pos.y + 16, pos.x + 8, tile, if flip_x { 0x20 } else { 0 }];
+        if let Some(next) = next {
             let old = self.objects[slot as usize];
             // A hidden slot's other bytes may contain boot-time garbage.
             for i in 0..4 {

@@ -4,6 +4,7 @@ import SwiftUI
 @MainActor enum Tools {
   static let starters = [
     "blank", "relay", "relay-rules", "guards", "layers", "platformer", "top-down", "dungeon",
+    "camera",
   ]
   static func locate() throws -> URL {
     let home = FileManager.default.homeDirectoryForCurrentUser
@@ -150,7 +151,8 @@ extension StudioApp {
       panel.nameFieldStringValue = "my-game"
       let choice = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 260, height: 32))
       choice.addItems(withTitles: Tools.starters)
-      choice.toolTip = "Choose relay-rules to edit object interactions in Rust."
+      choice.toolTip =
+        "Choose camera for a scrolling world or relay-rules to edit object interactions in Rust."
       choice.setAccessibilityLabel("Template")
       panel.accessoryView = choice
       guard panel.runModal() == .OK, let url = panel.url, let template = choice.titleOfSelectedItem
