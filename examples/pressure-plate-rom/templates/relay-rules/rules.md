@@ -19,7 +19,9 @@ cargo test --locked --offline --manifest-path host/Cargo.toml --features dock
 patch -R -p1 < host/dock.patch
 ```
 
-After editing a door, run `rgb build` and `cargo test --locked --offline --manifest-path host/Cargo.toml every_door_draws_its_actual_entry_state`. This checks the last tile drawn and the actual destination after A for every door, with all 256 lamp combinations, first with the authored masks and then with both masks cleared.
+After editing a door, choose **Test Rules** in Studio or run `rgb test --rules`. The check compiles the saved world in a private copy, reads the last tile drawn and presses A for every door across all 256 lamp combinations. It repeats with both masks cleared in memory. On a mismatch, use **Show Door** or **Open Requirement** in Studio. The CLI exits with a failure status and supports `--json` for automation.
+
+This tests whether the tile and actual entry agree. A condition can be consistently wrong in both places. Keep a test for the intended condition, use the host suite above for specific reactions and use `rgb test --compare` for the cartridge replay.
 
 ### Try a chime for the Lens keeper
 

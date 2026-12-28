@@ -58,6 +58,7 @@ extension Project {
           trusted = true
         }
       }
+      if args == RuleReport.arguments { ruleResult = nil }
       let cli = try Tools.locate()
       let receipt = try setup ? nil : BuildInputs(root)
       try ensureStudio(
@@ -105,6 +106,10 @@ extension Project {
             launches[ticket] =
               try args.contains("--inspect") ? receipt.publish(dir, id: ticket) : receipt.digest
           }
+          if args == RuleReport.arguments, let receipt {
+            try acceptRules(result, inputs: receipt.digest, submitted: submitted)
+            return
+          }
           let output = String(decoding: result, as: UTF8.self)
           buildLog = String(output.suffix(8000))
           if args.first == "stats" {
@@ -123,7 +128,10 @@ extension Project {
             + (submitted != revision ? " · newer draft open" : "")
         } catch {
           buildLog = error.localizedDescription
-          status = "\(args[0].capitalized) failed · see diagnostics. Check Game → Configure Tools."
+          status =
+            args == RuleReport.arguments
+            ? "Rule check stopped · see diagnostics."
+            : "\(args[0].capitalized) failed · see diagnostics. Check Game → Configure Tools."
           showLog = true
         }
       }

@@ -322,3 +322,114 @@ private struct RuleEditor: View {
     }.padding(22).frame(width: 530).onChange(of: fields) { problem = "" }
   }
 }
+
+// The CLI reports a gameplay mismatch as structured data with exit status 1.
+// A build error, cancelled run or unsupported CLI never produces a result.
+struct RuleReport: Decodable {
+  static let arguments = ["test", "--rules", "--json"]
+
+  struct Door: Decodable {
+    let room, target, slot, x, y: Int
+  }
+  let version: Int
+  let passed: Bool
+  let doors, checks: Int?
+  let message: String
+  let door: Door?
+
+  func placement(in world: World) throws -> (room: Int, slot: Int) {
+    guard let door,
+      let index = world.rooms.indices.first(where: { (world.rooms[$0].id ?? $0) == door.room }),
+      let actors = world.rooms[index].objects, actors.indices.contains(door.slot),
+      let target = world.rooms.indices.first(where: { (world.rooms[$0].id ?? $0) == door.target })
+    else { throw StudioError("Door no longer exists. Test rules again.") }
+    let actor = actors[door.slot]
+    try ensureStudio(
+      actor.kind == "door" && actor.x == door.x && actor.y == door.y
+        && actor.target == world.rooms[target].name, "Door changed. Test rules again.")
+    return (index, door.slot)
+  }
+
+  static func decode(_ data: Data) -> RuleReport? {
+    guard let result = try? JSONDecoder().decode(RuleReport.self, from: data),
+      result.version == 1, result.passed == (result.door == nil),
+      !result.message.isEmpty
+    else { return nil }
+    return result
+  }
+}
+
+extension Project {
+  var canTestRules: Bool { files[worldFile] != nil && files[interactionFile] != nil }
+
+  func acceptRules(_ data: Data, inputs: String, submitted: UInt64) throws {
+    try ensureStudio(submitted == revision && !dirty, "Draft changed. Test rules again.")
+    guard let world, let report = RuleReport.decode(data)
+    else { throw StudioError("Unsupported rule report. Check the RGB version.") }
+    if report.passed {
+      let count = world.rooms.reduce(0) { total, room in
+        total + (room.objects ?? []).filter { $0.kind == "door" }.count
+      }
+      try ensureStudio(
+        count > 0 && report.doors == count && report.checks == count * 512,
+        "Incomplete door checks. Check the RGB version.")
+    } else {
+      _ = try report.placement(in: world)
+    }
+    ruleResult = (report, inputs)
+    buildLog = report.message
+    status = report.passed ? report.message : "Rule mismatch · " + report.message
+  }
+
+  func followRuleFailure(source openSource: Bool) throws {
+    guard let result = ruleResult, let world else { throw StudioError("Test rules again.") }
+    guard !dirty, (try? BuildInputs(root).digest) == result.inputs else {
+      ruleResult = nil
+      throw StudioError("Project changed. Test rules again.")
+    }
+    let placement = try result.report.placement(in: world)
+    room = placement.room
+    slot = placement.slot
+    if let actor { cell = actor.y * 20 + actor.x }
+    if !openSource {
+      section = .room
+    } else if hasRules {
+      showRule(.requirement)
+    } else {
+      section = .code
+      source = interactionFile
+      selectedLink = SourceLink(
+        file: interactionFile, symbol: "Room::powered", anchor: "fn powered(")
+    }
+  }
+}
+
+struct RuleChecks: View {
+  @ObservedObject var project: Project
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      HStack {
+        Button("Test Rules") { project.command(RuleReport.arguments) }
+          .help("Compare each door’s appearance and destination across all lamp states.")
+        Button("Test Route") { project.command(["test", "tests/route.json"]) }
+          .help("Replay the saved quest.")
+      }
+      if let report = project.ruleResult?.report {
+        Label(
+          report.passed ? "Doors passed" : "Door mismatch",
+          systemImage: report.passed ? "checkmark.circle" : "exclamationmark.triangle"
+        )
+        .font(.headline)
+        Text(verbatim: report.message).font(.callout).textSelection(.enabled)
+          .fixedSize(horizontal: false, vertical: true)
+        if !report.passed {
+          Button("Show Door") { project.handle { try project.followRuleFailure(source: false) } }
+          Button(project.hasRules ? "Open Requirement" : "Open powered()") {
+            project.handle { try project.followRuleFailure(source: true) }
+          }
+        }
+      }
+    }.disabled(project.busy)
+  }
+}

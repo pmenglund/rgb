@@ -146,7 +146,7 @@ fn dock_tones_match_the_cartridge_contract() {
 
 // Observe the last tile sent to the LCD, then press A on that same game instance.
 // Do not ask the gate under test whether it thinks the door is open.
-fn check_door(world: &World, room: u8, door: &[u8], power: u8) -> bool {
+fn check_door(world: &World, room: u8, door: &[u8], power: u8, cleared: bool) -> bool {
     let (x, y, tile) = (door[1], door[2], door[3]);
     let target = world.data[3 + usize::from(door[6]) * 82 + 11];
     let port = Port::default();
@@ -159,17 +159,21 @@ fn check_door(world: &World, room: u8, door: &[u8], power: u8) -> bool {
     game.draw(&mut screen);
     port.buttons.set(A);
     screen.present();
-    let drawn = port.tile.get().expect("missing door tile");
-    assert!(drawn == tile || drawn == tile + 1);
-    let open = drawn == tile + 1;
+    let drawn = port.tile.get();
+    let open = drawn == Some(tile + 1);
     port.update.set(1);
     game.step(&mut screen, &mut file);
-    assert_eq!(
-        // Entry resets the clock even when the destination is this same room.
-        (game.save_id(), game.clock(), game.hits),
-        if open { (target, 0, 0) } else { (room, 1, 0) },
-        "room {room} door ({x}, {y}) to {target}, power {power}, tile {drawn}"
-    );
+    // Entry resets the clock even when the destination is this same room.
+    let actual = (game.save_id(), game.clock(), game.hits);
+    let expected = if open { (target, 0, 0) } else { (room, 1, 0) };
+    if (!open && drawn != Some(tile)) || actual != expected {
+        // A single numeric record lets the CLI locate this placement without
+        // interpreting the Rust test runner's human-readable panic text.
+        let tile_code = drawn.map_or(-1, i16::from);
+        let (after, clock, hits) = actual;
+        eprintln!("RGB_DOOR [{room},{x},{y},{power},{cleared},{tile_code},{after},{clock},{hits}]");
+        panic!("room {room} door ({x}, {y}) to {target}, power {power}, cleared {cleared}, tile {drawn:?}, expected {expected:?}, got {actual:?}");
+    }
     open
 }
 
@@ -188,16 +192,17 @@ fn every_door_draws_its_actual_entry_state() {
             doors += 1;
             let masks = [world.data[start + 4], world.data[start + 5]];
             // Neutral masks expose custom gates hidden by the original world.
-            for values in [masks, [0, 0]] {
+            for (cleared, values) in [(false, masks), (true, [0, 0])] {
                 world.data[start + 4..start + 6].copy_from_slice(&values);
                 for power in 0..=u8::MAX {
-                    check_door(&world, room, &world.data[start..start + 10], power);
+                    check_door(&world, room, &world.data[start..start + 10], power, cleared);
                 }
             }
             world.data[start + 4..start + 6].copy_from_slice(&masks);
         }
     }
     assert!(doors > 0);
+    println!("RGB_DOORS {doors}");
 }
 
 #[cfg(feature = "dock")]
@@ -212,7 +217,7 @@ fn dock_gate_follows_both_room_ids() {
         world.data[3 + 11] = from;
         world.data[3 + 82 + 11] = to;
         for power in 0..=u8::MAX {
-            let open = check_door(&world, from, &world.data[door..door + 10], power);
+            let open = check_door(&world, from, &world.data[door..door + 10], power, true);
             assert_eq!(
                 open,
                 (from, to) != (0, 1) || power & 9 == 1,

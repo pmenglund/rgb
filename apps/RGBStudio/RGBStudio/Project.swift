@@ -54,7 +54,10 @@ enum Section: String, CaseIterable, Identifiable {
   }
   @Published var evidence: Evidence?
   @Published var zoom = 1.0
-  @Published var revision: UInt64 = 0
+  @Published var ruleResult: (report: RuleReport, inputs: String)?
+  @Published var revision: UInt64 = 0 {
+    didSet { ruleResult = nil }
+  }
   @Published var undos = [ChangeSet]()
   @Published var redos = [ChangeSet]()
   @Published var pending: ChangeSet?

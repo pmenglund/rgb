@@ -715,3 +715,134 @@ fn watcher_retains_and_reaps_players() -> Result<()> {
     assert!(!alive(last));
     Ok(())
 }
+
+#[test]
+fn rules_check_uses_live_inputs_and_reports_the_first_mismatch() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let game = temp.path().join("test game");
+    project(&game, "relay-rules")?;
+    let check = |args: &[&str]| Command::new(RGB).current_dir(&game).args(args).output();
+    let json = ["test", "--rules", "--json"];
+    // This works without generated assets or a project-owned host harness.
+    fs::rename(game.join("host"), temp.path().join("original-host"))?;
+    let first = check(&json)?;
+    assert!(
+        first.status.success(),
+        "{}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    let report: Value = serde_json::from_slice(&first.stdout)?;
+    assert_eq!(report["passed"], true);
+    assert_eq!(report["doors"], 18);
+    assert_eq!(report["checks"], 9216);
+    let world = game.join("assets/studio.json");
+    let mut moved: Value = serde_json::from_slice(&fs::read(&world)?)?;
+    moved["rooms"].as_array_mut().unwrap().swap(0, 4);
+    let bytes = serde_json::to_vec(&moved)?;
+    fs::write(&world, &bytes)?;
+    let input = game.join("src/interaction.rs");
+    let original = fs::read_to_string(&input)?;
+    // Open only on the drawing path when Dock's placement would ordinarily deny entry.
+    let faulty = original.replace("pub(super) fn powered(&self, obj: &[u8; 10]) -> bool {",
+        "pub(super) fn powered(&self, obj: &[u8; 10]) -> bool { if self.save_id() == 0 { return true; }");
+    assert_ne!(original, faulty);
+    fs::write(&input, &faulty)?;
+    let bad = check(&json)?;
+    assert_eq!(bad.status.code(), Some(1));
+    let problem: Value = serde_json::from_slice(&bad.stdout)?;
+    assert_eq!(problem["passed"], false);
+    for (key, n) in [
+        ("room", 0),
+        ("target", 1),
+        ("slot", 4),
+        ("x", 17),
+        ("y", 9),
+        ("power", 0),
+        ("tile", 9),
+        ("clock", 1),
+    ] {
+        assert_eq!(problem["door"][key], n, "{key}");
+    }
+    assert_eq!(problem["door"]["cleared"], false);
+    assert!(problem["message"]
+        .as_str()
+        .unwrap()
+        .contains("Dock → Intake"));
+    assert_eq!(fs::read(&world)?, bytes);
+    assert_eq!(fs::read_to_string(&input)?, faulty);
+    assert!(!game.join("assets/objects.bin").exists());
+    assert!(!game.join("target").exists());
+    // A stricter drawing predicate can agree on every authored state, then
+    // diverge as soon as the saved requirement is removed in memory.
+    let masked = faulty.replace("return true;", "if obj[4] == 0 { return false; }");
+    fs::write(&input, masked)?;
+    let neutral = check(&json)?;
+    assert_eq!(neutral.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&neutral.stdout)?;
+    assert_eq!(report["door"]["cleared"], true);
+    assert_eq!(report["door"]["tile"], 8);
+    assert_eq!(report["door"]["after"], 1);
+    assert_eq!(report["door"]["clock"], 0);
+    assert_eq!(fs::read(&world)?, bytes);
+    let wrong_room = original.replace(
+        "self.enter(dest.0)",
+        "self.enter(if self.save_id() == 0 { 2 } else { dest.0 })",
+    );
+    fs::write(&input, wrong_room)?;
+    let result = check(&json)?;
+    assert_eq!(result.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&result.stdout)?;
+    assert_eq!(report["door"]["target"], 1);
+    assert_eq!(report["door"]["after"], 2);
+    assert!(report["message"]
+        .as_str()
+        .unwrap()
+        .contains("Turbine (ID 2)"));
+    fs::write(&input, "invalid Rust")?;
+    let broken = check(&json)?;
+    assert!(!broken.status.success());
+    assert!(String::from_utf8_lossy(&broken.stderr).contains("interaction.rs"));
+    assert!(broken.stdout.is_empty());
+    fs::write(&input, original)?;
+    let mut invalid = moved.clone();
+    invalid["rooms"][4]["objects"][4]["target"] = "Missing".into();
+    fs::write(&world, serde_json::to_vec(&invalid)?)?;
+    let invalid = check(&json)?;
+    assert!(!invalid.status.success());
+    assert!(String::from_utf8_lossy(&invalid.stderr).contains("missing room Missing"));
+    for room in moved["rooms"].as_array_mut().unwrap() {
+        room["objects"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|o| o["kind"] != "door");
+    }
+    fs::write(&world, serde_json::to_vec(&moved)?)?;
+    let empty = check(&json)?;
+    assert!(!empty.status.success());
+    assert!(String::from_utf8_lossy(&empty.stderr).contains("no doors to check"));
+    for flag in ["--compare", "--pyboy", "tests/route.json"] {
+        assert_eq!(check(&["test", "--rules", flag])?.status.code(), Some(2));
+    }
+    assert_eq!(check(&["test", "--json"])?.status.code(), Some(2));
+    Ok(())
+}
+
+#[test]
+fn rules_check_plain_and_unsupported_projects() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    for starter in ["relay", "blank"] {
+        let game = tmp.path().join(starter);
+        project(&game, starter)?;
+        let result = Command::new(RGB)
+            .current_dir(game)
+            .args(["test", "--rules"])
+            .output()?;
+        assert_eq!(result.status.success(), starter == "relay");
+        if starter == "relay" {
+            assert!(String::from_utf8_lossy(&result.stdout).contains("9216 checks"));
+        } else {
+            assert!(String::from_utf8_lossy(&result.stderr).contains("requires a relay"));
+        }
+    }
+    Ok(())
+}
