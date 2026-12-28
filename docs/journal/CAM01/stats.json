@@ -1,0 +1,41 @@
+{
+  "studio_version": 1,
+  "banks": [],
+  "rom": 7569,
+  "fixed_max": 16384,
+  "static_wram": 27,
+  "wram_max": 8192,
+  "sample": {
+    "sprites": 1,
+    "sprites_max": 40,
+    "line": 1,
+    "line_max": 10,
+    "peak": {
+      "scanline": 68,
+      "frame": 4,
+      "contributors": [
+        {
+          "slot": 0,
+          "x": 76,
+          "y": 68,
+          "tile": 32
+        }
+      ],
+      "height": 8
+    },
+    "background_indices": 14,
+    "longest": 70224,
+    "normal": 70224,
+    "stretched": 0,
+    "sampled_min_sp": 57037
+  },
+  "frames": 1136,
+  "first_frame": 88,
+  "missed": 0,
+  "rom_sha256": "317640a97116d2b4cbcea935fec57c97bebb9286bc8197c860529ca1a6b6362b",
+  "cartridge": 32768,
+  "sram": 0,
+  "mode": "inspection",
+  "route": "45d6cd0e90ee6dd4eb4288fb7ec4df98afce3e174b2562cfa548b3b9e929609c",
+  "scenario": "smoke.json"
+}

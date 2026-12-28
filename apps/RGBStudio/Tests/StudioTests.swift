@@ -306,6 +306,22 @@ final class StudioTests: XCTestCase {
     XCTAssertEqual(error, ESRCH)
     XCTAssertLessThan(Date().timeIntervalSince(start), 4)
   }
+  @MainActor func testCameraStarterOpensInRust() throws {
+    XCTAssertTrue(Tools.starters.contains("camera"))
+    let fm = FileManager.default
+    let template = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("examples/pressure-plate-rom/templates/camera")
+    let root = try PrivateFiles.folder("StudioTests").appendingPathComponent(UUID().uuidString)
+    try fm.copyItem(at: template, to: root)
+    defer { try? fm.removeItem(at: root) }
+    try Data("rgb-starter-v2\n".utf8).write(to: root.appendingPathComponent(".rgb-project"))
+    let project = try Project(root: root)
+    XCTAssertEqual(project.source, "src/game.rs")
+    XCTAssertEqual(project.section, .code)
+    XCTAssertFalse(project.dirty)
+  }
+
   @MainActor func testRuleScopes() throws {
     let fm = FileManager.default
     let template = URL(fileURLWithPath: #filePath).deletingLastPathComponent()

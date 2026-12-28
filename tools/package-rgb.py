@@ -38,6 +38,7 @@ def inputs(mac):
     for name in ("rgb-hal", "rgb-target", "rgb-inspect", "rgb-game"):
         yield f"crates/{name}/Cargo.toml"
         yield f"crates/{name}/src/lib.rs"
+    yield "crates/rgb-game/src/camera.rs"
     yield "crates/rgb-game/src/rules.rs"
     game = "examples/pressure-plate-rom"
     for name in ("Cargo.toml", "Cargo.lock", "header.toml", "assets/tiles.bin", "assets/cells.bin",
@@ -49,6 +50,11 @@ def inputs(mac):
     for template in ("blank", "top-down", "platformer"):
         for suffix in (".json", ".test.json"):
             yield f"{game}/templates/{template}{suffix}"
+    for name in ("README.md", "AGENTS.md", "src/game.rs", "src/lib.rs", "src/inspect_fields.rs",
+                 "assets/tiles.png", "assets/sprites.png", "assets/world.json", "tests/smoke.json"):
+        yield f"{game}/templates/camera/{name}"
+    for room in ("grove", "pond", "meadow", "orchard"):
+        yield f"{game}/templates/camera/assets/rooms/{room}.json"
     for name in ("Cargo.lock", "README.md", "AGENTS.md", "src/game.rs", "src/lib.rs", "src/inspect_fields.rs",
                  "assets/world.json", "assets/tiles.png", "assets/sprites.png", "assets/rooms/hall.json",
                  "assets/rooms/crypt.json", "assets/rooms/vault.json", "tests/smoke.json", "tests/patrol.json", "tests/ambush.json"):
