@@ -5,7 +5,7 @@ use anyhow::{bail, ensure, Context, Result};
 use serde_json::{json, Value};
 use std::{fs, path::Path, process::Command};
 
-const TEST: &str = "every_door_draws_its_actual_entry_state";
+mod expectations;
 
 // Keep the runner and generated assets private. No dependency on a prior ROM
 // build, the game's optional host/ directory or a writable project tree.
@@ -30,7 +30,7 @@ fn copy_inputs(path: &Path, dest: &Path, remaining: &mut usize) -> Result<()> {
     Ok(())
 }
 
-fn run(assets: rgb_rom::studio::Assets) -> Result<(bool, String, String)> {
+fn run(assets: rgb_rom::studio::Assets, requests: &[u8]) -> Result<(bool, String, String)> {
     let temp = tempfile::tempdir()?;
     let base = temp.path();
     let mut remaining = 64 * 1024 * 1024;
@@ -58,7 +58,17 @@ fn run(assets: rgb_rom::studio::Assets) -> Result<(bool, String, String)> {
     }
     embed!("Cargo.toml");
     embed!("Cargo.lock");
-    embed!("quest.rs");
+    fs::write(host.join("requests.bin"), requests)?;
+    fs::write(
+        host.join("quest.rs"),
+        concat!(
+            include_str!(
+                "../../../examples/pressure-plate-rom/templates/relay-rules/host/quest.rs"
+            ),
+            "\n",
+            include_str!("rules/observe.rs")
+        ),
+    )?;
     let (ok, out, err) = common::capture(
         Command::new("cargo")
             .current_dir(host)
@@ -73,7 +83,7 @@ fn run(assets: rgb_rom::studio::Assets) -> Result<(bool, String, String)> {
                 "--offline",
                 "--test",
                 "quest",
-                TEST,
+                "rgb_observe",
                 "--",
                 "--exact",
                 "--nocapture",
@@ -81,7 +91,7 @@ fn run(assets: rgb_rom::studio::Assets) -> Result<(bool, String, String)> {
         120,
     )?;
     let read = |file| -> Result<String> {
-        Ok(String::from_utf8_lossy(&common::bounded(file, 1024 * 1024)?).into_owned())
+        Ok(String::from_utf8_lossy(&common::bounded(file, 4 * 1024 * 1024)?).into_owned())
     };
     Ok((ok, read(out)?, read(err)?))
 }
@@ -182,7 +192,9 @@ pub fn check(json: bool) -> Result<bool> {
         .filter(|o| o["kind"] == "door")
         .count();
     ensure!(doors > 0, "no doors to check in assets/studio.json");
-    let (ok, out, err) = run(assets)?;
+    let mut cases = expectations::load(rooms).context(expectations::FILE)?;
+    let (ok, out, err) = run(assets, &expectations::requests(&cases))?;
+    let rules = Path::new("src/rules.rs").is_file();
     let report = if ok {
         let mut counts = out.lines().filter_map(|l| l.strip_prefix("RGB_DOORS "));
         ensure!(
@@ -190,10 +202,12 @@ pub fn check(json: bool) -> Result<bool> {
             "incomplete door check, expected {doors} doors"
         );
         let checks = doors * 512;
-        json!({"version":1,"passed":true,"doors":doors,"checks":checks,
-            "message":format!("PASS · {doors} doors · 256 lamp states · authored and cleared masks · {checks} checks")})
+        let mut report = json!({"version":1,"passed":true,"doors":doors,"checks":checks,
+            "message":format!("PASS · {doors} doors · 256 lamp states · authored and cleared masks · {checks} checks")});
+        expectations::evaluate(&mut cases, &out, rules, &mut report)?;
+        report
     } else if let Some(line) = err.lines().find_map(|l| l.strip_prefix("RGB_DOOR ")) {
-        failure(rooms, line, Path::new("src/rules.rs").is_file())?
+        failure(rooms, line, rules)?
     } else {
         bail!("Could not test door rules. Check the relay sources and host compiler.\n{err}\n{out}")
     };
@@ -202,5 +216,5 @@ pub fn check(json: bool) -> Result<bool> {
     } else {
         println!("{}", report["message"].as_str().unwrap());
     }
-    Ok(ok)
+    Ok(report["passed"] == true)
 }

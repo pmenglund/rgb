@@ -256,7 +256,60 @@ pub fn pyboy(root: &Path) -> Result<String> {
     );
     Ok(v)
 }
+// Inspect paths only. A different entry can be a wrapper or a legacy install.
+// Never execute a second CLI as a side effect of diagnosis.
+pub fn path_matches(executable: &Path) -> bool {
+    let Ok(actual) = executable.canonicalize() else {
+        return false;
+    };
+    which("rgb").is_ok_and(|p| p.canonicalize().is_ok_and(|f| f == actual))
+}
+// Prefer the stable prefix/bin/rgb only while it selects this exact version.
+// The paired Mac tools use a relative symlink, installed commands an absolute one.
+fn managed_link(current: &Path) -> Option<PathBuf> {
+    let version = current.parent()?.parent()?;
+    let store = version.parent()?;
+    if !store.ends_with("share/rgb")
+        || !version.file_name()?.to_str()?.starts_with("cli-")
+        || !current.ends_with("bin/rgb")
+    {
+        return None;
+    }
+    let link = store.parent()?.parent()?.join("bin/rgb");
+    owned(link.parent()?, true).ok()?;
+    (link.is_symlink() && link.canonicalize().ok()? == current).then_some(link)
+}
+pub fn show_cli_selection(path: &Path) {
+    // A prefix can contain spaces, shell metacharacters and single quotes.
+    let quoted = path.to_string_lossy().replace('\'', "'\\''");
+    println!("To select this command for ./play and shell use, run");
+    println!("  export RGB_CLI='{quoted}'");
+}
 pub fn doctor(root: &Path, required: bool, json: bool) -> Result<bool> {
+    let current = env::current_exe()?.canonicalize()?;
+    let path = which("rgb").ok();
+    let matches = path_matches(&current);
+    let cli = json!({"executable":current,"path":path,"path_matches":matches,
+        "version":env!("CARGO_PKG_VERSION"),"rule_expectations":true});
+    if !json {
+        println!(
+            "Native RGB {} · {}",
+            env!("CARGO_PKG_VERSION"),
+            current.display()
+        );
+        if !matches {
+            if let Some(path) = path {
+                println!(
+                    "PATH selects {} first. This may be a wrapper or another version.",
+                    path.display()
+                );
+            } else {
+                println!("No rgb command on PATH.");
+            }
+            show_cli_selection(managed_link(&current).as_deref().unwrap_or(&current));
+            println!("  \"$RGB_CLI\" doctor");
+        }
+    }
     let mut checks = json!({});
     let mut check = |key: &str, result: Result<String>, required: bool| {
         let ok = result.is_ok();
@@ -357,7 +410,7 @@ pub fn doctor(root: &Path, required: bool, json: bool) -> Result<bool> {
     if json {
         println!(
             "{}",
-            serde_json::to_string_pretty(&json!({"ready":ready,"checks":checks}))?
+            serde_json::to_string_pretty(&json!({"ready":ready,"checks":checks,"cli":cli}))?
         )
     } else {
         println!(

@@ -107,7 +107,9 @@ extension Project {
               try args.contains("--inspect") ? receipt.publish(dir, id: ticket) : receipt.digest
           }
           if args == RuleReport.arguments, let receipt {
-            try acceptRules(result, inputs: receipt.digest, submitted: submitted)
+            try acceptRules(
+              result, inputs: receipt.digest, submitted: submitted,
+              suite: receipt.files[RuleReport.file])
             return
           }
           let output = String(decoding: result, as: UTF8.self)

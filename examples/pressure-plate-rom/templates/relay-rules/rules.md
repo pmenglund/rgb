@@ -21,7 +21,7 @@ patch -R -p1 < host/dock.patch
 
 After editing a door, choose **Test Rules** in Studio or run `rgb test --rules`. The check compiles the saved world in a private copy, reads the last tile drawn and presses A for every door across all 256 lamp combinations. It repeats with both masks cleared in memory. On a mismatch, use **Show Door** or **Open Requirement** in Studio. The CLI exits with a failure status and supports `--json` for automation.
 
-This tests whether the tile and actual entry agree. A condition can be consistently wrong in both places. Keep a test for the intended condition, use the host suite above for specific reactions and use `rgb test --compare` for the cartridge replay.
+A condition can be consistently wrong in both places. Copy the [example suite](#check-the-intended-behavior) below into `tests/rules/expectations.json`. With the Dock patch applied, add `"require_on": [1], "require_off": [4]` to the door’s `expect` object. The same check now verifies the intended gate and locked tone. Run `rgb test --compare` for the cartridge replay.
 
 ### Try a chime for the Lens keeper
 
@@ -38,4 +38,4 @@ rgb play
 
 The example patch changes only `src/rules.rs`. It selects a higher tone when an NPC in room ID 8 turns on lamp six. A second conversation keeps the ordinary confirmation. Reset the deck and collect the lens again to hear the chime again. The test feature selects the expected sound in the host harness. The game itself has no feature switch. Run `rgb setup --pyboy` before using `--compare` or use `rgb test` for the built-in runner.
 
-Use `patch -R -p1 < lens.patch` to reverse just the example on an otherwise unchanged game. Rebuild with `rgb build` to update the production cartridge. Keep reviewed screenshots unchanged.
+For the chime lesson, set the period of the first keeper case (power 3) to 1900 and leave the repeat (power 35) at 1790. Run **Test Rules**. Use **Show Keeper** and **Open Interaction** to inspect a mismatch. Use `patch -R -p1 < lens.patch` to reverse just the example on an otherwise unchanged game. Restore the corresponding expectation when reversing either patch. Rebuild with `rgb build` to update the production cartridge. Keep reviewed screenshots unchanged.

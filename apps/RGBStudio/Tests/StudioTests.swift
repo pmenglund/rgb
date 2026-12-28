@@ -493,6 +493,70 @@ final class StudioTests: XCTestCase {
       try p.acceptRules(valid, inputs: original, submitted: p.revision)
       XCTAssertEqual(p.ruleResult?.report.checks, 9216)
       XCTAssertThrowsError(try p.followRuleFailure(source: false))
+      let suiteURL = game.appendingPathComponent(RuleReport.file)
+      try FileManager.default.createDirectory(
+        at: suiteURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+      let suite = """
+        {"version":1,"cases":[
+          {"room":0,"x":17,"y":9,"expect":{"kind":"door","target":1,"locked_period":950}},
+          {"room":8,"x":13,"y":9,"expect":{"kind":"keeper","power":3,"after":35,"period":1790}}
+        ]}
+        """
+      let cases = Data(suite.utf8)
+      try cases.write(to: suiteURL)
+      let (pass, digest) = try check("suite")
+      // An older CLI may return a valid parity report even when it ignores the suite.
+      XCTAssertThrowsError(
+        try p.acceptRules(valid, inputs: digest, submitted: p.revision, suite: cases))
+      try p.acceptRules(pass, inputs: digest, submitted: p.revision, suite: cases)
+      XCTAssertEqual(p.ruleResult?.report.observations, 513)
+      for (value, expected, keeper) in [("1790", "1900", true), ("950", "900", false)] {
+        let bad = Data(suite.replacingOccurrences(of: value, with: expected).utf8)
+        try bad.write(to: suiteURL)
+        let (failure, inputs) = try check(expected)
+        try p.acceptRules(failure, inputs: inputs, submitted: p.revision, suite: bad)
+        let issue = try XCTUnwrap(p.ruleResult?.report)
+        XCTAssertFalse(issue.passed)
+        XCTAssertEqual(issue.isKeeper, keeper)
+        XCTAssertTrue(issue.message.contains(expected) && issue.message.contains(value))
+        try p.followRuleFailure(source: false)
+        XCTAssertEqual(p.room, keeper ? 8 : 0)
+        XCTAssertEqual(p.slot, keeper ? 6 : 4)
+        try p.followRuleFailure(source: true)
+        XCTAssertEqual(p.source, name == "relay" ? interactionFile : rulesFile)
+        let editor = NSTextView()
+        RuleSourceEditor.Coordinator(p).update(editor)
+        XCTAssertEqual(
+          (editor.string as NSString).substring(with: editor.selectedRange()),
+          name == "relay" ? "fn interact(" : "fn interaction(")
+      }
+      let dock = Data(
+        suite.replacingOccurrences(
+          of: #""target":1"#, with: #""target":1,"require_on":[1],"require_off":[4]"#
+        ).utf8)
+      try dock.write(to: suiteURL)
+      let (gate, gateInputs) = try check("gate")
+      try p.acceptRules(gate, inputs: gateInputs, submitted: p.revision, suite: dock)
+      let mismatch = try XCTUnwrap(p.ruleResult?.report)
+      XCTAssertEqual(mismatch.version, 2)
+      XCTAssertFalse(mismatch.passed)
+      XCTAssertEqual(mismatch.expectation?.interaction, false)
+      XCTAssertEqual(mismatch.expectation?.target, 1)
+      XCTAssertTrue(mismatch.message.contains("cleared masks"))
+      p.room = 1
+      try p.followRuleFailure(source: false)
+      XCTAssertEqual(p.room, 0)
+      XCTAssertEqual(p.slot, 4)
+      XCTAssertEqual(p.cell, 197)
+      try p.followRuleFailure(source: true)
+      let gateEditor = NSTextView()
+      RuleSourceEditor.Coordinator(p).update(gateEditor)
+      XCTAssertEqual(
+        (gateEditor.string as NSString).substring(with: gateEditor.selectedRange()),
+        name == "relay" ? "fn powered(" : "fn requirement(")
+      try FileManager.default.removeItem(at: suiteURL)
+      XCTAssertThrowsError(try p.followRuleFailure(source: true))
+      XCTAssertNil(p.ruleResult)
       let oldRevision = p.revision
       var world = try XCTUnwrap(
         JSONSerialization.jsonObject(with: XCTUnwrap(p.files[worldFile])) as? [String: Any])

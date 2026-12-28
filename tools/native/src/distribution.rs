@@ -365,10 +365,14 @@ pub fn install(root: &Path, prefix: &Path, upgrade: bool) -> Result<()> {
         let _ = publish(&dest, &stage);
         return Err(e);
     }
-    println!(
-        "Installed {}. Run rgb setup and rgb doctor.",
-        link.display()
-    );
+    println!("Installed {}", link.display());
+    if crate::toolchain::path_matches(&link) {
+        println!("Run rgb setup and rgb doctor.");
+    } else {
+        println!("PATH does not select this file directly.");
+        crate::toolchain::show_cli_selection(&link);
+        println!("  \"$RGB_CLI\" setup\n  \"$RGB_CLI\" doctor");
+    }
     Ok(())
 }
 #[cfg(test)]

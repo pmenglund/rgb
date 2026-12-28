@@ -27,7 +27,7 @@ def author_env(cli, work):
     # Use the stored login. Keep API keys and unrelated process variables out of the trial.
     keys = ("HOME", "LANG", "TMPDIR", "CODEX_HOME", "RUSTUP_HOME", "DEVELOPER_DIR", "SDKROOT")
     env = {k: os.environ[k] for k in keys if k in os.environ}
-    env.update(PATH=str(cli.parent) + os.pathsep + os.environ["PATH"],
+    env.update(RGB_CLI=str(cli), PATH=str(cli.parent) + os.pathsep + os.environ["PATH"],
                CARGO_NET_OFFLINE="true", PIP_NO_INDEX="1", PWD=str(work))
     return env
 
@@ -59,7 +59,8 @@ def attempt(game, prompt, out, cli):
         command = ["codex", "exec", "--ephemeral", "--no-subagents", "--ignore-user-config",
                    "--sandbox", "workspace-write", "--json", "--model", "gpt-6.3-astra",
                    "-c", 'model_reasoning_effort="high"', "-"]
-        goal = ("Work only in this standalone game. Use the installed rgb command. "
+        goal = ('Work only in this standalone game. Use "$RGB_CLI" for RGB commands, even if '
+                'the login shell finds a different rgb. '
                 "Do not inspect other projects or external sources. " + prompt)
         start = utc()
         clock = time.monotonic()
@@ -91,6 +92,8 @@ if __name__ == "__main__":
     p.add_argument("cases", nargs="*", type=int, choices=range(1, 7))
     p.add_argument("--repair-from", type=Path, help="Prior attempts. Supply review feedback on stdin.")
     args = p.parse_args()
+    if not args.rgb.is_file() or not os.access(args.rgb, os.X_OK):
+        p.error("Specify the installed native rgb executable")
     os.umask(0o077)
     args.output.mkdir(mode=0o700, exist_ok=True)
     private_folder(args.output)

@@ -64,23 +64,30 @@ pub struct Launch {
     pyboy: bool,
     #[arg(long, requires = "test", conflicts_with = "pyboy")]
     compare: bool,
+    /// Check door consistency and tests/rules/expectations.json
+    #[arg(long, requires = "test", conflicts_with_all = ["pyboy", "compare", "scripts"])]
+    rules: bool,
+    #[arg(long, requires = "rules")]
+    json: bool,
     #[arg(requires = "test")]
     scripts: Vec<PathBuf>,
 }
 impl Launch {
-    pub fn run(self) -> Result<()> {
+    pub fn run(self) -> Result<bool> {
         let path = self.script.canonicalize()?;
         env::set_current_dir(path.parent().context("missing game directory")?)?;
         if self.build_only {
             project::build(Mode::Release)?;
         } else if self.preview {
             println!("{}", project::build(Mode::Preview)?.display());
+        } else if self.rules {
+            return crate::rules::check(self.json);
         } else if self.test {
             scenario::test(self.scripts, self.pyboy, self.compare)?
         } else {
             play(self.inspect, self.pyboy)?
         }
-        Ok(())
+        Ok(true)
     }
 }
 // Tests always use the Rust core unless the caller explicitly asks for PyBoy.

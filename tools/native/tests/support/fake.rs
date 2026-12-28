@@ -18,11 +18,12 @@ fn main() {
         }
         "cargo" => {
             fs::create_dir_all("target/rgb-tools/debug").unwrap();
-            fs::copy(
-                env::current_exe().unwrap(),
-                "target/rgb-tools/debug/inspect",
-            )
-            .unwrap();
+            // Reuse the same test double on every simulated build. Overwriting
+            // a recently executed binary in place can invalidate it on macOS.
+            let inspect = Path::new("target/rgb-tools/debug/inspect");
+            if !inspect.exists() {
+                fs::hard_link(env::current_exe().unwrap(), inspect).unwrap();
+            }
         }
         "inspect" => println!("target/test.gb"),
         "cargo-gb" => {

@@ -206,6 +206,8 @@ tools/native/src/project.rs
 tools/native/src/protocol.rs
 tools/native/src/rooms.rs
 tools/native/src/rules.rs
+tools/native/src/rules/expectations.rs
+tools/native/src/rules/observe.rs
 tools/native/src/scenario.rs
 tools/native/src/setup.rs
 tools/native/src/studio.rs
