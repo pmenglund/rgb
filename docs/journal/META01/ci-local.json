@@ -1,0 +1,179 @@
+{
+  "timing": {
+    "studio_version": 1,
+    "banks": [],
+    "rom": 9457,
+    "fixed_max": 16384,
+    "static_wram": 27,
+    "wram_max": 8192,
+    "sample": {
+      "sprites": 4,
+      "sprites_max": 40,
+      "line": 2,
+      "line_max": 10,
+      "peak": {
+        "scanline": 64,
+        "frame": 4,
+        "contributors": [
+          {
+            "slot": 0,
+            "x": 72,
+            "y": 64,
+            "tile": 40
+          },
+          {
+            "slot": 1,
+            "x": 80,
+            "y": 64,
+            "tile": 41
+          }
+        ],
+        "height": 8
+      },
+      "background_indices": 14,
+      "longest": 70224,
+      "normal": 70224,
+      "stretched": 0,
+      "sampled_min_sp": 57053
+    },
+    "frames": 1136,
+    "first_frame": 101,
+    "missed": 0,
+    "rom_sha256": "b7f78ba39647cc1e90f7543836a5a2a6248d9f210eb9e9187636ce9abbde5d07",
+    "cartridge": 32768,
+    "sram": 0,
+    "mode": "inspection",
+    "route": "2c627a41577b67b9b6cf26947c07e0576269de634bca07680f5b4a14ab354213",
+    "scenario": "smoke.json"
+  },
+  "cartridge": {
+    "rom_sha256": "52df361b4d816598638a73cbf387b57c3a9243baa4bab37adfec4e346f2ddd3a",
+    "frames": 1544,
+    "pixels_per_frame": 23040,
+    "gray_sha256": "7f18ae6fea7d246a7ab497dcc24ad9b75801458267fe2645ccae5ee73d42e37b"
+  },
+  "inspection": {
+    "rom_sha256": "b7f78ba39647cc1e90f7543836a5a2a6248d9f210eb9e9187636ce9abbde5d07",
+    "frames": 1544,
+    "pixels_per_frame": 23040,
+    "gray_sha256": "7f18ae6fea7d246a7ab497dcc24ad9b75801458267fe2645ccae5ee73d42e37b"
+  },
+  "painted": {
+    "rom_sha256": "02958fede5e6a784431cbc1f578f828f4f755000ee6532fd641795427cd81554",
+    "frames": 1544,
+    "pixels_per_frame": 23040,
+    "gray_sha256": "2abeafe99f858981445ed114611c85c3ff125a36c19d0234a6d4f7b997eb8ccb"
+  },
+  "tall": {
+    "timing": {
+      "studio_version": 1,
+      "banks": [],
+      "rom": 8945,
+      "fixed_max": 16384,
+      "static_wram": 27,
+      "wram_max": 8192,
+      "sample": {
+        "sprites": 2,
+        "sprites_max": 40,
+        "line": 1,
+        "line_max": 10,
+        "peak": {
+          "scanline": 64,
+          "frame": 4,
+          "contributors": [
+            {
+              "slot": 0,
+              "x": 76,
+              "y": 64,
+              "tile": 40
+            }
+          ],
+          "height": 8
+        },
+        "background_indices": 14,
+        "longest": 70224,
+        "normal": 70224,
+        "stretched": 0,
+        "sampled_min_sp": 57053
+      },
+      "frames": 1136,
+      "first_frame": 93,
+      "missed": 0,
+      "rom_sha256": "ec556800a40e4da5dbe3962a033786dc51dade6ea6a5ba882e36e2eee7cc3ced",
+      "cartridge": 32768,
+      "sram": 0,
+      "mode": "inspection",
+      "route": "d054bf3799bf2e68e8f7413ffd3f5608b16ed0133a18bf589980870083cc9469",
+      "scenario": "smoke.json"
+    },
+    "cartridge": {
+      "rom_sha256": "bda171a838deb7320c238577159b5701a82f2beb52239a8df5e9c3b2d187ad6c",
+      "frames": 1544,
+      "pixels_per_frame": 23040,
+      "gray_sha256": "bc8cbb55ed03dd405d616148f0549bbd3a4515a84676181f5062c66476fffadc"
+    },
+    "inspection": {
+      "rom_sha256": "ec556800a40e4da5dbe3962a033786dc51dade6ea6a5ba882e36e2eee7cc3ced",
+      "frames": 1544,
+      "pixels_per_frame": 23040,
+      "gray_sha256": "bc8cbb55ed03dd405d616148f0549bbd3a4515a84676181f5062c66476fffadc"
+    }
+  },
+  "edited": {
+    "rom_sha256": "de7a87d0f9900c278d6455600db5a7b9ac15b11fc94e1e1059eaf487f5a2f2c3",
+    "frames": 1544,
+    "pixels_per_frame": 23040,
+    "gray_sha256": "d193670af53c9ca841cf126b8ee3cb4d1eaccf4985e4700b0ebe75a469edca7c"
+  },
+  "burst": {
+    "timing": {
+      "studio_version": 1,
+      "banks": [],
+      "rom": 10751,
+      "fixed_max": 16384,
+      "static_wram": 27,
+      "wram_max": 8192,
+      "sample": {
+        "sprites": 0,
+        "sprites_max": 40,
+        "line": 0,
+        "line_max": 10,
+        "peak": null,
+        "background_indices": 8,
+        "longest": 70224,
+        "normal": 70224,
+        "stretched": 0,
+        "sampled_min_sp": 57095
+      },
+      "frames": 512,
+      "first_frame": 102,
+      "missed": 0,
+      "rom_sha256": "fd3b20308bc554fe38e0f1bd7c064af641cbc42c0af0bb89ae2239943385c9ac",
+      "cartridge": 32768,
+      "sram": 0,
+      "mode": "inspection",
+      "route": "f2d12cdba5d64fb0f409ba3b264805dc362c3ec66564a15b6d83cdd32cc1a94f",
+      "scenario": "smoke.json"
+    },
+    "cartridge": {
+      "rom_sha256": "0594adba23b60bb313922920cf06552a972d0d022a22dd8abb311c8cd55519bc",
+      "frames": 512,
+      "writes": 16,
+      "origin": [
+        504,
+        456
+      ],
+      "pixels_after_teleport": 23040
+    },
+    "inspection": {
+      "rom_sha256": "fd3b20308bc554fe38e0f1bd7c064af641cbc42c0af0bb89ae2239943385c9ac",
+      "frames": 512,
+      "writes": 16,
+      "origin": [
+        504,
+        456
+      ],
+      "pixels_after_teleport": 23040
+    }
+  }
+}

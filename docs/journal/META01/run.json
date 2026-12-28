@@ -1,0 +1,176 @@
+{
+  "task_id": "META01",
+  "run_id": "META01-20261228T224833Z",
+  "agent": "Codex",
+  "model": null,
+  "started_at_utc": "2026-12-28T22:48:33Z",
+  "ended_at_utc": "2026-12-28T23:09:05Z",
+  "elapsed_seconds": 1232,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "wait_seconds": null,
+  "tokens": null,
+  "usage_source": null,
+  "cost": null,
+  "baseline_commit": "45bbf557c71d47135bf8300694b9d0fc5b503838",
+  "result_commit": "8aa4721e2f164a03fc9ad310d3d67d3e88fc7dd0",
+  "branch": "task/META01-metasprites",
+  "human_interventions": [],
+  "goal": "Author and render multi-tile actors in RGB and Studio. Ship a 16×16 Crossroads character.",
+  "hypotheses": [
+    "Fixed slots and packed mirror poses leave enough of a scrolling frame for animation."
+  ],
+  "environment": {
+    "host": "macOS 27.3.1 arm64",
+    "rust": "rustc 1.100.1",
+    "cargo": "1.100.1",
+    "python": "3.13.15",
+    "pyboy": "2.9.0",
+    "xcode": "27.3 (27C47)"
+  },
+  "sources": [
+    {
+      "path": "crates/rgb-game/src/lib.rs",
+      "symbol": "Screen::show_object, Screen::sprite",
+      "commit": "45bbf557c71d47135bf8300694b9d0fc5b503838",
+      "spdx": "MIT"
+    },
+    {
+      "path": "crates/rgb-game/src/camera.rs",
+      "symbol": "World::step, World::fits, Camera::sprite",
+      "commit": "45bbf557c71d47135bf8300694b9d0fc5b503838",
+      "spdx": "MIT"
+    },
+    {
+      "path": "tools/rom/src/assets.rs",
+      "symbol": "compile, image",
+      "commit": "45bbf557c71d47135bf8300694b9d0fc5b503838",
+      "spdx": "MIT"
+    },
+    {
+      "path": "tools/native/src/rooms.rs",
+      "symbol": "Rooms::paint",
+      "commit": "45bbf557c71d47135bf8300694b9d0fc5b503838",
+      "spdx": "MIT"
+    },
+    {
+      "path": "apps/RGBStudio/RGBStudio/Authoring.swift",
+      "symbol": "Project.artChange, Project.exportFrame",
+      "commit": "45bbf557c71d47135bf8300694b9d0fc5b503838",
+      "spdx": "MIT"
+    },
+    {
+      "path": "apps/RGBStudio/RGBStudio/Canvas.swift",
+      "symbol": "ArtCanvas",
+      "commit": "45bbf557c71d47135bf8300694b9d0fc5b503838",
+      "spdx": "MIT"
+    },
+    {
+      "path": "examples/pressure-plate-rom/templates/camera/src/game.rs",
+      "symbol": "Room::new, Room::step, Room::draw",
+      "commit": "45bbf557c71d47135bf8300694b9d0fc5b503838",
+      "spdx": "MIT"
+    }
+  ],
+  "originality": "Original courier sprite and poses authored as pixel data. No new third-party code or media.",
+  "decisions": [
+    "Use mirrored tile strips from tile 40 to keep facing changes to one write per part.",
+    "Use a centered 8×8 hitbox to preserve movement on the roads. One optional metasprite per world asset set. The SDK permits multiple simultaneous actors."
+  ],
+  "commands": [
+    "cargo fmt --all -- --check",
+    "cargo test --locked --offline --workspace",
+    "cargo clippy --locked --offline --workspace --all-targets -- -D warnings",
+    "Repeat for tools/rom, tools/native, tools/studio via --manifest-path",
+    "python3.13 -B tools/test-editor.py (CHROME_BIN points at Chrome)",
+    "TEST_RUNNER_STUDIO_TEST_CLI=\"$PWD/tools/native/target/release/rgb\" xcodebuild -project apps/RGBStudio/RGBStudio.xcodeproj -scheme RGBStudio -destination platform=macOS,arch=arm64 CODE_SIGNING_ALLOWED=NO test",
+    "python3.13 -B tools/studio/crowd.py RGB_CLI",
+    "python3.13 -B tools/test-inspection-contract.py",
+    "tools/rgb package --source OUT",
+    "python3.13 -B tools/package-rgb.py --source OUT2",
+    "sh tools/studio/build-mac.sh ABSOLUTE_OUTPUT_DIRECTORY",
+    "rgb new --template camera crossroads",
+    "cd crossroads && rgb build && rgb test --compare",
+    "From the game, run the PyBoy interpreter on REPO/.github/scripts/check_camera.py for target/{cartridge,inspection}/crossroads.gb",
+    "Replay .github/scripts/clean_install.py exercise_camera and full_bank on freshly generated starters."
+  ],
+  "tests": {
+    "rust_passed": 187,
+    "rust_ignored": 4,
+    "swift": {
+      "passedTests": 13,
+      "failedTests": 0,
+      "skippedTests": 1
+    },
+    "browser": [
+      "Verified editor paint, fill, history, object placement, room switch and save",
+      "Verified whole-pose painting, preview, undo and sheet switching",
+      "Verified Studio pixel, room, connection and spawn editing",
+      "Verified debugger breakpoint",
+      "Verified recording checkpoints"
+    ],
+    "paired": [
+      "camera",
+      "relay-rules",
+      "relay",
+      "dungeon",
+      "guards",
+      "layers",
+      "top-down",
+      "platformer",
+      "blank"
+    ],
+    "full_bank": [
+      "relay",
+      "relay-rules"
+    ],
+    "cartridge": {
+      "rom_sha256": "9d8f29dc12ba61699d1efcec22596fc5a71838ccb2b5789456a8872c3bff5092",
+      "frames": 1544,
+      "pixels_per_frame": 23040,
+      "gray_sha256": "7f18ae6fea7d246a7ab497dcc24ad9b75801458267fe2645ccae5ee73d42e37b"
+    },
+    "inspection": {
+      "rom_sha256": "1612b9b38116bcf2a75f004e86e89ec749273ea3f131b2d414020327a599f16d",
+      "frames": 1544,
+      "pixels_per_frame": 23040,
+      "gray_sha256": "7f18ae6fea7d246a7ab497dcc24ad9b75801458267fe2645ccae5ee73d42e37b"
+    },
+    "crowd_scanlines": [
+      10,
+      11,
+      10
+    ],
+    "timing": "stats.json",
+    "editor_and_stress": "ci-local.json"
+  },
+  "attempts": [
+    "First diagonal was late at frame 172. A fully visible fast path restored cartridge cadence. The inspection build was still late at frame 197. Byte counters removed division and both builds passed unchanged cadence checks.",
+    "Homebrew Node was missing libllhttp. Used the available Node 18.20.8 for syntax checking and ran actual Chrome tests."
+  ],
+  "artifacts_sha256": {
+    "crossroads.gb": "9d8f29dc12ba61699d1efcec22596fc5a71838ccb2b5789456a8872c3bff5092",
+    "Crossroads-16.zip": "a3d97c3208c5f3815041676d9b45d741226daba05193a5550c16b71a569cc578",
+    "Crossroads-16.mp4": "5b03ac2f313f1c6d7561f711f03a9ed74d7d9cc866c9def5025726e00cb59215",
+    "stats.json": "b9a3e85c3c5f3c7d5536787bbac53088247a702bbc9e89ce0fb5b7f0894ea8f0",
+    "crossroads.png": "0fae862b85d1ba901f7e8ba8e1bc25c50c37d2001edced0c7d8107fa38e2e74e",
+    "west.png": "b73b398203885e32e338ef0af241759230f3b3d30fa01cac1467da06eb777c40",
+    "ci-local.json": "fdf06670f271cda9ee2daf2c8f91ecc46fb31c88b756cdb94c9e1ccfded393ae"
+  },
+  "packages_sha256": {
+    "native": "b0a17655ba339e33663654d713e349c21da1ad77aadeadd6e820dcaab7240024",
+    "legacy": "8b0ea2d2847235569f65cd296b1c6de346aed7e89a8447965652b6fa5c77fa1c"
+  },
+  "review": {
+    "architecture": "Approved. No substantive findings.",
+    "ux": "Raised small cells, single-click painting and inconsistent pose numbering. Added scrollable grids, interpolated pointer strokes, one undo per stroke and one-based pose labels. Approved on recheck.",
+    "qa": "Requested durable evidence and a rectangular configured replay. Added a shared Mac serialization and clean-install fixture, paired runs with changed timing and hitbox, byte checks and this evidence record. Approved on recheck."
+  },
+  "limitations": [
+    "Measurements are emulator observations. No physical Chromatic or cartridge operations.",
+    "Four fixture-dependent Rust cases ignored. The isolated VM repair case requires a separate door project and Linux preview environment.",
+    "Actors larger than the example can span several display updates."
+  ],
+  "next_steps": "Remote CI required before integration.",
+  "publication": "Local task branch, separate development kit, source archive, ROM and silent gameplay clip. No remote publication."
+}
