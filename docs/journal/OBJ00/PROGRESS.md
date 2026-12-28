@@ -1,0 +1,37 @@
+# OBJ00 · Plan reusable objects for RGB Studio
+
+**2026-12-28 06:03:53 UTC** · The owner asked for a standalone plan for creating and reusing objects such as a player, mobs and items from the left sidebar. The plan should show the author workflow, distinguish local from shared changes, explain how games build and define observable checks. The working hypothesis is that Studio can resolve references before compilation and keep the cartridge records small. Check the accepted Studio and Rust rules decisions, the authoring helper, compiler and starter games first. Planning only.
+
+**06:04 UTC** · Checked the working tree at `26b316b`, the SDLC workflow and the accepted Studio intent, specification and plan and Rust rules plan. The standalone request supplies the new scope. The dedicated planning skill was unavailable. Used the repository's standalone planning convention and requested one read-only planner recommendation. Created `task/OBJ00-reusable-objects-plan` in an isolated worktree. Unrelated files and a separate DSL task stay untouched.
+
+**06:06 UTC** · Three compiler and three authoring tests passed offline. The v2 compiler accepted separate pickups at (3, 9) in Dock and Intake. It rejected additional top-level definitions, an unknown version, a blocked spawn, a ninth Lens object and an obstructed patrol. These were in-memory inputs. Checked the planner's advice against the fixed guard order, player spawn handling, enemy drawing and collision, rule checks, two tracked enemies and package lists. The design needs explicit links and a versioned opt-in path. Existing placements alone cannot tell us which objects their author meant to share.
+
+**06:09 UTC** · The owner added a GB Studio Game World reference. Revisited the draft with the same planner. Checked the current layer controls, build inputs, save transaction, rule masks and budget panel. Beacon Shift has 18 directed door links in ten rooms. Lamp 1 appears in 23 requirement or effect fields. Four of those are forbidden masks on doors, so a simple search for grants would mislabel them. Added an overview, a searchable project outline, event and dialogue inspection and a test that follows one pickup's reward to a door. Keep world layout out of game inputs. No screenshot or third-party assets copied into the repository.
+
+**06:11 UTC** · Read the official guides linked in the plan, including prefabs, actors, triggers, scenes, events, variables, custom scripts and debugging. The same planner checked the expanded scope. Added creation from a placement, promotion of selected overrides, local reset and dialogue review. A future area trigger needs explicit enter and leave behavior.
+
+**06:17 UTC** · Checked the conversation preview with sample project art. Changing the default updated Dock while Intake kept its override. Reset and Undo behaved as proposed. Added one pickup to two rooms. Moved the connection label clear of the second room name. These checks cover the sketch only. The original Relay tile 13 is blank, so the new starter needs a visible powered frame for the two-cell example.
+
+**06:18:53 UTC** · [Draft plan](../../initiatives/rgb-studio/objects/PLAN.md) ready for review after 900 seconds. Verified six ordered steps, 33 local links, 16 official references and two shell blocks for syntax. The existing compiler accepted both flat pickup records at the example coordinates. [Run record](run.json) contains the evidence and limits. No implementation or integration.
+
+**06:23:09 UTC** · Reopened the standalone draft to cover 100+ objects, folders in Rooms and Objects and the label Code. Check that navigation can preserve IDs, references, World layout and cartridge output. Review settings, build inputs, undo and the prior plan. Keep the accepted documents unchanged.
+
+**06:28 UTC** · The owner also requested sprite sheets. Confirmed the existing Sprites section, single-frame editor and player animation controls. Reviewed the [GB Studio sprite guide](https://www.gbstudio.dev/docs/assets/sprites/) and the existing Rust decoder and drawing rules. The same read-only planner checked both revisions. Proposed named selections from PNG sheets with explicit reimport and usage previews.
+
+**06:33 UTC** · The current v2 compiler accepted a 52,052-byte example with 24 rooms and 120 placements. Separately, the conversation preview showed 120 definitions and two rooms. Checked nested search, moves, Undo, Code, linked instances, sprite states and animation playback. The 120-definition, 24-room v3 test remains an implementation gate.
+
+**06:34:24 UTC** · Revised [plan](../../initiatives/rgb-studio/objects/PLAN.md) ready for review after 675 seconds. Verified 39 local link occurrences, six milestones with exit checks, two shell blocks for syntax and the five previous source hashes. See the [revision record](folders.json). No product changes.
+
+**20:03:22 UTC** · Reopened OBJ00 at `cbe8be9` to extend the same nested folders to Sprites and Code. Check that search, moves, undo and reopening preserve both sprite bindings and source jumps. The working assumption is that settings can group existing sheet and sprite IDs, loaded Rust files and verified handlers without changing game inputs. Review the Studio file list, rule links and build inputs. Planning only.
+
+**20:05 UTC** · The original planner and a check of Studio's source list and rule links support organizing sheets and files separately from their named sprites and verified handlers. Added all four sections to OBJ02. Keep source links intact and offer Return to Sheet and Return to File.
+
+**20:08:02 UTC** · After 280 seconds, the [revised draft](../../initiatives/rgb-studio/objects/PLAN.md) passed link, milestone and command syntax checks. In the preview, moved a sheet and a file, searched by source, moved a handler to a new nested folder and checked both return actions and Undo. The [run record](sidebar-folders.json) distinguishes these checks from the proposed app tests. No product changes.
+
+**20:28:51 UTC** · Reopened the draft at `347f75f` to include Variables in the same nested folders. Check search, moves, undo and preserved references against the existing lamp labels and masks. The working assumption is that editor settings can use the bit index as the identity of each flag. Planning only.
+
+**20:31:11 UTC** · The [plan](../../initiatives/rgb-studio/objects/PLAN.md) now covers all five sections. Confirmed that Studio indexes eight flags by bit. In the preview, moved Auxiliary Power into a nested folder, searched the collapsed tree by label and lamp number, followed the door and pickup links and checked Undo. The [run record](variable-folders.json) covers 140 seconds of planning and checks. No product changes.
+
+**20:32:57 UTC** · Reopened OBJ00 at `d5fd177` for independent collapse controls on the five sidebar sections. Check nested folder state, search, selection, add buttons and keyboard navigation. The working assumption is that each section can remember its expansion per user and project without touching game data or undo. Planning only.
+
+**20:35:33 UTC** · Added independent disclosure controls to OBJ02 in the [plan](../../initiatives/rgb-studio/objects/PLAN.md). In the preview, closed every section and checked search, Escape, keyboard toggles, folder expansion, add cancellation and links from the inspector. The [run record](section-collapse.json) covers 156 seconds of planning and checks. No product changes.

@@ -1,0 +1,105 @@
+{
+  "task_id": "OBJ00",
+  "run_id": "OBJ00-20261228T062309Z",
+  "agent": "Codex",
+  "model": null,
+  "branch": "task/OBJ00-reusable-objects-plan",
+  "baseline_commit": "708012476cf570e8b6ec7f8acaf9b90fe8289d22",
+  "result_commit": null,
+  "started_at_utc": "2026-12-28T06:23:09Z",
+  "ended_at_utc": "2026-12-28T06:34:24Z",
+  "elapsed_seconds": 675,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "wait_seconds": null,
+  "tokens": null,
+  "environment": {
+    "host": "macOS arm64",
+    "git": "2.54.0 Apple Git-157",
+    "python": "3.13.15",
+    "prior_environment": "run.json"
+  },
+  "goal": "Revise the standalone plan for large libraries, folders for rooms and objects, the Code label and sprite sheet support in the existing Sprites section.",
+  "hypothesis": "Stable IDs keep navigation separate from gameplay. Selected PNG cells can populate the current art array without adding external build dependencies.",
+  "dependencies": [
+    "Original OBJ00 plan and unchanged Studio and Rust rules baselines from run.json",
+    "Swift workspace, project settings and animation controls",
+    "Rust author helper, bounded PNG reader, compiler and Relay drawing rules"
+  ],
+  "planner": {
+    "count": 1,
+    "access": "read-only",
+    "followups": 2,
+    "disposition": "Same planner as the original draft. Checked folder persistence, first-save undo, asset limits, reference ownership and adoption sequence against the checkout."
+  },
+  "human_interventions": [
+    "Owner requested folders for objects and rooms, Code terminology and support for sprite sheets."
+  ],
+  "sources": [
+    "apps/RGBStudio/RGBStudio/Project.swift",
+    "apps/RGBStudio/RGBStudio/Workspace.swift",
+    "apps/RGBStudio/RGBStudio/Canvas.swift",
+    "apps/RGBStudio/RGBStudio/Layers.swift",
+    "apps/RGBStudio/RGBStudio/BuildInputs.swift",
+    "apps/RGBStudio/RGBStudio/Transaction.swift",
+    "tools/studio/src/author.rs",
+    "tools/rom/src/lib.rs",
+    "tools/rom/src/assets.rs",
+    "tools/rom/src/studio.rs",
+    "examples/pressure-plate-rom/templates/relay/src/game.rs",
+    "https://www.gbstudio.dev/docs/assets/sprites/"
+  ],
+  "commands": [
+    "git status --short --branch",
+    "git diff --stat",
+    "git diff --cached --stat",
+    "git diff --check",
+    "tools/rom/target/debug/inspect --check-studio",
+    "python3.13 render.py <conversation-preview> --check",
+    "python3.13 render.py <conversation-preview> --serve",
+    "/bin/sh -n for each planned shell block",
+    "python3.13 validation of links, prior source hashes, required sections and milestone exits"
+  ],
+  "verification": {
+    "plan": {
+      "local_links": 39,
+      "unique_local_links": 33,
+      "distinct_design_references": 16,
+      "steps_with_exit_checks": 6,
+      "shell_blocks_syntax_valid": 2,
+      "requirements": 11,
+      "plan_sha256": "7c5552d346de5dc6c769bd8c7bc64e038fe1e726dd768e85db47d04e1bbe820e",
+      "source_baselines_rechecked": 5
+    },
+    "compiler_baseline": {
+      "input": "Use Python 3.13 JSON to deep-copy the first Relay room 24 times. Assign IDs 0–23, name each Room followed by a space and the one-based number, target the following room with wraparound, set next_id to 24. Serialize with indent=2 and no trailing newline. Pipe to inspect.",
+      "format": "current v2",
+      "rooms": 24,
+      "placements": 120,
+      "input_bytes": 52052,
+      "sha256": "ba9482ae960547f9326b9b8007f09e31cb7f65ecb3b3113f9d915332b1e2e75f",
+      "exit_code": 0
+    },
+    "preview": {
+      "static": "passed",
+      "sample_definitions": 120,
+      "sample_rooms": 2,
+      "observed": [
+        "Found Frost Drone in the closed Mobs and Air folders with zero uses.",
+        "Moved Intake to Harbor and undid the move. Moved Power Cell to Items and Supplies while both placements remained linked.",
+        "Opened rules.rs under Code. Followed Cell to Intake and observed its local message.",
+        "Switched to Lit at tile 13. Played the Walk and Sentry frames, paused Sentry and returned to World."
+      ]
+    }
+  },
+  "failed_approaches": [
+    "Planning skill unavailable. Followed the repository convention.",
+    "Searching during playback returned the preview to Play. Confirmed Pause separately during Sentry playback."
+  ],
+  "publication_notes": [
+    "Existing RGB Studio already has a Sprites section. Sheet import is proposed for the Objects starter.",
+    "No application changes, distribution or integration. The sample preview is conversation-only."
+  ],
+  "limits": "Planning checks only. The compiler result covers existing placements, not v3 definitions. No production import, migration, runtime, emulator, hardware or CI results for the proposed features.",
+  "next": "Review the draft. Implementation requires separate authorization."
+}
