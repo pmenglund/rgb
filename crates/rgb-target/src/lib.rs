@@ -141,6 +141,75 @@ impl FrameIo for Dmg {
     }
 }
 
+/// Video adapter for scrolling games. Validate up to 16 destinations before
+/// VBlank. The original adapter handles LCD transitions and larger batches.
+pub struct ScrollingDmg(Dmg);
+
+impl Dmg {
+    /// Opt into short prevalidated video batches for a scrolling game.
+    pub fn for_scrolling(self) -> ScrollingDmg {
+        ScrollingDmg(self)
+    }
+}
+
+impl FrameIo for ScrollingDmg {
+    fn supports_video(&self, address: VideoAddress) -> bool {
+        self.0.supports_video(address)
+    }
+
+    fn joypad(&self) -> u8 {
+        self.0.joypad()
+    }
+
+    fn end_frame(&mut self, writes: &[VideoWrite]) -> usize {
+        if writes.len() > 16
+            || unsafe { read_volatile(LCDC) } & 0x80 == 0
+            || writes
+                .iter()
+                .any(|w| w.address.address() == 0xff40 || !self.supports_video(w.address))
+        {
+            return self.0.end_frame(writes);
+        }
+        let remaining = self.transfer(writes);
+        self.0.joy = read_joypad();
+        writes.len() - remaining
+    }
+}
+
+impl ScrollingDmg {
+    // Keep the cursor and remaining count in registers on SM83. Return
+    // the suffix length so no second counter lives across the loop.
+    #[inline(never)]
+    fn transfer(&mut self, mut pending: &[VideoWrite]) -> usize {
+        // The claim excludes interrupt handlers and the batch cannot switch
+        // the LCD off. Keep the same two-scanline margin before every store.
+        while unsafe { read_volatile(LY) } >= 144 {}
+        while unsafe { read_volatile(LY) } < 144 {}
+        while let Some((write, rest)) = pending.split_first() {
+            if !(144..152).contains(&unsafe { read_volatile(LY) }) {
+                break;
+            }
+            // SAFETY: the adapter owns MMIO and validated every destination
+            // above. Inline the store to keep the slice cursor in registers.
+            unsafe { write_volatile(write.address.address() as *mut u8, write.value) };
+            pending = rest;
+        }
+        pending.len()
+    }
+}
+
+impl rgb_hal::GameIo for ScrollingDmg {
+    fn pulse(&mut self, period: u16, envelope: u8) {
+        self.0.pulse(period, envelope);
+    }
+    fn read_slot(&mut self, second: bool) -> [u8; 10] {
+        self.0.read_slot(second)
+    }
+    fn write_slot(&mut self, second: bool, data: &[u8; 10]) -> bool {
+        self.0.write_slot(second, data)
+    }
+}
+
 /// MBC5 cartridge ROM accessed through the pinned GBDK 8-bit bank convention.
 #[cfg(target_arch = "sm83")]
 pub struct Mbc5Rom {

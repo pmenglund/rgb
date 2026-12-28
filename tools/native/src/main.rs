@@ -66,6 +66,7 @@ enum Task {
         directory: PathBuf,
         #[arg(long)]
         name: Option<String>,
+        /// blank, top-down, platformer, camera, dungeon, relay, relay-rules, guards or layers
         #[arg(long, default_value = "top-down")]
         template: String,
     },

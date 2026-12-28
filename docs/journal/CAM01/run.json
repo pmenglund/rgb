@@ -1,0 +1,201 @@
+{
+  "task_id": "CAM01",
+  "run_id": "CAM01-20261228T213117Z",
+  "agent": "Codex",
+  "model": null,
+  "started_at_utc": "2026-12-28T21:31:17Z",
+  "ended_at_utc": "2026-12-28T21:53:45Z",
+  "elapsed_seconds": 1348,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "wait_seconds": null,
+  "tokens": null,
+  "usage_source": null,
+  "cost": null,
+  "baseline_commit": "551e05a0a8285847fb33b5d03b6c1c7ec4adc306",
+  "result_commit": "c78a1c3b2f7ebf850c00379a0e8caddd7b847aa4",
+  "branch": "task/CAM01-scrolling-camera",
+  "human_interventions": [],
+  "goal": "A reusable smooth following camera for original Game Boy games on Chromatic, with a playable and editable starter.",
+  "hypotheses": [
+    "The hardware scroll registers and a staggered offscreen tile cache can keep diagonal travel within one frame.",
+    "The default video writer can deliver both axes and a sprite within one vertical blank. The first ROM disproved this."
+  ],
+  "environment": {
+    "platform": "macOS 27.3.1 arm64",
+    "git": "2.54.0",
+    "rustc": "1.100.1",
+    "cargo": "1.100.1",
+    "python": "3.13.15",
+    "pyboy": "2.9.0",
+    "xcode": "27.3 (27C47)",
+    "target": "sm83-nintendo-none-elf",
+    "toolchain_pins": "reference/rust-target.json",
+    "compiler_warning": "Existing compiler tree reports no native integrity receipt. No local toolchain replacement."
+  },
+  "sources": [
+    {
+      "path": "crates/rgb-game/src/lib.rs",
+      "symbols": "Screen, Map, Point, sprite and draw_room",
+      "commit": "551e05a0a8285847fb33b5d03b6c1c7ec4adc306",
+      "spdx": "MIT"
+    },
+    {
+      "path": "crates/rgb-target/src/lib.rs",
+      "symbols": "Dmg::end_frame, GameIo and read_joypad",
+      "commit": "551e05a0a8285847fb33b5d03b6c1c7ec4adc306",
+      "spdx": "MIT"
+    },
+    {
+      "path": "examples/lost-raven-rom/src/game.rs",
+      "symbols": "scroll, lines 93-95, horizontal follow reference",
+      "commit": "551e05a0a8285847fb33b5d03b6c1c7ec4adc306",
+      "spdx": "MIT"
+    },
+    {
+      "path": "examples/lost-raven-rom/src/video.rs",
+      "symbols": "present, lines 124-129, VBlank reference",
+      "commit": "551e05a0a8285847fb33b5d03b6c1c7ec4adc306",
+      "spdx": "MIT"
+    },
+    {
+      "path": "examples/pressure-plate-rom/starter-agents.md",
+      "symbols": "lines 1-5, observer instructions",
+      "commit": "551e05a0a8285847fb33b5d03b6c1c7ec4adc306",
+      "spdx": "MIT"
+    },
+    {
+      "path": "examples/pressure-plate-rom/templates/dungeon/src/lib.rs",
+      "symbols": "entry and inspection pattern",
+      "commit": "551e05a0a8285847fb33b5d03b6c1c7ec4adc306",
+      "spdx": "MIT"
+    },
+    {
+      "path": "crates/xtask/src/starter.rs",
+      "symbols": "populate and adventure",
+      "commit": "551e05a0a8285847fb33b5d03b6c1c7ec4adc306",
+      "spdx": "MIT"
+    }
+  ],
+  "originality": "New game landscape, sprites, tiles, camera and replay. No third-party game assets or translated upstream code.",
+  "decisions": [
+    "Use a staggered 32 by 32 map, at most four offscreen tile writes per axis. Clamp at edges and move one pixel per axis per camera step.",
+    "Select prevalidated batches on the scrolling adapter only. Retain the two-scanline guard and existing VM store path.",
+    "Keep the original timing of fixed rooms by resetting scroll only when leaving camera mode."
+  ],
+  "commands": [
+    "cargo fmt --all --check",
+    "cargo clippy --workspace --all-targets --locked --offline -- -D warnings",
+    "cargo test --workspace --locked --offline",
+    "cargo fmt --manifest-path tools/native/Cargo.toml --check",
+    "cargo clippy --manifest-path tools/native/Cargo.toml --locked --offline --all-targets -- -D warnings",
+    "cargo test --manifest-path tools/native/Cargo.toml --locked --offline",
+    "python3.13 -B tools/chromatic/test_chromatic.py",
+    "python3.13 -B tools/test_development.py",
+    "python3.13 -B tools/test-starter.py --launchers",
+    "tools/rgb package --source target/cam01/native-final",
+    "python3.13 -B tools/package-rgb.py --source target/cam01/legacy-final",
+    "xcodebuild -quiet -project apps/RGBStudio/RGBStudio.xcodeproj -scheme RGBStudio -derivedDataPath target/cam01/Xcode -destination platform=macOS,arch=arm64 CODE_SIGNING_ALLOWED=NO test -only-testing:RGBStudioTests/StudioTests/testCameraStarterOpensInRust -only-testing:RGBStudioTests/StudioTests/testRuleScopes",
+    "root=$PWD && tools/rgb new --template camera crossroads && cd crossroads",
+    "\"$root/tools/rgb\" build && ./play --test && \"$root/tools/rgb\" test --compare",
+    "~/.local/share/rgb/sm83/emulator/bin/python \"$root/.github/scripts/check_camera.py\" target/cartridge/crossroads.gb capture.gray",
+    "~/.local/share/rgb/sm83/emulator/bin/python \"$root/.github/scripts/check_camera.py\" target/inspection/crossroads.gb",
+    "ffmpeg -v error -f rawvideo -pix_fmt gray -video_size 160x144 -framerate 4194304/70224 -i capture.gray -frames:v 1136 -vf scale=800:720:flags=neighbor,format=yuv420p -c:v libx264 -crf 12 -movflags +faststart Crossroads.mp4"
+  ],
+  "tests": {
+    "workspace_pass": 115,
+    "workspace_ignored": [
+      "vectors::single_step requires separate pinned CPU vectors"
+    ],
+    "native_pass": 51,
+    "chromatic_pass": 56,
+    "development_pass": 25,
+    "launchers": "passed",
+    "xcode_pass": 2,
+    "xcode_skipped": 0,
+    "compatibility": "rgb test --compare passed all 9 scenarios in relay-rules, relay, guards, dungeon and layers with the updated SDK.",
+    "packages": "Extracted both archives and compared template, rgb-game/src and rgb-target/src byte for byte.",
+    "camera_ci": "ci-local.json",
+    "camera_ci_method": "Called exercise_camera from .github/scripts/clean_install.py with local tools in temporary game directories. CI also invokes it after clean installation.",
+    "release_extent": 7272,
+    "release_static_wram_excluding_stack": 6,
+    "cartridge_bytes": 32768,
+    "smoke": "stats.json",
+    "release": {
+      "rom_sha256": "755b75af47f7adc34995f51dbfab298762c99135b8c5baa091f4a3219540ce3a",
+      "frames": 1544,
+      "pixels_per_frame": 23040,
+      "gray_sha256": "b29591f34bfac97f9981bbb7cd35afae1f4637fda7a5a9b352649642f32c6496"
+    },
+    "inspection": {
+      "rom_sha256": "317640a97116d2b4cbcea935fec57c97bebb9286bc8197c860529ca1a6b6362b",
+      "frames": 1544,
+      "pixels_per_frame": 23040,
+      "gray_sha256": "b29591f34bfac97f9981bbb7cd35afae1f4637fda7a5a9b352649642f32c6496"
+    },
+    "clip": {
+      "frames": 1136,
+      "width": 800,
+      "height": 720,
+      "seconds": 19.019714,
+      "rate": "262144/4389",
+      "sound": false
+    },
+    "negative_control": {
+      "rom": "early-inspected.gb",
+      "frame": 7,
+      "pixel": [
+        1,
+        0
+      ],
+      "player": [
+        157,
+        141
+      ],
+      "camera": [
+        81,
+        73
+      ],
+      "outcome": "rejected"
+    },
+    "zip": "Exact diff against new --template camera crossroads, built via ./play --build-only and checked release SHA-256."
+  },
+  "attempts": [
+    "First inspected diagonal split SCX and SCY across VBlanks. See initial.trace. A shorter iterator reached 23 pixels in 24 frames. Opt-in transfer reached 24.",
+    "Unconditional scroll reset caused relay-rules step 186 frame 2604 to report update 2362 vs 2363. Baseline and conditional reset passed the unchanged route.",
+    "Initial native tests lacked permission to bind loopback. Reran with loopback allowed. Clippy identified manual ceiling division, corrected.",
+    "Xcode result inspection needed temporary report access. The report confirmed both selected tests ran and passed."
+  ],
+  "artifacts_sha256": {
+    "Crossroads.zip": "7238ebf3b12ba64b48a5abe9ca0a37a968e2c0e2dfccdf3cddd979bb4c49149a",
+    "crossroads.gb": "755b75af47f7adc34995f51dbfab298762c99135b8c5baa091f4a3219540ce3a",
+    "Crossroads.mp4": "131adafe50f216a5a3c42c24563bcb52be728940e5d2f008b632814ef60fa7a0",
+    "crossroads.png": "fe52c25615cad28457b32f7e74b3c4c924e7507970eb7f0e2b20c763b2794185",
+    "east.png": "bf592b32dc0f4b68c23d5659477561137a915d6fda21525096c7540d2d298209",
+    "initial.trace": "db405c44f13d70eca0278d53e187033ff2f978d6837adad1cb5d335a33c2c4f1",
+    "early.gb": "cca4c747a43ff809618c6209191b7df540ea8911b659ccf805c3997716bce1b2",
+    "early-inspected.gb": "098cc1e1d1cfa9914dc745911b9e7485279ca1b6c89b49863a40a0326d7b440f",
+    "regression.gb": "a2e2674577bdc757d9bca0289caba041a0f3c6f2904b0ea4127d097c9709fdd9",
+    "baseline.gb": "75ec49c5ddfcf80531c3ae7596f477ae5582bacc2677c6cfc352d870042c78d5"
+  },
+  "packages_sha256": {
+    "native-final": "72b13b894e9050b7dc81e597af9d6a3fb17a48d8204cf5c7e9e00f573cb4fdae",
+    "legacy-final": "f984efd6b27fbb2b41dd8a9d3bbca51dc621e3e74d86c24dc0b15716e1c37295"
+  },
+  "review": {
+    "review-architecture": "Approved SDK and target adapter. Physical hardware remains untested.",
+    "review-qa": "Requested target batch, far teleport, editor and evidence coverage. Added paired ROM checks, visible pixel tests, Studio save and rebuild, and machine-readable evidence. Re-review cleared all four findings."
+  },
+  "limitations": [
+    "Local emulator evidence only. No cartridge write or physical Chromatic test. No remote CI, merge, publishing or installed CLI update.",
+    "The tile slice must remain addressable. A busier game may require more than one display frame to process all changes."
+  ],
+  "next_steps": [
+    "Run repository CI and merged-tree checks before integration. Test on hardware only with the owner’s explicit authorization."
+  ],
+  "publication": [
+    "The first diagonal test caught a single write falling outside the allowed transfer window.",
+    "The same map can be checked from authored tiles independently of scroll registers.",
+    "The full-batch fixture and the edited orchard preserve two practical regressions. All artifacts remain local."
+  ]
+}

@@ -6,7 +6,7 @@ enum GameStarter: String, CaseIterable {
   case relayRules = "relay-rules"
   case guards, layers, platformer
   case topDown = "top-down"
-  case dungeon
+  case dungeon, camera
 
   var summary: String {
     switch self {
@@ -17,6 +17,7 @@ enum GameStarter: String, CaseIterable {
     case .layers: "Paint two rooms, edit collision separately and animate a walk cycle."
     case .platformer: "Run and jump with gravity in a single room."
     case .topDown: "A single-room puzzle with a pressure plate and a gate."
+    case .camera: "Explore a scrolling world. Use rgb edit to paint its four sections."
     case .dungeon:
       "Explore connected rooms with enemies, items and saves. Use rgb edit for maps and sprites."
     }

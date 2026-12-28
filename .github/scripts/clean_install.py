@@ -103,6 +103,54 @@ exec "$RGB_CLI" --version
         [rgb, "--version"], cwd=root, env=env, timeout=30)
 
 
+def exercise_camera(game, run, rgb, env, python):
+    scripts = Path(__file__).resolve().parent
+    fixture = scripts.parents[1] / "docs/journal/CAM01"
+
+    def check(folder, script, kind):
+        rom, = (folder / "target" / kind).glob("*.gb")
+        return json.loads(run(python, script, rom, cwd=folder, capture=True))
+
+    def replay(folder, frames):
+        run(rgb, "test", "--compare", cwd=folder)
+        stats = json.loads((folder / "target/tests/smoke/stats.json").read_bytes())
+        assert stats["frames"] == frames and stats["missed"] == stats["sample"]["stretched"] == 0
+        return stats
+
+    evidence = {"timing": replay(game, 1136)}
+    oracle = scripts / "check_camera.py"
+    for kind in ("cartridge", "inspection"):
+        evidence[kind] = check(game, oracle, kind)
+    assert evidence["cartridge"]["gray_sha256"] == evidence["inspection"]["gray_sha256"]
+
+    # Plant a tree in the diagonal walk. Check the edited collision and picture.
+    with session(rgb, game, env, "edit") as edit:
+        rooms = edit("/rooms")["rooms"]
+        assert [doc["name"] for doc in rooms] == ["grove", "pond", "meadow", "orchard"]
+        orchard = rooms[3]
+        rows = orchard["room"]["rows"]
+        rows[2] = rows[2][:2] + "1" + rows[2][3:]
+        edit("/rooms", orchard)
+        assert edit("/rooms")["rooms"][3]["room"] == orchard["room"]
+    run(rgb, "build", cwd=game)
+    evidence["edited"] = check(game, oracle, "cartridge")
+    assert evidence["edited"]["gray_sha256"] != evidence["cartridge"]["gray_sha256"]
+
+    # Exercise the full display batch on target code, then teleport beyond
+    # both 8-bit scroll registers. This project is separate from the demo.
+    probe = game.parent / "game probe"
+    run(rgb, "new", "--template", "camera", probe)
+    shutil.copyfile(fixture / "burst.rs", probe / "src/game.rs")
+    route = [dict(frames=512, expect=dict(game_update=513, camera_x=0, camera_y=0),
+                  screenshot="burst")]
+    (probe / "tests/smoke.json").write_text(json.dumps(route))
+    run(rgb, "build", cwd=probe)
+    evidence["burst"] = {"timing": replay(probe, 512)}
+    for kind in ("cartridge", "inspection"):
+        evidence["burst"][kind] = check(probe, fixture / "burst.py", kind)
+    return evidence
+
+
 def smoke(archive, root):
     home = root / "home"
     home.mkdir(mode=0o700)
@@ -140,7 +188,7 @@ def smoke(archive, root):
 
     evidence = {"system": platform.system(), "arch": platform.machine(),
                 "archive": hashlib.sha256(archive.read_bytes()).hexdigest(), "roms": {}}
-    for name in ("blank", "top-down", "platformer", "dungeon", "guards", "layers", "relay", "relay-rules"):
+    for name in ("blank", "top-down", "platformer", "camera", "dungeon", "guards", "layers", "relay", "relay-rules"):
         game = root / ("game " + name)
         identity = ("--name", "beacon") if name in ("relay", "relay-rules") else ()
         run(rgb, "new", "--template", name, *identity, game)
@@ -152,6 +200,9 @@ def smoke(archive, root):
                       "longest": 1050000, "missed": 50 if name == "dungeon" else 230}
             (game / "budgets.json").write_text(json.dumps(limits))
         run(game / "play", "--test")
+        if name == "camera":
+            python = home / ".local/share/rgb/sm83/emulator/bin/python"
+            evidence["camera"] = exercise_camera(game, run, rgb, env, python)
         if name in ("platformer", "dungeon"):
             sheet = "player.png" if name == "platformer" else "sprites.png"
             path = game / "assets" / sheet

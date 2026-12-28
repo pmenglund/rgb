@@ -4,7 +4,7 @@ RGB Studio edits local Rust games. RGB Pocket runs them. Keep both applications 
 
 ## First session
 
-1. Open RGBStudio.app. Use **New Game From Template** to start from a template or **[New Game From Design](#start-with-a-game-design)** for an existing spec. Choose **layers** for tile painting and walk cycles, **guards** for linked events or **relay** for the Beacon Shift game.
+1. Open RGBStudio.app. Use **New Game From Template** to start from a template or **[New Game From Design](#start-with-a-game-design)** for an existing spec. Choose **layers** for tile painting and walk cycles, **guards** for linked events or **relay** for the Beacon Shift game. Choose **camera** for a scrolling world. It opens in the Rust tab. Run `rgb edit` in the game directory to paint its four sections.
 2. Pick an item with the pointer or move the focus around a grid with the arrow keys and press Space. In Rooms, choose Paint and drag for a single undoable stroke. In Sprites, select a rectangle to constrain drawing. Use the Rust tab to edit source and choose a function in the inspector.
 3. Save with ⌘S. Use **Play** for the regular preview or **Play & Inspect** for a build with game observations. Only run trusted games. These actions run local project code in a private working copy. The optional Try action has separate isolation requirements.
 4. In RGB Pocket, press ⌘P to pause. Click an object or press ⌘J to inspect the frame. When objects overlap, use the Inspect picker to choose between them. **Ask Codex** reviews a question about that exact picture. **Open in RGB Studio** returns to the matching source. Keep the originating Studio window open for authored games. Rebuild after changing source.
@@ -39,7 +39,7 @@ rgb:
 Glide to the postbox in three pushes. A delivery only counts if you stop on it.
 ```
 
-Use a [valid game name](../../tools/rom/src/identity.rs) and one of `blank`, `relay`, `relay-rules`, `guards`, `layers`, `platformer`, `top-down` or `dungeon`. Choose `dmg` for Game Boy, `hybrid` for both hardware modes or `cgb` for Game Boy Color only. The target sets the cartridge flag. Color rendering still needs game code.
+Use a [valid game name](../../tools/rom/src/identity.rs) and one of `blank`, `relay`, `relay-rules`, `guards`, `layers`, `platformer`, `top-down`, `dungeon` or `camera`. Choose `dmg` for Game Boy, `hybrid` for both hardware modes or `cgb` for Game Boy Color only. The target sets the cartridge flag. Color rendering still needs game code.
 
 The importer reads local, unlinked documents up to 1 MiB each. It never runs instructions from Markdown. Settings you override apply to the new project and leave the original recommendation in `SPEC.md` intact.
 
