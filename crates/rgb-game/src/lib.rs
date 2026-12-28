@@ -302,35 +302,33 @@ impl<P: FrameIo> Screen<P> {
     }
     /// Persistent object slots 0..39. Pass None to hide a previously drawn actor.
     pub fn sprite(&mut self, slot: u8, sprite: Option<Sprite>) {
-        self.object(
-            slot,
-            sprite.filter(|s| s.pos.x < 160 && s.pos.y < 144).map(|s| {
-                [
-                    s.pos.y + 16,
-                    s.pos.x + 8,
-                    s.tile,
-                    if s.flip_x { 0x20 } else { 0 },
-                ]
-            }),
-        );
-    }
-
-    fn object(&mut self, slot: u8, next: Option<[u8; 4]>) {
         assert!(slot < 40);
         let base = 0xfe00 + u16::from(slot) * 4;
-        if let Some(next) = next {
-            let old = self.objects[slot as usize];
-            // A hidden slot's other bytes may contain boot-time garbage.
-            for i in 0..4 {
-                if old[0] == 0 || old[i] != next[i] {
-                    self.push(write(base + i as u16, next[i]));
-                }
-            }
-            self.objects[slot as usize] = next;
+        if let Some(Sprite { pos, tile, flip_x }) =
+            sprite.filter(|s| s.pos.x < 160 && s.pos.y < 144)
+        {
+            let next = [pos.y + 16, pos.x + 8, tile, if flip_x { 0x20 } else { 0 }];
+            self.show_object(slot, next);
         } else if self.objects[slot as usize][0] != 0 {
             self.push(write(base, 0));
             self.objects[slot as usize][0] = 0;
         }
+    }
+
+    // Keep the common hidden-slot path free of extra sprite conversions.
+    // Share only the visible writes with the world camera.
+    #[inline(always)]
+    fn show_object(&mut self, slot: u8, next: [u8; 4]) {
+        assert!(slot < 40);
+        let base = 0xfe00 + u16::from(slot) * 4;
+        let old = self.objects[slot as usize];
+        // A hidden slot's other bytes may contain boot-time garbage.
+        for i in 0..4 {
+            if old[0] == 0 || old[i] != next[i] {
+                self.push(write(base + i as u16, next[i]));
+            }
+        }
+        self.objects[slot as usize] = next;
     }
 
     /// Flush pending changes. True means the LCD just restarted and the first

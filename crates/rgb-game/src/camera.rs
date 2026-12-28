@@ -228,9 +228,13 @@ impl<'a> Camera<'a> {
         let x = pos.x.saturating_add(8).saturating_sub(self.origin.x);
         let y = pos.y.saturating_add(16).saturating_sub(self.origin.y);
         let visible = (1..168).contains(&x) && (9..160).contains(&y);
-        screen.object(
-            slot,
-            visible.then_some([y as u8, x as u8, tile, if flip_x { 0x20 } else { 0 }]),
-        );
+        if visible {
+            screen.show_object(
+                slot,
+                [y as u8, x as u8, tile, if flip_x { 0x20 } else { 0 }],
+            );
+        } else {
+            screen.sprite(slot, None);
+        }
     }
 }
