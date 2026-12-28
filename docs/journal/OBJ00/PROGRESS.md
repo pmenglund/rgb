@@ -31,3 +31,7 @@
 **20:28:51 UTC** · Reopened the draft at `347f75f` to include Variables in the same nested folders. Check search, moves, undo and preserved references against the existing lamp labels and masks. The working assumption is that editor settings can use the bit index as the identity of each flag. Planning only.
 
 **20:31:11 UTC** · The [plan](../../initiatives/rgb-studio/objects/PLAN.md) now covers all five sections. Confirmed that Studio indexes eight flags by bit. In the preview, moved Auxiliary Power into a nested folder, searched the collapsed tree by label and lamp number, followed the door and pickup links and checked Undo. The [run record](variable-folders.json) covers 140 seconds of planning and checks. No product changes.
+
+**20:32:57 UTC** · Reopened OBJ00 at `d5fd177` for independent collapse controls on the five sidebar sections. Check nested folder state, search, selection, add buttons and keyboard navigation. The working assumption is that each section can remember its expansion per user and project without touching game data or undo. Planning only.
+
+**20:35:33 UTC** · Added independent disclosure controls to OBJ02 in the [plan](../../initiatives/rgb-studio/objects/PLAN.md). In the preview, closed every section and checked search, Escape, keyboard toggles, folder expansion, add cancellation and links from the inspector. The [run record](section-collapse.json) covers 156 seconds of planning and checks. No product changes.
