@@ -4,10 +4,10 @@
 | --- | --- |
 | Status | Draft for review |
 | Author | Codex |
-| Created and updated | 2026-12-28 UTC · revised for folders, Code and sprite sheets |
+| Created and updated | 2026-12-28 UTC · folders across all four project sections |
 | Accepted by | Pending |
 | Accepted on | Pending |
-| Source | Standalone request for reusable player, mob and item objects in the left sidebar, followed by the owner’s GB Studio Game World reference and [documentation](https://www.gbstudio.dev/docs/). The owner requested folders for Rooms and Objects, the label Code and support for sprite sheets in Sprites. |
+| Source | Standalone request for reusable player, mob and item objects in the left sidebar, followed by the owner’s GB Studio Game World reference and [documentation](https://www.gbstudio.dev/docs/). The owner requested folders for Rooms, Objects, Sprites and Code, the label Code and support for sprite sheets. |
 | Baseline | `26b316b` · [Planning record](../../../journal/OBJ00/PROGRESS.md) |
 
 **Create a Power Cell once, drop it into two rooms and edit both from the sidebar.** The author can still give the cell in Intake its own message. The library belongs to the game. An **object** defines what something is and how it behaves. An **instance** records where it appears and what is different there.
@@ -18,7 +18,7 @@ Use the [GameMaker object and instance model](https://manual.gamemaker.io/lts/en
 
 ## The first five minutes
 
-1. In **New Game → Objects**, expand **Objects → Items** in the left sidebar and choose **+ → Pickup**. Name it **Power Cell**, select **Sprites → Station → Cell** for its two tile states, choose lamp 1 as its reward and enter `POWER CELL` as the message. The new row has zero uses.
+1. In **New Game → Objects**, expand **Objects → Items** in the left sidebar and choose **+ → Pickup**. Name it **Power Cell**, select **Sprites → Pickups → Cell** for its two tile states, choose lamp 1 as its reward and enter `POWER CELL` as the message. The new row has zero uses.
 2. Drag it onto an open tile in Dock. Switch to Intake and place another using **Place in Room**, arrow keys and Space. The row now shows two uses. Press Escape to cancel placement. Selecting a row alone never changes the map.
 3. Click the Intake cell and override its message with `BACKUP CELL`. Choose **Edit Object**, change the shared message to `CELL FOUND` and review **1 instance changes · 1 keeps its override**. Dock changes. Intake retains its message.
 4. Save, reopen and press A on each item in play. Verify the two messages. Choose **Reset Field** in Intake and see both use `CELL FOUND`. Undo restores the override. Moving or removing either placement leaves the other alone.
@@ -35,13 +35,22 @@ GB Studio’s [prefabs](https://www.gbstudio.dev/docs/project-editor/prefabs/) a
 
 Make Unique gives the selected placement independent defaults. Art and Rust references remain shared and the inspector lists their uses. This achieves the useful part of unpacking while keeping every ordinary placement linked. For v2 projects the copy workflow below is the entry point.
 
-## Organizing 100+ objects and rooms
+## Folders in Rooms, Objects, Sprites and Code
 
-Ship **nested folders in both Rooms and Objects** with the first playable library. Use the same native outline controls in each section. The author can choose their own structure, from a flat list to **Rooms → Station → Intake** and **Objects → Items → Power Cell**.
+Ship **nested folders in Rooms, Objects, Sprites and Code** with the first playable library. Use one native outline with an independent tree per section. Each can stay flat or grow to hold hundreds of entries.
+
+| Section | Example path | What moves together |
+| --- | --- | --- |
+| Rooms | Station → Intake | A room keeps its instances, start and connections. |
+| Objects | Items → Power Cell | A definition keeps its placements and overrides. |
+| Sprites | Pickups → Cell | A sheet carries its named sprites by default. Move Cell independently and it still uses cells 7–8 of Station.png. **Return to Sheet** restores its place under the sheet. |
+| Code | Interactions → interaction | A Rust file carries its verified handlers by default. Move interaction independently and it still opens `rules::interaction` in `src/rules.rs`. **Return to File** restores its place under the file. |
+
+Show each entry once. Filing a sprite or handler separately changes only where it appears in the outline. Its inspector still links to its sheet or file. Frames and callers remain navigational links. Moving a sheet or file leaves separately filed children in place.
 
 - **Organize.** Create an empty folder at the root or inside another folder. Create items directly in the selected folder. Rename inline. Drag one or several items or an entire folder, or choose **Move to…** from the keyboard. Offer the section root as a destination. Prevent cycles, duplicate sibling folder names and moves across sections. **Remove Folder** moves children to the parent and preserves all content. Resolve name conflicts before changing anything. Each action has one undo step.
-- **Find.** Search names, roles and folder paths across collapsed branches. Show matching paths and distinguish definitions from room instances. Selecting a match opens the right target. Clearing search restores the previous expansion and scroll position. **Reveal in Objects** or **Reveal in Rooms** opens the selected path explicitly. Use arrow keys to navigate and expand branches, Return to open and Escape to clear search.
-- **Keep counts meaningful.** A folder counts all descendant definitions or rooms once, including unused objects. A definition shows its number of placements. Room children are actual instances. Keep these counts distinct from the eight slots available in a room. Use a lazy outline with a per-draft index for paths and usages so search and expansion need no per-row helper calls.
+- **Find.** Search names, roles, folder paths, sheet names, source paths and symbols across collapsed branches. Show the sidebar path and original sheet or file for each match. Distinguish definitions from room instances. Clearing search restores the previous expansion and scroll position. Offer **Reveal in Rooms**, **Reveal in Objects**, **Reveal in Sprites** and **Reveal in Code** from linked selections. Use arrow keys to navigate and expand branches, Return to open and Escape to clear search.
+- **Keep counts meaningful.** Count each room, definition, sheet, named sprite, file or verified handler once under its visible folder, including unused entries. Exclude instances, frames and callers from folder totals. A definition shows its placement count and a sprite shows its frame count. Keep these distinct from the eight slots available in a room. Use a lazy outline with a per-draft index for paths and usages so search and expansion need no per-row helper calls.
 - **Keep play unchanged.** A folder move never renames a game entity, moves a file or changes a room's entry point, save ID, door links, build order or position on the World canvas. Moving a room card leaves its folder intact. Dropping an object onto a room canvas places an instance. Moving it inside the outline only changes organization.
 
 ## One selection across the world, room and inspector
@@ -54,7 +63,7 @@ PROJECT               WORLD  /  ROOM                   INSPECTOR
 ▾ Rooms           +   ┌────────────────────────┐       Intake   X 6   Y 9
   ▸ Harbor        1   │ P ◆                Door├──┐    Edit Object · 2 uses
   ▾ Station       1   └────────────────────────┘  │
-    ▾ Intake                                      │    Sprite     Station › Cell
+    ▾ Intake                                      │    Sprite     Pickups › Cell
         Power Cell    Intake             3 / 8 slots   Reward     Lamp 1  Inherited
         Sentry        ┌────────────────────────┐  │
 ▾ Objects         +   │ P ◆      S ┄ ┄         │  │    Interact
@@ -64,17 +73,19 @@ PROJECT               WORLD  /  ROOM                   INSPECTOR
       Power Cell  2
   ▸ Doors         1   Links   Collision   Fit          Open Code   Show Uses
 ▾ Sprites         +
-  ▾ Station
-      Walk        4
-      Sentry      2
+  ▸ Artwork       3
+  ▾ Pickups       1
       Cell        2
-▸ Code
+▾ Code            +
+  ▸ Gameplay      2
+  ▾ Interactions  1
+      ƒ interaction
 ▸ Variables
   Dialogue Review
   Cartridge
 ```
 
-This small example shows one definition under Items and two uses of Power Cell. The Player definition counts room starts. The room counter excludes the player. Numbers under Sprites count frames. Selecting an object highlights all its uses. Selecting a room child or an actor on the map picks exactly one placement. **Show Uses** and Back preserve the author's location.
+This small example shows one definition under Items and two uses of Power Cell. The Player definition counts room starts. The room counter excludes the player. Artwork contains Station.png, Walk and Sentry. Cell has two frames from that same sheet. Selecting an object highlights all its uses. Selecting a room child or an actor on the map picks exactly one placement. **Show Uses** and Back preserve the author's location.
 
 | Bring over from the screenshot | RGB behavior |
 | --- | --- |
@@ -103,7 +114,7 @@ Keep the existing [Sprites section](../../../../apps/RGBStudio/RGBStudio/Project
 
 1. **Sprites → + → Import PNG Sheet…** accepts a strip or a multirow grid. Show the image dimensions, numbered 8×8 cells and RGB's four-shade preview. Support a single frame too. Use [GB Studio’s frame and animation workflow](https://www.gbstudio.dev/docs/assets/sprites/) as inspiration. Start with RGB's native cell size. Defer composite actors and arbitrary frame sizes.
 2. **Select and name.** Pick cells in order by mouse or keyboard. Scrub, reorder and preview before committing. For a 32×16 sheet called **Station**, select the top row as **Walk**, then the two lower pairs as **Sentry** and **Cell**. Label the pickup states **Unlit** and **Lit**. Show a state toggle for the pickup and playback with timing for a walk. The starter includes these sprites so making the first object never requires an external image.
-3. **Assign.** In the object inspector pick **Sprite → Station → Cell** with a thumbnail and both states. **Edit Sprite** opens the same selection in Sprites. **Show Uses** lists every referencing definition and its room placements. Reassigning a definition changes its appearance across its instances. Editing shared pixels affects every consumer, including terrain. Show this scope before applying. Offer **Make Sprite Unique** only when a compatible free range exists.
+3. **Assign.** In the object inspector pick **Sprite → Pickups → Cell** with a thumbnail, both states and the source sheet Station.png. **Edit Sprite** reveals the same selection in Sprites. **Show Uses** lists every referencing definition and its room placements. Reassigning a definition changes its appearance across its instances. Editing shared pixels affects every consumer, including terrain. Show this scope before applying. Offer **Make Sprite Unique** only when a compatible free range exists.
 4. **Reimport…** lets the author pick a new PNG explicitly. Match by saved cell coordinates and preserve sprite IDs, frame order and object bindings. Show changed frames, local pixel edits at risk and affected uses. Require remapping if the grid changes. Cancel leaves the draft intact. Each accepted import, reimport or reassignment is a single undoable edit saved with the rest of the draft.
 
 **Runtime mapping.** Keep the existing 72 art tiles. Pack chosen cells in the requested order into a compatible range. For a pickup, reserve two consecutive tiles within 0–31, such as 12–13. The player uses 1–4 frames at 32–35 with 1–32 ticks per frame. Sentries share 36–37 with the existing animation cadence. Patrol speed is independent. Show the destination, any sharing and remaining compatible space before applying. Protect terrain, font, interface and reserved art using the starter's declared layout and actual uses. Never infer free space from a blank tile. Reject incompatible counts or exhausted ranges with an explanation. Distinct graphics per sentry would need a runtime change.
@@ -138,7 +149,9 @@ The current [compiler](../../../../tools/rom/src/studio.rs) checks exact fields.
 
 **Editor-only data.** Extend [the existing settings](../../../../apps/RGBStudio/RGBStudio/Layers.swift) with a versioned, backward-compatible section for room layout, folders and optional flag labels keyed by stable IDs or bit positions. Preserve brushes and locks. Use deterministic layout and default labels without the file. Keep personal expansion, scroll, zoom, search and selection local. Layout changes participate in undo and Save. They leave the build inputs unchanged.
 
-**Folder storage.** In `.rgb-studio/settings.json`, each folder has its own ID, section, label and optional parent ID. Map each permanent room or object ID to at most one folder in its section. Keep folder labels independent of unique game names. Unassigned items appear at the root. On stale or corrupt membership keep all live items reachable exactly once and report the problem. Never overwrite unreadable or newer settings. Only offer persistent grouping where stable IDs exist.
+**Folder storage.** In `.rgb-studio/settings.json`, give each folder an ID, section, label and optional parent ID. Key membership by section, item type and identity. Use permanent room, object, sheet and sprite IDs. An explicit destination is a folder in that section or its root. Without a destination a sprite follows its sheet, a handler follows its file and other entries appear at the root. Returning to a source clears the explicit destination. Folder labels are independent of authored names. Keep every live entry reachable once if membership is stale or corrupt. Report the problem and never overwrite unreadable or newer settings.
+
+**Code identities.** Match file membership only against project-relative paths already in [Project.rust](../../../../apps/RGBStudio/RGBStudio/Project.swift). Folder metadata cannot authorize file access. Pair the file path with the qualified [rule symbol](../../../../apps/RGBStudio/RGBStudio/Rules.swift) for an independently filed handler. Recheck its unique anchor against the current draft. Keep plain text matches for `fn` searchable under their file. Report missing or ambiguous links after an external edit and never guess a replacement by basename or line number. Organizing Code must preserve unsaved edits, source paths, Rust modules and Pocket jumps.
 
 Allocate opaque IDs once. Rename and reorder preserve references. Duplicating or placing creates a fresh ID. Resolve references in a **single Rust implementation** in `tools/rom`. Validate even unused definitions and sprite ranges, then merge defaults and overrides, validate every effective placement and pass the ordered records to the current compiler. Return a host-only map from IDs to room and slot for that revision. Keep display names, definition and instance IDs, inheritance and editor lookup tables off the cartridge. Never edit generated binaries.
 
@@ -162,15 +175,17 @@ The compiler and starter owners agree on the v3 schema, behavior capabilities, I
 
 The tooling owner extends [the author helper](../../../../tools/studio/src/author.rs) with a bounded, versioned query for the resolved view and operations for definitions, placements, overrides and reset. Never save the flattened view. Adapt [the generator](../../../../crates/xtask/src/starter.rs), [New Game](../../../../apps/RGBStudio/RGBStudio/Commands.swift), [native distribution](../../../../tools/native/distribution.txt) and [source packaging](../../../../tools/package-rgb.py) together, including every new compiler module. Ship a fresh, playable two-room starter with (6, 9) free in each room. Give the Power Cell a visible powered frame in this starter. The original Relay tile 13 is blank, which would hide both cells after the first grant. Leave the original tiles unchanged.
 
-The Studio owner adds searchable, nested folders to Rooms and Objects, the Code section, a sprite and coordinate inspector and dialogue preview under Interact. Separate definition, placement and placement-tool selection in [Project.swift](../../../../apps/RGBStudio/RGBStudio/Project.swift). Route [canvas](../../../../apps/RGBStudio/RGBStudio/Canvas.swift) actions and [inspector edits](../../../../apps/RGBStudio/RGBStudio/Authoring.swift) through the helper. Use [ChangeSet](../../../../apps/RGBStudio/RGBStudio/Changes.swift) and [SaveTransaction](../../../../apps/RGBStudio/RGBStudio/Transaction.swift). One gesture or shared change is one undo group. Apply edits to the draft and write only on explicit Save.
+The Studio owner adds one searchable folder tree component for Rooms, Objects, Sprites and Code, a sprite and coordinate inspector and dialogue preview under Interact. Start Code with loaded Rust files and existing verified rule links. OBJ04 expands the handler and caller index. Separate definition, placement and placement-tool selection in [Project.swift](../../../../apps/RGBStudio/RGBStudio/Project.swift). Route [canvas](../../../../apps/RGBStudio/RGBStudio/Canvas.swift) actions and [inspector edits](../../../../apps/RGBStudio/RGBStudio/Authoring.swift) through the helper. Use [ChangeSet](../../../../apps/RGBStudio/RGBStudio/Changes.swift) and [SaveTransaction](../../../../apps/RGBStudio/RGBStudio/Transaction.swift). One gesture or shared change is one undo group. Apply edits to the draft and write only on explicit Save.
 
 Extend the Sprites section with the sheet grid, named selections, usage links, explicit reimport and a compatible sprite picker for pickups. Add a bounded sheet operation to the Rust author helper and keep the legacy single-frame and strip operations available. Bundle Station as normalized starter art. OBJ03 enables assignment and playback checks for the player and sentries.
 
-Initialize neutral in-memory settings for Objects projects as [Project.swift](../../../../apps/RGBStudio/RGBStudio/Project.swift) already does for Layers. Opening or searching creates no files. After a first folder save, Undo and Save must restore an empty tree even though the settings file now exists. Preserve unrelated keys, brushes and locks. Include any simultaneous membership and authored changes in a single save transaction.
+Seed the example folders in the new starter's settings, including Pickups and Interactions. For Objects projects without settings, initialize neutral defaults in memory as [Project.swift](../../../../apps/RGBStudio/RGBStudio/Project.swift) already does for Layers. Opening or searching creates no files. In a project that began without folders, Undo after the first folder save followed by Save must restore an empty tree. Preserve unrelated keys, brushes and locks. Include simultaneous folder and authored changes in a single save transaction.
 
 **Sprite check.** Import a synthetic multirow PNG and select an out-of-order pair. Share it between two pickup definitions, edit one frame and verify both uses. Reimport with the same grid, then change the grid and cancel. Check undo, reopen, CLI tile bytes and emulator pixels with the source PNG removed. Verify untouched tiles and legacy frame editing. Reject malformed, oversized, animated, translucent or misaligned input, missing cells, occupied ranges and capacity overflow without partial edits.
 
-**Folder check.** Use 120 definitions, including unused entries, and 24 rooms within the 128 KiB input bound. Search for a deeply nested item in a closed branch, reveal it and move it with peers. Repeat for rooms. Rename and remove a parent, reject cycles and cross-section drops, then undo, redo and reopen. Verify selection follows IDs, every definition and room appears exactly once and links still resolve. Compare `studio.json`, world positions, build digest, compiled assets and replay before and after organizational edits. Test missing settings, first-save undo, stale membership and external conflicts. Open a handler under Code and return to the same selected instance.
+**Folder check.** Use 120 definitions, including unused entries, and 24 rooms within the 128 KiB input bound. In each of the four sections, search a closed branch, reveal a match and move it with peers. Rename and remove a parent, reject cycles and cross-section drops, then undo, redo, save and reopen. Verify selection follows identity, each item appears exactly once and counts remain correct. Compare `studio.json`, Rust files, world positions, build digest, compiled assets and replay before and after organizational edits. Test missing settings, first-save undo, stale membership and external conflicts.
+
+**Source links.** File Cell under Pickups and `rules::interaction` under Interactions. Move Station.png and rules.rs elsewhere. Verify Walk and requirement follow their sources while the two separately filed entries stay put. Search by original source, open the correct frames and handler from Power Cell and return to the same instance. Exercise both return actions and an explicit move to the section root. Preserve unsaved edits and bindings through undo and reopen. Test an external rename, an ambiguous handler and an unknown file path in settings. Recheck these jumps from Pocket in OBJ05.
 
 **Exit.** Complete the first five minutes by mouse and keyboard with Codex disconnected. Compare message pixels and reward bits in both rooms after a clean CLI rebuild. Test an explicit override equal to the old default, reset, rename, duplicate, Make Unique preserving the effective values and instance ID, delete protection, undo/redo and reopen. Reject a stale draft, disk conflict and failed save without losing unrelated edits.
 

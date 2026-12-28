@@ -21,3 +21,9 @@
 **06:33 UTC** · The current v2 compiler accepted a 52,052-byte example with 24 rooms and 120 placements. Separately, the conversation preview showed 120 definitions and two rooms. Checked nested search, moves, Undo, Code, linked instances, sprite states and animation playback. The 120-definition, 24-room v3 test remains an implementation gate.
 
 **06:34:24 UTC** · Revised [plan](../../initiatives/rgb-studio/objects/PLAN.md) ready for review after 675 seconds. Verified 39 local link occurrences, six milestones with exit checks, two shell blocks for syntax and the five previous source hashes. See the [revision record](folders.json). No product changes.
+
+**20:03:22 UTC** · Reopened OBJ00 at `cbe8be9` to extend the same nested folders to Sprites and Code. Check that search, moves, undo and reopening preserve both sprite bindings and source jumps. The working assumption is that settings can group existing sheet and sprite IDs, loaded Rust files and verified handlers without changing game inputs. Review the Studio file list, rule links and build inputs. Planning only.
+
+**20:05 UTC** · The original planner and a check of Studio's source list and rule links support organizing sheets and files separately from their named sprites and verified handlers. Added all four sections to OBJ02. Keep source links intact and offer Return to Sheet and Return to File.
+
+**20:08:02 UTC** · After 280 seconds, the [revised draft](../../initiatives/rgb-studio/objects/PLAN.md) passed link, milestone and command syntax checks. In the preview, moved a sheet and a file, searched by source, moved a handler to a new nested folder and checked both return actions and Undo. The [run record](sidebar-folders.json) distinguishes these checks from the proposed app tests. No product changes.
