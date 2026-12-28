@@ -34,7 +34,8 @@ if test -n "${RGB_STUDIO_IMAGE:-}"; then
     cp "$RGB_STUDIO_IMAGE" "$pair/RGBStudio.app/Contents/Resources/preview-image.txt"
 fi
 cargo build --manifest-path tools/native/Cargo.toml --locked --offline --release
-tools/native/target/release/rgb install --prefix "$pair/Tools"
+# Installer advice would refer to the temporary staging directory.
+tools/native/target/release/rgb install --prefix "$pair/Tools" >/dev/null
 test -x "$pair/RGBStudio.app/Contents/Helpers/rgb-studio"
 test -x "$pair/RGBStudio.app/Contents/Helpers/studio-compare"
 # Move the private installation as a unit and rebase its managed CLI symlink.
@@ -47,3 +48,4 @@ test ! -e "$out"
 mv "$pair" "$out"
 "$out/Tools/bin/rgb" --help >/dev/null
 printf 'Installed %s\n' "$out/RGBStudio.app"
+printf 'Native CLI %s\n' "$out/Tools/bin/rgb"

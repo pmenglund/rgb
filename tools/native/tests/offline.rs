@@ -279,6 +279,23 @@ fn bundle_checks() -> Result<()> {
     };
     assert!(install("prefix")?.status.success());
     assert!(!install("prefix")?.status.success());
+    let unusual = "user's RGB $(not-a-command)";
+    let result = install(unusual)?;
+    assert!(result.status.success());
+    let advice = String::from_utf8(result.stdout)?;
+    let selection = |advice: &str| -> Result<std::path::PathBuf> {
+        let export = advice
+            .lines()
+            .find(|s| s.trim_start().starts_with("export RGB_CLI="))
+            .context("missing exact CLI selection")?;
+        let selected = Command::new("sh")
+            .args(["-c", &format!("{export}\nprintf %s \"$RGB_CLI\"")])
+            .output()?;
+        assert!(selected.status.success() && selected.stderr.is_empty());
+        Ok(String::from_utf8(selected.stdout)?.into())
+    };
+    assert!(advice.contains("\"$RGB_CLI\" setup\n  \"$RGB_CLI\" doctor"));
+    assert_eq!(selection(&advice)?, root.join(unusual).join("bin/rgb"));
     let cli = root.join("prefix/bin/rgb");
     assert!(Command::new(&cli)
         .arg("new")
@@ -334,6 +351,17 @@ fn bundle_checks() -> Result<()> {
     assert_eq!(fs::read(&legacy)?, launcher);
     let first = fs::read_link(&link)?;
     assert!(first.ends_with("bin/rgb"));
+    let advise = |exe: &Path| -> Result<_> {
+        let output = Command::new(exe)
+            .env("HOME", root.join("home"))
+            .env("PATH", "")
+            .arg("doctor")
+            .output()?;
+        selection(&String::from_utf8(output.stdout)?)
+    };
+    let selected = advise(&link)?;
+    assert_eq!(selected, prefix.canonicalize()?.join("bin/rgb"));
+    assert_eq!(selected.canonicalize()?, first.canonicalize()?);
     assert!(!upgrade()?.status.success());
     // Simulate a second source version, then launch the original project
     // through the default prefix without adding anything to PATH.
@@ -344,6 +372,8 @@ fn bundle_checks() -> Result<()> {
     assert!(upgrade()?.status.success());
     assert_ne!(fs::read_link(&link)?, first);
     assert!(first.is_file());
+    assert_eq!(selected.canonicalize()?, link.canonicalize()?);
+    assert_eq!(advise(&first)?, first.canonicalize()?);
     let play = Command::new(root.join("test-game/play"))
         .env("PATH", "")
         .env_remove("RGB_CLI")
@@ -844,5 +874,215 @@ fn rules_check_plain_and_unsupported_projects() -> Result<()> {
             assert!(String::from_utf8_lossy(&result.stderr).contains("requires a relay"));
         }
     }
+    Ok(())
+}
+
+#[test]
+fn rules_detect_consistent_but_wrong_gates_and_reactions() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let game = tmp.path().join("signal");
+    project(&game, "relay-rules")?;
+    let dir = game.join("tests/rules");
+    fs::create_dir(&dir)?;
+    let file = dir.join("expectations.json");
+    let check = |suite: &Value, pass: bool| -> Result<Value> {
+        fs::write(&file, serde_json::to_vec(suite)?)?;
+        let output = Command::new(RGB)
+            .current_dir(&game)
+            .args(["test", "--rules", "--json"])
+            .output()?;
+        let result: Value = serde_json::from_slice(&output.stdout)
+            .with_context(|| String::from_utf8_lossy(&output.stderr).into_owned())?;
+        assert_eq!(result["version"], 2);
+        assert_eq!(
+            output.status.code(),
+            Some(if pass { 0 } else { 1 }),
+            "{result}"
+        );
+        assert_eq!(result["passed"], pass, "{result}");
+        Ok(result)
+    };
+    let doc = game.join("assets/studio.json");
+    let mut world: Value = serde_json::from_slice(&fs::read(&doc)?)?;
+    world["rooms"].as_array_mut().unwrap().swap(0, 4);
+    let bytes = serde_json::to_vec(&world)?;
+    fs::write(&doc, &bytes)?;
+    let mut door = serde_json::json!({"version":1,"cases":[
+        {"room":0,"x":17,"y":9,"expect":{"kind":"door","target":1,"require_on":[1],"require_off":[4],"locked_period":950}}
+    ]});
+    let issue = &check(&door, false)?["expectation"];
+    assert_eq!(issue["cleared"], true);
+    assert_eq!(issue["power"], 0);
+    assert_eq!(issue["room"], 0);
+    assert_eq!(issue["target"], 1);
+    assert_eq!(issue["interaction"], false);
+    assert_eq!(issue["expected"], "a locked door");
+    assert_eq!(issue["actual"], "entry into room ID 1");
+    let patch = |lesson: &str, reverse: bool| -> Result<()> {
+        let mut cmd = Command::new("patch");
+        if reverse {
+            cmd.arg("-R");
+        }
+        assert!(cmd
+            .current_dir(&game)
+            .args(["-p1", "-i", lesson])
+            .status()?
+            .success());
+        Ok(())
+    };
+    patch("host/dock.patch", false)?;
+    let result = check(&door, true)?;
+    assert_eq!(result["checks"], 9216);
+    assert_eq!(result["observations"], 512);
+    door["cases"][0]["expect"]["locked_period"] = 900.into();
+    let bad = check(&door, false)?;
+    assert_eq!(bad["expectation"]["interaction"], true);
+    assert!(bad["message"].as_str().unwrap().contains("period 950"));
+    patch("host/dock.patch", true)?;
+    let mut keeper = serde_json::json!({"version":1,"cases":[
+        {"room":8,"x":13,"y":9,"expect":{"kind":"keeper","power":3,"after":35,"period":1900}},
+        {"room":8,"x":13,"y":9,"expect":{"kind":"keeper","power":35,"after":35,"period":1790}},
+        {"room":8,"x":13,"y":9,"expect":{"kind":"keeper","power":1,"after":1,"period":950}}
+    ]});
+    let failure = check(&keeper, false)?;
+    assert_eq!(
+        failure["message"],
+        "Lens · keeper at (13, 9) · case 1\nExpected one pulse with period 1900. Observed period 1790.\nStarting power 3\nCheck src/rules.rs · interaction and tests/rules/expectations.json."
+    );
+    let issue = &failure["expectation"];
+    assert_eq!(issue["kind"], "keeper");
+    assert_eq!(issue["slot"], 6);
+    assert_eq!(issue["actual"], "period 1790");
+    patch("lens.patch", false)?;
+    let result = check(&keeper, true)?;
+    assert_eq!(result["expectations"], 3);
+    assert_eq!(result["observations"], 3);
+    keeper["cases"][1]["expect"]["period"] = 1900.into();
+    assert_eq!(check(&keeper, false)?["expectation"]["case"], 2);
+    keeper["cases"][0]["expect"]["after"] = 3.into();
+    assert_eq!(
+        check(&keeper, false)?["expectation"]["actual"],
+        "power 35 in room ID 8"
+    );
+    assert_eq!(fs::read(doc)?, bytes);
+    assert!(!game.join("target").exists());
+    Ok(())
+}
+
+#[test]
+fn rules_reject_bad_or_unreachable_expectations_before_running_cargo() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let game = tmp.path().join("signal");
+    project(&game, "relay")?;
+    let dir = game.join("tests/rules");
+    fs::create_dir(&dir)?;
+    let file = dir.join("expectations.json");
+    let reject = |message: &str| -> Result<()> {
+        let output = Command::new(RGB)
+            .current_dir(&game)
+            .env("PATH", "")
+            .args(["test", "--rules", "--json"])
+            .output()?;
+        let diagnostic = String::from_utf8_lossy(&output.stderr);
+        assert!(!output.status.success() && output.stdout.is_empty());
+        assert!(
+            diagnostic.contains("tests/rules/expectations.json") && diagnostic.contains(message),
+            "{diagnostic}"
+        );
+        Ok(())
+    };
+    let case = serde_json::json!({"room":0,"x":17,"y":9,"expect":{"kind":"door","target":1}});
+    for (changes, message) in [
+        (serde_json::json!({"require_on":[9]}), "outside"),
+        (serde_json::json!({"require_on":[1,1]}), "duplicate"),
+        (
+            serde_json::json!({"require_on":[1],"require_off":[1]}),
+            "both on and off",
+        ),
+        (serde_json::json!({"locked_period":2048}), "period"),
+        (serde_json::json!({"require_onn":[1]}), "unknown field"),
+    ] {
+        let mut bad = case.clone();
+        bad["expect"]
+            .as_object_mut()
+            .unwrap()
+            .extend(changes.as_object().unwrap().clone());
+        fs::write(
+            &file,
+            serde_json::to_vec(&serde_json::json!({"version":1,"cases":[bad]}))?,
+        )?;
+        reject(message)?;
+    }
+    for (suite, message) in [
+        (serde_json::json!({"version":1,"cases":[]}), "1–64"),
+        (serde_json::json!({"version":2,"cases":[case]}), "version"),
+        (
+            serde_json::json!({"version":1,"cases":[case,case]}),
+            "duplicate",
+        ),
+        (
+            serde_json::json!({"version":1,"cases":[{"room":0,"x":2,"y":7,"expect":case["expect"]}]}),
+            "expected a door",
+        ),
+        (
+            serde_json::json!({"version":1,"cases":[{"room":42,"x":2,"y":7,"expect":case["expect"]}]}),
+            "missing room",
+        ),
+    ] {
+        fs::write(&file, serde_json::to_vec(&suite)?)?;
+        reject(message)?;
+    }
+    fs::write(&file, r#"{"version":1,"version":1,"cases":[]}"#)?;
+    reject("duplicate")?;
+    fs::rename(&dir, tmp.path().join("outside"))?;
+    std::os::unix::fs::symlink(tmp.path().join("outside"), &dir)?;
+    reject("linked folder")?;
+    Ok(())
+}
+
+#[test]
+fn rules_native_discovery_respects_override_and_reports_shadowing() -> Result<()> {
+    use std::os::unix::fs::{symlink, PermissionsExt};
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path();
+    let home = root.join("test home");
+    let game = root.join("relay");
+    project(&game, "relay")?;
+    fs::create_dir_all(home.join(".local/bin"))?;
+    let old = home.join(".local/bin/rgb");
+    fs::write(&old, "#!/bin/sh\nexit 42\n")?;
+    fs::set_permissions(&old, fs::Permissions::from_mode(0o700))?;
+    let other = root.join("other prefix");
+    fs::create_dir(&other)?;
+    let native = other.join("rgb");
+    symlink(RGB, &native)?;
+    let cli = |path: &Path| -> Result<Value> {
+        let out = Command::new(RGB)
+            .env("HOME", &home)
+            .env("PATH", path)
+            .args(["doctor", "--json"])
+            .output()?;
+        Ok(serde_json::from_slice::<Value>(&out.stdout)?["cli"].clone())
+    };
+    let info = cli(old.parent().unwrap())?;
+    assert_eq!(info["path"], old.to_str().unwrap());
+    assert_eq!(info["path_matches"], false);
+    assert_eq!(cli(&other)?["path_matches"], true);
+    assert_eq!(cli(root)?["path"], Value::Null);
+    let mut play = Command::new(game.join("play"));
+    play.env("HOME", &home)
+        .env("RGB_CLI", &native)
+        .args(["--test", "--rules", "--json"]);
+    let out = play.output()?;
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(
+        serde_json::from_slice::<Value>(&out.stdout)?["checks"],
+        9216
+    );
+    assert_eq!(play.arg("--compare").output()?.status.code(), Some(2));
     Ok(())
 }

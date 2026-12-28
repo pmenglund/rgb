@@ -146,12 +146,11 @@ fn dock_tones_match_the_cartridge_contract() {
 
 // Observe the last tile sent to the LCD, then press A on that same game instance.
 // Do not ask the gate under test whether it thinks the door is open.
-fn check_door(world: &World, room: u8, door: &[u8], power: u8, cleared: bool) -> bool {
+fn check_door(world: &World, room: u8, door: &[u8], power: u8, cleared: bool, port: &Port) -> bool {
     let (x, y, tile) = (door[1], door[2], door[3]);
     let target = world.data[3 + usize::from(door[6]) * 82 + 11];
-    let port = Port::default();
     port.watch.set(0x9800 + u16::from(y) * 32 + u16::from(x));
-    let mut screen = Screen::new(&port, &[]);
+    let mut screen = Screen::new(port, &[]);
     let (mut file, _) = screen.open_save(2);
     let mut game = Room::new(world);
     game.restore([room, x, y, power, power, 0]);
@@ -179,6 +178,10 @@ fn check_door(world: &World, room: u8, door: &[u8], power: u8, cleared: bool) ->
 
 #[test]
 fn every_door_draws_its_actual_entry_state() {
+    visit_doors(|_, _, _, _, _| {});
+}
+
+fn visit_doors(mut observe: impl FnMut([u8; 3], u8, bool, bool, &Port)) {
     let mut world = world();
     let mut doors = 0;
     for i in 0..usize::from(world.data[0]) {
@@ -195,7 +198,10 @@ fn every_door_draws_its_actual_entry_state() {
             for (cleared, values) in [(false, masks), (true, [0, 0])] {
                 world.data[start + 4..start + 6].copy_from_slice(&values);
                 for power in 0..=u8::MAX {
-                    check_door(&world, room, &world.data[start..start + 10], power, cleared);
+                    let door = &world.data[start..start + 10];
+                    let port = Port::default();
+                    let open = check_door(&world, room, door, power, cleared, &port);
+                    observe([room, door[1], door[2]], power, cleared, open, &port);
                 }
             }
             world.data[start + 4..start + 6].copy_from_slice(&masks);
@@ -217,7 +223,14 @@ fn dock_gate_follows_both_room_ids() {
         world.data[3 + 11] = from;
         world.data[3 + 82 + 11] = to;
         for power in 0..=u8::MAX {
-            let open = check_door(&world, from, &world.data[door..door + 10], power, true);
+            let open = check_door(
+                &world,
+                from,
+                &world.data[door..door + 10],
+                power,
+                true,
+                &Port::default(),
+            );
             assert_eq!(
                 open,
                 (from, to) != (0, 1) || power & 9 == 1,

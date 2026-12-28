@@ -28,6 +28,7 @@ use std::{path::PathBuf, process::ExitCode};
 #[derive(Parser)]
 #[command(
     name = "rgb",
+    version,
     about = "Build and play RGB games. Cartridge writes require explicit confirmation."
 )]
 struct Cli {
@@ -70,10 +71,10 @@ enum Task {
     },
     /// Run inspected gameplay scenarios or check every relay door
     Test {
-        /// Check every door's appearance and activation across all lamp states
+        /// Check door consistency and tests/rules/expectations.json
         #[arg(long, conflicts_with_all = ["pyboy", "compare", "scripts"])]
         rules: bool,
-        /// Print the door check result as JSON
+        /// Print the rule check result as JSON
         #[arg(long, requires = "rules")]
         json: bool,
         #[arg(long, conflicts_with = "compare")]
@@ -192,7 +193,7 @@ fn execute(task: Task) -> Result<bool> {
             compare,
             scripts,
         } => scenario::test(scripts, pyboy, compare)?,
-        Task::Launch(a) => a.run()?,
+        Task::Launch(a) => return a.run(),
         Task::Play { inspect, pyboy } => launch::play(inspect, pyboy)?,
         Task::Dev { pyboy } => launch::watch(pyboy)?,
         Task::Debug { no_open } => editor::start(

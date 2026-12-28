@@ -32,6 +32,13 @@ For a custom installation use the same `--prefix DIR` on both installs.
 If the command is a manual checkout link or an unrelated file, use a different
 prefix. RGB leaves shell profiles alone.
 
+Run `~/.local/bin/rgb doctor` to see the running native executable and whether
+PATH selects it directly. A different path may be a wrapper or another install.
+For a custom prefix, use that prefix’s `bin/rgb doctor`. For example, use
+`export RGB_CLI="$HOME/.local/bin/rgb"` and `"$RGB_CLI" test --rules` to select
+the exact command even when a login shell resets PATH. This variable also
+selects the CLI for generated game launchers.
+
 ## Make a game
 
 From a writable directory outside the extracted source, run

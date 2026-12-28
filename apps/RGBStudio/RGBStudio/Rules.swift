@@ -327,46 +327,89 @@ private struct RuleEditor: View {
 // A build error, cancelled run or unsupported CLI never produces a result.
 struct RuleReport: Decodable {
   static let arguments = ["test", "--rules", "--json"]
+  static let file = "tests/rules/expectations.json"
 
-  struct Door: Decodable {
-    let room, target, slot, x, y: Int
+  struct Placement: Decodable {
+    let room, slot, x, y: Int
+    let target: Int?
+    let kind: String?
+    let interaction: Bool?
   }
   let version: Int
   let passed: Bool
   let doors, checks: Int?
+  let expectations, observations: Int?
   let message: String
-  let door: Door?
+  let door, expectation: Placement?
+  var isKeeper: Bool { expectation?.kind == "keeper" }
+  var isInteraction: Bool { expectation?.interaction == true }
 
   func placement(in world: World) throws -> (room: Int, slot: Int) {
-    guard let door,
-      let index = world.rooms.indices.first(where: { (world.rooms[$0].id ?? $0) == door.room }),
-      let actors = world.rooms[index].objects, actors.indices.contains(door.slot),
-      let target = world.rooms.indices.first(where: { (world.rooms[$0].id ?? $0) == door.target })
-    else { throw StudioError("Door no longer exists. Test rules again.") }
-    let actor = actors[door.slot]
+    guard let item = expectation ?? door,
+      let index = world.rooms.indices.first(where: { (world.rooms[$0].id ?? $0) == item.room }),
+      let actors = world.rooms[index].objects, actors.indices.contains(item.slot)
+    else { throw StudioError("Placement no longer exists. Test rules again.") }
+    let actor = actors[item.slot]
     try ensureStudio(
-      actor.kind == "door" && actor.x == door.x && actor.y == door.y
-        && actor.target == world.rooms[target].name, "Door changed. Test rules again.")
-    return (index, door.slot)
+      actor.kind == (isKeeper ? "npc" : "door") && actor.x == item.x && actor.y == item.y,
+      "Placement changed. Test rules again.")
+    if !isKeeper {
+      guard let id = item.target,
+        let target = world.rooms.indices.first(where: { (world.rooms[$0].id ?? $0) == id }),
+        actor.target == world.rooms[target].name
+      else { throw StudioError("Door changed. Test rules again.") }
+    }
+    return (index, item.slot)
   }
 
   static func decode(_ data: Data) -> RuleReport? {
     guard let result = try? JSONDecoder().decode(RuleReport.self, from: data),
-      result.version == 1, result.passed == (result.door == nil),
-      !result.message.isEmpty
+      !result.message.isEmpty,
+      result.passed == (result.door == nil && result.expectation == nil)
     else { return nil }
+    if result.version == 1 && result.expectation == nil { return result }
+    guard result.version == 2, result.door == nil else { return nil }
+    if let issue = result.expectation {
+      guard issue.interaction != nil,
+        issue.kind == "door" || (result.isKeeper && result.isInteraction && issue.target == nil)
+      else { return nil }
+    }
     return result
+  }
+
+  func sourceLabel(hasRules: Bool) -> String {
+    if isInteraction { return hasRules ? "Open Interaction" : "Open interact()" }
+    return hasRules ? "Open Requirement" : "Open powered()"
   }
 }
 
 extension Project {
   var canTestRules: Bool { files[worldFile] != nil && files[interactionFile] != nil }
 
-  func acceptRules(_ data: Data, inputs: String, submitted: UInt64) throws {
+  func acceptRules(_ data: Data, inputs: String, submitted: UInt64, suite: Data? = nil) throws {
     try ensureStudio(submitted == revision && !dirty, "Draft changed. Test rules again.")
     guard let world, let report = RuleReport.decode(data)
     else { throw StudioError("Unsupported rule report. Check the RGB version.") }
     if report.passed {
+      if let suite {
+        guard report.version == 2,
+          let doc = try? JSONSerialization.jsonObject(with: suite) as? [String: Any],
+          let cases = doc["cases"] as? [[String: Any]], !cases.isEmpty,
+          report.expectations == cases.count,
+          report.observations
+            == cases.reduce(
+              0,
+              { total, item in
+                let expected = item["expect"] as? [String: Any]
+                return total + (expected?["kind"] as? String == "door" ? 512 : 1)
+              })
+        else {
+          throw StudioError(
+            "Incomplete rule checks. Choose the current RGB command in Game → Configure Tools.")
+        }
+      } else {
+        try ensureStudio(report.version == 1, "Unexpected rule cases. Test rules again.")
+      }
       let count = world.rooms.reduce(0) { total, room in
         total + (room.objects ?? []).filter { $0.kind == "door" }.count
       }
@@ -394,12 +437,13 @@ extension Project {
     if !openSource {
       section = .room
     } else if hasRules {
-      showRule(.requirement)
+      showRule(result.report.isInteraction ? .interaction : .requirement)
     } else {
       section = .code
       source = interactionFile
+      let function = result.report.isInteraction ? "interact" : "powered"
       selectedLink = SourceLink(
-        file: interactionFile, symbol: "Room::powered", anchor: "fn powered(")
+        file: interactionFile, symbol: "Room::\(function)", anchor: "fn \(function)(")
     }
   }
 }
@@ -411,21 +455,23 @@ struct RuleChecks: View {
     VStack(alignment: .leading, spacing: 8) {
       HStack {
         Button("Test Rules") { project.command(RuleReport.arguments) }
-          .help("Compare each door’s appearance and destination across all lamp states.")
+          .help("Check doors and the expected behavior in \(RuleReport.file).")
         Button("Test Route") { project.command(["test", "tests/route.json"]) }
           .help("Replay the saved quest.")
       }
       if let report = project.ruleResult?.report {
         Label(
-          report.passed ? "Doors passed" : "Door mismatch",
+          report.passed ? "Rules passed" : "Rule mismatch",
           systemImage: report.passed ? "checkmark.circle" : "exclamationmark.triangle"
         )
         .font(.headline)
         Text(verbatim: report.message).font(.callout).textSelection(.enabled)
           .fixedSize(horizontal: false, vertical: true)
         if !report.passed {
-          Button("Show Door") { project.handle { try project.followRuleFailure(source: false) } }
-          Button(project.hasRules ? "Open Requirement" : "Open powered()") {
+          Button(report.isKeeper ? "Show Keeper" : "Show Door") {
+            project.handle { try project.followRuleFailure(source: false) }
+          }
+          Button(report.sourceLabel(hasRules: project.hasRules)) {
             project.handle { try project.followRuleFailure(source: true) }
           }
         }

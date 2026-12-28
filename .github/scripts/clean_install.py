@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import runpy
 import shlex
 import shutil
 from select import select
@@ -79,6 +80,29 @@ def full_bank(game, run, rgb):
         test.unlink(missing_ok=True)
 
 
+def author_cli(root, home, rgb):
+    # A login shell can put an older command ahead of the author's selected kit.
+    repo = Path(__file__).resolve().parents[2]
+    author_env = runpy.run_path(repo / "docs/journal/DSL09/authors.py")["author_env"]
+    selected = root / "custom prefix/rgb"
+    selected.parent.mkdir()
+    selected.symlink_to(rgb)
+    old = home / "bin/rgb"
+    old.parent.mkdir()
+    old.write_text("#!/bin/sh\necho legacy\n")
+    old.chmod(0o700)
+    env = dict(author_env(selected, root), HOME=str(home))
+    assert env["RGB_CLI"] == str(selected)
+    command = """set -eu
+export PATH="$HOME/bin:$PATH"
+test "$(rgb --version)" = legacy
+exec "$RGB_CLI" --version
+"""
+    output = subprocess.check_output(["/bin/sh", "-lc", command], cwd=root, env=env, timeout=30)
+    assert output.startswith(b"rgb ") and output == subprocess.check_output(
+        [rgb, "--version"], cwd=root, env=env, timeout=30)
+
+
 def smoke(archive, root):
     home = root / "home"
     home.mkdir(mode=0o700)
@@ -100,6 +124,7 @@ def smoke(archive, root):
     rgb = home / ".local/bin/rgb"
     assert rgb.resolve().relative_to(home).parts[-2:] == ("bin", "rgb")
     source.rename(root / "moved source")
+    author_cli(root, home, rgb)
     run(rgb, "setup")
     run(rgb, "doctor")
     if sys.platform == "darwin":
@@ -107,6 +132,7 @@ def smoke(archive, root):
     env.update(CARGO_NET_OFFLINE="true", PIP_NO_INDEX="1")
     run(rgb, "setup", "--offline", "--pyboy")
     report = json.loads(run(rgb, "doctor", "--json", "--pyboy", capture=True))
+    assert report["cli"]["rule_expectations"] and Path(report["cli"]["executable"]) == rgb.resolve()
     assert report["ready"] and report["checks"]["Compiler tree"]["ok"]
     assert report["checks"]["PyBoy"]["ok"]
     if sys.platform == "darwin":
@@ -180,6 +206,8 @@ def smoke(archive, root):
         report = json.loads(run(rgb, "test", "--rules", "--json", cwd=game, capture=True))
         assert report["version"] == 1 and report["passed"] is True
         assert report["doors"] == 18 and report["checks"] == 9216
+        with rule_examples(game, run):
+            pass
     # Use the same recording port on the unmodified reference starter.
     with TemporaryDirectory(dir=plain) as host:
         shutil.copytree(rules / "host", host, dirs_exist_ok=True)
@@ -263,6 +291,28 @@ def failed_edits(game, rgb, env):
     assert cartridge.read_bytes() == playable and world.read_bytes() == original
 
 
+@contextmanager
+def rule_examples(game, run, feature=None):
+    # Test exactly what the game teaches, including the two optional lessons.
+    guide = (game / "README.md").read_text().split("## Check the intended behavior\n", 1)[1]
+    suite = json.loads(guide.split("```json\n", 1)[1].split("```", 1)[0])
+    if feature == "chime":
+        suite["cases"][1]["expect"]["period"] = 1900
+    if feature == "dock":
+        suite["cases"][0]["expect"].update(require_on=[1], require_off=[4])
+    path = game / "tests/rules/expectations.json"
+    path.parent.mkdir()
+    try:
+        path.write_text(json.dumps(suite))
+        report = json.loads(run("./play", "--test", "--rules", "--json", cwd=game, capture=True))
+        assert report["version"] == 2 and report["passed"] is True and report["checks"] == 9216
+        assert report["expectations"] == 3 and report["observations"] == 514
+        yield
+    finally:
+        path.unlink(missing_ok=True)
+        path.parent.rmdir()
+
+
 def exercise_rules(game, run, rgb, env):
     def check(*args):
         run("cargo", "test", "--offline", "--locked", "--manifest-path", "host/Cargo.toml",
@@ -276,8 +326,9 @@ def exercise_rules(game, run, rgb, env):
     for lesson, feature in (("lens.patch", "chime"), ("host/dock.patch", "dock")):
         run("patch", "-p1", "-i", lesson, cwd=game)
         check("--features", feature)
-        run(rgb, "test", "--rules", cwd=game)
-        run(rgb, "test", "--compare", cwd=game)
+        with rule_examples(game, run, feature):
+            # Nested expectation files must never be taken for replay scripts.
+            run(rgb, "test", "--compare", cwd=game)
         assert world.read_bytes() == original
         run("patch", "-R", "-p1", "-i", lesson, cwd=game)
         assert rules.read_bytes() == before

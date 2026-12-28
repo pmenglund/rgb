@@ -8,6 +8,27 @@ In RGB Pocket, the arrow keys move, X is A, Z is B, Space is Select and Return i
 
 Run `rgb test --rules` after changing a lift. The check presses A on every door across all 256 lamp states, with the saved lamp settings and again with those settings cleared in memory. It reports the first difference between the tile and the actual destination. Only run tests on trusted projects.
 
+## Check the intended behavior
+
+Create `tests/rules/expectations.json` in your game and save the following example. It describes the unedited Dock lift, the Lens keeper’s first grant and a later conversation. Run `rgb test --rules` or choose **Test Rules** in Studio. A failure shows the case number, expected and actual behavior, and the Rust function to inspect. Use `--json` for a machine-readable report.
+
+```json
+{
+  "version": 1,
+  "cases": [
+    {"room": 0, "x": 17, "y": 9, "expect": {"kind": "door", "target": 1, "locked_period": 950}},
+    {"room": 8, "x": 13, "y": 9, "expect": {"kind": "keeper", "power": 3, "after": 35, "period": 1790}},
+    {"room": 8, "x": 13, "y": 9, "expect": {"kind": "keeper", "power": 35, "after": 35, "period": 1790}}
+  ]
+}
+```
+
+Use permanent room IDs from `assets/studio.json` and the placement’s tile coordinates. Each door checks all 256 power values with the saved requirements and again with them cleared in memory. Optional `require_on` and `require_off` arrays add lamp numbers from 1 to 8 to both passes. The door must open exactly when all conditions hold and must enter `target`. An optional `locked_period` requires one pulse on every denial.
+
+Each keeper case presses A once. Set `power` to the starting lamp mask and `after` to the expected final lamp mask. The player must stay in the specified room and the keeper must play exactly one pulse with the given `period`. Each mask is a byte. For example, 3 lights lamps 1 and 2, and 35 adds lamp 6. Periods range from 0 to 2047. Use 1–64 cases, with one case per door or keeper starting state. The suite is optional. Ordinary playthroughs continue to read the top-level files in `tests/`.
+
+If your shell runs an older RGB command, use the native command’s full path or set `RGB_CLI` to it and use `./play --test --rules` with a current launcher.
+
 ## Build another deck
 
 1. Run `rgb edit` in the game directory. Run `rgb dev` in a second terminal to play saved changes.
