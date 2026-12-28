@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: MIT
 import hashlib
 import json
+import os
+import re
+import runpy
 from pathlib import Path
 import subprocess
 import sys
@@ -11,6 +14,31 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from frame_png import read_inspection
 
 rgb = Path(sys.argv[1]).resolve(strict=True)
+
+
+def check_distribution():
+    """Check the two independently maintained installer input lists against Xcode."""
+    tools = Path(__file__).resolve().parents[1]
+    root = tools.parent
+    studio = root / "apps/RGBStudio"
+    project = (studio / "RGBStudio.xcodeproj/project.pbxproj").read_text()
+    inputs = runpy.run_path(str(tools / "package-rgb.py"))["inputs"]
+    manifests = {"native": set((tools / "native/distribution.txt").read_text().splitlines()),
+                 "python": set(inputs(True))}
+    required = {"examples/pressure-plate-rom/templates/objects/src/game.rs",
+                "tools/rom/src/objects.rs", "tools/studio/src/library.rs"}
+    for path in re.findall(r'sourcecode\.swift; path = "?([^";]+\.swift)"?;', project):
+        matches = [(studio / group / path).resolve(strict=True)
+                   for group in ("RGBStudio", "Tests") if (studio / group / path).is_file()]
+        if len(set(matches)) != 1:
+            raise ValueError(f"missing or ambiguous Xcode source {path}")
+        required.add(str(matches[0].relative_to(root)))
+    for name, paths in manifests.items():
+        if required - paths:
+            raise ValueError(f"{name} distribution missing {sorted(required - paths)}")
+
+
+check_distribution()
 
 
 def run(game, *args):
@@ -129,6 +157,71 @@ def relay(game):
     run(game, "test", "tests/route.json")
 
 
+def objects(game):
+    world = game / "assets/studio.json"
+    original = json.loads(world.read_bytes())
+    assert original["version"] == 3 and len(original["rooms"]) == 2
+    run(game, "test", "--compare")
+    run(game, "test", "--rules")
+    run(game, "export")
+    initial = (game / "target/cartridge/objects.gb").read_bytes()
+    assert len(initial) == 65536
+    (game / ".rgb-studio/settings.json").unlink()
+    run(game, "build")
+    assert initial == (game / "target/cartridge/objects.gb").read_bytes()
+    game_data = json.loads(world.read_bytes())
+    game_data["definitions"].append(dict(id="power", name="Power Cell", kind="pickup",
+        sprite="cell", defaults=dict(need=0, give=1, text="CELL FOUND|KEEP GOING", locked="")))
+    for i, room in enumerate(game_data["rooms"]):
+        room["objects"].append(dict(id="cell%d" % i, definition="power", x=6, y=9,
+            overrides=dict(text="BACKUP CELL") if i else {}))
+    dock, intake = game_data["rooms"]
+    dock["objects"][0]["overrides"] = dict(need=1, locked="LOCKED")
+    world.write_text(json.dumps(game_data))
+    run(game, "test", "--rules")
+    steps = [dict(frames=6, expect=dict(power=0)), dict(frames=102, buttons=["right"]),
+        dict(frames=5, expect=dict(column=17)), dict(frames=4, buttons=["a"]),
+        dict(frames=26, expect=dict(room_id=0, dialogue=1)), dict(frames=4, buttons=["b"]),
+        dict(frames=26), dict(frames=72, buttons=["left"]), dict(frames=5, expect=dict(column=6)),
+        dict(frames=4, buttons=["a"]), dict(frames=26, expect=dict(dialogue=2, power=1), screenshot="cell"),
+        dict(frames=4, buttons=["a"]), dict(frames=26, expect=dict(dialogue=3, power=1)),
+        dict(frames=4, buttons=["b"]), dict(frames=26), dict(frames=72, buttons=["right"]),
+        dict(frames=5, expect=dict(column=17)), dict(frames=4, buttons=["a"]),
+        dict(frames=26, expect=dict(room_id=1, power=1, column=2)), dict(frames=24, buttons=["right"]),
+        dict(frames=5, expect=dict(column=6)), dict(frames=4, buttons=["a"]),
+        dict(frames=26, expect=dict(dialogue=4, power=1), screenshot="backup"),
+        dict(frames=4, buttons=["b"]), dict(frames=26), dict(frames=4, buttons=["select"]), dict(frames=26)]
+    (game / "tests/cells.json").write_text(json.dumps(steps))
+    run(game, "build")
+    run(game, "test", "tests/cells.json", "--compare")
+    subprocess.run(["cargo", "test", "--manifest-path", str(Path(__file__).with_name("Cargo.toml")),
+                    "--locked", "--offline", "--release", "--lib", "route::linked_cells",
+                    "--", "--ignored", "--exact"], check=True, timeout=180,
+                   env=dict(os.environ, RGB_OBJECTS_TEST=str(game)))
+    assets = game / "assets"
+    records = (assets / "objects.bin").read_bytes()
+    assert records[167 + 33:167 + 33 + 10] == bytes(40 + " ABCDEFGHIJKLMNOPQRSTUVWXYZ.!?-:".index(c)
+                                                   for c in "CELL FOUND")
+    assert records[167 + 3 * 33:167 + 3 * 33 + 11] == bytes(40 + " ABCDEFGHIJKLMNOPQRSTUVWXYZ.!?-:".index(c)
+                                                           for c in "BACKUP CELL")
+    # Distinct intervals share drawing and contact. Sample both through the 8-bit clock wrap.
+    game_data["definitions"][1]["defaults"]["interval"] = 8
+    dock["objects"] += [dict(id="slow", definition="guard", x=7, y=11, overrides=dict(interval=32)),
+                        dict(id="fast", definition="guard", x=11, y=10, overrides={})]
+    world.write_text(json.dumps(game_data))
+    states = trace(game, [dict(frames=235, expect=dict(room_id=0))], 45)
+    assert min(s["clock"] for s in states) < 20 and max(s["clock"] for s in states) == 255
+    for s in states:
+        assert s["sentry_x"] == 7 + [0, 1, 2, 1][s["clock"] // 32 % 4]
+        assert s["second_x"] == 11 + [0, 1, 2, 1][s["clock"] // 8 % 4]
+    files = [assets / name for name in ("tiles.bin", "cells.bin", "objects.bin")]
+    before = [f.read_bytes() for f in files]
+    dock["objects"][1]["definition"] = "gone"
+    world.write_text(json.dumps(game_data))
+    assert subprocess.run([rgb, "build"], cwd=game, capture_output=True).returncode != 0
+    assert before == [f.read_bytes() for f in files]
+
+
 def relay_rules(game):
     world = game / "assets/studio.json"
     initial = world.read_bytes()
@@ -146,7 +239,7 @@ def relay_rules(game):
 
 
 with tempfile.TemporaryDirectory() as folder:
-    for check in (guards, layers, relay, relay_rules):
+    for check in (objects, guards, layers, relay, relay_rules):
         name = check.__name__.replace("_", "-")
         project = Path(folder) / name
         run(folder, "new", "--template", name, project)

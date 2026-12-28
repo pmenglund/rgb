@@ -1,0 +1,11 @@
+# OBJ06 · Adoption and distribution
+
+The clean installation created and exported a 65,536-byte Objects game. A 120-frame idle sample had no over-budget frames. The inspection smoke route had one stretched display interval and 13 missed frames during room loading. Its samples used 48 bytes static WRAM, 1,152 bytes of art, 887 bytes of levels, at most two sprites and one sprite per line. The target kit reported its existing legacy integrity-receipt warning.
+
+Converted copies of Relay and Relay Rules each retained the original three asset hashes and production ROM hash. Both the originals and converted copies completed the 214-step, 2,982-frame route and v1/v2 checkpoint upgrade tests. The cross-template movement, contact, save and pixel parity test passed. Save and conversion fixtures use private, disposable games. No publication, pushes, hardware, CI or installed-app replacement occurred.
+
+See the [implementation record](../OBJ01/PROGRESS.md) for scope and the consolidated run evidence.
+
+Both archive formats were unpacked or read directly to compare every Studio Swift source, the Objects starter, resolver and author module against the working tree. The matched installation includes a version probe for previously configured commands. The conversion tests cover nested file modification, cancellation, an unexpected build script and a renamed build script in Cargo.toml. Conversion admits the supported Relay build graph and preserves custom gameplay Rust and tests. Generated targets, Git history and unsupported build controls are excluded from this workflow.
+
+The production idle sample used 9,197 bytes of fixed ROM and 15 bytes of static WRAM against 9,194 and 15 for Relay Rules. Both fit in 64 KiB with zero stretched idle frames. Inspection measurements include instrumentation and room loading. The two-room smoke path and the longer Relay route exercise different transitions.

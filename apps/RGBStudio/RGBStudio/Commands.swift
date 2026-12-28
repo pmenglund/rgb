@@ -3,8 +3,16 @@ import SwiftUI
 
 @MainActor enum Tools {
   static let starters = [
-    "blank", "relay", "relay-rules", "guards", "layers", "platformer", "top-down", "dungeon",
+    "blank", "objects", "relay", "relay-rules", "guards", "layers", "platformer", "top-down",
+    "dungeon",
   ]
+  nonisolated static func requireObjects(_ cli: URL) throws {
+    let response = try? Run.execute(cli, ["studio-world-version"], limit: 64, timeout: 8)
+    try ensureStudio(
+      response == Data("3\n".utf8),
+      "This RGB command does not confirm Objects support. Use Game → Configure Tools to select Tools/bin/rgb from this Studio installation."
+    )
+  }
   static func locate() throws -> URL {
     let home = FileManager.default.homeDirectoryForCurrentUser
     let defaultCLI = home.appendingPathComponent(".local/bin/rgb")
@@ -68,6 +76,7 @@ extension Project {
       let dir = try setup ? nil : PrivateFiles.folder("Runs/" + ticket.uuidString)
       let handle = CommandHandle()
       runningCommand = handle
+      let needsObjects = linked && !setup
       let submitted = revision
       busy = true
       status = "Running rgb " + args.joined(separator: " ") + "…"
@@ -85,6 +94,7 @@ extension Project {
         }
         do {
           let result = try await Task.detached {
+            if needsObjects { try Tools.requireObjects(cli) }
             if let dir, let receipt { try receipt.stage(in: dir) }
             let output = try Run.execute(
               cli, args, directory: dir, limit: 2_097_152, timeout: 600,
@@ -149,17 +159,20 @@ extension StudioApp {
       panel.title = "New RGB Game"
       panel.nameFieldStringValue = "my-game"
       let choice = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 260, height: 32))
-      choice.addItems(withTitles: Tools.starters)
-      choice.toolTip = "Choose relay-rules to edit object interactions in Rust."
+      choice.addItems(withTitles: Tools.starters.map { $0 == "objects" ? "Objects" : $0 })
+      choice.toolTip = "Choose Objects for reusable players, sentries and items."
       choice.setAccessibilityLabel("Template")
       panel.accessoryView = choice
-      guard panel.runModal() == .OK, let url = panel.url, let template = choice.titleOfSelectedItem
+      guard panel.runModal() == .OK, let url = panel.url,
+        let template = choice.titleOfSelectedItem?.lowercased()
       else { return }
       try ensureStudio(!FileManager.default.fileExists(atPath: url.path), "Choose a new folder.")
       Task {
         do {
           _ = try await Task.detached {
-            try Run.execute(cli, ["new", "--template", template, url.path], showErrors: true)
+            if template == "objects" { try Tools.requireObjects(cli) }
+            return try Run.execute(
+              cli, ["new", "--template", template, url.path], showErrors: true)
           }.value
           _ = try show(url)
         } catch { NSAlert(error: error).runModal() }

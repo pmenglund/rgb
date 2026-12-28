@@ -145,10 +145,15 @@ extension Project {
       throw StudioError("This placement changed. Select it again.")
     }
     try ensureStudio(!settings.actorsLocked, "Unlock actors first.")
+    if linked {
+      try ensureStudio(
+        selection.actor.id == selectedUse?.id, "Select the requested instance again.")
+    }
     let output = try Author.run(
       data, "interaction",
       [
         "room": selection.room, "slot": selection.slot, "fields": fields,
+        "id": selection.actor.id as Any? ?? NSNull(),
       ]
     ).0
     let world = try World.read(output)
@@ -158,13 +163,15 @@ extension Project {
     let obj = actors[selection.slot]
     guard let next = RuleFields(obj), next != selection.fields
     else { throw StudioError("No change to the selected object.") }
-    return try change(
+    var result = try change(
       "Edit " + selection.title, [worldFile: output],
       details:
         "Only object \(selection.slot + 1) in \(selection.roomName). Shared Rust stays unchanged.\n"
         + next.summary(obj.kind)
         + (next.text != selection.fields.text ? "\nSuccess: " + next.text : "")
         + (next.locked != selection.fields.locked ? "\nLocked: " + next.locked : ""))
+    if linked { result.scope = ProposalScope(selection: nav.selected, locked: true) }
+    return result
   }
 
   func askInteraction(_ selection: RuleSelection) {
@@ -334,6 +341,7 @@ struct RuleReport: Decodable {
     let target: Int?
     let kind: String?
     let interaction: Bool?
+    let instance, definition: String?
   }
   let version: Int
   let passed: Bool
@@ -350,6 +358,11 @@ struct RuleReport: Decodable {
       let actors = world.rooms[index].objects, actors.indices.contains(item.slot)
     else { throw StudioError("Placement no longer exists. Test rules again.") }
     let actor = actors[item.slot]
+    if world.version == 3 {
+      try ensureStudio(
+        actor.id == item.instance && actor.definition == item.definition,
+        "Rebuild with a current RGB CLI to identify this placement.")
+    }
     try ensureStudio(
       actor.kind == (isKeeper ? "npc" : "door") && actor.x == item.x && actor.y == item.y,
       "Placement changed. Test rules again.")
@@ -433,6 +446,10 @@ extension Project {
     let placement = try result.report.placement(in: world)
     room = placement.room
     slot = placement.slot
+    if let id = actor?.id {
+      reveal("instance:" + id)
+      nav.mode = .room
+    }
     if let actor { cell = actor.y * 20 + actor.x }
     if !openSource {
       section = .room
@@ -456,8 +473,11 @@ struct RuleChecks: View {
       HStack {
         Button("Test Rules") { project.command(RuleReport.arguments) }
           .help("Check doors and the expected behavior in \(RuleReport.file).")
-        Button("Test Route") { project.command(["test", "tests/route.json"]) }
-          .help("Replay the saved quest.")
+        let smoke = project.world?.patrol == true
+        Button(smoke ? "Test Rooms" : "Test Route") {
+          project.command(["test", smoke ? "tests/smoke.json" : "tests/route.json"])
+        }
+        .help("Replay the saved quest.")
       }
       if let report = project.ruleResult?.report {
         Label(

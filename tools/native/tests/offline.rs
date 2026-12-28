@@ -199,6 +199,27 @@ fn editor_case(template: &str, endpoint: &str) -> Result<()> {
         let file = game.join("assets/studio.json");
         let saved: Value = serde_json::from_slice(&fs::read(&file)?)?;
         assert_eq!(saved, doc["world"]);
+        // The server may already be running when an external edit upgrades the project.
+        let linked = tmp.path().join("linked");
+        project(&linked, "objects")?;
+        let bytes = fs::read(linked.join("assets/studio.json"))?;
+        let rejected = Command::new(RGB)
+            .current_dir(&linked)
+            .args(["edit", "--no-open"])
+            .output()?;
+        assert!(
+            !rejected.status.success()
+                && String::from_utf8_lossy(&rejected.stderr).contains("RGB Studio")
+        );
+        let mut attempt = request(&host, key, &host, None, "")?.1;
+        attempt["world"] = serde_json::from_slice(&bytes)?;
+        assert_eq!(post(&attempt)?.0, 400);
+        assert_eq!(serde_json::from_slice::<Value>(&fs::read(&file)?)?, saved);
+        fs::write(&file, &bytes)?;
+        assert_eq!(request(&host, key, &host, None, "")?.0, 400);
+        doc["revision"] = rgb_rom::digest(&bytes).into();
+        assert_eq!(post(&doc)?.0, 400);
+        assert_eq!(fs::read(&file)?, bytes);
         fs::rename(&file, game.join("backup"))?;
         std::os::unix::fs::symlink("../backup", file)?;
         assert_eq!(request(&host, key, &host, None, "")?.0, 400);
@@ -234,6 +255,18 @@ fn editor_case(template: &str, endpoint: &str) -> Result<()> {
     assert_eq!(post(&doc)?.0, 400);
     let saved: Value = serde_json::from_slice(&fs::read(game.join("assets/rooms/hall.json"))?)?;
     assert_eq!(saved["objects"]["hero"][0], 8);
+    Ok(())
+}
+#[test]
+fn studio_version_is_available_outside_a_game() -> Result<()> {
+    let d = tempfile::tempdir()?;
+    let out = Command::new(RGB)
+        .current_dir(d.path())
+        .arg("studio-world-version")
+        .output()?;
+    assert!(out.status.success());
+    assert_eq!(out.stdout, b"3\n");
+    assert!(fs::read_dir(d.path())?.next().is_none());
     Ok(())
 }
 #[test]

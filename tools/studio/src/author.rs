@@ -4,7 +4,7 @@ use rgb_rom::{pretty, studio::compile, Result};
 use serde_json::{json, Value};
 use std::io::{self, Read};
 
-fn index(v: &Value, n: usize) -> Result<usize> {
+pub(crate) fn index(v: &Value, n: usize) -> Result<usize> {
     v.as_u64()
         .and_then(|i| usize::try_from(i).ok())
         .filter(|&i| i < n)
@@ -66,6 +66,9 @@ fn operation(req: &Value) -> Result<Value> {
         return Err("asset too large".into());
     }
     let op = req["op"].as_str().ok_or("missing operation")?;
+    if op == "sheet" {
+        return response(&super::library::sheet(&bytes)?, false);
+    }
     if op == "export_frame" {
         if bytes.len() != 64 || bytes.iter().any(|&shade| shade > 3) {
             return Err("expected 64 shades from 0 through 3".into());
@@ -80,7 +83,29 @@ fn operation(req: &Value) -> Result<Value> {
         return png_op(req, &bytes);
     }
     let mut doc: Value = serde_json::from_slice(&bytes)?;
+    if op == "convert" {
+        return response(&super::library::convert(&bytes, doc)?, true);
+    }
+    let linked = doc["version"] == 3;
     let relay = doc.get("rooms").is_some();
+    if linked {
+        compile(&bytes)?;
+        if op == "resolve" {
+            return response(&rgb_rom::objects::view(&doc)?, false);
+        }
+        if op == "library" {
+            super::library::edit(&mut doc, req)?;
+            return response(&doc, true);
+        }
+        if matches!(op, "place" | "remove") {
+            return Err("use a permanent placement ID".into());
+        }
+    }
+    let resolved = if linked && op == "move" {
+        Some(rgb_rom::objects::view(&doc)?)
+    } else {
+        None
+    };
     let room = if relay {
         compile(&bytes)?;
         index(&req["room"], doc["rooms"].as_array().unwrap().len())?
@@ -107,6 +132,10 @@ fn operation(req: &Value) -> Result<Value> {
             if fields.len() != keys.len() || keys.iter().any(|k| !fields.contains_key(*k)) {
                 return Err("only need, give, target, text and locked can be edited".into());
             }
+            if linked {
+                super::library::interaction(&mut doc, req, room, slot, &value)?;
+                return response(&doc, true);
+            }
             for key in keys {
                 obj[key] = value[key].clone();
             }
@@ -115,7 +144,11 @@ fn operation(req: &Value) -> Result<Value> {
             let slot = index(&req["slot"], part["objects"].as_array().unwrap().len())?;
             let x = index(&req["x"], 20)?;
             let obj = &part["objects"][slot];
-            if obj["kind"] != "enemy" {
+            if resolved
+                .as_ref()
+                .map_or(&obj["kind"], |v| &v["rooms"][room]["objects"][slot]["kind"])
+                != "enemy"
+            {
                 return Err("select a sentry".into());
             }
             let y = index(&obj["y"], 18)?;
@@ -171,11 +204,29 @@ fn operation(req: &Value) -> Result<Value> {
         }
         _ => return Err("unsupported edit for this template".into()),
     }
+    if linked {
+        return response(&doc, true);
+    }
     let result = pretty(&doc)?.into_bytes();
     if relay {
         compile(&result)?;
     }
     Ok(json!({"version":1,"bytes":result}))
+}
+
+fn response(doc: &Value, authored: bool) -> Result<Value> {
+    let mut bytes = serde_json::to_vec(doc)?;
+    if authored {
+        compile(&bytes)?;
+        let formatted = pretty(doc)?.into_bytes();
+        if formatted.len() <= 131072 {
+            bytes = formatted;
+        }
+    }
+    if bytes.len() > 250_000 {
+        return Err("resolved view too large".into());
+    }
+    Ok(json!({"version":1,"bytes":bytes}))
 }
 
 pub fn run() -> Result<()> {

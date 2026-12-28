@@ -26,7 +26,7 @@ final class SelectionTests: XCTestCase {
   }
   func testTraceStaysWithTheSelectedInstance() throws {
     func sample(_ n: UInt64, _ lifetime: Int, _ x: Int, _ room: Int = 1) throws -> Observation {
-      let values = ["x": x, "y": 11, "life": lifetime, "room": room]
+      let values = ["x": x, "y": 11, "life": lifetime, "room": room, "power": n == 13 ? 1 : 0]
       let objects = try JSONDecoder().decode(
         [String: Observation.Field].self,
         from: JSONSerialization.data(
@@ -47,6 +47,9 @@ final class SelectionTests: XCTestCase {
     let first = try sample(11, 2, 7)
     let moved = try sample(12, 2, 8)
     let end = try sample(13, 2, 9)
+    let watch = PickTarget.watch(0, states: [first, end], endingAt: end)
+    XCTAssertEqual(
+      watch.suffix(3), ["Frame 11 · Lamp 1 off", "Frame 12 · unavailable", "Frame 13 · Lamp 1 on"])
     XCTAssertEqual(actor.bounds(first)?.minX, 56)
     XCTAssertEqual(actor.bounds(moved)?.minX, 64)
     XCTAssertEqual(actor.trace([old, first, moved, end], endingAt: end).count, 3)

@@ -36,7 +36,8 @@ extension BuildInputs {
     func actor(
       _ key: String, _ label: String, _ x: String, _ y: String, _ links: [SourceLink],
       _ room: String = "Start",
-      code: Int? = nil, field: String? = nil, placement: Int? = nil, tracked: Bool = false
+      code: Int? = nil, field: String? = nil, placement: Int? = nil, tracked: Bool = false,
+      instanceID: String? = nil, objectID: String? = nil
     ) {
       targets.append(
         PickTarget(
@@ -46,7 +47,8 @@ extension BuildInputs {
           scale: 8,
           fields: ["game." + x, "game." + y]
             + (tracked ? ["game.clock", "game.room_lifetime"] : []),
-          links: links, roomField: field, roomCode: code, placement: placement))
+          links: links, roomField: field, roomCode: code, placement: placement,
+          instanceID: instanceID, objectID: objectID))
     }
     if let data = files[worldFile] {
       let world = try World.read(data)
@@ -69,7 +71,8 @@ extension BuildInputs {
         let condition = layers ? "game.room" : "game.room_id"
         actor(
           "player.\(code)", "Player", layers ? "x" : "column", layers ? "y" : "row", [step], room,
-          code: code, field: condition, tracked: !layers)
+          code: code, field: condition, tracked: !layers,
+          objectID: world.definitions?.first { $0.kind == "player" }?.id)
         var enemy = 0
         for (slot, obj) in (level.objects ?? []).enumerated() {
           if obj.kind == "enemy" && !layers {
@@ -78,18 +81,23 @@ extension BuildInputs {
             actor(
               "enemy.\(code).\(slot)", "Sentry \(enemy+1)", prefix + "x", prefix + "y",
               [draw, drone], room,
-              code: code, field: condition, placement: slot, tracked: true)
+              code: code, field: condition, placement: slot, tracked: true, instanceID: obj.id,
+              objectID: obj.definition)
             enemy += 1
-          } else if hasRules, let fields = RuleFields(obj) {
+          } else if hasRules || obj.id != nil, let fields = RuleFields(obj) {
             targets.append(
               PickTarget(
                 id: "placement.\(code).\(slot)",
-                name: RuleFields.name(obj.kind),
+                name: world.definitions?.first { $0.id == obj.definition }?.name
+                  ?? RuleFields.name(obj.kind),
                 room: room, layer: "Objects", order: 0, x: obj.x * 8, y: obj.y * 8, w: 8, h: 8,
-                column: nil, row: nil, lifetime: nil, scale: nil,
-                fields: ["game.power", "game.dialogue"], links: RuleFunction.links(for: obj.kind),
+                column: nil, row: nil, lifetime: obj.id == nil ? nil : "game.room_lifetime",
+                scale: nil,
+                fields: ["game.power", "game.dialogue"],
+                links: hasRules ? RuleFunction.links(for: obj.kind) : [draw, step],
                 roomField: condition, roomCode: code, placement: slot,
-                ruleSummary: fields.summary(obj.kind)))
+                ruleSummary: fields.summary(obj.kind), instanceID: obj.id, objectID: obj.definition)
+            )
           } else if layers {
             targets.append(
               PickTarget(

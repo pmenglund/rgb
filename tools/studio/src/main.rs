@@ -1,6 +1,7 @@
 //! JSON and PNG pipe for the standalone source installation.
 // SPDX-License-Identifier: MIT
 mod author;
+mod library;
 use std::{
     io::{self, BufRead, Write},
     path::Path,

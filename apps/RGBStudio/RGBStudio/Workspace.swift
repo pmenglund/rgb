@@ -4,7 +4,9 @@ import SwiftUI
 struct SourceView: View {
   @ObservedObject var project: Project
   private var isRuleSource: Bool {
-    project.canTestRules && (project.source == rulesFile || project.source == interactionFile)
+    project.linked
+      || (project.canTestRules
+        && (project.source == rulesFile || project.source == interactionFile))
   }
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
@@ -69,99 +71,108 @@ struct Workspace: View {
         }
       }.padding(10)
       Divider()
-      HSplitView {
-        VStack(alignment: .leading, spacing: 12) {
-          Label(project.name, systemImage: "shippingbox.fill").font(.headline).lineLimit(1)
-          if project.hasRules {
-            Button("Rust Rules", systemImage: "function") {
-              project.showRule()
-            }
-          }
-          Text("PROJECT").font(.caption.bold()).foregroundStyle(.secondary)
-          ForEach(Section.allCases) { choice in
-            Button {
-              project.section = choice
-            } label: {
-              Label(choice.rawValue, systemImage: choice.icon).frame(
-                maxWidth: .infinity, alignment: .leading
-              )
-              .padding(8).background(
-                choice == project.section ? Color.accentColor.opacity(0.16) : .clear,
-                in: RoundedRectangle(cornerRadius: 6))
-            }.buttonStyle(.plain)
-              .disabled(
-                (choice == .room || choice == .art) && project.files[project.mapFile] == nil)
-          }
-          Divider()
-          Text("SOURCE").font(.caption.bold()).foregroundStyle(.secondary)
-          ForEach(project.rust, id: \.self) { file in
-            Button {
-              project.source = file
-              project.section = .code
-            } label: {
-              HStack {
-                Label(URL(fileURLWithPath: file).lastPathComponent, systemImage: "doc.plaintext")
-                if project.files[file] != project.saved[file] {
-                  Circle().frame(width: 6, height: 6)
-                }
-              }
-            }.buttonStyle(.plain)
-          }
-          Spacer()
-          Slider(value: $project.zoom, in: 0.75...2.5).accessibilityLabel("Zoom")
-        }.padding().frame(minWidth: 160, idealWidth: 195, maxWidth: 245)
-        Group {
-          switch project.section {
-          case .room: MapCanvas(project: project)
-          case .art: ArtCanvas(project: project)
-          case .code: SourceView(project: project)
-          case .budget: BudgetView(p: project)
-          }
-        }.frame(minWidth: 440, maxWidth: .infinity, maxHeight: .infinity)
-        ScrollView {
+      if project.linked {
+        LibraryWorkspace(p: project)
+      } else {
+        HSplitView {
           VStack(alignment: .leading, spacing: 12) {
-            Text("Inspector").font(.title3.bold())
-            if project.canTestRules { RuleChecks(project: project) }
-            ItemInspector(project: project)
-            if let packet = project.captured, let image = packet.capture.image {
-              Text("Pocket · Frame \(packet.capture.state.frame)")
-              Image(decorative: image, scale: 1).interpolation(.none).resizable().aspectRatio(
-                contentMode: .fit)
-              Text("Build " + packet.capture.state.rom.prefix(10)).font(.caption.monospaced())
-              Text(packet.selection.capitalized)
+            Label(project.name, systemImage: "shippingbox.fill").font(.headline).lineLimit(1)
+            if project.hasRules {
+              Button("Rust Rules", systemImage: "function") {
+                project.showRule()
+              }
             }
-            if project.section == .code {
-              if project.source == rulesFile && project.hasRules {
-                Text("Shared interactions").font(.headline)
-                Text(
-                  "Edit the condition or response here. Change individual lamps and dialogue in Rooms."
+            if project.canConvert {
+              Button("Enable Objects in a Copy…") { project.offerConversion() }
+            } else if project.files[worldFile] != nil {
+              Text("For reusable objects, choose New Game → Objects.").font(.caption)
+            }
+            Text("PROJECT").font(.caption.bold()).foregroundStyle(.secondary)
+            ForEach(Section.allCases) { choice in
+              Button {
+                project.section = choice
+              } label: {
+                Label(choice.rawValue, systemImage: choice.icon).frame(
+                  maxWidth: .infinity, alignment: .leading
                 )
-                if let selection = project.ruleSelection {
-                  Text(selection.route ?? selection.title).font(.callout.bold())
-                  Text(selection.fields.summary(selection.actor.kind)).font(.callout)
-                }
-                DisclosureGroup("Rule API") {
-                  Text(RuleFunction.guide).font(.callout.monospaced()).textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-              }
-              Text("FUNCTIONS").font(.caption.bold()).foregroundStyle(.secondary)
-              ForEach(
-                Array(
-                  project.text(project.source).components(separatedBy: "\n").enumerated().filter {
-                    $0.element.contains("fn ")
-                  }), id: \.offset
-              ) { pair in
-                let symbol = pair.element.trimmingCharacters(in: .whitespaces)
-                Button(symbol) {
-                  project.selectedLink = SourceLink(
-                    file: project.source, symbol: symbol, anchor: symbol)
-                }.buttonStyle(.link)
-              }
+                .padding(8).background(
+                  choice == project.section ? Color.accentColor.opacity(0.16) : .clear,
+                  in: RoundedRectangle(cornerRadius: 6))
+              }.buttonStyle(.plain)
+                .disabled(
+                  (choice == .room || choice == .art) && project.files[project.mapFile] == nil)
             }
-            Text(project.source).font(.caption.monospaced()).textSelection(.enabled)
-          }.padding().frame(maxWidth: .infinity, alignment: .leading)
-        }.frame(minWidth: 220, idealWidth: 270, maxWidth: 370)
+            Divider()
+            Text("SOURCE").font(.caption.bold()).foregroundStyle(.secondary)
+            ForEach(project.rust, id: \.self) { file in
+              Button {
+                project.source = file
+                project.section = .code
+              } label: {
+                HStack {
+                  Label(URL(fileURLWithPath: file).lastPathComponent, systemImage: "doc.plaintext")
+                  if project.files[file] != project.saved[file] {
+                    Circle().frame(width: 6, height: 6)
+                  }
+                }
+              }.buttonStyle(.plain)
+            }
+            Spacer()
+            Slider(value: $project.zoom, in: 0.75...2.5).accessibilityLabel("Zoom")
+          }.padding().frame(minWidth: 160, idealWidth: 195, maxWidth: 245)
+          Group {
+            switch project.section {
+            case .room: MapCanvas(project: project)
+            case .art: ArtCanvas(project: project)
+            case .code: SourceView(project: project)
+            case .budget: BudgetView(p: project)
+            }
+          }.frame(minWidth: 440, maxWidth: .infinity, maxHeight: .infinity)
+          ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+              Text("Inspector").font(.title3.bold())
+              if project.canTestRules { RuleChecks(project: project) }
+              ItemInspector(project: project)
+              if let packet = project.captured, let image = packet.capture.image {
+                Text("Pocket · Frame \(packet.capture.state.frame)")
+                Image(decorative: image, scale: 1).interpolation(.none).resizable().aspectRatio(
+                  contentMode: .fit)
+                Text("Build " + packet.capture.state.rom.prefix(10)).font(.caption.monospaced())
+                Text(packet.selection.capitalized)
+              }
+              if project.section == .code {
+                if project.source == rulesFile && project.hasRules {
+                  Text("Shared interactions").font(.headline)
+                  Text(
+                    "Edit the condition or response here. Change individual lamps and dialogue in Rooms."
+                  )
+                  if let selection = project.ruleSelection {
+                    Text(selection.route ?? selection.title).font(.callout.bold())
+                    Text(selection.fields.summary(selection.actor.kind)).font(.callout)
+                  }
+                  DisclosureGroup("Rule API") {
+                    Text(RuleFunction.guide).font(.callout.monospaced()).textSelection(.enabled)
+                      .fixedSize(horizontal: false, vertical: true)
+                  }
+                }
+                Text("FUNCTIONS").font(.caption.bold()).foregroundStyle(.secondary)
+                ForEach(
+                  Array(
+                    project.text(project.source).components(separatedBy: "\n").enumerated().filter {
+                      $0.element.contains("fn ")
+                    }), id: \.offset
+                ) { pair in
+                  let symbol = pair.element.trimmingCharacters(in: .whitespaces)
+                  Button(symbol) {
+                    project.selectedLink = SourceLink(
+                      file: project.source, symbol: symbol, anchor: symbol)
+                  }.buttonStyle(.link)
+                }
+              }
+              Text(project.source).font(.caption.monospaced()).textSelection(.enabled)
+            }.padding().frame(maxWidth: .infinity, alignment: .leading)
+          }.frame(minWidth: 220, idealWidth: 270, maxWidth: 370)
+        }
       }
       Divider()
       HStack {
@@ -215,9 +226,13 @@ struct RuleSourceEditor: NSViewRepresentable {
       lastJump = project.sourceJump
       guard let link = project.selectedLink, link.file == file else { return }
       let lines = text.components(separatedBy: "\n")
-      guard let area = try? ruleRange(lines, anchor: link.anchor) else { return }
-      let line = lines[area.lowerBound]
-      let start = lines[..<area.lowerBound].reduce(0) { $0 + $1.utf16.count + 1 }
+      let matches = lines.indices.filter { lines[$0].contains(link.anchor) }
+      guard matches.count == 1, let n = matches.first else { return }
+      if link.anchor.hasPrefix("fn ") && (try? ruleRange(lines, anchor: link.anchor)) == nil {
+        return
+      }
+      let line = lines[n]
+      let start = lines[..<n].reduce(0) { $0 + $1.utf16.count + 1 }
       var name = (line as NSString).range(of: link.anchor)
       name.location += start
       view.setSelectedRange(name)

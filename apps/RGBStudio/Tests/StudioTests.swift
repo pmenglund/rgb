@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import XCTest
 
 @testable import RGBStudio
@@ -884,5 +885,464 @@ final class StudioTests: XCTestCase {
     XCTAssertEqual(shifted.after, result.after)
     XCTAssertEqual(p.files[path], bytes)
     try p.verifyDisk()
+  }
+}
+
+extension StudioTests {
+  @MainActor private func objectFixture(_ root: URL, settings: Bool = true) throws -> Project {
+    let templates = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("examples/pressure-plate-rom/templates")
+    let fm = FileManager.default
+    try fm.createDirectory(at: root, withIntermediateDirectories: true)
+    try Data("rgb-starter-v2\n".utf8).write(to: root.appendingPathComponent(".rgb-project"))
+    var entries = [
+      worldFile: "objects/" + worldFile, "src/game.rs": "objects/src/game.rs",
+      rulesFile: "relay-rules/" + rulesFile, interactionFile: "relay-rules/" + interactionFile,
+    ]
+    if settings { entries[settingsFile] = "objects/settings.json" }
+    for (file, source) in entries {
+      let dest = root.appendingPathComponent(file)
+      try fm.createDirectory(
+        at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try fm.copyItem(at: templates.appendingPathComponent(source), to: dest)
+    }
+    return try Project(root: root)
+  }
+  @MainActor func testLibraryLayout() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let p = try objectFixture(root)
+    p.addTestCell()
+    p.reveal("instance:local")
+    p.nav.expanded.formUnion(p.index.org.folders.map { "folder:" + $0.id })
+    let window = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 1160, height: 740),
+      styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    defer { window.close() }
+    let view = NSHostingView(
+      rootView: Workspace(project: p).background(Color(nsColor: .windowBackgroundColor)))
+    window.contentView = view
+    let initial = p.files
+    for mode in [LibraryNavigation.Mode.room, .world, .dialogue] {
+      p.nav.mode = mode
+      view.layoutSubtreeIfNeeded()
+      RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.12))
+      XCTAssertLessThanOrEqual(view.fittingSize.width, 1160)
+      if let folder = ProcessInfo.processInfo.environment["STUDIO_UI_EVIDENCE"] {
+        let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: rep)
+        let url = URL(fileURLWithPath: folder).appendingPathComponent("\(mode).png")
+        try rep.representation(using: .png, properties: [:])?.write(
+          to: url, options: .withoutOverwriting)
+      }
+    }
+    XCTAssertEqual(p.files, initial)
+  }
+
+  @MainActor func testLinkedObjectDraftAndScope() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let p = try objectFixture(root)
+    XCTAssertTrue(Tools.starters.contains("objects"))
+    XCTAssertTrue(p.linked)
+    XCTAssertTrue(p.index.warnings.isEmpty, p.index.warnings.joined())
+    let initial = p.files
+    XCTAssertNil(p.index.deletionBlocks["sprite:cell"])
+    p.stroke([[186, 12], [187, 13]])
+    XCTAssertEqual(p.index.terrainUses["cell"]?[0], 2)
+    XCTAssertNotNil(p.index.deletionBlocks["sprite:cell"])
+    p.modifyEntry(try XCTUnwrap(p.index.entries["sprite:cell"]), name: nil)
+    XCTAssertNil(p.pending)
+    XCTAssertNotNil(p.world?.sprites?.first { $0.id == "cell" })
+    p.undo()
+    XCTAssertNil(p.index.deletionBlocks["sprite:cell"])
+    XCTAssertEqual(p.files, initial)
+    let folder = try XCTUnwrap(p.index.org.folders.first { $0.name == "Items" })
+    let item: [String: Any] = [
+      "id": "cell-object", "name": "Power Cell", "kind": "pickup", "sprite": "cell",
+      "defaults": ["need": 0, "give": 1, "text": "POWER CELL", "locked": ""] as [String: Any],
+    ]
+    try p.apply(
+      p.libraryChange("Create", "create", ["item": item], file: ("object:cell-object", folder.id)))
+    XCTAssertEqual(p.index.paths["object:cell-object"], "Objects › Items › Power Cell")
+    XCTAssertNil(p.index.uses["cell-object"])
+    let cell = try XCTUnwrap(p.world?.definitions?.first { $0.id == "cell-object" })
+    XCTAssertEqual(p.cellDescription(0), "Wall")
+    XCTAssertEqual(p.cellDescription(182), "Player start")
+    XCTAssertNotNil(p.placementIssue(0, cell))
+    XCTAssertNotNil(p.placementIssue(182, cell))
+    XCTAssertNil(p.placementIssue(186, cell))
+    p.startPlacement("cell-object")
+    for i in 0...1 {
+      p.choose("room:\(i)")
+      p.activateCell(186)
+    }
+    XCTAssertEqual(p.index.uses["cell-object"]?.count, 2, p.status)
+    let u = try XCTUnwrap(p.selectedUse)
+    XCTAssertEqual(u.room, 1)
+    XCTAssertNotNil(p.placementIssue(186, cell))
+    XCTAssertNotNil(p.placementIssue(228, cell))
+    XCTAssertEqual(p.cellDescription(228), "Sentry patrol")
+    for pos in [0, 182, 186, 228] {
+      let old = p.files
+      p.activateCell(pos)
+      XCTAssertEqual(p.files, old)
+      XCTAssertThrowsError(
+        try p.libraryChange("Move", "position", ["id": "exit1", "x": pos % 20, "y": pos / 20]))
+    }
+    let d = try XCTUnwrap(p.definition)
+    let local = try p.fieldChange(d, u, "override", ["text": "BACKUP CELL"])
+    p.choose("room:0")
+    XCTAssertThrowsError(try p.apply(local))
+    p.choose("instance:" + u.id)
+    try p.apply(local)
+    let shared = try p.fieldChange(d, nil, "defaults", ["text": "CELL FOUND"])
+    XCTAssertTrue(shared.description.contains("1 instance(s) change · 1 keep"))
+    try p.apply(shared)
+    XCTAssertEqual(p.world?.rooms[0].objects?.last?.text, "CELL FOUND")
+    XCTAssertEqual(p.selectedUse?.actor.text, "BACKUP CELL")
+    XCTAssertEqual(try SourceFile.read(worldFile, in: root).bytes, initial[worldFile])
+    try p.save()
+    let q = try Project(root: root)
+    q.reveal("instance:" + u.id)
+    let current = try XCTUnwrap(q.definition)
+    try q.apply(q.fieldChange(current, q.selectedUse, "reset", ["text": ""]))
+    XCTAssertEqual(q.actor?.text, "CELL FOUND")
+    q.undo()
+    XCTAssertEqual(q.actor?.text, "BACKUP CELL")
+    q.undo(true)
+    XCTAssertEqual(q.actor?.text, "CELL FOUND")
+    q.undo()
+    q.askDefaults(current, "text")
+    let packet = try XCTUnwrap(q.evidence)
+    XCTAssertThrowsError(try packet.receive?(#"{"text":"GO","give":3}"#))
+    try packet.receive?(#"{"text":"READY"}"#)
+    let pending = try XCTUnwrap(q.pending)
+    q.updateSettings { $0.actorsLocked = true }
+    XCTAssertThrowsError(try q.apply(pending))
+    XCTAssertThrowsError(try q.fieldChange(current, nil, "defaults", ["text": "GO"]))
+    q.undo()
+    try q.apply(
+      q.libraryChange("Unique", "unique", ["id": u.id, "newID": "unique", "name": "Backup"]))
+    XCTAssertEqual(q.selectedUse?.id, u.id)
+    XCTAssertEqual(q.definition?.defaults.text, "BACKUP CELL")
+    XCTAssertEqual(q.actor?.overrides?.values.count, 0)
+    XCTAssertThrowsError(
+      try q.libraryChange("Delete", "delete", ["id": "unique", "collection": "definitions"]))
+    q.reveal("instance:exit0")
+    let door = try XCTUnwrap(q.ruleSelection)
+    var fields = door.fields
+    fields.need = 1
+    try q.apply(q.interactionChange(door, fields: fields.json()))
+    XCTAssertEqual(q.actor?.overrides?.need, 1)
+    XCTAssertNil(q.actor?.overrides?.text)
+    let rev = q.revision
+    let old = q.files
+    q.startPlacement("guard")
+    q.activateCell(9 * 20 + 16)
+    XCTAssertEqual(q.revision, rev)
+    XCTAssertEqual(q.files, old)
+    try Data("external".utf8).write(to: root.appendingPathComponent(rulesFile))
+    XCTAssertThrowsError(try q.save())
+    XCTAssertEqual(q.files, old)
+  }
+  @MainActor func testNavigatorDoesNotChangeBuild() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer {
+      try? FileManager.default.removeItem(at: root)
+      UserDefaults.standard.removeObject(forKey: LibraryNavigation.key(root))
+    }
+    let p = try objectFixture(root)
+    let digest = try BuildInputs(root).digest
+    let initial = p.files
+    let ids = [
+      "room:1", "object:guard", "sprite:cell", "handler:src/rules.rs:rules::interaction", "flag:0",
+    ]
+    let all = Set(LibraryIndex.groups)
+    for (group, id) in zip(LibraryIndex.groups, ids) {
+      p.nav.closed = all
+      p.nav.search = try XCTUnwrap(p.index.entries[id]).name
+      XCTAssertTrue(p.index.rows(group, p.nav).contains { $0.0.id == id })
+      p.nav.search = ""
+      XCTAssertTrue(p.index.rows(group, p.nav).isEmpty)
+      p.reveal(id)
+      XCTAssertEqual(p.nav.closed, all.subtracting([group]))
+      XCTAssertTrue(p.index.rows(group, p.nav).contains { $0.0.id == id })
+      let a = "parent" + group
+      let b = "child" + group
+      try p.organize("Folders") {
+        $0.folders.append(LibraryFolder(id: a, section: group, name: "Parent", parent: ""))
+        $0.folders.append(LibraryFolder(id: b, section: group, name: "Nested", parent: a))
+      }
+      try p.fileEntries([id], group: group, parent: b)
+      XCTAssertThrowsError(try p.fileEntries(["folder:" + a], group: group, parent: b))
+      XCTAssertThrowsError(
+        try p.fileEntries([id], group: group == "Code" ? "Rooms" : "Code", parent: ""))
+      try p.organize("Remove") { try $0.remove(a) }
+      XCTAssertTrue((p.index.paths[id] ?? "").contains("Nested"))
+      p.undo()
+      XCTAssertTrue((p.index.paths[id] ?? "").contains("Parent"))
+      p.undo(true)
+      XCTAssertEqual(p.nav.selected, id)
+    }
+    XCTAssertEqual(p.index.entries.values.filter { $0.kind == "flag" }.count, 8)
+    for id in ["sheet:station", "sprite:walk", "object:player", "object:guard", "room:1"] {
+      XCTAssertNotNil(p.index.deletionBlocks[id])
+    }
+    p.nav.closed = all
+    p.nav.search = "Sentry"
+    XCTAssertFalse(p.index.rows("Objects", p.nav).isEmpty)
+    p.nav.disclose("Objects")
+    XCTAssertTrue(p.index.rows("Objects", p.nav).isEmpty)
+    p.nav.disclose("Objects")
+    p.nav.search = ""
+    XCTAssertEqual(p.nav.closed, all)
+    XCTAssertTrue(p.index.rows("Objects", p.nav).isEmpty)
+    let path = p.index.paths["sprite:cell"]
+    try p.fileEntries(["sheet:station"], group: "Sprites", parent: "")
+    XCTAssertEqual(p.index.paths["sprite:cell"], path)
+    XCTAssertEqual(p.index.entries["sprite:walk"]?.parent, "sheet:station")
+    try p.fileEntries(["sprite:cell"], group: "Sprites", parent: nil)
+    XCTAssertEqual(p.index.entries["sprite:cell"]?.parent, "sheet:station")
+    try p.organize("Layout") {
+      $0.positions["1"] = [132, 42]
+      $0.labels["0"] = "Auxiliary Power"
+    }
+    p.nav.closed = all
+    p.nav.remember(root)
+    try p.save()
+    let q = try Project(root: root)
+    XCTAssertEqual(q.nav.closed, all)
+    XCTAssertEqual(q.index.org.positions["1"], [132, 42])
+    XCTAssertEqual(q.index.paths, p.index.paths)
+    XCTAssertEqual(q.files[worldFile], initial[worldFile])
+    XCTAssertEqual(try BuildInputs(root).digest, digest)
+    q.nav.search = "Lamp 1"
+    XCTAssertTrue(q.index.rows("Variables", q.nav).contains { $0.0.id == "flag:0" })
+    XCTAssertFalse(q.dirty)
+    XCTAssertTrue(q.undos.isEmpty)
+    q.edit(Data((q.text(rulesFile) + "\nfn interaction() {\n}\n").utf8), file: rulesFile)
+    XCTAssertNil(q.index.handlers[ids[3]])
+    XCTAssertFalse(q.index.warnings.isEmpty)
+  }
+  @MainActor func testLargeOutlineAndLocalPreferences() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    let game = root.appendingPathComponent("game")
+    let other = root.appendingPathComponent("other")
+    defer {
+      try? FileManager.default.removeItem(at: root)
+      for url in [game, other] {
+        UserDefaults.standard.removeObject(forKey: LibraryNavigation.key(url))
+      }
+    }
+    let initial = try objectFixture(game)
+    let file = try XCTUnwrap(initial.files[worldFile])
+    var value = try XCTUnwrap(JSONSerialization.jsonObject(with: file) as? [String: Any])
+    var defs = try XCTUnwrap(value["definitions"] as? [[String: Any]])
+    var rooms = try XCTUnwrap(value["rooms"] as? [[String: Any]])
+    for n in defs.count..<120 {
+      var d = defs[1]
+      d["name"] = "Sentry \(n)"
+      d["id"] = "sentry-\(n)"
+      defs.append(d)
+    }
+    for n in rooms.count..<24 {
+      var r = rooms[0]
+      r["objects"] = []
+      r["id"] = n
+      r["name"] = "Room \(n)"
+      rooms.append(r)
+    }
+    value["rooms"] = rooms
+    value["next_id"] = rooms.count
+    value["definitions"] = defs
+    let authored = try JSONSerialization.data(withJSONObject: value)
+    XCTAssertLessThan(authored.count, 131072)
+    try authored.write(to: game.appendingPathComponent(worldFile))
+    let p = try Project(root: game)
+    let digest = try BuildInputs(game).digest
+    XCTAssertEqual(p.index.counts["Objects"], 120)
+    XCTAssertEqual(p.index.counts["Rooms"], 24)
+    let group = "Objects"
+    let target = "object:sentry-119"
+    try p.organize("Nested") {
+      $0.folders.append(.init(id: "a", section: group, name: "Machines", parent: ""))
+      $0.folders.append(.init(id: "b", section: group, name: "Guards", parent: "a"))
+    }
+    try p.fileEntries([target, "object:sentry-116"], group: group, parent: "b")
+    p.reveal(target)
+    let old = p.files
+    let history = p.undos.count
+    p.nav.disclose(group, false)
+    p.nav.disclose(group, true)
+    XCTAssertEqual(p.nav.reveal, target)
+    XCTAssertEqual(p.nav.selected, target)
+    XCTAssertEqual(p.index.entries["folder:a"]?.count, 2)
+    XCTAssertTrue(p.nav.expanded.isSuperset(of: ["folder:a", "folder:b"]))
+    for key in LibraryIndex.groups { p.nav.disclose(key, false) }
+    p.nav.search = "Machines › Guards"
+    XCTAssertEqual(p.index.rows(group, p.nav).filter { $0.0.kind == "object" }.count, 2)
+    p.nav.search = ""
+    XCTAssertTrue(LibraryIndex.groups.allSatisfy { p.index.rows($0, p.nav).isEmpty })
+    p.nav.remember(game)
+    XCTAssertEqual(p.undos.count, history)
+    XCTAssertEqual(p.files, old)
+    try p.save()
+    XCTAssertEqual(try BuildInputs(game).digest, digest)
+    let restored = try Project(root: game)
+    XCTAssertEqual(restored.nav.closed, Set(LibraryIndex.groups))
+    XCTAssertEqual(restored.nav.scroll[group], target)
+    XCTAssertEqual(restored.files[worldFile], authored)
+    XCTAssertTrue(try objectFixture(other).nav.closed.isEmpty)
+  }
+  @MainActor func testFirstFolderSaveAndCorruptSettings() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let p = try objectFixture(root, settings: false)
+    XCTAssertFalse(p.dirty)
+    XCTAssertFalse(
+      FileManager.default.fileExists(atPath: root.appendingPathComponent(settingsFile).path))
+    try p.organize("Folder") {
+      $0.folders.append(.init(id: "a", section: "Variables", name: "Power", parent: ""))
+    }
+    try p.save()
+    p.undo()
+    try p.save()
+    XCTAssertTrue(try Project(root: root).index.org.folders.isEmpty)
+    let bad = Data(#"{"version":22,"doNotErase":42}"#.utf8)
+    try bad.write(to: root.appendingPathComponent(settingsFile))
+    let q = try Project(root: root)
+    XCTAssertTrue(q.index.protected)
+    XCTAssertThrowsError(try q.organize("Move") { $0.labels["1"] = "test" })
+    q.updateSettings { $0.actorsLocked = true }
+    XCTAssertEqual(q.files[settingsFile], bad)
+    XCTAssertFalse(q.dirty)
+  }
+  @MainActor func testConvertCopiesAndPocketIdentity() async throws {
+    guard let path = ProcessInfo.processInfo.environment["STUDIO_TEST_CLI"] else {
+      throw XCTSkip("Needs installed RGB.")
+    }
+    let fm = FileManager.default
+    let cli = URL(fileURLWithPath: path)
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? fm.removeItem(at: root) }
+    XCTAssertThrowsError(try Tools.requireObjects(URL(fileURLWithPath: "/usr/bin/false")))
+    try Tools.requireObjects(cli)
+    for name in ["relay", "relay-rules"] {
+      let game = root.appendingPathComponent(name)
+      let copy = root.appendingPathComponent(name + "-copy")
+      _ = try Run.execute(cli, ["new", "--template", name, game.path], showErrors: true)
+      _ = try Run.execute(cli, ["build"], directory: game, timeout: 240, showErrors: true)
+      let p = try Project(root: game)
+      let before = try BuildInputs(game).digest
+      XCTAssertTrue(p.canConvert)
+      do {
+        try await p.convert(to: game)
+        XCTFail("Conversion overwrote an existing game.")
+      } catch {}
+      let nested = game.appendingPathComponent("tests/external.rs")
+      try Data("// initial".utf8).write(to: nested)
+      do {
+        try await p.convert(to: copy) { try Data("// changed".utf8).write(to: nested) }
+        XCTFail("Published a mixed copy.")
+      } catch { XCTAssertFalse(fm.fileExists(atPath: copy.path)) }
+      do {
+        try await p.convert(to: copy) { p.runningCommand?.stop() }
+        XCTFail("Published after cancellation.")
+      } catch { XCTAssertFalse(fm.fileExists(atPath: copy.path)) }
+      let wrapper = game.appendingPathComponent("build.rs")
+      try Data("compile_error!();".utf8).write(to: wrapper)
+      do {
+        try await p.convert(to: copy)
+        XCTFail("Accepted unknown build controls.")
+      } catch { XCTAssertFalse(fm.fileExists(atPath: copy.path)) }
+      try fm.removeItem(at: wrapper)
+      let manifest = game.appendingPathComponent("Cargo.toml")
+      let bytes = try Data(contentsOf: manifest)
+      let custom = String(decoding: bytes, as: UTF8.self).replacingOccurrences(
+        of: "[package]", with: "[package]\nbuild = \"compile.rs\"")
+      try Data(custom.utf8).write(to: manifest)
+      do {
+        try await p.convert(to: copy)
+        XCTFail("Accepted a custom build command.")
+      } catch { XCTAssertFalse(fm.fileExists(atPath: copy.path)) }
+      try bytes.write(to: manifest)
+      try await p.convert(to: copy)
+      XCTAssertEqual(
+        try Data(contentsOf: copy.appendingPathComponent("tests/external.rs")),
+        Data("// changed".utf8))
+      XCTAssertTrue(try Project(root: copy).linked)
+      _ = try Run.execute(
+        cli, ["test", "tests/route.json"], directory: copy, timeout: 240, showErrors: true)
+      for key in [
+        "assets/tiles.bin", "assets/cells.bin", "assets/objects.bin", "src/game.rs",
+        interactionFile, "tests/route.json",
+      ] {
+        XCTAssertEqual(
+          try SourceFile.read(key, in: game).bytes, try SourceFile.read(key, in: copy).bytes)
+      }
+      try fm.removeItem(at: nested)
+      XCTAssertEqual(try BuildInputs(game).digest, before)
+    }
+    let game = root.appendingPathComponent("linked")
+    _ = try Run.execute(cli, ["new", "--template", "objects", game.path], showErrors: true)
+    let p = try Project(root: game)
+    p.addTestCell()
+    try p.save()
+    let stage = root.appendingPathComponent("stage")
+    let inputs = try BuildInputs(game)
+    try inputs.stage(in: stage)
+    _ = try Run.execute(
+      cli, ["test", "tests/smoke.json"], directory: stage, timeout: 240, showErrors: true)
+    let id = UUID()
+    let live = PrivateFiles.base.appendingPathComponent("Live/" + id.uuidString)
+    defer { try? fm.removeItem(at: live) }
+    let rev = try inputs.publish(stage, id: id)
+    let receipt = try JSONDecoder().decode(
+      BuildMap.Receipt.self, from: SourceFile.read("receipt.json", in: live).bytes)
+    let fields: [String: Any] = [
+      "room_id": ["type": "u8", "value": 1], "power": ["type": "u8", "value": 1],
+      "dialogue": ["type": "u8", "value": 0], "room_lifetime": ["type": "u16", "value": 2],
+    ]
+    let payload: [String: Any] = [
+      "game": ["available": true, "objects": ["game": fields]], "version": 1, "frame": 24,
+      "first": 1, "cycle": 2000, "buttons": 0, "session": "a", "run": "b", "engine": "test",
+      "rom": receipt.rom, "descriptor": receipt.descriptor,
+    ]
+    let state = try JSONDecoder().decode(
+      Observation.self, from: JSONSerialization.data(withJSONObject: payload))
+    let map = try BuildMap(authorized: live, for: state)
+    let item = try XCTUnwrap(map.targets.first { $0.instanceID == "local" })
+    let packet = Handoff(
+      nonce: UUID(), created: Date(),
+      capture: Capture(state: state, rgb: Data(repeating: 0, count: 160 * 144 * 3)),
+      selection: item.id, revision: rev, symbol: nil, liveID: id)
+    p.launches[id] = rev
+    try p.focus(packet, map: map)
+    XCTAssertEqual(p.selectedUse?.id, "local")
+    XCTAssertEqual(p.definition?.id, "test-power")
+    p.reveal("object:test-power")
+    XCTAssertEqual(p.index.uses["test-power"]?.count, 2)
+    try p.apply(p.libraryChange("Remove", "remove", ["id": "local"]))
+    try p.save()
+    XCTAssertThrowsError(try p.focus(packet, map: map))
+  }
+}
+extension Project {
+  @MainActor fileprivate func addTestCell() {
+    let item: [String: Any] = [
+      "id": "test-power", "name": "Power Cell", "kind": "pickup", "sprite": "cell",
+      "defaults": ["need": 0, "give": 1, "text": "CELL FOUND", "locked": ""] as [String: Any],
+    ]
+    performLibrary("Add", "create", ["item": item], file: ("object:test-power", "f3"))
+    for i in 0...1 {
+      let actor: [String: Any] = [
+        "id": i == 0 ? "dock" : "local", "definition": "test-power", "x": 6, "y": 9,
+        "overrides": i == 1 ? ["text": "BACKUP CELL"] : [:],
+      ]
+      performLibrary("Place", "place", ["roomID": i, "item": actor])
+    }
   }
 }

@@ -155,6 +155,19 @@ struct PickTarget: Codable, Identifiable {
   var roomCode: Int?
   var placement: Int?
   var ruleSummary: String?
+  var instanceID, objectID: String?
+
+  static func watch(_ bit: Int, states: [Observation], endingAt selected: Observation) -> [String] {
+    guard (0..<8).contains(bit) else { return [] }
+    let first = max(selected.first, selected.frame > 15 ? selected.frame - 15 : 1)
+    guard first <= selected.frame else { return [] }
+    return (first...selected.frame).map { n in
+      guard let state = states.first(where: { $0.frame == n && $0.sameRun(as: selected) }),
+        let power = state.field("game.power")?.value
+      else { return "Frame \(n) · unavailable" }
+      return "Frame \(n) · Lamp \(bit+1) " + (power & (1 << bit) == 0 ? "off" : "on")
+    }
+  }
   func bounds(_ state: Observation) -> CGRect? {
     guard state.game.available, (1...160).contains(w), (1...144).contains(h),
       (0...160).contains(x), (0...144).contains(y),

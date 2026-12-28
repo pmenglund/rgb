@@ -1,0 +1,470 @@
+// SPDX-License-Identifier: MIT
+import SwiftUI
+
+extension Project {
+  func startPlacement(_ id: String) {
+    nav.placement = id
+    nav.copyID = nil
+    nav.tool = .place
+    nav.mode = .room
+    section = .room
+    status = "Choose a tile with the pointer or arrow keys. Space places, Escape stops."
+  }
+  // A lightweight preview over the compiled draft. Every commit is revalidated
+  // by rgb_rom::studio::compile, including drag, keyboard, inspector and proposals.
+  func cellDescription(_ pos: Int) -> String {
+    guard let level, (0..<360).contains(pos) else { return "Outside room" }
+    let x = pos % 20
+    let y = pos / 20
+    if level.spawn == [x, y] { return "Player start" }
+    if let a = level.objects?.first(where: { a in
+      a.y == y && (a.x == x || (a.kind == "enemy" && x > a.x && x <= a.x + 2))
+    }) {
+      let name = index.entries["object:" + (a.definition ?? "")]?.name ?? a.kind
+      return a.x == x ? name : name + " patrol"
+    }
+    return "17".contains(Array(level.rows[y])[x]) ? "Wall" : "Floor"
+  }
+  func placementIssue(_ pos: Int, _ d: ObjectDefinition) -> String? {
+    if settings.actorsLocked { return "Unlock actors to place here." }
+    if d.kind != "player" && (level?.objects?.count ?? 0) >= 8 {
+      return "All eight slots are occupied."
+    }
+    for dx in 0...(d.kind == "enemy" ? 2 : 0) {
+      let cell = cellDescription(pos + dx)
+      if cell != "Floor" || pos % 20 + dx >= 20 {
+        return dx == 0 ? "Blocked by \(cell)." : "Patrol needs two clear cells to the right."
+      }
+    }
+    return nil
+  }
+  func activateCell(_ pos: Int, drop: String? = nil) {
+    guard let level, let roomID = level.id, (0..<360).contains(pos) else { return }
+    cell = pos
+    let x = pos % 20
+    let y = pos / 20
+    let occupant = level.objects?.first { $0.x == x && $0.y == y }
+    let target = drop ?? nav.placement
+    handle {
+      switch drop == nil ? nav.tool : .place {
+      case .select:
+        if let id = occupant?.id {
+          choose("instance:" + id)
+        } else if level.spawn == [x, y],
+          let d = world?.definitions?.first(where: { $0.kind == "player" })
+        {
+          choose("object:" + d.id)
+        } else {
+          choose("room:\(roomID)")
+        }
+      case .paint: stroke([[pos, nav.brush]])
+      case .erase:
+        if let id = occupant?.id {
+          pending = try libraryChange(
+            "Erase placement", "remove", ["id": id],
+            details:
+              "Actor layer · \(occupant?.kind ?? "") at (\(x), \(y)) in \(level.name ?? ""). Terrain stays in place."
+          )
+        } else {
+          pending = try asset(
+            worldFile, "terrain", ["points": [[pos, 0]]], title: "Erase terrain",
+            description: "Terrain layer · replace (\(x), \(y)) with floor.")
+        }
+      case .place:
+        guard let target, let d = world?.definitions?.first(where: { $0.id == target }) else {
+          throw StudioError("Choose an object to place.")
+        }
+        if d.kind == "player" {
+          pending = try libraryChange(
+            "Move Player start", "start", ["roomID": roomID, "x": x, "y": y],
+            details:
+              "\(level.name ?? "") · \(level.spawn ?? []) → [\(x), \(y)]. Existing saves keep their position."
+          )
+          return
+        }
+        let id = UUID().uuidString
+        let copy = drop == nil ? nav.copyID.flatMap { index.placements[$0]?.actor } : nil
+        var item: [String: Any] = [
+          "id": id, "definition": target, "x": x, "y": y,
+          "overrides": copy?.overrides?.values ?? [:],
+        ]
+        if d.kind == "door" {
+          item["destination"] =
+            copy?.destination ?? world?.rooms.first { $0.id != roomID }?.id ?? roomID
+        }
+        let edit = try libraryChange("Place " + d.name, "place", ["roomID": roomID, "item": item])
+        try apply(edit)
+        choose("instance:" + id)
+      }
+    }
+  }
+}
+struct RoomImage: View {
+  let w: World, r: Level
+  var active: String? = nil, selected: String? = nil
+  var collision = false, patrol = false, starts = true, grid = false
+  var body: some View {
+    Canvas { ctx, size in
+      let u = size.width / 20
+      func box(_ x: Int, _ y: Int, _ width: Int = 1) -> CGRect {
+        .init(x: CGFloat(x) * u, y: CGFloat(y) * u, width: CGFloat(width) * u, height: u)
+      }
+      func draw(_ tile: Int, _ x: Int, _ y: Int, _ alpha: Bool = false) {
+        guard w.art.indices.contains(tile) else { return }
+        let unit = u / 8
+        for (i, digit) in w.art[tile].enumerated() {
+          let shade = digit.wholeNumberValue ?? 0
+          if alpha && shade == 0 { continue }
+          let rect = CGRect(
+            x: CGFloat(x * 8 + i % 8) * unit, y: CGFloat(y * 8 + i / 8) * unit, width: unit + 0.08,
+            height: unit + 0.08)
+          ctx.fill(Path(rect), with: .color(SpriteImage.palette[shade]))
+        }
+      }
+      for (y, row) in r.rows.enumerated() {
+        for (x, c) in row.enumerated() {
+          let t = Int(String(c), radix: 32) ?? 0
+          draw(t, x, y)
+          if collision && [1, 7].contains(t) {
+            ctx.fill(Path(box(x, y)), with: .color(.red.opacity(0.52)))
+          }
+          if grid {
+            ctx.stroke(Path(box(x, y)), with: .color(.black.opacity(0.13)), lineWidth: 0.5)
+          }
+        }
+      }
+      for a in r.objects ?? [] {
+        draw(a.kind == "enemy" ? 36 : a.tile, a.x, a.y, a.kind == "enemy")
+        if patrol && a.kind == "enemy" {
+          ctx.stroke(
+            Path(box(a.x, a.y, 3)), with: .color(.orange), style: .init(lineWidth: 2, dash: [4, 3]))
+        }
+        if a.definition == active || a.id == selected {
+          ctx.stroke(
+            Path(box(a.x, a.y)), with: .color(a.id == selected ? .pink : .cyan), lineWidth: 3)
+        }
+      }
+      if starts, let pos = r.spawn {
+        draw(32, pos[0], pos[1], true)
+        ctx.stroke(Path(ellipseIn: box(pos[0], pos[1])), with: .color(.blue), lineWidth: 2)
+      }
+    }
+  }
+}
+
+struct LinkedRoom: View {
+  @ObservedObject var p: Project
+  @State private var path = Set<Int>()
+  @FocusState private var gridFocus: Bool
+  var body: some View {
+    if let w = p.world, let r = p.level {
+      let placing = p.nav.tool == .place ? w.definitions?.first { $0.id == p.nav.placement } : nil
+      let issue = placing.flatMap { p.placementIssue(p.cell, $0) }
+      let detail =
+        p.cellDescription(p.cell)
+        + (placing.map { d in
+          " · " + d.name + (d.kind == "enemy" ? " with two patrol cells" : "") + " · "
+            + (issue ?? "Ready")
+        } ?? "")
+      VStack(alignment: .leading, spacing: 10) {
+        HStack {
+          Picker(
+            "Room",
+            selection: Binding(
+              get: { p.room }, set: { p.choose("room:\(w.rooms[$0].id ?? $0)", open: true) })
+          ) {
+            ForEach(w.rooms.indices, id: \.self) { i in Text(w.rooms[i].name ?? "").tag(i) }
+          }
+          Text("\(r.objects?.count ?? 0)/8 slots").monospacedDigit()
+        }
+        Picker("Tool", selection: $p.nav.tool) {
+          ForEach(LibraryNavigation.Tool.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        }.labelsHidden().pickerStyle(.segmented)
+        if p.nav.tool == .place {
+          Picker(
+            "Place",
+            selection: Binding(get: { p.nav.placement ?? "" }, set: { p.startPlacement($0) })
+          ) {
+            Text("Select an object").tag("")
+            ForEach(w.definitions ?? []) { d in Text(d.name).tag(d.id) }
+          }
+        }
+        HStack {
+          Toggle("Collision", isOn: $p.collisionVisible)
+          Toggle("Patrols", isOn: $p.nav.patrols)
+          Toggle("Starts", isOn: $p.nav.starts)
+          Spacer()
+          Text("X \(p.cell%20)  Y \(p.cell/20)").monospacedDigit()
+        }.controlSize(.small)
+        if placing != nil {
+          Text(detail).font(.caption).foregroundStyle(issue == nil ? Color.primary : .orange)
+        }
+        GeometryReader { g in
+          let u = max(8, min(g.size.width / 20, g.size.height / 18) * p.zoom)
+          ScrollView([.horizontal, .vertical]) {
+            ZStack(alignment: .topLeading) {
+              RoomImage(
+                w: w, r: r, active: p.definition?.id, selected: p.selectedUse?.id,
+                collision: p.collisionVisible, patrol: p.nav.patrols, starts: p.nav.starts,
+                grid: true)
+              if p.nav.tool == .place,
+                let d = w.definitions?.first(where: { $0.id == p.nav.placement }),
+                let s = w.sprites?.first(where: { $0.id == d.sprite })
+              {
+                SpriteImage(
+                  colors: w.art[s.tile].compactMap(\.wholeNumberValue),
+                  transparent: s.role != "tiles"
+                ).frame(width: u, height: u).opacity(0.75)
+                  .offset(x: CGFloat(p.cell % 20) * u, y: CGFloat(p.cell / 20) * u)
+              }
+              let patrol =
+                p.nav.tool == .place
+                && w.definitions?.first(where: { $0.id == p.nav.placement })?.kind == "enemy"
+              Rectangle().stroke(
+                p.nav.tool == .erase || issue != nil ? .red : .orange, lineWidth: 2
+              ).frame(
+                width: patrol ? u * 3 : u, height: u
+              )
+              .offset(x: CGFloat(p.cell % 20) * u, y: CGFloat(p.cell / 20) * u)
+              ForEach(Array(path), id: \.self) { i in
+                Color.orange.opacity(0.45).frame(width: u, height: u).offset(
+                  x: CGFloat(i % 20) * u, y: CGFloat(i / 20) * u)
+              }
+            }.frame(width: u * 20, height: u * 18).contentShape(Rectangle())
+              .onContinuousHover { phase in
+                if case .active(let pt) = phase, p.nav.tool != .select, let i = pos(pt, u) {
+                  p.cell = i
+                }
+              }
+              .gesture(
+                DragGesture(minimumDistance: 0).onChanged { v in
+                  if let i = pos(v.location, u), p.nav.tool == .paint { path.insert(i) }
+                }.onEnded { v in
+                  gridFocus = true
+                  if p.nav.tool == .paint {
+                    if !path.isEmpty { p.stroke(path.sorted().map { [$0, p.nav.brush] }) }
+                    path = []
+                  } else if let i = pos(v.location, u) {
+                    p.activateCell(i)
+                  }
+                }
+              )
+              .dropDestination(for: String.self) { items, pt in
+                guard items.count == 1, let key = items.first, let e = p.index.entries[key],
+                  e.kind == "object", let i = pos(pt, u)
+                else { return false }
+                p.activateCell(i, drop: e.key)
+                return true
+              }
+              .modifier(
+                GridCursor(
+                  index: $p.cell, columns: 20, rows: 18,
+                  label: "\(r.name ?? "Room") · \(p.nav.tool.rawValue)", detail: detail
+                ) { p.activateCell(p.cell) }
+              )
+              .focused($gridFocus).onExitCommand {
+                p.nav.tool = .select
+                p.nav.copyID = nil
+              }
+              .onChange(of: p.nav.tool) { if p.nav.tool == .place { gridFocus = true } }
+              .onAppear { if p.nav.tool == .place { gridFocus = true } }
+          }
+        }
+        if p.nav.tool == .paint {
+          ScrollView(.horizontal) {
+            HStack {
+              ForEach(0..<32, id: \.self) { i in
+                Button {
+                  p.nav.brush = i
+                } label: {
+                  SpriteImage(colors: w.art[i].compactMap(\.wholeNumberValue)).frame(
+                    width: 26, height: 26
+                  ).overlay { if i == p.nav.brush { Rectangle().stroke(.orange, lineWidth: 2) } }
+                }.buttonStyle(.plain).accessibilityLabel("Tile \(i)")
+              }
+            }
+          }
+        }
+        HStack {
+          Toggle(
+            "Lock actors",
+            isOn: Binding(
+              get: { p.settings.actorsLocked },
+              set: { v in p.updateSettings { $0.actorsLocked = v } }))
+          Toggle(
+            "Lock terrain",
+            isOn: Binding(
+              get: { p.settings.terrainLocked },
+              set: { v in p.updateSettings { $0.terrainLocked = v } }))
+        }.controlSize(.small)
+      }.padding(.horizontal, 10)
+    }
+  }
+  func pos(_ point: CGPoint, _ u: CGFloat) -> Int? {
+    guard point.x >= 0, point.y >= 0, point.x < u * 20, point.y < u * 18 else { return nil }
+    return Int(point.y / u) * 20 + Int(point.x / u)
+  }
+}
+
+struct WorldCanvas: View {
+  @ObservedObject var p: Project
+  @State private var drag: Int?
+  @State private var offset = CGSize.zero
+  @State private var pan = CGSize.zero
+  @State private var prior = CGSize.zero
+  func origin(_ i: Int, _ r: Level) -> CGPoint {
+    let pos = p.index.org.positions[String(r.id ?? i)] ?? [24 + (i % 3) * 244, 38 + (i / 3) * 236]
+    let dx = drag == i ? offset.width : 0
+    let dy = drag == i ? offset.height : 0
+    return CGPoint(
+      x: CGFloat(pos[0]) * p.zoom + dx + pan.width, y: CGFloat(pos[1]) * p.zoom + dy + pan.height)
+  }
+  func point(_ pt: CGPoint, _ x: Int, _ y: Int) -> CGPoint {
+    CGPoint(x: pt.x + (CGFloat(x) * 10 + 5) * p.zoom, y: pt.y + (CGFloat(y) * 10 + 5) * p.zoom)
+  }
+  func arrange(_ i: Int, _ r: Level, _ dx: Int, _ dy: Int) {
+    let pt = origin(i, r)
+    let x = min(20000, max(0, Int(((pt.x - pan.width) / p.zoom).rounded()) + dx))
+    let y = min(20000, max(0, Int(((pt.y - pan.height) / p.zoom).rounded()) + dy))
+    p.handle {
+      try p.organize("Arrange room") { $0.positions[String(r.id ?? i)] = [x, y] }
+    }
+  }
+  var doors: [Placement] {
+    p.index.placements.values.filter { $0.actor.kind == "door" }.sorted { $0.label < $1.label }
+  }
+  func roomCard(_ w: World, _ i: Int) -> some View {
+    let r = w.rooms[i]
+    let pt = origin(i, r)
+    let id = "room:\(r.id ?? i)"
+    let count = r.objects?.count ?? 0
+    let exits = doors.filter { $0.room == i }.count
+    let caption = (i == 0 ? "★ " : "") + (r.name ?? "") + " · " + String(count) + "/8"
+    let content = RoomImage(
+      w: w, r: r, active: p.definition?.id, selected: p.selectedUse?.id,
+      collision: p.collisionVisible, patrol: false, starts: p.nav.starts
+    )
+    .frame(width: 200 * p.zoom, height: 180 * p.zoom)
+    .overlay { Rectangle().stroke(i == p.room ? Color.accentColor : .gray, lineWidth: 2) }
+    .overlay(alignment: .topLeading) {
+      Text(caption).font(.caption.bold()).padding(3).background(.regularMaterial).offset(y: -20)
+    }
+    return
+      content
+      .focusable().accessibilityElement(children: .ignore)
+      .accessibilityLabel((i == 0 ? "Starting room " : "Room ") + (r.name ?? ""))
+      .accessibilityValue("\(count) of 8 slots, \(exits) connections")
+      .accessibilityAddTraits(.isButton)
+      .accessibilityAction { p.choose(id, open: true) }
+      .accessibilityAction(named: "Move left") { arrange(i, r, -20, 0) }
+      .accessibilityAction(named: "Move right") { arrange(i, r, 20, 0) }
+      .accessibilityAction(named: "Move up") { arrange(i, r, 0, -20) }
+      .accessibilityAction(named: "Move down") { arrange(i, r, 0, 20) }
+      .onKeyPress(.return) {
+        p.choose(id, open: true)
+        return .handled
+      }
+      .onKeyPress(.space) {
+        p.choose(id)
+        return .handled
+      }
+      .contentShape(Rectangle()).onTapGesture(count: 2) { p.choose(id, open: true) }
+      .onTapGesture { p.choose(id) }.gesture(
+        DragGesture(minimumDistance: 4).onChanged { v in
+          drag = i
+          offset = v.translation
+        }.onEnded { _ in
+          let final = origin(i, r)
+          drag = nil
+          offset = .zero
+          let x = max(0, Int((final.x - pan.width) / p.zoom))
+          let y = max(0, Int((final.y - pan.height) / p.zoom))
+          p.handle {
+            try p.organize("Arrange room") { $0.positions[String(r.id ?? i)] = [x, y] }
+          }
+        }
+      ).offset(x: pt.x, y: pt.y)
+  }
+  var body: some View {
+    if let w = p.world {
+      GeometryReader { g in
+        VStack {
+          HStack {
+            Toggle("Links", isOn: $p.nav.links)
+            Toggle("Collision", isOn: $p.collisionVisible)
+            Button("Fit") {
+              pan = .zero
+              prior = .zero
+              let bounds = w.rooms.enumerated().map { origin($0.offset, $0.element) }
+              let width = (bounds.map(\.x).max() ?? 0) / p.zoom + 230
+              let height = (bounds.map(\.y).max() ?? 0) / p.zoom + 210
+              p.zoom = min(2.5, g.size.width / width, max(100, g.size.height - 110) / height)
+            }
+            Menu("Connections") {
+              ForEach(doors) { use in
+                Button(use.label + " → " + use.actor.target) {
+                  p.reveal("instance:" + use.id)
+                  p.nav.mode = .world
+                }
+              }
+            }
+          }
+          ZStack(alignment: .topLeading) {
+            Color(nsColor: .underPageBackgroundColor).contentShape(Rectangle())
+              .onTapGesture {
+                p.nav.selected = ""
+                p.nav.peers = []
+              }
+              .gesture(
+                DragGesture().onChanged { v in
+                  pan = CGSize(
+                    width: prior.width + v.translation.width,
+                    height: prior.height + v.translation.height)
+                }.onEnded { _ in prior = pan })
+            ForEach(w.rooms.indices, id: \.self) { i in
+              roomCard(w, i)
+            }
+            if p.nav.links {
+              ForEach(
+                doors.sorted {
+                  ($0.id == p.selectedUse?.id ? 1 : 0) < ($1.id == p.selectedUse?.id ? 1 : 0)
+                }
+              ) { use in
+                if let j = w.rooms.firstIndex(where: { $0.id == use.actor.destination }),
+                  let spawn = w.rooms[j].spawn
+                {
+                  let a = point(origin(use.room, w.rooms[use.room]), use.actor.x, use.actor.y)
+                  let b = point(origin(j, w.rooms[j]), spawn[0], spawn[1])
+                  let highlight = use.id == p.selectedUse?.id
+                  let curve = CGPoint(
+                    x: (a.x + b.x) / 2,
+                    y: (a.y + b.y) / 2 + (a.x < b.x ? -1 : 1)
+                      * min(120, max(24, abs(b.x - a.x) / 3)))
+                  Path { line in
+                    line.move(to: a)
+                    line.addQuadCurve(to: b, control: curve)
+                  }.stroke(
+                    highlight ? Color.orange : Color.cyan,
+                    style: StrokeStyle(lineWidth: highlight ? 3 : 1.5, dash: [6, 4])
+                  ).allowsHitTesting(false)
+                  Button {
+                    p.reveal("instance:" + use.id)
+                    p.nav.mode = .world
+                  } label: {
+                    Image(systemName: "arrow.right.circle.fill").foregroundStyle(
+                      highlight ? Color.orange : Color.cyan
+                    ).background(.black, in: Circle()).rotationEffect(
+                      .radians(atan2(curve.y - a.y, curve.x - a.x)))
+                  }.buttonStyle(.plain).position(a).accessibilityLabel(
+                    use.label + " to " + use.actor.target)
+                }
+              }
+            }
+          }.clipped()
+          Text("Drag the background to pan. Drag a room to arrange it. Double-click to open.").font(
+            .caption)
+        }.padding(8)
+      }
+    }
+  }
+}

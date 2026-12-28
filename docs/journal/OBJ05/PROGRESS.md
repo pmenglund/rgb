@@ -1,0 +1,3 @@
+# OBJ05 · Pocket identity and proposal scope
+
+The live manifest retains linked definition and placement IDs alongside the existing slot, room, lifetime, build and source checks. Linked handoff requires the same IDs. Only the first two sentries per room have coordinates. The watch distinguishes missing frames from off values. Native tests published a fresh inspection cartridge, selected the Intake cell with a descriptor-bound test capture and rejected the packet after deletion. Scripted responses and draft guards exercise extra fields, wrong selection, locked actors, stale edits and conflicts. No remote model call is required.
