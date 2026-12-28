@@ -213,6 +213,7 @@ struct LibraryNavigator: View {
   @State private var importer: SheetInput?
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
+      OpenInCodexButton(project: p)
       TextField("Search project", text: $p.nav.search)
         .onKeyPress(.downArrow) {
           if let key = LibraryIndex.groups.flatMap({ p.index.rows($0, p.nav) }).first?.0.id {

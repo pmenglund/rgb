@@ -1362,3 +1362,216 @@ extension Project {
     }
   }
 }
+
+extension StudioTests {
+  private var designExample: String {
+    """
+    ---
+    rgb:
+      name: windmail
+      template: blank
+      target: dmg
+    ---
+    # Windmail
+    Land on the postbox. Example text such as "target: cgb" cannot change settings.
+    """
+  }
+
+  func testDesignHeader() throws {
+    let base = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let guide = try String(
+      contentsOf: base.appendingPathComponent(
+        "skills/rgb-game-design/references/handoff.md"), encoding: .utf8)
+    let sample = try XCTUnwrap(guide.components(separatedBy: "```yaml\n").dropFirst().first)
+      .components(separatedBy: "\n```")[0]
+    let expected = GameSettings(name: "windmail", template: .blank, target: .dmg)
+    XCTAssertEqual(try GameSettings.read(sample + "\n# A puzzle"), expected)
+    XCTAssertEqual(
+      try GameSettings.read(
+        "\u{feff}"
+          + designExample.replacingOccurrences(
+            of: "\n", with: "\r\n")), expected)
+    for starter in GameStarter.allCases {
+      let spec = designExample.replacingOccurrences(
+        of: "template: blank", with: "template: \(starter.rawValue)")
+      XCTAssertEqual(try GameSettings.read(spec)?.template, starter)
+    }
+    XCTAssertNil(try GameSettings.read("# Older game\n" + designExample))
+    XCTAssertNil(try GameSettings.read("---\ntitle: Example\n---\n" + designExample))
+    XCTAssertThrowsError(try GameSettings.read("---\ntitle: Example\nrgb: {}\n---\n# Game"))
+    for (original, replacement) in [
+      ("windmail", "../other"), ("windmail", "rgb-game"), ("windmail", "-a"),
+      ("windmail", String(repeating: "x", count: 65)), ("windmail", "a b"),
+      ("windmail", "a;echo"), ("  target: dmg", "  name: shadow"),
+      ("blank", "unknown"), ("dmg", "color"), ("  name:", "name:"),
+      ("  target: dmg", "  script: run"), ("  target: dmg", ""),
+      ("rgb:", "rgb:\n  name: extra"), ("---\n#", "#"),
+    ] {
+      XCTAssertThrowsError(
+        try GameSettings.read(
+          designExample.replacingOccurrences(
+            of: original, with: replacement)), replacement)
+    }
+    XCTAssertThrowsError(try GameSettings.read(sample + "\n\n"))
+  }
+
+  func testDesignSourceBoundaries() throws {
+    let fm = FileManager.default
+    let dir = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? fm.removeItem(at: dir) }
+    let url = dir.appendingPathComponent("SPEC.md")
+    let sibling = dir.appendingPathComponent("INTENT.md")
+    try Data(designExample.utf8).write(to: sibling)
+    XCTAssertThrowsError(try GameDesign(url: sibling))
+    try fm.createSymbolicLink(at: url, withDestinationURL: sibling)
+    XCTAssertThrowsError(try GameDesign(url: url))
+    try fm.removeItem(at: url)
+    for bad in [Data([0xff]), Data(), Data(count: 1_048_577)] {
+      try bad.write(to: url)
+      XCTAssertThrowsError(try GameDesign(url: url))
+    }
+    try fm.removeItem(at: sibling)
+    try fm.createSymbolicLink(at: sibling, withDestinationURL: url)
+    try Data("# Legacy game".utf8).write(to: url)
+    let legacy = try GameDesign(url: url)
+    XCTAssertNil(legacy.recommendation)
+    XCTAssertNil(legacy.intent)
+  }
+
+  func testDesignCreationFailuresPreserveExistingFiles() throws {
+    let dir = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    let fm = FileManager.default
+    defer { try? fm.removeItem(at: dir) }
+    let spec = dir.appendingPathComponent("SPEC.md")
+    let game = dir.appendingPathComponent("windmail")
+    try Data(designExample.utf8).write(to: spec)
+    let design = try GameDesign(url: spec)
+    let settings = try XCTUnwrap(design.recommendation)
+    func create(command: CommandHandle = CommandHandle(), _ generate: (URL) throws -> Void) throws {
+      _ = try design.create(in: dir, settings: settings, includeIntent: false, command: command) {
+        args in
+        let root = URL(fileURLWithPath: try XCTUnwrap(args.last))
+        try fm.createDirectory(
+          at: root.appendingPathComponent("src"), withIntermediateDirectories: true)
+        for (file, content) in [
+          ".rgb-project": "rgb-starter-v2\n", "src/game.rs": "// game",
+          "rgb.toml": "target = \"dmg\"\n", "header.toml": "cgb_flag = \"None\"\n",
+        ] {
+          try Data(content.utf8).write(to: root.appendingPathComponent(file))
+        }
+        try generate(root)
+      }
+    }
+    XCTAssertThrowsError(try create { _ in throw StudioError("Generator stopped") })
+    let handle = CommandHandle()
+    XCTAssertThrowsError(try create(command: handle) { _ in handle.stop() })
+    XCTAssertFalse(fm.fileExists(atPath: game.path))
+    XCTAssertThrowsError(
+      try create { stage in
+        try Data("unexpected".utf8).write(to: stage.appendingPathComponent("SPEC.md"))
+      })
+    XCTAssertThrowsError(
+      try create { _ in
+        try fm.createDirectory(at: game, withIntermediateDirectories: false)
+      })
+    XCTAssertEqual(try fm.contentsOfDirectory(atPath: game.path), [])
+    XCTAssertThrowsError(try create { _ in XCTFail("Destination is already occupied") })
+    try fm.removeItem(at: game)
+    let revised = Data("# Changed externally".utf8)
+    XCTAssertThrowsError(try create { _ in try revised.write(to: spec) })
+    XCTAssertEqual(try Data(contentsOf: spec), revised)
+    XCTAssertEqual(try fm.contentsOfDirectory(atPath: dir.path), ["SPEC.md"])
+  }
+
+  @MainActor func testDesignProgressGuardsNewCommands() {
+    let app = StudioApp()
+    let panel = NSPanel()
+    app.designProgress = panel
+    defer { panel.orderOut(nil) }
+    app.newGameFromDesign()
+    XCTAssertTrue(panel.isVisible)
+    panel.orderOut(nil)
+    app.createGame()
+    XCTAssertTrue(panel.isVisible)
+    XCTAssertEqual(app.applicationShouldTerminate(NSApp), .terminateCancel)
+  }
+
+  func testDesignCodexDestination() throws {
+    let dir = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    let fm = FileManager.default
+    defer { try? fm.removeItem(at: dir) }
+    XCTAssertThrowsError(try CodexDesktop.resolve(in: [dir]))
+    let contents = dir.appendingPathComponent("Codex.app/Contents")
+    try fm.createDirectory(at: contents, withIntermediateDirectories: true)
+    let plist = try PropertyListSerialization.data(
+      fromPropertyList: [
+        "CFBundleIdentifier": "com.openai.codex", "CFBundlePackageType": "APPL",
+      ], format: .xml, options: 0)
+    try plist.write(to: contents.appendingPathComponent("Info.plist"))
+    XCTAssertThrowsError(try CodexDesktop.resolve(in: [dir]))
+    if let path = ProcessInfo.processInfo.environment["STUDIO_TEST_CODEX_APP"] {
+      let app = URL(fileURLWithPath: path)
+      try fm.createSymbolicLink(
+        at: dir.appendingPathComponent("ChatGPT.app"), withDestinationURL: app)
+      XCTAssertThrowsError(try CodexDesktop.resolve(in: [dir]))
+      let match = try CodexDesktop.resolve(in: [dir, app.deletingLastPathComponent()])
+      XCTAssertEqual(match.path, app.path)
+    }
+  }
+
+  @MainActor func testDesignImportWithNativeGenerator() throws {
+    guard let path = ProcessInfo.processInfo.environment["STUDIO_TEST_CLI"] else {
+      throw XCTSkip("Requires a native RGB CLI.")
+    }
+    let cli = URL(fileURLWithPath: path)
+    let fm = FileManager.default
+    let parent = try PrivateFiles.folder("StudioTests/" + UUID().uuidString + "/A designer's games")
+    defer { try? fm.removeItem(at: parent.deletingLastPathComponent()) }
+    let spec = parent.appendingPathComponent("SPEC.md")
+    let intent = parent.appendingPathComponent("INTENT.md")
+    let original = Data(designExample.utf8)
+    try original.write(to: spec)
+    try Data("A paper plane".utf8).write(to: intent)
+    let design = try GameDesign(url: spec)
+    for (i, template) in GameStarter.allCases.enumerated() {
+      let target = GameTarget.allCases[i % GameTarget.allCases.count]
+      let settings = GameSettings(name: "flight_\(i)", template: template, target: target)
+      let game = try design.create(in: parent, settings: settings, includeIntent: i != 0) { args in
+        _ = try Run.execute(cli, args, showErrors: true)
+      }
+      XCTAssertEqual(game.lastPathComponent, settings.name)
+      let p = try Project(root: game)
+      XCTAssertEqual(try p.codexFolder(), game)
+      XCTAssertFalse(p.trusted)
+      XCTAssertEqual(try SourceFile.read("SPEC.md", in: game).bytes, original)
+      if i == 0 {
+        XCTAssertFalse(fm.fileExists(atPath: game.appendingPathComponent("INTENT.md").path))
+      } else {
+        XCTAssertEqual(try SourceFile.read("INTENT.md", in: game).bytes, Data("A paper plane".utf8))
+      }
+      let inputs = try BuildInputs(game)
+      XCTAssertNil(inputs.files["SPEC.md"])
+      XCTAssertNil(inputs.files["INTENT.md"])
+      let config = String(decoding: try XCTUnwrap(inputs.files["rgb.toml"]), as: UTF8.self)
+      XCTAssertTrue(config.contains("name = \"\(settings.name)\""))
+      XCTAssertTrue(config.contains("target = \"\(target.rawValue)\""))
+      XCTAssertTrue(
+        String(decoding: try XCTUnwrap(inputs.files["header.toml"]), as: UTF8.self)
+          .contains("cgb_flag = \"\(target.flag)\""))
+      XCTAssertEqual(p.hasRules, template == .relayRules || template == .objects)
+      XCTAssertEqual(p.linked, template == .objects)
+      if template == .relayRules {
+        let stage = parent.appendingPathComponent("staged")
+        try inputs.stage(in: stage)
+        _ = try Run.execute(cli, ["build"], directory: stage, timeout: 600, showErrors: true)
+        XCTAssertEqual(try BuildInputs(stage).digest, inputs.digest)
+        XCTAssertTrue(
+          fm.fileExists(atPath: stage.appendingPathComponent("target/cartridge/flight_2.gbc").path))
+      }
+      p.edit(Data("// unsaved".utf8), file: p.source)
+      XCTAssertThrowsError(try p.codexFolder())
+    }
+    XCTAssertEqual(try Data(contentsOf: spec), original)
+  }
+}

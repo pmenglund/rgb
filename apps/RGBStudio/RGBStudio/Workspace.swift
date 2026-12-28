@@ -42,6 +42,17 @@ struct SourceView: View {
   }
 }
 
+struct OpenInCodexButton: View {
+  @ObservedObject var project: Project
+  var body: some View {
+    if !project.inspection {
+      Button("Open in Codex", systemImage: "arrow.up.forward.app") { project.openInCodex() }
+        .disabled(project.busy)
+        .help("Open the saved game folder in desktop Codex. No prompt is sent.")
+    }
+  }
+}
+
 struct Workspace: View {
   @ObservedObject var project: Project
   var body: some View {
@@ -77,6 +88,7 @@ struct Workspace: View {
         HSplitView {
           VStack(alignment: .leading, spacing: 12) {
             Label(project.name, systemImage: "shippingbox.fill").font(.headline).lineLimit(1)
+            OpenInCodexButton(project: project)
             if project.hasRules {
               Button("Rust Rules", systemImage: "function") {
                 project.showRule()
@@ -85,7 +97,7 @@ struct Workspace: View {
             if project.canConvert {
               Button("Enable Objects in a Copy…") { project.offerConversion() }
             } else if project.files[worldFile] != nil {
-              Text("For reusable objects, choose New Game → Objects.").font(.caption)
+              Text("For reusable objects, choose New Game From Template → Objects.").font(.caption)
             }
             Text("PROJECT").font(.caption.bold()).foregroundStyle(.secondary)
             ForEach(Section.allCases) { choice in

@@ -27,6 +27,8 @@ apps/RGBStudio/RGBStudio/Canvas.swift
 apps/RGBStudio/RGBStudio/Changes.swift
 apps/RGBStudio/RGBStudio/Commands.swift
 apps/RGBStudio/RGBStudio/Conversion.swift
+apps/RGBStudio/RGBStudio/Design.swift
+apps/RGBStudio/RGBStudio/DesignWindow.swift
 apps/RGBStudio/RGBStudio/Guards.swift
 apps/RGBStudio/RGBStudio/Layers.swift
 apps/RGBStudio/RGBStudio/Library.swift

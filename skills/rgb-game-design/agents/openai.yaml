@@ -1,0 +1,4 @@
+interface:
+  display_name: "Design an RGB Game"
+  short_description: "Turn your game idea into a playable design for RGB"
+  default_prompt: "Use $rgb-game-design to help me invent a Game Boy game, play through it in words, and write a spec for Codex."
