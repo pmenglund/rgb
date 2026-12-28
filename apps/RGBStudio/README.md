@@ -4,7 +4,7 @@ RGB Studio edits local Rust games. RGB Pocket runs them. Keep both applications 
 
 ## First session
 
-1. Open RGBStudio.app. Use **New Game** to start from a template. Choose **layers** for tile painting and walk cycles, **guards** for linked events or **relay** for the Beacon Shift game. Choose **camera** for a scrolling world. It opens in the Rust tab. Run `rgb edit` in the game directory to paint its four sections.
+1. Open RGBStudio.app. Use **New Game From Template** to start from a template or **[New Game From Design](#start-with-a-game-design)** for an existing spec. Choose **layers** for tile painting and walk cycles, **guards** for linked events or **relay** for the Beacon Shift game. Choose **camera** for a scrolling world. It opens in the Rust tab. Run `rgb edit` in the game directory to paint its four sections.
 2. Pick an item with the pointer or move the focus around a grid with the arrow keys and press Space. In Rooms, choose Paint and drag for a single undoable stroke. In Sprites, select a rectangle to constrain drawing. Use the Rust tab to edit source and choose a function in the inspector.
 3. Save with ⌘S. Use **Play** for the regular preview or **Play & Inspect** for a build with game observations. Only run trusted games. These actions run local project code in a private working copy. The optional Try action has separate isolation requirements.
 4. In RGB Pocket, press ⌘P to pause. Click an object or press ⌘J to inspect the frame. When objects overlap, use the Inspect picker to choose between them. **Ask Codex** reviews a question about that exact picture. **Open in RGB Studio** returns to the matching source. Keep the originating Studio window open for authored games. Rebuild after changing source.
@@ -13,6 +13,35 @@ RGB Studio edits local Rust games. RGB Pocket runs them. Keep both applications 
 **Guard events.** Select three guards and the chest. Link shows the full proposal before a draft changes. If the starter's defeat handler, notification or chime is missing, review the request for additional Rust scope. The optional repair restores recognized omissions from the installed template. Review customized handlers in the Rust editor.
 
 **Sprite export.** Select a walk frame and choose **Export Frame as PNG**. The output contains only the selected 8 × 8 grayscale pixels. Onion skinning, selection outlines and brushes stay in the editor.
+
+### Start with a game design
+
+1. In Codex, use [`$rgb-game-design`](../../skills/rgb-game-design/SKILL.md) to play through the idea and review the first version. The skill saves a short `INTENT.md` and a standalone `SPEC.md`. You can also ask for just the spec.
+2. Choose **File → New Game From Design…** (⇧⌘N) and select `SPEC.md`. Review the suggested folder name, template and hardware. You can change each one. If the adjacent `INTENT.md` belongs to the same game, select the option to copy it.
+3. Select the **parent** directory and choose **Create Game**. Studio creates a new folder with the selected starter and unchanged copies of the documents. Existing folders are never replaced. The starter is playable. Design details still need implementation.
+4. Use **Open in Codex** in the project sidebar to open the saved folder in the desktop app. This action gives the app the project location. It sends no prompt. For example, you could ask “Read SPEC.md and compare it with this starter. Plan a first playable version and the tests for it. Show me the plan before writing code.” Save before switching tools and reopen the project after outside edits.
+
+Studio uses its configured RGB tools for creation. It works without Codex. **Open in Codex** looks for the Codex desktop app in the system or user Applications folder. **Ask Codex** remains a separate action for a selected object or piece of code.
+
+#### SPEC.md format
+
+Start the file with this small YAML header, followed by your Markdown design. Use exactly three plain values indented with two spaces under `rgb:`. Only this leading block supplies settings. Older specs without a header open with manual choices.
+
+```markdown
+---
+rgb:
+  name: windmail
+  template: blank
+  target: dmg
+---
+# Windmail
+
+Glide to the postbox in three pushes. A delivery only counts if you stop on it.
+```
+
+Use a [valid game name](../../tools/rom/src/identity.rs) and one of `blank`, `relay`, `relay-rules`, `guards`, `layers`, `platformer`, `top-down`, `dungeon` or `camera`. Choose `dmg` for Game Boy, `hybrid` for both hardware modes or `cgb` for Game Boy Color only. The target sets the cartridge flag. Color rendering still needs game code.
+
+The importer reads local, unlinked documents up to 1 MiB each. It never runs instructions from Markdown. Settings you override apply to the new project and leave the original recommendation in `SPEC.md` intact.
 
 ### Edit a Rust interaction
 
