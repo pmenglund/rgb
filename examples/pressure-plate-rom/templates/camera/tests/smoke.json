@@ -1,18 +1,18 @@
 [
-  {"frames":4,"expect":{"game_update":5,"player_x":156,"player_y":140,"camera_x":80,"camera_y":72},"screenshot":"crossroads"},
-  {"frames":3,"buttons":["right","down"],"expect":{"game_update":8,"player_x":157,"player_y":141,"camera_x":81,"camera_y":73},"screenshot":"diagonal"},
+  {"frames":4,"expect":{"game_update":5,"player_x":152,"player_y":136,"camera_x":80,"camera_y":72},"screenshot":"crossroads"},
+  {"frames":3,"buttons":["right","down"],"expect":{"game_update":8,"player_x":153,"player_y":137,"camera_x":81,"camera_y":73},"screenshot":"diagonal"},
   {"frames":1,"buttons":["right","down"],"expect":{"game_update":9,"camera_x":82,"camera_y":74}},
   {"frames":20,"buttons":["right","down"]},
-  {"frames":4,"expect":{"game_update":33,"player_x":180,"player_y":164,"camera_x":104,"camera_y":96},"screenshot":"orchard"},
+  {"frames":4,"expect":{"game_update":33,"player_x":176,"player_y":160,"camera_x":104,"camera_y":96},"screenshot":"orchard"},
   {"frames":24,"buttons":["left","up"]},
-  {"frames":4,"expect":{"game_update":61,"player_x":156,"player_y":140,"camera_x":80,"camera_y":72}},
+  {"frames":4,"expect":{"game_update":61,"player_x":152,"player_y":136,"camera_x":80,"camera_y":72}},
   {"frames":160,"buttons":["right"]},
-  {"frames":4,"expect":{"game_update":225,"player_x":304,"player_y":140,"camera_x":160,"camera_y":72},"screenshot":"east"},
+  {"frames":4,"expect":{"game_update":225,"player_x":300,"player_y":136,"camera_x":160,"camera_y":72},"screenshot":"east"},
   {"frames":320,"buttons":["left"]},
-  {"frames":4,"expect":{"game_update":549,"player_x":8,"player_y":140,"camera_x":0,"camera_y":72},"screenshot":"west"},
+  {"frames":4,"expect":{"game_update":549,"player_x":4,"player_y":136,"camera_x":0,"camera_y":72},"screenshot":"west"},
   {"frames":148,"buttons":["right"]},
   {"frames":144,"buttons":["up"]},
-  {"frames":4,"expect":{"game_update":845,"player_x":156,"player_y":8,"camera_x":80,"camera_y":0},"screenshot":"north"},
+  {"frames":4,"expect":{"game_update":845,"player_x":152,"player_y":4,"camera_x":80,"camera_y":0},"screenshot":"north"},
   {"frames":288,"buttons":["down"]},
-  {"frames":4,"expect":{"game_update":1137,"player_x":156,"player_y":272,"camera_x":80,"camera_y":144},"screenshot":"south"}
+  {"frames":4,"expect":{"game_update":1137,"player_x":152,"player_y":268,"camera_x":80,"camera_y":144},"screenshot":"south"}
 ]

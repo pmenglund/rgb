@@ -58,6 +58,7 @@ extension Project {
     if undos.count > 128 { undos.removeFirst() }
     redos.removeAll()
     files = proposed.after
+    normalizeArt(proposed)
     revision &+= 1
     pending = nil
     status = "\(proposed.title) · Applied to draft"
@@ -76,6 +77,7 @@ extension Project {
       }
       if change.paths.contains(where: { $0.hasSuffix(".rs") }) { trusted = false }
       files = forward ? change.after : change.before
+      normalizeArt(change)
       revision &+= 1
       pending = nil
       status = (forward ? "Redid " : "Undid ") + change.title
@@ -198,8 +200,9 @@ struct ReviewPane: View {
         let new = try? project.pixels(tile, data: change.after)
       {
         HStack {
-          SpriteImage(colors: old).frame(width: 96, height: 96).accessibilityLabel("Before")
-          if [36, 37].contains(tile),
+          SpriteImage(colors: old, columns: project.artWidth).frame(width: 96, height: 96)
+            .accessibilityLabel("Before")
+          if project.metasprite == nil, [36, 37].contains(tile),
             let adjacent = try? project.pixels(73 - tile, data: change.after)
           {
             TimelineView(.animation(minimumInterval: 1.0 / 15)) { t in
@@ -209,10 +212,11 @@ struct ReviewPane: View {
             }
           }
           Image(systemName: "arrow.right")
-          SpriteImage(colors: new).frame(width: 96, height: 96).accessibilityLabel("After")
+          SpriteImage(colors: new, columns: project.artWidth).frame(width: 96, height: 96)
+            .accessibilityLabel("After")
         }
         let coords = old.indices.filter { new.indices.contains($0) && old[$0] != new[$0] }.map {
-          "(\($0%8),\($0/8)) \(old[$0]) → \(new[$0])"
+          "(\($0%project.artWidth),\($0/project.artWidth)) \(old[$0]) → \(new[$0])"
         }
         Text(coords.joined(separator: ", ") + ". All other pixels unchanged.").font(.caption)
           .textSelection(.enabled)

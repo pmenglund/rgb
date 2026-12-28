@@ -124,6 +124,14 @@ impl Drop for DirectoryLock<'_> {
     }
 }
 
+const CHARACTER: &str = "metasprite.json";
+
+fn character(bytes: &[u8]) -> Result<Value> {
+    let doc = parse(bytes)?;
+    rgb_rom::metasprite::descriptor(&doc).map_err(|e| anyhow::anyhow!("{e}"))?;
+    Ok(doc)
+}
+
 pub struct Rooms {
     assets: OwnedFd,
     rooms: OwnedFd,
@@ -162,16 +170,65 @@ impl Rooms {
         let tiles = image("tiles.png")?;
         let sprites = self.world.then(|| image("sprites.png")).transpose()?;
         let player = (!self.world).then(|| image("player.png")).transpose()?;
+        let mut actor = Value::Null;
+        if self.world {
+            match openat(&self.assets, CHARACTER, FLAGS, Mode::empty()) {
+                Ok(file) => {
+                    let bytes = bounded(file.into(), 1048576)?;
+                    actor = character(&bytes)?;
+                    art[CHARACTER] = digest(&bytes).into();
+                }
+                Err(rustix::io::Errno::NOENT) => (),
+                Err(e) => return Err(e.into()),
+            }
+        }
         let docs = self
             .order
             .iter()
             .map(|(n, r)| self.document(n, r))
             .collect::<Result<Vec<_>>>()?;
-        Ok(json!({"rooms":docs,"tiles":tiles,"sprites":sprites,"player":player,"art":art}))
+        Ok(
+            json!({"rooms":docs,"tiles":tiles,"sprites":sprites,"player":player,"art":art,"metasprite":actor}),
+        )
     }
 
     fn paint(&self, body: &Value) -> Result<Option<Value>> {
         let name = body["sheet"].as_str().context("missing sheet")?;
+        if name == CHARACTER && self.world {
+            let _guard = DirectoryLock::acquire(&self.assets)?;
+            let before = load(&self.assets, name)?;
+            ensure!(
+                body.as_object().is_some_and(|o| o.len() == 4) && body["revision"].is_string(),
+                "invalid character edit"
+            );
+            if body["revision"] != digest(&before) {
+                return Ok(None);
+            }
+            let mut doc = character(&before)?;
+            let tile: usize = serde_json::from_value(body["tile"].clone())?;
+            let mut frame = doc["frames"][tile]
+                .as_str()
+                .context("unknown frame")?
+                .as_bytes()
+                .to_vec();
+            let edits = body["pixels"]
+                .as_str()
+                .context("expected pixels")?
+                .as_bytes();
+            ensure!(edits.len() == frame.len(), "wrong frame dimensions");
+            for (pixel, &edit) in frame.iter_mut().zip(edits) {
+                if edit != b'.' {
+                    ensure!(matches!(edit, b'0'..=b'3'), "invalid shade");
+                    *pixel = edit;
+                }
+            }
+            doc["frames"][tile] = String::from_utf8(frame)?.into();
+            let bytes = rgb_rom::pretty(&doc).map_err(|e| anyhow::anyhow!("{e}"))?;
+            crate::studio::write(&self.assets, name, bytes.as_bytes(), Some(&before))?;
+            return Ok(Some(
+                json!({"revision":digest(bytes.as_bytes()),"metasprite":doc}),
+            ));
+        }
         let width: usize = match (name, self.world) {
             ("tiles.png", true) => 256,
             ("tiles.png", false) | ("sprites.png", true) => 64,
@@ -273,6 +330,44 @@ impl Rooms {
 mod tests {
     use super::*;
     use std::fs;
+    #[test]
+    fn paint_character_preserves_other_poses_and_checks_revision() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let p = dir.path();
+        fs::create_dir(p.join("rooms"))?;
+        fs::write(p.join("world.json"), r#"["start"]"#)?;
+        fs::write(
+            p.join("rooms/start.json"),
+            include_bytes!("../../../examples/pressure-plate-rom/templates/blank.json"),
+        )?;
+        for file in ["tiles.png", "sprites.png"] {
+            fs::write(p.join(file), b"fixture")?;
+        }
+        let doc = json!({"width":16,"height":8,"hitbox":[0,0,8,8],"ticks":3,"frames":["1".repeat(128),"0".repeat(128)]});
+        fs::write(p.join(CHARACTER), serde_json::to_vec(&doc)?)?;
+        let rooms = Rooms::open(p)?;
+        let snap = rooms.snapshot()?;
+        let mut req = json!({"sheet":CHARACTER,"tile":1,"pixels":".".repeat(127)+"3","revision":snap["art"][CHARACTER]});
+        for (k, v) in [
+            ("pixels", json!(".".repeat(64))),
+            ("tile", json!(2)),
+            ("pixels", json!("4".repeat(128))),
+        ] {
+            let mut invalid = req.clone();
+            invalid[k] = v;
+            assert!(rooms.save(&invalid).is_err());
+        }
+        let result = rooms.save(&req)?.unwrap();
+        assert_eq!(result["metasprite"]["frames"][0], doc["frames"][0]);
+        assert_eq!(result["metasprite"]["frames"][1], "0".repeat(127) + "3");
+        assert!(rooms.save(&req)?.is_none());
+        req["revision"] = result["revision"].clone();
+        fs::remove_file(p.join(CHARACTER))?;
+        std::os::unix::fs::symlink(p.join("world.json"), p.join(CHARACTER))?;
+        assert!(rooms.snapshot().is_err());
+        assert!(rooms.save(&req).is_err());
+        Ok(())
+    }
     #[test]
     fn conflicts_and_links() -> Result<()> {
         let dir = tempfile::tempdir()?;

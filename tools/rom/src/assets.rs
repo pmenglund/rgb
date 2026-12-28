@@ -207,6 +207,17 @@ pub fn compile(dir: &Path) -> Result<()> {
                 .map_err(|e| format!("{}: {e}", map.display()))?,
         );
     }
+    // Preserve existing object offsets. World games may opt into an extra
+    // nine-byte actor descriptor after their room placements.
+    let actor = dir.join("metasprite.json");
+    if world && actor.try_exists()? {
+        let doc = serde_json::from_slice(&read(&actor)?)?;
+        let (descriptor, art) =
+            rgb_rom::metasprite::compile(&doc).map_err(|e| format!("{}: {e}", actor.display()))?;
+        debug_assert_eq!(tiles.len(), usize::from(descriptor[0]) * 16);
+        objects.extend(descriptor);
+        tiles.extend(art);
+    }
     publish(dir, tiles, cells, objects)
 }
 

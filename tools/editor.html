@@ -40,12 +40,14 @@ code{color:var(--ink)}
 dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(378px,96vw)}
 dialog::backdrop{background:#08090ace}
 dialog select{font:inherit;padding:6px;max-width:65%}
-#pixels{display:grid;grid-template-columns:repeat(8,1fr);gap:1px;margin-bottom:16px;background:#6e7073}
-#pixels button,#shades button{padding:0;aspect-ratio:1;border:0;border-radius:0}
+#pixelViewport{overflow:auto;max-height:52vh;margin-bottom:16px}
+#pixels{touch-action:none;display:grid;margin-inline:auto;grid-template-columns:repeat(8,1fr);gap:1px;background:#6e7073}
+#pixels button{min-width:0}
+#pixels button,#shades button[value]{padding:0;aspect-ratio:1;border:0;border-radius:0}
 #pixels button:is(:hover,:focus-visible){outline:2px solid #ff8c42;outline-offset:-3px}
-#shades button{width:33px;border-radius:4px}
+#shades button[value]{width:33px;border-radius:4px}
 #shades button[aria-pressed=true]{outline:2px solid var(--lime);outline-offset:2px}
-#preview{width:48px;margin-left:auto}
+#preview{max-width:56px;max-height:64px;margin-left:auto}
 </style>
 <header><strong>RGB</strong><h1>Map Studio</h1>
 <span id="status" role="status">Opening project…</span>
@@ -63,15 +65,15 @@ dialog select{font:inherit;padding:6px;max-width:65%}
 <aside>
 <b>Tile palette</b><div id="palette"></div><div id="selection"></div>
 <div id="actors"><b>Place objects</b><div id="objects"></div></div>
-<div class="bar" id="artTools" hidden><button id="editArt">Edit pixels</button></div>
+<div class="bar" id="artTools" hidden><button id="editArt">Edit pixels</button><button id="editCharacter" hidden>Edit character</button></div>
 <b>Live preview</b><p>Run <code>rgb dev</code> in a second terminal. Save the room to rebuild and play.</p>
 <p>Right-click to sample. Use the arrow keys and Space to paint. Keep the outer walls closed.</p>
 </aside>
 </div></main>
 <dialog id="art" aria-label="Pixel editor">
 <div class="bar"><b>Artwork</b><select id="sheet" aria-label="Tile or sprite frame"></select></div>
-<div class="bar" id="shades"><canvas id="preview" width="8" height="8" aria-label="Preview"></canvas></div>
-<div id="pixels" aria-label="Tile pixels"></div>
+<div class="bar" id="shades"><button id="mirror" hidden aria-pressed="false">Flip preview</button><canvas id="preview" width="8" height="8" aria-label="Preview"></canvas></div>
+<div id="pixelViewport"><div id="pixels" aria-label="Artwork pixels"></div></div>
 <div class="bar"><button id="back">Undo</button><button id="cancel">Cancel</button><button id="saveArt">Save artwork</button></div>
 <p role="status" id="artStatus"></p>
 </dialog><script src="/editor.js"></script></html>

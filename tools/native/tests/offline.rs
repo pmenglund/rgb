@@ -56,6 +56,8 @@ fn relay_rules_is_an_opt_in_overlay() -> Result<()> {
         "src/interaction.rs",
         "crates/rgb-game/src/rules.rs",
         "crates/rgb-game/src/camera.rs",
+        "crates/rgb-game/src/metasprite.rs",
+        "tools/rom/src/metasprite.rs",
         "host/Cargo.toml",
         "host/Cargo.lock",
         "host/quest.rs",

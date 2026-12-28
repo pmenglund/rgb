@@ -27,6 +27,13 @@ def check(rom, recording=None):
     bits = np.unpackbits(np.fromfile("assets/tiles.bin", dtype=np.uint8)).reshape(-1, 8, 2, 8)
     art = 255 - 85 * (bits[:, :, 0] + 2 * bits[:, :, 1])
     background = art[world].transpose(0, 2, 1, 3).reshape(288, 320)
+    # Render the authored pixels directly, independently of the tile packer,
+    # its mirrored copies, or how the game positions individual hardware sprites.
+    actor = json.loads(Path("assets/metasprite.json").read_text())
+    w, h = actor["width"], actor["height"]
+    bx, by, bw, bh = actor["hitbox"]
+    poses = [255 - 85 * np.array(list(frame), dtype=np.uint8).reshape(h, w)
+             for frame in actor["frames"]]
     image = rom.read_bytes()
     gb = PyBoy(io.BytesIO(image), window="null", cgb=False, sound_emulated=False,
                log_level="ERROR", color_palette=(0xffffff, 0xaaaaaa, 0x555555, 0))
@@ -41,7 +48,7 @@ def check(rom, recording=None):
         for length in range(1, 17):
             inputs.extend([{"down", "right"}] * length + [{"up", "left"}] * length)
         inputs.extend([set()] * 4)
-        x, y, stride, left = 156, 140, 0, False
+        x, y, stride, left = 160-w//2, 144-h//2, 0, False
         previous = set()
         for i, keys in enumerate(inputs):
             for b in sorted(previous - keys):
@@ -56,19 +63,25 @@ def check(rom, recording=None):
             dy = ("down" in move) - ("up" in move)
             old = x, y
             for a, b in ((dx, 0), (0, dy)):
-                cells = world[(y+b)//8:(y+b+7)//8+1, (x+a)//8:(x+a+7)//8+1]
+                px, py = x + a + bx, y + b + by
+                if x+a < 0 or y+b < 0 or px+bw > 320 or py+bh > 288:
+                    continue
+                cells = world[py//8:(py+bh-1)//8+1, px//8:(px+bw-1)//8+1]
                 if not ((cells == 1) | (cells == 7)).any():
                     x, y = x+a, y+b
             stride = stride + 1 if old != (x, y) else 0
             if stride and dx:
                 left = dx < 0
-            u, v = min(160, max(0, x-76)), min(144, max(0, y-68))
+            u, v = min(160, max(0, x+w//2-80)), min(144, max(0, y+h//2-72))
             expected = background[v:v+144, u:u+160].copy()
-            player = art[32 + (stride//8 % 2)]
+            player = poses[(stride // actor["ticks"]) % len(poses)]
             if left:
                 player = player[:, ::-1]
-            patch = expected[y-v:y-v+8, x-u:x-u+8]
-            patch[player != 255] = player[player != 255]
+            sx, sy = x-u, y-v
+            patch = expected[max(0, sy):sy+h, max(0, sx):sx+w]
+            ox, oy = max(0, -sx), max(0, -sy)
+            shown = player[oy:oy+patch.shape[0], ox:ox+patch.shape[1]]
+            patch[shown != 255] = shown[shown != 255]
             actual = gb.screen.ndarray[:, :, 0]
             if not np.array_equal(expected, actual):
                 row, col = np.argwhere(actual != expected)[0]

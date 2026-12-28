@@ -64,20 +64,7 @@ impl<'a> World<'a> {
 
     /// One pixel per axis. Slide along a wall if only one axis is blocked.
     pub fn step(&self, pos: &mut WorldPoint, dx: i8, dy: i8) -> bool {
-        let start = *pos;
-        if dx != 0 {
-            let x = pos.x.saturating_add_signed(i16::from(dx.signum()));
-            if self.fits(WorldPoint { x, ..*pos }) {
-                pos.x = x;
-            }
-        }
-        if dy != 0 {
-            let y = pos.y.saturating_add_signed(i16::from(dy.signum()));
-            if self.fits(WorldPoint { y, ..*pos }) {
-                pos.y = y;
-            }
-        }
-        *pos != start
+        self.step_box(pos, dx, dy, super::Hitbox::new(0, 0, 8, 8))
     }
 
     fn clamp(&self, p: WorldPoint) -> WorldPoint {
@@ -236,5 +223,38 @@ impl<'a> Camera<'a> {
         } else {
             screen.sprite(slot, None);
         }
+    }
+}
+
+impl World<'_> {
+    /// Test all covered tiles, including interior cells of large actors.
+    #[inline(always)]
+    pub fn fits_box(&self, pos: WorldPoint, hitbox: super::Hitbox) -> bool {
+        if hitbox.width == 8 && hitbox.height == 8 {
+            return self.fits(WorldPoint {
+                x: pos.x.saturating_add(u16::from(hitbox.x)),
+                y: pos.y.saturating_add(u16::from(hitbox.y)),
+            });
+        }
+        hitbox.fits(pos, self.tiles, self.width, self.height, self.solid)
+    }
+
+    /// Move up to one pixel per axis. Resolve the horizontal axis first for wall sliding.
+    #[inline(always)]
+    pub fn step_box(&self, pos: &mut WorldPoint, dx: i8, dy: i8, hitbox: super::Hitbox) -> bool {
+        let start = *pos;
+        if dx != 0 {
+            let x = pos.x.saturating_add_signed(i16::from(dx.signum()));
+            if self.fits_box(WorldPoint { x, ..*pos }, hitbox) {
+                pos.x = x;
+            }
+        }
+        if dy != 0 {
+            let y = pos.y.saturating_add_signed(i16::from(dy.signum()));
+            if self.fits_box(WorldPoint { y, ..*pos }, hitbox) {
+                pos.y = y;
+            }
+        }
+        *pos != start
     }
 }

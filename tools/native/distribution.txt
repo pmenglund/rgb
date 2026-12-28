@@ -57,6 +57,7 @@ crates/rgb-emulator/src/watch.rs
 crates/rgb-game/Cargo.toml
 crates/rgb-game/src/camera.rs
 crates/rgb-game/src/lib.rs
+crates/rgb-game/src/metasprite.rs
 crates/rgb-game/src/rules.rs
 crates/rgb-hal/Cargo.toml
 crates/rgb-hal/src/lib.rs
@@ -86,6 +87,7 @@ examples/pressure-plate-rom/templates/blank.rs
 examples/pressure-plate-rom/templates/blank.test.json
 examples/pressure-plate-rom/templates/camera/AGENTS.md
 examples/pressure-plate-rom/templates/camera/README.md
+examples/pressure-plate-rom/templates/camera/assets/metasprite.json
 examples/pressure-plate-rom/templates/camera/assets/rooms/grove.json
 examples/pressure-plate-rom/templates/camera/assets/rooms/meadow.json
 examples/pressure-plate-rom/templates/camera/assets/rooms/orchard.json
@@ -240,6 +242,7 @@ tools/rom/src/assets.rs
 tools/rom/src/bin/inspect.rs
 tools/rom/src/identity.rs
 tools/rom/src/lib.rs
+tools/rom/src/metasprite.rs
 tools/rom/src/project.rs
 tools/rom/src/studio.rs
 tools/studio/Cargo.lock

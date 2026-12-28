@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-use rgb_game::{Camera, Cell, Map, Point, Screen, Sprite, World, WorldPoint};
+use rgb_game::{Camera, Cell, Hitbox, Map, Metasprite, Point, Screen, Sprite, World, WorldPoint};
 use rgb_hal::{FrameIo, VideoWrite};
 use std::cell::RefCell;
 
@@ -230,4 +230,128 @@ fn movement_uses_world_coordinates_and_the_entire_sprite() {
 #[should_panic]
 fn reject_incomplete_row() {
     World::new(&[0; 359], 20, 18, [1, 7]);
+}
+
+#[test]
+fn grouped_slots_clip_hide_restore_and_preserve_a_hud() {
+    let d = Display::new();
+    let mut screen = Screen::new(Port(&d), &[]);
+    let actor = Metasprite::from_bytes(&[40, 16, 16, 4, 6, 4, 4, 8, 8]);
+    let world = World::new(&[0; 40 * 36], 40, 36, [1, 7]);
+    let pos = at(152, 136);
+    let mut camera = Camera::new(&mut screen, &world, actor.focus(pos));
+    assert_eq!(camera.origin(), at(80, 72));
+    screen.sprite(
+        0,
+        Some(Sprite {
+            pos: Point { x: 5, y: 8 },
+            tile: 1,
+            flip_x: true,
+        }),
+    );
+    camera.metasprite(&mut screen, 36, &actor, pos, 0, false);
+    screen.present();
+    assert_eq!(
+        &d.borrow().oam[144..],
+        &[80, 80, 40, 0, 80, 88, 41, 0, 88, 80, 42, 0, 88, 88, 43, 0]
+    );
+    let before = d.borrow().frames;
+    camera.follow(&mut screen, actor.focus(at(153, 137)));
+    camera.metasprite(&mut screen, 36, &actor, at(153, 137), 3, true);
+    screen.present();
+    assert_eq!(d.borrow().frames, before + 1);
+    assert!(d.borrow().writes <= 14);
+    assert_eq!(
+        &d.borrow().oam[144..],
+        &[80, 80, 68, 0, 80, 88, 69, 0, 88, 80, 70, 0, 88, 88, 71, 0]
+    );
+    camera.metasprite(&mut screen, 36, &actor, at(72, 65), 0, false);
+    screen.present();
+    assert_eq!(d.borrow().oam[144], 0);
+    assert_eq!(d.borrow().oam[148], 0);
+    assert_eq!(d.borrow().oam[152], 0);
+    assert_eq!(&d.borrow().oam[156..], &[16, 7, 43, 0]);
+    actor.draw(&mut screen, 36, (159, 143), 1, false);
+    screen.present();
+    assert_eq!(&d.borrow().oam[144..148], &[159, 167, 48, 0]);
+    for slot in 37..40 {
+        assert_eq!(d.borrow().oam[4 * slot], 0);
+    }
+    actor.draw(&mut screen, 36, (0, 0), 0, false);
+    screen.present();
+    assert_eq!(d.borrow().oam[158], 43);
+    actor.hide(&mut screen, 36);
+    screen.present();
+    assert_eq!(d.borrow().writes, 4);
+    camera.metasprite(&mut screen, 36, &actor, at(u16::MAX, u16::MAX), 0, false);
+    screen.present();
+    for slot in 36..40 {
+        assert_eq!(d.borrow().oam[4 * slot], 0);
+    }
+    assert_eq!(&d.borrow().oam[..4], &[24, 13, 1, 0x20]);
+    assert!(
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| actor.draw(
+            &mut screen,
+            37,
+            (0, 0),
+            0,
+            false
+        )))
+        .is_err()
+    );
+    screen.present();
+    assert_eq!(d.borrow().writes, 0);
+}
+
+#[test]
+fn rectangular_frames_and_limits() {
+    let body = Hitbox::new(4, 12, 8, 8);
+    let actor = Metasprite::new(220, 16, 24, 3, 7, body);
+    assert_eq!(actor.dimensions(), (16, 24));
+    assert_eq!(actor.slots(), 6);
+    assert_eq!(actor.focus(at(100, 200)), at(104, 208));
+    let (mut pose, mut ticks) = (0, 0);
+    for t in 0..1000 {
+        assert_eq!(pose, actor.frame(t));
+        actor.advance(&mut pose, &mut ticks);
+    }
+    let d = Display::new();
+    let mut screen = Screen::new(Port(&d), &[]);
+    actor.draw(&mut screen, 0, (5, 9), 2, true);
+    screen.present();
+    assert_eq!(&d.borrow().oam[20..24], &[41, 21, 255, 0]);
+    for (first, w, h) in [
+        (221, 16, 24),
+        (0, 15, 24),
+        (0, 88, 8),
+        (0, 80, 40),
+        (0, 8, 8),
+    ] {
+        assert!(std::panic::catch_unwind(|| Metasprite::new(first, w, h, 3, 1, body)).is_err());
+    }
+}
+
+#[test]
+fn hitboxes_cover_interior_tiles_slide_and_ignore_transparent_margins() {
+    let mut tiles = [0; 360];
+    tiles[21] = 7;
+    let world = World::new(&tiles, 20, 18, [1, 7]);
+    let map = Map {
+        tiles: &tiles,
+        solid: [1, 7],
+    };
+    let wide = Hitbox::new(0, 0, 24, 24);
+    assert!(!world.fits_box(at(0, 0), wide));
+    assert!(!map.fits_box(Point { x: 0, y: 0 }, wide));
+    let feet = Hitbox::new(4, 4, 8, 8);
+    assert!(world.fits_box(at(12, 4), feet));
+    assert!(!world.fits_box(at(11, 4), feet));
+    let mut p = at(12, 4);
+    assert!(world.step_box(&mut p, -2, 2, feet));
+    assert_eq!(p, at(12, 5));
+    assert!(!world.fits_box(at(u16::MAX, 0), feet));
+    assert!(!world.fits_box(at(0, u16::MAX), wide));
+    assert!(!feet.overlaps(at(0, 0), feet, at(8, 0)));
+    assert!(feet.overlaps(at(0, 0), feet, at(7, 7)));
+    assert!(!feet.overlaps(at(u16::MAX, 0), feet, at(0, 0)));
 }

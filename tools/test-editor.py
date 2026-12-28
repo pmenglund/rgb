@@ -116,6 +116,49 @@ class BrowserTest(map_editor.Handler):
         super().reply(status, body, mime)
 
 
+class CharacterBrowser(BrowserTest):
+    # The native save endpoint is covered by the clean-install replay.
+    def data(self, body):
+        snapshot = super().data(body)
+        snapshot["art"] = {"metasprite.json": "preview"}
+        snapshot["metasprite"] = json.loads(Path("assets/metasprite.json").read_bytes())
+        return snapshot
+
+    script = b"""
+ready.then(() => {
+  function check(ok) { if (!ok) throw Error("pose editor"); }
+  el("editCharacter").click();
+  check(el("pixels").childElementCount === 256 && el("preview").width === 16);
+  el("sheet").value = "metasprite.json/3";
+  el("sheet").onchange();
+  el("shades").querySelector('button[value="2"]').click();
+  el("pixels").lastElementChild.click();
+  check(el("preview").getContext("2d").getImageData(15,15,1,1).data[0] === 85);
+  el("mirror").click();
+  check(el("preview").style.transform === "scaleX(-1)");
+  el("back").click();
+  check(el("saveArt").disabled);
+  const grid = el("pixels");
+  const point = (n) => {
+    const cell = grid.children[n].getBoundingClientRect();
+    return {pointerId:1, button:0, clientX:cell.x+cell.width/2, clientY:cell.y+cell.height/2};
+  };
+  grid.onpointerdown(point(0));
+  grid.onpointermove(point(15));
+  grid.onpointerup(point(15));
+  const row = el("preview").getContext("2d").getImageData(0,0,16,1).data;
+  check(row.every((v,i) => i%4 === 3 || v === 85));
+  el("back").click();
+  check(el("saveArt").disabled);
+  el("sheet").value = "tiles.png/0";
+  el("sheet").onchange();
+  check(el("pixels").childElementCount === 64 && el("preview").width === 8);
+  check(el("mirror").hidden && !el("preview").style.transform);
+  return fetch("/passed");
+}).catch(() => fetch("/failed"));
+"""
+
+
 class StudioBrowser(BrowserTest, workbench.World):
     script = STUDIO_TEST
 
@@ -213,6 +256,9 @@ def exercise(template, handler, name=None):
                         assert (game/"tests/golden"/(step["expect_screenshot"]+".png")).is_file()
                 print("Verified recording checkpoints" if name else "Verified debugger breakpoint")
                 return
+            if template == "camera":
+                print("Verified whole-pose painting, preview, undo and sheet switching")
+                return
             if template == "relay":
                 disk = json.loads((game/"assets/studio.json").read_bytes())
                 assert disk["rooms"][-1]["spawn"] == [3, 10]
@@ -229,6 +275,7 @@ def exercise(template, handler, name=None):
 if __name__ == "__main__":
     retry_recording()
     exercise("dungeon", BrowserTest)
+    exercise("camera", CharacterBrowser)
     exercise("relay", StudioBrowser)
     exercise("relay", PlayerBrowser)
     exercise("relay", PlayerBrowser, "crossing")

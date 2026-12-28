@@ -118,10 +118,53 @@ def exercise_camera(game, run, rgb, env, python):
         return stats
 
     evidence = {"timing": replay(game, 1136)}
+    sample = evidence["timing"]["sample"]
+    assert (sample["sprites"], sample["line"]) == (4, 2)
     oracle = scripts / "check_camera.py"
     for kind in ("cartridge", "inspection"):
         evidence[kind] = check(game, oracle, kind)
     assert evidence["cartridge"]["gray_sha256"] == evidence["inspection"]["gray_sha256"]
+
+    # Paint the far corner of the last pose and verify both directions in game.
+    with session(rgb, game, env, "edit") as edit:
+        snapshot = edit("/rooms")
+        actor = snapshot["metasprite"]
+        assert (actor["width"], actor["height"]) == (16, 16)
+        sheet = "metasprite.json"
+        frame = len(actor["frames"]) - 1
+        shade = "3" if actor["frames"][frame][-1] != "3" else "2"
+        saved = edit("/rooms", dict(sheet=sheet, tile=frame, pixels="."*255+shade,
+                                    revision=snapshot["art"][sheet]))
+        actor["frames"][frame] = actor["frames"][frame][:-1] + shade
+        assert saved["metasprite"] == edit("/rooms")["metasprite"] == actor
+    run(rgb, "build", cwd=game)
+    evidence["painted"] = check(game, oracle, "cartridge")
+    assert evidence["painted"]["gray_sha256"] != evidence["cartridge"]["gray_sha256"]
+
+    # The Mac test resizes, retimes and saves this same three-pose actor.
+    # Keep the shipped 16×16 game, smoke expectations and editor checks intact.
+    tall = game.parent / "game tall"
+    run(rgb, "new", "--template", "camera", tall)
+    shutil.copyfile(fixture.parent / "META01/tall.json", tall / "assets/metasprite.json")
+    route_file = tall / "tests/smoke.json"
+    route = json.loads(route_file.read_bytes())
+    for step in route:
+        expect = step.get("expect", {})
+        if "player_x" in expect:
+            expect["player_x"] += 4  # Four pixels were removed from each side.
+        if expect.get("player_y") in (4, 268):
+            expect["player_y"] -= 1  # The collision box sits one pixel lower.
+    route_file.write_text(json.dumps(route))
+    run(rgb, "build", cwd=tall)
+    assert (tall / "assets/objects.bin").read_bytes() == bytes([40, 8, 16, 3, 9, 0, 5, 8, 8])
+    assert (tall / "assets/tiles.bin").stat().st_size == (40 + 3*2*2) * 16
+    evidence["tall"] = {"timing": replay(tall, 1136)}
+    sample = evidence["tall"]["timing"]["sample"]
+    assert (sample["sprites"], sample["line"]) == (2, 1)
+    for kind in ("cartridge", "inspection"):
+        evidence["tall"][kind] = check(tall, oracle, kind)
+    assert (evidence["tall"]["cartridge"]["gray_sha256"] ==
+            evidence["tall"]["inspection"]["gray_sha256"])
 
     # Plant a tree in the diagonal walk. Check the edited collision and picture.
     with session(rgb, game, env, "edit") as edit:
@@ -134,7 +177,7 @@ def exercise_camera(game, run, rgb, env, python):
         assert edit("/rooms")["rooms"][3]["room"] == orchard["room"]
     run(rgb, "build", cwd=game)
     evidence["edited"] = check(game, oracle, "cartridge")
-    assert evidence["edited"]["gray_sha256"] != evidence["cartridge"]["gray_sha256"]
+    assert evidence["edited"]["gray_sha256"] != evidence["painted"]["gray_sha256"]
 
     # Exercise the full display batch on target code, then teleport beyond
     # both 8-bit scroll registers. This project is separate from the demo.
