@@ -1,0 +1,64 @@
+{
+  "task_id": "OBJ00",
+  "run_id": "OBJ00-20261228T202851Z",
+  "agent": "Codex",
+  "model": null,
+  "branch": "task/OBJ00-reusable-objects-plan",
+  "baseline_commit": "347f75f73decb88969bded116e3696aca54cc72e",
+  "result_commit": null,
+  "started_at_utc": "2026-12-28T20:28:51Z",
+  "ended_at_utc": "2026-12-28T20:31:11Z",
+  "elapsed_seconds": 140,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "wait_seconds": null,
+  "tokens": null,
+  "environment": {
+    "host": "macOS",
+    "git": "2.54.0 Apple Git-157",
+    "python": "3.13.15"
+  },
+  "goal": "Add Variables to the planned shared sidebar folders.",
+  "hypothesis": "Binding folder membership to the bit index preserves lamp references through organizational changes.",
+  "source": "apps/RGBStudio/RGBStudio/Rules.swift · RuleFields.lamps, game.power and lamp switches",
+  "decisions": [
+    "Reuse the existing outline for all five sections in OBJ02. Include unused flags and search by label or lamp number.",
+    "Keep flag identity separate from membership and label. Link known readers and writers in OBJ04."
+  ],
+  "commands": [
+    "git status --short --branch",
+    "git diff --stat",
+    "git diff --cached --stat",
+    "git diff --check",
+    "python3.13 render.py <preview> --check",
+    "python3.13 render.py <preview> --serve",
+    "python3.13 checks for document links, five folder sections, baselines and milestone exits",
+    "/bin/sh -n for both planned command blocks"
+  ],
+  "verification": {
+    "plan": {
+      "local_links": 41,
+      "distinct_design_references": 16,
+      "steps_with_exit_checks": 6,
+      "shell_blocks_syntax_valid": 2,
+      "folder_sections": 5,
+      "plan_sha256": "52cad1cf46e312ee849d780675bfd01acfc8301e2a643da0b88e4887d46c8f50",
+      "source_baselines_rechecked": 5
+    },
+    "conversation_preview": [
+      "Static check passed. Created Power / Generators and moved Auxiliary Power into it.",
+      "Checked Lamp 1, bit 0 and followed the Dock door requirement and pickup grant back to the same variable.",
+      "Collapsed Power and found the nested entry by Lamp 1 and by Auxiliary. Undo restored the Power folder assignment."
+    ]
+  },
+  "failed_approaches": [],
+  "human_interventions": [
+    "Owner extended the nested folder request to Variables."
+  ],
+  "limitations": "Draft and sample preview only. Application persistence, mask parity, emulator and Pocket checks await implementation. No benchmarks or CI runs.",
+  "publication_notes": [
+    "The same flag can be found by display label and fixed lamp number.",
+    "A folder count represents variables, independent of the number of reads or writes."
+  ],
+  "next": "Review the draft. Implementation requires separate authorization."
+}

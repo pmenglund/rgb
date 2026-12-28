@@ -27,3 +27,7 @@
 **20:05 UTC** · The original planner and a check of Studio's source list and rule links support organizing sheets and files separately from their named sprites and verified handlers. Added all four sections to OBJ02. Keep source links intact and offer Return to Sheet and Return to File.
 
 **20:08:02 UTC** · After 280 seconds, the [revised draft](../../initiatives/rgb-studio/objects/PLAN.md) passed link, milestone and command syntax checks. In the preview, moved a sheet and a file, searched by source, moved a handler to a new nested folder and checked both return actions and Undo. The [run record](sidebar-folders.json) distinguishes these checks from the proposed app tests. No product changes.
+
+**20:28:51 UTC** · Reopened the draft at `347f75f` to include Variables in the same nested folders. Check search, moves, undo and preserved references against the existing lamp labels and masks. The working assumption is that editor settings can use the bit index as the identity of each flag. Planning only.
+
+**20:31:11 UTC** · The [plan](../../initiatives/rgb-studio/objects/PLAN.md) now covers all five sections. Confirmed that Studio indexes eight flags by bit. In the preview, moved Auxiliary Power into a nested folder, searched the collapsed tree by label and lamp number, followed the door and pickup links and checked Undo. The [run record](variable-folders.json) covers 140 seconds of planning and checks. No product changes.
