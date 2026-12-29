@@ -136,8 +136,10 @@ struct RoomSprite {
 struct RoomImage: View {
   let w: World, r: Level, bounds: RoomSize
   let player: RoomSprite?
+  let guides: RoomGuides
   var active: String? = nil, selected: String? = nil
-  var collision = false, patrol = false, starts = true, grid = false
+  var collision = false, patrol = false, portals = true, starts = true, grid = false
+  var showStarts = false
   var body: some View {
     Canvas { ctx, size in
       let u = size.width / CGFloat(bounds.width)
@@ -168,17 +170,15 @@ struct RoomImage: View {
           }
         }
       }
+      if patrol { guides.drawMobs(&ctx, unit: u, placing: showStarts) }
       for a in r.objects ?? [] {
         draw(a.kind == "enemy" ? 36 : a.tile, a.x, a.y, a.kind == "enemy")
-        if patrol && a.kind == "enemy" {
-          ctx.stroke(
-            Path(box(a.x, a.y, 3)), with: .color(.orange), style: .init(lineWidth: 2, dash: [4, 3]))
-        }
         if a.definition == active || a.id == selected {
           ctx.stroke(
             Path(box(a.x, a.y)), with: .color(a.id == selected ? .pink : .cyan), lineWidth: 3)
         }
       }
+      if portals { guides.drawPortals(&ctx, unit: u, icons: grid) }
     }.overlay(alignment: .topLeading) {
       if starts, let pos = r.spawn, let player {
         GeometryReader { g in
@@ -196,6 +196,7 @@ struct RoomImage: View {
 struct LinkedRoom: View {
   @ObservedObject var p: Project
   @State private var path = Set<Int>()
+  @State private var hovered: Int?
   @FocusState private var gridFocus: Bool
   var body: some View {
     if let w = p.world, let r = p.level {
@@ -204,6 +205,13 @@ struct LinkedRoom: View {
       let placing = p.nav.tool == .place ? w.definitions?.first { $0.id == p.nav.placement } : nil
       let preview = placing?.kind == "player" ? player : RoomSprite(p, placing)
       let issue = placing.flatMap { p.placementIssue(p.cell, $0) }
+      let guides = p.index.guides[p.room]
+      let showStarts = placing?.kind == "enemy" && p.nav.patrols && !p.settings.actorsLocked
+      let focus = p.nav.tool == .select ? hovered ?? p.cell : p.cell
+      let note = guides.detail(
+        at: focus, stride: r.columns, mobs: p.nav.patrols, portals: p.nav.portals)
+      let selectedNote = guides.detail(
+        at: p.cell, stride: r.columns, mobs: p.nav.patrols, portals: p.nav.portals)
       let detail =
         p.cellDescription(p.cell)
         + (placing.map { d in
@@ -235,11 +243,44 @@ struct LinkedRoom: View {
         }
         HStack {
           Toggle("Collision", isOn: $p.collisionVisible)
-          Toggle("Patrols", isOn: $p.nav.patrols)
+          Toggle(isOn: $p.nav.patrols) {
+            Label {
+              Text("Mobs")
+            } icon: {
+              Image(systemName: "pawprint.fill").foregroundStyle(.orange)
+            }
+          }.tint(.orange).help(
+            "Striped areas show where mobs can move. Dots show valid starts when placing a mob.")
+          Toggle(isOn: $p.nav.portals) {
+            Label {
+              Text("Portals")
+            } icon: {
+              Image(systemName: "arrow.right.circle.fill").foregroundStyle(.cyan)
+            }
+          }.tint(.cyan).help(
+            "Show tiles leading to another room. Hover or use the arrow keys for details.")
           Toggle("Starts", isOn: $p.nav.starts)
           Spacer()
-          Text("X \(p.cell%bounds.stride)  Y \(p.cell/bounds.stride)").monospacedDigit()
         }.controlSize(.small)
+        HStack {
+          Text("X \(focus % r.columns)  Y \(focus / r.columns)").monospacedDigit()
+          if p.nav.patrols || p.nav.portals { Divider().frame(height: 12) }
+          if note.isEmpty {
+            if p.nav.patrols {
+              Image(systemName: "pawprint.fill").foregroundStyle(.orange)
+              Text(
+                showStarts
+                  ? "Dots show valid starts"
+                  : "\(guides.mobs.count) mob\(guides.mobs.count == 1 ? "" : "s")")
+            }
+            if p.nav.portals {
+              Image(systemName: "arrow.right.circle.fill").foregroundStyle(.cyan)
+              Text("\(guides.portals.count) portal\(guides.portals.count == 1 ? "" : "s")")
+            }
+          } else {
+            Text(note).lineLimit(1).help(note).allowsTightening(true)
+          }
+        }.font(.caption).frame(height: 16)
         if placing != nil {
           Text(detail).font(.caption).foregroundStyle(issue == nil ? Color.primary : .orange)
         }
@@ -257,10 +298,12 @@ struct LinkedRoom: View {
               ?? CGRect(x: CGFloat(x) * u, y: CGFloat(y) * u, width: u, height: u)
             ZStack(alignment: .topLeading) {
               RoomImage(
-                w: w, r: r, bounds: bounds, player: player, active: p.definition?.id,
+                w: w, r: r, bounds: bounds, player: player, guides: guides,
+                active: p.definition?.id,
                 selected: p.selectedUse?.id,
-                collision: p.collisionVisible, patrol: p.nav.patrols, starts: p.nav.starts,
-                grid: true)
+                collision: p.collisionVisible, patrol: p.nav.patrols, portals: p.nav.portals,
+                starts: p.nav.starts,
+                grid: true, showStarts: showStarts)
               if let preview {
                 preview.image.frame(width: cursor.width, height: cursor.height).opacity(0.75)
                   .offset(x: cursor.minX, y: cursor.minY)
@@ -279,10 +322,18 @@ struct LinkedRoom: View {
               .clipped()
               .contentShape(Rectangle())
               .onContinuousHover { phase in
-                if case .active(let pt) = phase, p.nav.tool != .select, let i = pos(pt, u) {
-                  p.cell = i
+                if case .active(let pt) = phase, let i = pos(pt, u) {
+                  if p.nav.tool == .select {
+                    if hovered != i { hovered = i }
+                  } else if p.cell != i {
+                    p.cell = i
+                  }
+                } else {
+                  hovered = nil
                 }
               }
+              .onChange(of: p.room) { hovered = nil }
+              .onChange(of: p.nav.tool) { hovered = nil }
               .gesture(
                 DragGesture(minimumDistance: 0).onChanged { v in
                   if let i = pos(v.location, u), p.nav.tool == .paint { path.insert(i) }
@@ -311,9 +362,13 @@ struct LinkedRoom: View {
                 GridCursor(
                   index: Binding(
                     get: { p.cell / bounds.stride * bounds.width + p.cell % bounds.stride },
-                    set: { p.cell = $0 / bounds.width * bounds.stride + $0 % bounds.width }),
+                    set: {
+                      hovered = nil
+                      p.cell = $0 / bounds.width * bounds.stride + $0 % bounds.width
+                    }),
                   columns: bounds.width, rows: bounds.height,
-                  label: "\(r.name ?? "Room") · \(p.nav.tool.rawValue)", detail: detail
+                  label: "\(r.name ?? "Room") · \(p.nav.tool.rawValue)",
+                  detail: selectedNote.isEmpty ? detail : detail + " · " + selectedNote
                 ) { p.activateCell(p.cell) }
               )
               .focused($gridFocus).onExitCommand {
@@ -392,22 +447,68 @@ struct WorldCanvas: View {
       try p.organize("Arrange room") { $0.positions[String(r.id ?? i)] = [x, y] }
     }
   }
-  var doors: [Placement] {
-    p.index.placements.values.filter { $0.actor.kind == "door" }.sorted { $0.label < $1.label }
+  var doors: [RoomGuides.Portal] {
+    p.index.guides.flatMap(\.portals)
+  }
+  func title(_ door: RoomGuides.Portal, in world: World) -> String {
+    let room = world.rooms[door.room].name ?? "Room"
+    let label = door.instance.flatMap { p.index.placements[$0]?.label }
+    return (label ?? room) + " → " + door.name
+  }
+  func follow(_ door: RoomGuides.Portal, in world: World) {
+    if let instance = door.instance {
+      p.reveal("instance:" + instance)
+      p.nav.mode = .world
+    } else {
+      let room = world.rooms[door.room]
+      p.reveal("room:\(room.id ?? door.room)")
+      p.cell = Int(door.rect.midY) * room.columns + Int(door.rect.midX)
+      p.nav.tool = .select
+      p.nav.mode = .room
+    }
+  }
+  func connection(_ use: RoomGuides.Portal, in w: World) -> some View {
+    let j = use.destination
+    let a = point(origin(use.room, w.rooms[use.room]), Int(use.rect.midX), Int(use.rect.midY))
+    let b = point(origin(j, w.rooms[j]), use.arrival[0], use.arrival[1])
+    let highlight = use.instance != nil && use.instance == p.selectedUse?.id
+    let curve = CGPoint(
+      x: (a.x + b.x) / 2,
+      y: (a.y + b.y) / 2 + (a.x < b.x ? -1 : 1)
+        * min(120, max(24, abs(b.x - a.x) / 3)))
+    return ZStack(alignment: .topLeading) {
+      Path { line in
+        line.move(to: a)
+        line.addQuadCurve(to: b, control: curve)
+      }.stroke(
+        highlight ? Color.orange : Color.cyan,
+        style: StrokeStyle(lineWidth: highlight ? 3 : 1.5, dash: [6, 4])
+      ).allowsHitTesting(false)
+      Button {
+        follow(use, in: w)
+      } label: {
+        Image(systemName: "arrow.right.circle.fill").foregroundStyle(
+          highlight ? Color.orange : Color.cyan
+        ).background(.black, in: Circle()).rotationEffect(
+          .radians(atan2(curve.y - a.y, curve.x - a.x)))
+      }.buttonStyle(.plain).position(a).accessibilityLabel(title(use, in: w)).help(
+        title(use, in: w) + " · " + use.action)
+    }.zIndex(highlight ? 1 : 0)
   }
   func roomCard(_ w: World, _ i: Int) -> some View {
     let r = w.rooms[i]
     let pt = origin(i, r)
     let id = "room:\(r.id ?? i)"
     let count = r.objects?.count ?? 0
-    let exits = doors.filter { $0.room == i }.count
+    let exits = p.index.guides[i].portals.count
     let caption = (i == 0 ? "★ " : "") + (r.name ?? "") + " · " + String(count) + "/8"
     let bounds = p.roomSize(r)
     let content = RoomImage(
       w: w, r: r, bounds: bounds,
       player: RoomSprite(p, w.definitions?.first { $0.kind == "player" }),
-      active: p.definition?.id, selected: p.selectedUse?.id,
-      collision: p.collisionVisible, patrol: false, starts: p.nav.starts
+      guides: p.index.guides[i], active: p.definition?.id, selected: p.selectedUse?.id,
+      collision: p.collisionVisible, patrol: p.nav.patrols, portals: p.nav.portals,
+      starts: p.nav.starts
     )
     .frame(width: CGFloat(bounds.width * 10) * p.zoom, height: CGFloat(bounds.height * 10) * p.zoom)
     .overlay { Rectangle().stroke(i == p.room ? Color.accentColor : .gray, lineWidth: 2) }
@@ -470,10 +571,7 @@ struct WorldCanvas: View {
             }
             Menu("Connections") {
               ForEach(doors) { use in
-                Button(use.label + " → " + use.actor.target) {
-                  p.reveal("instance:" + use.id)
-                  p.nav.mode = .world
-                }
+                Button(title(use, in: w)) { follow(use, in: w) }
               }
             }
           }
@@ -493,40 +591,7 @@ struct WorldCanvas: View {
               roomCard(w, i)
             }
             if p.nav.links {
-              ForEach(
-                doors.sorted {
-                  ($0.id == p.selectedUse?.id ? 1 : 0) < ($1.id == p.selectedUse?.id ? 1 : 0)
-                }
-              ) { use in
-                if let j = w.rooms.firstIndex(where: { $0.id == use.actor.destination }),
-                  let spawn = w.rooms[j].spawn
-                {
-                  let a = point(origin(use.room, w.rooms[use.room]), use.actor.x, use.actor.y)
-                  let b = point(origin(j, w.rooms[j]), spawn[0], spawn[1])
-                  let highlight = use.id == p.selectedUse?.id
-                  let curve = CGPoint(
-                    x: (a.x + b.x) / 2,
-                    y: (a.y + b.y) / 2 + (a.x < b.x ? -1 : 1)
-                      * min(120, max(24, abs(b.x - a.x) / 3)))
-                  Path { line in
-                    line.move(to: a)
-                    line.addQuadCurve(to: b, control: curve)
-                  }.stroke(
-                    highlight ? Color.orange : Color.cyan,
-                    style: StrokeStyle(lineWidth: highlight ? 3 : 1.5, dash: [6, 4])
-                  ).allowsHitTesting(false)
-                  Button {
-                    p.reveal("instance:" + use.id)
-                    p.nav.mode = .world
-                  } label: {
-                    Image(systemName: "arrow.right.circle.fill").foregroundStyle(
-                      highlight ? Color.orange : Color.cyan
-                    ).background(.black, in: Circle()).rotationEffect(
-                      .radians(atan2(curve.y - a.y, curve.x - a.x)))
-                  }.buttonStyle(.plain).position(a).accessibilityLabel(
-                    use.label + " to " + use.actor.target)
-                }
-              }
+              ForEach(doors) { use in connection(use, in: w) }
             }
           }.clipped()
           Text("Drag the background to pan. Drag a room to arrange it. Double-click to open.").font(

@@ -1909,6 +1909,11 @@ extension StudioTests {
     let bounds = RoomSize(width: 12, height: 7)
     XCTAssertEqual(p.selection?.parent, "folder:" + folder)
     XCTAssertEqual(p.roomSize(room), bounds)
+    let sentry = try XCTUnwrap(p.world?.definitions?.first { $0.kind == "enemy" })
+    let starts = Set(p.index.guides[p.room].availableStarts.map { Int($0.y) * 20 + Int($0.x) })
+    for cell in 0..<360 {
+      XCTAssertEqual(starts.contains(cell), p.placementIssue(cell, sentry) == nil)
+    }
     XCTAssertEqual(room.spawn, [2, 5])
     XCTAssertEqual(p.cellDescription(6 * 20 + 11), "Wall")
     XCTAssertEqual(p.cellDescription(6 * 20 + 12), "Outside room")
@@ -2072,5 +2077,97 @@ extension StudioTests {
     try render("single", Workspace(project: p), .init(width: 1160, height: 740))
     try p.newRoom("Garden", 12, 10, "")
     try render("small", Workspace(project: p), .init(width: 1160, height: 740))
+  }
+}
+
+extension StudioTests {
+  @MainActor func testObjectRoomGuides() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer {
+      try? FileManager.default.removeItem(at: root)
+      UserDefaults.standard.removeObject(forKey: LibraryNavigation.key(root))
+    }
+    let p = try objectFixture(root)
+    let initial = p.files
+    p.reveal("room:1")
+    let guides = p.index.guides[p.room]
+    XCTAssertEqual(guides.mobs.count, 1)
+    XCTAssertEqual(guides.portals.count, 1)
+    let door = try XCTUnwrap(guides.portals.first)
+    XCTAssertEqual(door.name, "Dock")
+    XCTAssertEqual(door.instance, "exit1")
+    XCTAssertEqual(door.arrival, [2, 9])
+    let guardObject = try XCTUnwrap(p.world?.definitions?.first { $0.kind == "enemy" })
+    let starts = Set(guides.availableStarts.map { Int($0.y) * 20 + Int($0.x) })
+    for i in 0..<360 {
+      let detail = guides.detail(at: i, stride: 20, mobs: true, portals: true)
+      XCTAssertEqual(detail.contains("Sentry"), (227...229).contains(i))
+      XCTAssertEqual(detail.contains("Portal → Dock"), i == 197)
+      XCTAssertTrue(guides.detail(at: i, stride: 20, mobs: false, portals: false).isEmpty)
+      XCTAssertEqual(starts.contains(i), p.placementIssue(i, guardObject) == nil, "Tile \(i)")
+    }
+    XCTAssertEqual(p.files, initial)
+    p.startPlacement(guardObject.id)
+    p.activateCell(try XCTUnwrap(starts.min()))
+    XCTAssertEqual(p.index.guides[1].mobs.count, 2)
+    p.undo()
+    XCTAssertEqual(p.index.guides[1].mobs.count, 1)
+    try p.apply(p.libraryChange("Remove", "remove", ["id": "exit1"]))
+    XCTAssertTrue(p.index.guides[1].portals.isEmpty)
+    p.undo()
+    XCTAssertEqual(p.index.guides[1].portals.first?.name, "Dock")
+    XCTAssertEqual(p.files, initial)
+  }
+
+  @MainActor func testScriptedGuidesStaySeparateFromGameData() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let game = try objectFixture(root)
+    let url = root.appendingPathComponent(GuideFile.path)
+    let bytes = try XCTUnwrap(game.files["src/game.rs"])
+    let json = """
+      {"version":1,"sources":{"src/game.rs":"\(bytes.fingerprint)"},
+       "mobs":[{"room":0,"name":"Dog","areas":[[24,20,9,4],[24,24,8,8]]}],
+       "portals":[{"room":0,"destination":1,"rect":[47,41,2,1],"arrival":[4,5],"action":"Walk north"}]}
+      """
+    try Data(json.utf8).write(to: url)
+    let p = try Project(root: root)
+    XCTAssertTrue(p.index.warnings.isEmpty)
+    let room = p.index.guides[0]
+    XCTAssertEqual(room.portals.count, 2)
+    XCTAssertEqual(room.portals.last?.arrival, [4, 5])
+    XCTAssertEqual(room.mobs.count, 1)
+    for i in 0..<360 {
+      let text = room.detail(at: i, stride: 20, mobs: true, portals: false)
+      XCTAssertEqual(!text.isEmpty, [43, 44, 63].contains(i))
+      let exits = room.detail(at: i, stride: 20, mobs: false, portals: true)
+      XCTAssertEqual(exits.contains("Walk north"), [105, 106].contains(i))
+    }
+    XCTAssertEqual(p.files, game.files)
+    XCTAssertFalse(p.dirty)
+    XCTAssertEqual(p.cellDescription(105), game.cellDescription(105))
+    try p.apply(p.change("Edit source", ["src/game.rs": bytes + Data([10])]))
+    XCTAssertTrue(p.index.guides[0].mobs.isEmpty)
+    XCTAssertEqual(p.index.guides[0].portals.count, 1)
+    XCTAssertTrue(p.index.warnings.contains { $0.contains("Source changed") })
+    p.undo()
+    XCTAssertEqual(p.index.guides[0].mobs.count, 1)
+    XCTAssertEqual(p.index.guides[0].portals.count, 2)
+    XCTAssertTrue(p.index.warnings.isEmpty)
+    XCTAssertFalse(p.dirty)
+    for invalid in [
+      json.replacingOccurrences(of: "[4,5]", with: "[20,5]"),
+      json.replacingOccurrences(of: "47,41,2", with: "47,41,\(Int.max)"),
+      json.replacingOccurrences(of: bytes.fingerprint, with: "stale"),
+      json.replacingOccurrences(of: "\"destination\":1", with: "\"destination\":100"),
+      "{", String(repeating: " ", count: 65537),
+    ] {
+      try Data(invalid.utf8).write(to: url)
+      let reopened = try Project(root: root)
+      XCTAssertEqual(reopened.files, game.files)
+      XCTAssertTrue(reopened.index.warnings.contains { $0.contains(GuideFile.path) })
+      XCTAssertEqual(reopened.index.guides[0].portals.count, 1)
+      XCTAssertTrue(reopened.index.guides[0].mobs.isEmpty)
+    }
   }
 }

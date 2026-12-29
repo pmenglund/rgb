@@ -134,7 +134,7 @@ struct LibraryNavigation {
     }
   }
   var brush = 0
-  var starts = true, patrols = true, links = true
+  var starts = true, patrols = true, portals = true, links = true
   var focusField: String?
   struct Preferences: Codable {
     var closed, expanded: Set<String>
@@ -188,6 +188,7 @@ struct LibraryIndex {
   var pictures = [String: SingleSprite]()
   var handlers = [String: SourceLink]()
   var counts = [String: Int]()
+  var guides = [RoomGuides]()
   var warnings = [String]()
   var org = LibrarySettings()
   var protected = false
@@ -253,6 +254,21 @@ struct LibraryIndex {
             id: "instance:" + id, group: "Rooms", name: label, icon: "mappin", parent: roomKey,
             terms: "Instance " + d.kind, artIndex: artBySprite[d.sprite]))
       }
+    }
+    // Rebuild guides with each library revision, including room reorders and undo.
+    let roomSizes = sizes
+    func bounds(_ level: Level) -> (Int, Int) {
+      let size = roomSizes[level.id ?? -1] ?? level.mapSize
+      return (size.width, size.height)
+    }
+    guides = w.rooms.enumerated().map { i, level in
+      let (width, height) = bounds(level)
+      return RoomGuides(level, room: i, world: w, width: width, height: height)
+    }
+    do {
+      try p.guideFile?.get().apply(to: &guides, world: w, files: p.files, bounds: bounds)
+    } catch {
+      warnings.append("Skipped \(GuideFile.path). " + error.localizedDescription)
     }
     for d in w.definitions ?? [] {
       let n = d.kind == "player" ? w.rooms.count : uses[d.id]?.count ?? 0

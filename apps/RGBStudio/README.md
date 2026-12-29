@@ -17,6 +17,7 @@ Choose **New Game From Template → Objects**. Select the **Items** folder under
 Click the Intake cell and set the message to `BACKUP CELL`. Choose **Edit Object**, change the default to `CELL FOUND` and review the affected placements. **Reset Field** restores inheritance. **Apply to Object** promotes the selected exception. **Make Unique** creates independent defaults while sharing artwork and Rust. Save with ⌘S. In play, stand on a cell and press A. Move east to the door and press A to enter the other room. Cells granting the same lamp share progress. Choose a different Grant mask for independent rewards.
 
 * **Navigate** with the five disclosure headers. Search also finds hidden entries. Drag items into a folder in the same section or use **Move to…**. Removing a folder keeps its contents. Labels and room layout are saved to `.rgb-studio/settings.json`. Disclosure state stays on this Mac.
+* **Mobs** shades the places an enemy can reach with amber stripes. In **Place**, dots mark valid sentry starts with two free tiles to the right. **Portals** marks exit tiles in cyan. Hover over a tile or use the arrow keys to see the destination and how to enter. These guides are independent of **Collision** and **Starts**.
 * **World** shows doors, starts and occupancy. Drag the background to pan. Drag a card to arrange the world. Use **Connections** to select a door and **Change Destination** to change where it leads. **Variables** traces each lamp to its readers and writers. Pick a lamp in Pocket after tracing a frame to see observed changes.
 * **Rooms → + → New Room…** starts at 20 × 18 tiles. Enter 3–32 tiles per side, including the outside walls. Smaller rooms use solid padding. The camera follows the player on each axis that exceeds one screen. Maps and dialogue share a 16 KiB bank. The first scrolling room in an unmodified older Objects game also updates its starter code, display library and compiler in the same undo step. Custom runtimes need their own camera support.
 * **Sprites → + → New Sprite…** opens a blank drawing with a 16 × 16 pixel default. Set each dimension in multiples of 8, up to 80 × 144 pixels and 40 tiles total. Save keeps the complete picture in `assets/studio-sprites.json`. **Export Sprite as PNG…** exports it at the chosen size. **Copy to Game Tiles…** lets you select 8 × 8 cells as a static tile, a pair of states or animation frames. Objects use those copies. Editing the original picture later leaves the game tiles unchanged.
@@ -110,3 +111,23 @@ python3 -B tools/studio/clean_profile.py "$PAIR" "$MAC_TOOLCHAIN_ARCHIVE"
 ```
 
 **Attended evaluation.** Run `python3 -B tools/studio/live.py "$PAIR"` to verify local prerequisites. Append `--check-login` to verify your local ChatGPT login and isolation without sending a prompt. Only in an authorized Codex test environment, append `--attended` to open the two examples in random order and a disposable Intake project. An author explicitly reviews and submits each request in the app. An independent scorer records only factual scores. The script checks the exact Intake diff and route.
+
+### Room guides for custom game code
+
+Studio follows placed sentries and doors automatically in Objects projects. If Rust code also controls roaming areas or exits, add a read-only `.rgb-studio/overlays.json` and reopen the game. For example, this room has a mob that can move in a rectangle and a narrow doorway leading to room 1.
+
+```json
+{
+  "version": 1,
+  "mobs": [
+    {"room": 0, "name": "Scout", "areas": [[24, 32, 48, 16]]}
+  ],
+  "portals": [
+    {"room": 0, "destination": 1, "rect": [72, 132, 16, 1], "arrival": [9, 2], "action": "Walk south"}
+  ]
+}
+```
+
+Use stable room IDs, independent of build order. Each rectangle gives left, top, width and height in **pixels**, counting from the room's upper left. Multiple rectangles form one mob's range. For walking exits mark the trigger, and for interaction exits mark the object to face. Studio highlights each touched tile and shows the exact trigger within it. Arrival coordinates use **tiles**. World links use these arrivals.
+
+Keep both arrays, using `[]` for an empty group. The optional `sources` object maps project source paths already loaded by Studio to lowercase SHA-256 hashes. Refresh the annotations and hashes after changing those files. Studio warns and skips the custom file if a hash changes, a room or coordinate is invalid, or the file exceeds 64 KiB. Built-in guides remain available. The file has no effect on game logic or collision.

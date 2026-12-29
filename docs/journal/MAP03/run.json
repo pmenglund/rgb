@@ -1,0 +1,73 @@
+{
+  "task": "MAP03",
+  "run": "20261229T040109Z-studio",
+  "agent": "Codex",
+  "branch": "task/MAP03-room-guides",
+  "baseline": "e34425429df439f075e0013977ab727ca95a030b",
+  "start": "2026-12-29T04:01:09+00:00",
+  "end": "2026-12-29T04:15:49+00:00",
+  "wall_seconds": 880,
+  "active_seconds": null,
+  "tokens": null,
+  "interventions": [],
+  "environment": {
+    "os": "macOS 27.3.1 arm64",
+    "xcode": "27.3",
+    "swift": "6.4.4",
+    "rustc": "1.100.1"
+  },
+  "verification": {
+    "tests": {
+      "result": "Passed",
+      "passedTests": 35,
+      "failedTests": 0,
+      "skippedTests": 1,
+      "runtimeWarnings": 1
+    },
+    "render": {
+      "result": "Passed",
+      "passedTests": 1,
+      "failedTests": 0,
+      "skippedTests": 0,
+      "runtimeWarnings": 0
+    },
+    "images": {
+      "r-place.png": "4f1febafc92d01e14aff7e034d16310571b37c976311d3d677c87b57e22be78e",
+      "r-room.png": "1efcbd6eddbbbeec55192e2eec157e927084004256cdefe754048bf450475376"
+    },
+    "lint": true,
+    "diff": true,
+    "local_archive": "/private/tmp/rgb-map03-evidence",
+    "hosted_ci": null,
+    "final_focused": {
+      "result": "Passed",
+      "passedTests": 3,
+      "failedTests": 0,
+      "skippedTests": 0,
+      "runtimeWarnings": 0
+    },
+    "review_qa": "No blockers. Added the suggested in-memory source edit and undo test.",
+    "launch": "Verified editor-sized project window on a disposable copy",
+    "signature": "Ad hoc executable. No bundle resource seal, matching local build script."
+  },
+  "installation": {
+    "previous": "961ca24ad0e4b78964a2a02b1ec77dc0be0ec590fbeae23958a1a10ea37f7e92",
+    "sha256": "30aad80350942ef9b79570f9e71174a7106920da7cc910a924995b80630778d6",
+    "peer": "f15a439ee4c4aadc8a4b6cc25fc4ade7dfdce6cac21e936ac313e87c1b5e6a73",
+    "files_checked": 39
+  },
+  "annotations": {
+    "sha256": "76056c98d8bccaa3f2c6c3b96f81f1bcf50ae94f63a360c49f48526d5d906a1c",
+    "sources": {
+      "src/game.rs": "c97fd7cfd47566b4f2b979c04926d1d75dacacad91b8ba83ba0498f26652a88f",
+      "src/combat.rs": "4558a9d92e6173ac4c1e4cf2969288ce9a6e0f1755a30966b8fca6a07de790e1"
+    },
+    "portals": 8,
+    "dogs": 2,
+    "tested_pixels": 92160
+  },
+  "attempts": [
+    "First Street capture showed an internal seam between contiguous rectangles. Normalized their paths and verified a fresh capture.",
+    "Full resource validation unavailable on local unsigned bundles. Checked standalone executable signatures, installed hashes, peers and window launches."
+  ]
+}
