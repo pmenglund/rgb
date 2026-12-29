@@ -124,7 +124,10 @@ extension StudioApp {
           designProgress = nil
         }
         root = try await Task.detached {
-          if game.template == .objects { try Tools.requireObjects(cli) }
+          if game.template == .objects {
+            try Tools.requireObjects(cli)
+            try Tools.requireAudio(cli)
+          }
           return try design.create(
             in: parent, settings: game, includeIntent: includeIntent, command: handle
           ) { args in

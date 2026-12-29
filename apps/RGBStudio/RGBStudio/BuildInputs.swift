@@ -29,7 +29,9 @@ struct BuildInputs {
           continue
         }
         let relative = path.isEmpty ? item : path + "/" + item
-        if ["assets/cells.bin", "assets/objects.bin", "assets/tiles.bin"].contains(relative) {
+        if ["assets/cells.bin", "assets/objects.bin", "assets/audio.bin", "assets/tiles.bin"]
+          .contains(relative)
+        {
           continue
         }
         var st = stat()

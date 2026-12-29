@@ -30,7 +30,11 @@ fn copy_inputs(path: &Path, dest: &Path, remaining: &mut usize) -> Result<()> {
     Ok(())
 }
 
-fn run(assets: rgb_rom::studio::Assets, requests: &[u8]) -> Result<(bool, String, String)> {
+fn run(
+    assets: rgb_rom::studio::Assets,
+    requests: &[u8],
+    audio: Option<&rgb_rom::audio::Compiled>,
+) -> Result<(bool, String, String)> {
     let temp = tempfile::tempdir()?;
     let base = temp.path();
     let mut remaining = 64 * 1024 * 1024;
@@ -43,6 +47,9 @@ fn run(assets: rgb_rom::studio::Assets, requests: &[u8]) -> Result<(bool, String
     fs::write(dir.join("cells.bin"), assets.cells)?;
     fs::write(dir.join("objects.bin"), assets.objects)?;
     fs::write(dir.join("tiles.bin"), assets.tiles)?;
+    if let Some(a) = audio {
+        fs::write(dir.join("audio.bin"), &a.bytes)?;
+    }
     let host = base.join("host");
     fs::create_dir(&host)?;
     macro_rules! embed {
@@ -59,20 +66,45 @@ fn run(assets: rgb_rom::studio::Assets, requests: &[u8]) -> Result<(bool, String
     embed!("Cargo.toml");
     embed!("Cargo.lock");
     fs::write(host.join("requests.bin"), requests)?;
+    let harness =
+        include_str!("../../../examples/pressure-plate-rom/templates/relay-rules/host/quest.rs");
+    let source = if audio.is_some() {
+        let step = "game.step(&mut screen, &mut file);";
+        ensure!(
+            harness.matches(step).count() == 2,
+            "unexpected rules harness"
+        );
+        ensure!(
+            harness.matches("struct Port {").count() == 1,
+            "unexpected rules port"
+        );
+        harness
+            .replace(
+                "struct Port {",
+                "struct Port { audio: RefCell<Option<rgb_game::audio::Player>>,",
+            )
+            .replace(
+                step,
+                &format!("let from = game.id; {step} observe_audio(&port, from, &game);"),
+            )
+    } else {
+        harness.to_owned()
+    };
     fs::write(
         host.join("quest.rs"),
-        concat!(
-            include_str!(
-                "../../../examples/pressure-plate-rom/templates/relay-rules/host/quest.rs"
-            ),
-            "\n",
-            include_str!("rules/observe.rs")
-        ),
+        source + "\n" + include_str!("rules/observe.rs"),
     )?;
     let (ok, out, err) = common::capture(
         Command::new("cargo")
             .current_dir(host)
-            .env_remove("RUSTFLAGS")
+            .env(
+                "RUSTFLAGS",
+                if audio.is_some() {
+                    "--cfg studio_audio"
+                } else {
+                    ""
+                },
+            )
             .env_remove("CARGO_ENCODED_RUSTFLAGS")
             .env_remove("CARGO_BUILD_TARGET")
             .env_remove("CARGO_TARGET_DIR")
@@ -185,6 +217,20 @@ pub fn check(json: bool) -> Result<bool> {
     let src = common::read("assets/studio.json", 1048576)?;
     let world = common::parse(&src)?;
     let assets = rgb_rom::studio::compile(&src).map_err(|e| anyhow::anyhow!("{e}"))?;
+    let audio = if Path::new("src/soundtrack.rs").try_exists()? {
+        let doc = common::read("assets/audio.json", 1048576)?;
+        Some(
+            rgb_rom::audio::compile(
+                &world,
+                &doc,
+                16384 - assets.cells.len() - assets.objects.len(),
+                &[],
+            )
+            .map_err(|e| anyhow::anyhow!("{e}"))?,
+        )
+    } else {
+        None
+    };
     let world = if world["version"] == 3 {
         rgb_rom::objects::view(&world).map_err(|e| anyhow::anyhow!("{e}"))?
     } else {
@@ -198,9 +244,9 @@ pub fn check(json: bool) -> Result<bool> {
         .count();
     ensure!(doors > 0, "no doors to check in assets/studio.json");
     let mut cases = expectations::load(rooms).context(expectations::FILE)?;
-    let (ok, out, err) = run(assets, &expectations::requests(&cases))?;
+    let (ok, out, err) = run(assets, &expectations::requests(&cases), audio.as_ref())?;
     let rules = Path::new("src/rules.rs").is_file();
-    let report = if ok {
+    let mut report = if ok {
         let mut counts = out.lines().filter_map(|l| l.strip_prefix("RGB_DOORS "));
         ensure!(
             counts.next() == Some(doors.to_string().as_str()) && counts.next().is_none(),
@@ -227,6 +273,33 @@ pub fn check(json: bool) -> Result<bool> {
     } else {
         bail!("Could not test door rules. Check the relay sources and host compiler.\n{err}\n{out}")
     };
+    if let Some(a) = audio {
+        let mut events = Vec::new();
+        for line in out.lines().filter_map(|l| l.strip_prefix("RGB_AUDIO ")) {
+            let [from, event, to, track, effect, update, channels, tick, object, arrival, departure]: [u16; 11] =
+                serde_json::from_str(line)?;
+            let source = rooms.get(usize::from(from)).context("bad source")?;
+            let slot = usize::from(event.checked_sub(2).context("bad event")? / 2);
+            let mut requests = Vec::new();
+            let mut accepted = false;
+            for (origin, id) in [
+                ("object", object),
+                ("arrival", arrival),
+                ("departure", departure),
+            ] {
+                if id == 0 {
+                    continue;
+                }
+                let played = !accepted && id == effect;
+                accepted |= played;
+                requests.push(json!({"source":origin,"effect":id,"accepted":played}));
+            }
+            events.push(json!({"from":source["id"],"instance":source["objects"][slot]["id"],"requests":requests,
+              "event":if event%2==0 {"success"}else{"locked"},"to":rooms.get(usize::from(to)).context("bad destination")?["id"],
+              "track":track,"effect":effect,"update":update,"channel_mask":channels,"tick":tick}));
+        }
+        report["audio"] = json!({"events":events,"assets":a.report["assets"]});
+    }
     if json {
         println!("{report}");
     } else {

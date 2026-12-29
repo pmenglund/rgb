@@ -10,6 +10,13 @@ import SwiftUI
       "This RGB command does not confirm Objects support. Use Game → Configure Tools to select Tools/bin/rgb from this Studio installation."
     )
   }
+  nonisolated static func requireAudio(_ cli: URL) throws {
+    let response = try? Run.execute(cli, ["studio-audio-version"], limit: 64, timeout: 8)
+    try ensureStudio(
+      response == Data("1\n".utf8),
+      "This RGB command lacks Studio audio v1. Select the matching RGB tools in Game → Configure Tools."
+    )
+  }
   static func locate() throws -> URL {
     let home = FileManager.default.homeDirectoryForCurrentUser
     let defaultCLI = home.appendingPathComponent(".local/bin/rgb")
@@ -48,8 +55,11 @@ extension Project {
     try verifyDisk()
   }
 
-  func command(_ args: [String], setup: Bool = false, saveFirst: Bool = false) {
+  func command(
+    _ args: [String], setup: Bool = false, saveFirst: Bool = false, using configuredCLI: URL? = nil
+  ) {
     guard !busy else { return }
+    audition.stop()
     handle {
       if !setup {
         try ensureStudio(
@@ -75,7 +85,7 @@ extension Project {
         }
       }
       if args == RuleReport.arguments { ruleResult = nil }
-      let cli = try Tools.locate()
+      let cli = try configuredCLI ?? Tools.locate()
       let receipt = try setup ? nil : BuildInputs(root)
       try ensureStudio(
         setup
@@ -91,6 +101,7 @@ extension Project {
       let handle = CommandHandle()
       runningCommand = handle
       let needsObjects = linked && !setup
+      let needsAudio = files[audioFile] != nil && !setup
       let submitted = revision
       busy = true
       status = "Running rgb " + args.joined(separator: " ") + "…"
@@ -109,6 +120,7 @@ extension Project {
         do {
           let result = try await Task.detached {
             if needsObjects { try Tools.requireObjects(cli) }
+            if needsAudio { try Tools.requireAudio(cli) }
             if let dir, let receipt { try receipt.stage(in: dir) }
             let output = try Run.execute(
               cli, args, directory: dir, limit: 2_097_152, timeout: 600,
@@ -198,7 +210,10 @@ extension StudioApp: NSMenuDelegate {
       Task {
         do {
           _ = try await Task.detached {
-            if template == "objects" { try Tools.requireObjects(cli) }
+            if template == "objects" {
+              try Tools.requireObjects(cli)
+              try Tools.requireAudio(cli)
+            }
             return try Run.execute(
               cli, ["new", "--template", template, url.path], showErrors: true)
           }.value

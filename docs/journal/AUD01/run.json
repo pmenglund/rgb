@@ -1,0 +1,350 @@
+{
+  "task_id": "AUD01",
+  "phases": [
+    "AUD01",
+    "AUD02",
+    "AUD03",
+    "AUD04",
+    "AUD05",
+    "AUD06"
+  ],
+  "run_id": "AUD01-20261229T071147Z",
+  "agent": "Codex",
+  "model": null,
+  "start_utc": "2026-12-29T07:11:47Z",
+  "end_utc": "2026-12-29T08:06:53Z",
+  "elapsed_seconds": 3306,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "tokens": null,
+  "usage_source": null,
+  "baseline": "c663c784a770bb22c3c9b4738a9dbdf646fe7f97",
+  "branch": "task/AUD01-studio-audio",
+  "result_commit": null,
+  "environment": {
+    "os": "macOS 27.3.1 arm64",
+    "xcode": "27.3 (27C47)",
+    "rustc": "1.100.1",
+    "cargo": "1.100.1",
+    "git": "2.54.0",
+    "target": "SM83 cached toolchain, legacy integrity receipt warning"
+  },
+  "goal": "Compose, bind, inspect and export sound and music in RGB Studio Objects games.",
+  "accepted_plan": {
+    "path": "docs/initiatives/rgb-studio/audio/PLAN.md",
+    "sha256": "9d051d601e0ec85e45f1cb81d59d836d4592db7cfd2edfd6bc4f22d4d0fcfe94",
+    "authority": "Owner accepted and requested all phases in this session."
+  },
+  "verification": {
+    "game_vm_emulator": {
+      "passed": 100,
+      "failed": 0,
+      "ignored": 1
+    },
+    "rom": {
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    "studio_rust": {
+      "passed": 16,
+      "failed": 0,
+      "ignored": 8
+    },
+    "native": {
+      "passed": 53,
+      "failed": 0,
+      "ignored": 0
+    },
+    "studio_bin_including_target": {
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "checks_passed": [
+    "format",
+    "clippy",
+    "diff-check",
+    "verify-studio",
+    "verify-pocket",
+    "verify-starter",
+    "Studio audio and adoption XCTest with explicit playback",
+    "Pocket XCTest",
+    "Release matched Mac build and launch",
+    "offline host package installation outside checkout",
+    "export",
+    "PyBoy comparison",
+    "legacy restore with explicit arrival sound",
+    "installed Objects scenarios with negative clock controls"
+  ],
+  "timing": {
+    "dot_rate": 4194304,
+    "nominal_tick_dots": 65536,
+    "production": {
+      "ticks": 420,
+      "max_interval_dots": 65552,
+      "peak": 11828,
+      "channels": 15,
+      "min_sp": 56505,
+      "max_isr_dots": 15716
+    },
+    "five_room": {
+      "ticks": 420,
+      "max_interval_dots": 65556,
+      "peak": 11814,
+      "channels": 15,
+      "min_sp": 56504,
+      "max_isr_dots": 15716
+    },
+    "probe_frames": 425,
+    "first_ticks_compared": 64
+  },
+  "fixtures": {
+    "source": "tools/studio/audio_fixture.py",
+    "routes": "tools/studio/scenarios.py",
+    "seed": null,
+    "rights": "Original deterministic register test pulses",
+    "production": {
+      "banks": [
+        {
+          "index": 1,
+          "used": 1152
+        },
+        {
+          "index": 2,
+          "used": 1379
+        }
+      ],
+      "rom": 12733,
+      "static_wram": 37,
+      "frames": 300,
+      "rom_sha256": "acc2e7d259577bba0abb52b9c0e30f98982160738e16baa6de3f19973b5618eb",
+      "mode": "preview",
+      "route": "idle",
+      "sample": {
+        "stretched": 0,
+        "longest": 70224,
+        "sampled_min_sp": 56563
+      }
+    },
+    "two_cells": {
+      "banks": [
+        {
+          "index": 1,
+          "used": 1152
+        },
+        {
+          "index": 2,
+          "used": 1636
+        }
+      ],
+      "rom": 14478,
+      "static_wram": 92,
+      "audio": {
+        "peak": 17606,
+        "active_frames": 905,
+        "channel_mask": 15
+      },
+      "frames": 905,
+      "missed": 78,
+      "rom_sha256": "88a9eabb16bbc060b5eb1fc3cd868354c7b372cdf74611161455c9d6c6b0ecb8",
+      "mode": "inspection",
+      "route": "ea2e3ba7f9f7acc335c06237849561b08d1ea5130630933dd18c2e522790ba2a",
+      "sample": {
+        "stretched": 6,
+        "longest": 970644,
+        "sampled_min_sp": 56502
+      }
+    },
+    "scroll": {
+      "banks": [
+        {
+          "index": 1,
+          "used": 1152
+        },
+        {
+          "index": 2,
+          "used": 4052
+        }
+      ],
+      "rom": 14809,
+      "static_wram": 92,
+      "audio": {
+        "peak": 12162,
+        "active_frames": 1187,
+        "channel_mask": 15
+      },
+      "frames": 1187,
+      "missed": 141,
+      "rom_sha256": "160bf44d8fa6a6f56c404a2e137e36cb175fd94dcfd9dca1100197460dad30bc",
+      "mode": "inspection",
+      "route": "27a4920aa51ecc54b866ee0e460d54dce7e3c612086e7a053957d176011b46de",
+      "sample": {
+        "stretched": 6,
+        "longest": 2253488,
+        "sampled_min_sp": 56498
+      }
+    },
+    "scroll_legacy": {
+      "banks": [
+        {
+          "index": 1,
+          "used": 1152
+        },
+        {
+          "index": 2,
+          "used": 3290
+        }
+      ],
+      "rom": 11219,
+      "static_wram": 40,
+      "frames": 1187,
+      "missed": 137,
+      "rom_sha256": "34d1419e8a0ee664b6f59118c5793039b70e11448176fe35d7ec2df6852e2324",
+      "mode": "inspection",
+      "route": "27a4920aa51ecc54b866ee0e460d54dce7e3c612086e7a053957d176011b46de",
+      "sample": {
+        "stretched": 6,
+        "longest": 2177644,
+        "sampled_min_sp": 56584
+      }
+    }
+  },
+  "host_rules": {
+    "version": 1,
+    "passed": true,
+    "doors": 2,
+    "checks": 1024,
+    "message": "PASS \u00b7 2 doors \u00b7 256 lamp states \u00b7 authored and cleared masks \u00b7 1024 checks",
+    "audio": {
+      "events": [
+        {
+          "from": 0,
+          "instance": "exit0",
+          "requests": [
+            {
+              "source": "object",
+              "effect": 185,
+              "accepted": true
+            }
+          ],
+          "event": "success",
+          "to": 1,
+          "track": 249,
+          "effect": 185,
+          "update": 1,
+          "channel_mask": 2,
+          "tick": 0
+        },
+        {
+          "from": 1,
+          "instance": "exit1",
+          "requests": [
+            {
+              "source": "object",
+              "effect": 185,
+              "accepted": true
+            }
+          ],
+          "event": "success",
+          "to": 0,
+          "track": 249,
+          "effect": 185,
+          "update": 1,
+          "channel_mask": 2,
+          "tick": 0
+        }
+      ],
+      "assets": {
+        "confirm": {
+          "offset": 185,
+          "bytes": 11,
+          "ticks": 20,
+          "channels": 2
+        },
+        "denied": {
+          "offset": 196,
+          "bytes": 11,
+          "ticks": 20,
+          "channels": 2
+        },
+        "hit": {
+          "offset": 207,
+          "bytes": 11,
+          "ticks": 27,
+          "channels": 2
+        },
+        "test": {
+          "offset": 249,
+          "bytes": 279,
+          "ticks": 256,
+          "channels": 15
+        }
+      }
+    }
+  },
+  "wave_noise": [
+    {
+      "from": 0,
+      "instance": "exit0",
+      "requests": [
+        {
+          "source": "object",
+          "effect": 201,
+          "accepted": true
+        }
+      ],
+      "event": "success",
+      "to": 1,
+      "track": 0,
+      "effect": 201,
+      "update": 1,
+      "channel_mask": 4,
+      "tick": 0
+    },
+    {
+      "from": 1,
+      "instance": "exit1",
+      "requests": [
+        {
+          "source": "object",
+          "effect": 212,
+          "accepted": true
+        }
+      ],
+      "event": "success",
+      "to": 0,
+      "track": 0,
+      "effect": 212,
+      "update": 1,
+      "channel_mask": 8,
+      "tick": 0
+    }
+  ],
+  "screenshots_sha256": {
+    "instance.png": "ad3ccc638d8b6e132f7ca05adbec773f3d02319e5f76319f77fb6d5b47827f5c",
+    "room.png": "5dd1f1ee759936d1a3a9929928c6787ca4c9ea1fc3d536b6a3a1e9d097f15302",
+    "song.png": "f560c7aa4aea6d796b988d3482e62df1dade75639b48b58e74035d836cfd55f9",
+    "sound.png": "aeb4bc39471bedff69ed19023bbec78919a9faadcbce1faaf44f9bece8d9164f"
+  },
+  "local_build_sha256": {
+    "Release/RGBStudio.app/Contents/MacOS/RGBStudio": "5b48b59512554ec1512f5a06f069d3ec81de62dd137a803764f0e84db6e04c6a",
+    "Release/RGBPocket.app/Contents/MacOS/RGBPocket": "e0aa57b4451f987cbd23d96dc34be7e07024676c1b9a2f5c5d4b70bd2fc93e26",
+    "Release/Tools/bin/rgb": "1941924d71fb536358da81e1e73d8d729d1115e660de5edb8568bf2b7d20a3ef",
+    "host4/rgb-aarch64-apple-darwin.tar.gz": "90425c8f64e58b52fcf97aa524c38f30f58ad010ab17137115ec261e6fe4cb0c",
+    "legacy/target/cartridge/legacy.gb": "cef3bfd8506b36e52cf76fdd40deacb3c9abdf792ace58bcdb45030347d50f3e"
+  },
+  "review": {
+    "architecture": "rechecked, no actionable findings",
+    "ux": "rechecked, no remaining reported issues",
+    "qa": "rechecked, no blockers",
+    "integration_approval": null
+  },
+  "limitations": [
+    "No remote CI, publication or hardware run",
+    "No subjective listening, device-interruption or full manual UI traversal",
+    "Observed budgets are fixture samples"
+  ],
+  "human_interventions": []
+}

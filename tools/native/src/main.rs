@@ -151,10 +151,13 @@ enum Task {
     Launch(launch::Launch),
     #[command(hide = true)]
     StudioWorldVersion,
+    #[command(hide = true)]
+    StudioAudioVersion,
 }
 fn execute(task: Task) -> Result<bool> {
     let root = common::root()?;
     match task {
+        Task::StudioAudioVersion => println!("1"),
         Task::StudioWorldVersion => println!("3"),
         Task::Setup {
             offline,

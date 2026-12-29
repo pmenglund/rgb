@@ -125,6 +125,53 @@ impl Sweep {
     }
 }
 
+/// Offline Studio audition using the same oscillator clock and PCM mixer as a DMG.
+pub struct AudioPreview(Apu);
+
+impl Default for AudioPreview {
+    fn default() -> Self {
+        Self(Apu::new(false))
+    }
+}
+impl AudioPreview {
+    pub fn write(&mut self, address: u16, value: u8) {
+        self.0.write(address, value)
+    }
+    /// Reconstruct oscillator, envelope and DC filter state without queuing
+    /// PCM. Jump between mixer deadlines on the same four-dot grid as tick().
+    pub fn seek_tick(&mut self) {
+        let apu = &mut self.0;
+        for _ in 0..8 {
+            let mut remaining = 8192;
+            while remaining > 0 {
+                let dots = remaining.min(4 * (CLOCK - apu.phase).div_ceil(4 * AUDIO_HZ));
+                remaining -= dots;
+                apu.oscillator_dots += dots;
+                if apu.oscillator_dots >= apu.next_edge {
+                    apu.advance_oscillators();
+                }
+                apu.phase += dots * AUDIO_HZ;
+                if apu.phase >= CLOCK {
+                    apu.phase -= CLOCK;
+                    apu.mix();
+                }
+            }
+            apu.sequence();
+        }
+    }
+    /// Exactly one 64 Hz music tick at 48 kHz, interleaved stereo.
+    pub fn render_tick(&mut self, samples: &mut [i16; 1500]) {
+        for _ in 0..8 {
+            for _ in 0..2048 {
+                self.0.tick(4)
+            }
+            self.0.sequence();
+        }
+        let n = self.0.drain(samples);
+        debug_assert_eq!(n, samples.len());
+    }
+}
+
 pub(crate) struct Apu {
     cgb: bool,
     on: bool,

@@ -285,12 +285,23 @@ fn play(
     let mut last = gb.cycles();
     let mut missed = 0;
     let mut budget = rgb_studio::Budget::default();
+    // Fixed storage, even on maximum-length scenarios. Drain once per
+    // frame so activity is measured without accumulating a recording.
+    gb.discard_audio();
+    let mut pcm = [0i16; 2048];
+    let mut peak = 0;
+    let mut audible = 0;
+    let mut voices = 0;
     for (i, s) in steps.iter().enumerate() {
         let mask = buttons(s)?;
         for _ in 0..s["frames"].as_u64().unwrap() {
             let count = gb.frames();
             tick(&mut gb, mask)?;
-            gb.discard_audio();
+            let n = gb.drain_audio(&mut pcm);
+            let level = pcm[..n].iter().map(|s| s.unsigned_abs()).max().unwrap_or(0);
+            peak = peak.max(level);
+            audible += u32::from(level != 0);
+            voices |= gb.peek(0xff26) & 15;
             if gb.frames() == count {
                 missed += 1;
             } else {
@@ -351,6 +362,9 @@ fn play(
     if gb.cycles() > last {
         // Include a trailing LCD-off interval even if the script stops mid-load.
         budget.sample(&gb, gb.cycles() - last);
+    }
+    if layout.fields.iter().any(|(key, _, _)| key == "audio_tick") {
+        report["audio"] = json!({"peak":peak,"active_frames":audible,"channel_mask":voices});
     }
     report["sample"] = budget.report();
     report["frames"] = (frame - start).into();

@@ -41,12 +41,16 @@ enum Section: String, CaseIterable, Identifiable {
   private(set) var metasprite: Metasprite?
   @Published var files: [String: Data] = [:] {
     didSet {
+      if files[audioFile] != oldValue[audioFile] { audition.stop() }
       if files[metaFile] != oldValue[metaFile] {
         metasprite = files[metaFile].flatMap { try? Metasprite.read($0) }
       }
     }
   }
   @Published var nav = LibraryNavigation()
+  let audition = Audition()
+  var audioCache: (Data, AudioBook)?
+  var reportCache: (Data, Data, AudioReport)?
   var cachedIndex: (UInt64, LibraryIndex)?
   @Published var tile = 2
   @Published var room = 0
@@ -86,6 +90,7 @@ enum Section: String, CaseIterable, Identifiable {
   var buildFolder: URL?
   var launches = [UUID: String]()
   func purgeLaunches() {
+    audition.stop()
     for id in launches.keys {
       for folder in ["Runs", "Live"] {
         try? FileManager.default.removeItem(
@@ -122,6 +127,7 @@ enum Section: String, CaseIterable, Identifiable {
   var rust: [String] {
     files.keys.filter {
       $0.hasSuffix(".rs") && $0 != ScrollingSupport.compiler && $0 != ScrollingSupport.sdk
+        && !$0.hasSuffix("/src/audio.rs")
     }.sorted()
   }
   var mapFile: String { files[worldFile] == nil ? roomFile : worldFile }
@@ -149,7 +155,7 @@ enum Section: String, CaseIterable, Identifiable {
       ? []
       : [
         roomFile, worldFile, playerFile, artFile, settingsFile, guardFile, collisionFile, rulesFile,
-        interactionFile,
+        interactionFile, audioFile, "src/soundtrack.rs",
       ]
     if !inspection,
       FileManager.default.fileExists(atPath: root.appendingPathComponent("assets/world.json").path),
@@ -179,6 +185,22 @@ enum Section: String, CaseIterable, Identifiable {
       (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["version"] as? Int == 3
     {
       let opened = try World.read(data)
+      if original["src/soundtrack.rs"] != nil || original[audioFile] != nil {
+        guard let book = original[audioFile]?.bytes, original["src/soundtrack.rs"] != nil else {
+          throw StudioError("Missing audio source or player. Restore the matching Objects project.")
+        }
+        // Check capabilities as data. Opening a project never runs its code.
+        for key in ["tools/rom/src/audio.rs", "crates/rgb-game/src/audio.rs"] {
+          let source = try SourceFile.read(key, in: root)
+          try ensureStudio(
+            String(decoding: source.bytes, as: UTF8.self)
+              .contains("pub const STUDIO_AUDIO_VERSION: u8 = 1;"),
+            "Incompatible audio tools in \(key). Restore the matching compiler and SDK.")
+          original[key] = source
+        }
+        reportCache = (data, book, try AudioPipe.check(data, book))
+        audioCache = (book, try JSONDecoder().decode(AudioBook.self, from: book))
+      }
       for name in [ScrollingSupport.compiler, ScrollingSupport.sdk] {
         if let input = try? SourceFile.read(name, in: root) { original[name] = input }
       }

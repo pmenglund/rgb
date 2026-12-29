@@ -1,5 +1,6 @@
 //! JSON and PNG pipe for the standalone source installation.
 // SPDX-License-Identifier: MIT
+pub mod audio;
 mod author;
 mod library;
 use std::{
@@ -22,6 +23,7 @@ fn debug(path: &Path, recording: bool) -> Result<()> {
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     match args.as_slice() {
+        [cmd] if cmd == "audio" => audio::run(),
         [cmd] if cmd == "author" => author::run(),
         [cmd, rom] if cmd == "debug" || cmd == "record" => debug(Path::new(rom), cmd == "record"),
         [cmd, rom, frames] if cmd == "stats" => {

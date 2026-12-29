@@ -59,6 +59,7 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
         "tools/rom/src/assets.rs",
         "tools/rom/src/studio.rs",
         "tools/rom/src/objects.rs",
+        "tools/rom/src/audio.rs",
         "tools/rom/src/identity.rs",
         "tools/rom/src/bin/inspect.rs",
         "tools/rgb_screen.py",
@@ -111,7 +112,11 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
                 let variant = if use_rules { "relay-rules" } else { "relay" };
                 let source = game.join("templates").join(variant);
                 fs::copy(
-                    source.join("src/interaction.rs"),
+                    if objects {
+                        source.with_file_name("objects").join("src/interaction.rs")
+                    } else {
+                        source.join("src/interaction.rs")
+                    },
                     dest.join("src/interaction.rs"),
                 )?;
                 if objects {
@@ -238,6 +243,7 @@ fn adventure(root: &Path, dest: &Path, template: &str, objects: bool) -> io::Res
         "crates/rgb-game/src/camera.rs",
         "crates/rgb-game/src/metasprite.rs",
         "crates/rgb-game/src/rules.rs",
+        "crates/rgb-game/src/audio.rs",
     ] {
         fs::copy(root.join(file), dest.join(file))?;
     }
@@ -269,8 +275,15 @@ fn adventure(root: &Path, dest: &Path, template: &str, objects: bool) -> io::Res
         "src/inspect_fields.rs",
         "tests/smoke.json",
     ] {
-        let source = if objects && matches!(file, "README.md" | "tests/smoke.json" | "src/game.rs")
-        {
+        let source = if objects
+            && matches!(
+                file,
+                "README.md"
+                    | "tests/smoke.json"
+                    | "src/game.rs"
+                    | "src/lib.rs"
+                    | "src/inspect_fields.rs"
+            ) {
             src.with_file_name("objects")
         } else if matches!(template, "guards" | "layers") && file == "src/lib.rs" {
             src.with_file_name("relay")
@@ -287,6 +300,9 @@ fn adventure(root: &Path, dest: &Path, template: &str, objects: bool) -> io::Res
     }
     let files: &[&str] = if objects {
         let library = src.with_file_name("objects");
+        for path in ["assets/audio.json", "src/soundtrack.rs"] {
+            fs::copy(library.join(path), dest.join(path))?;
+        }
         fs::create_dir(dest.join(".rgb-studio"))?;
         fs::copy(
             library.join("settings.json"),

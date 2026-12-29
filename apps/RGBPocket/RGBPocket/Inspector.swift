@@ -261,6 +261,25 @@ struct InspectorView: View {
               }
             }
           }.disabled(model.busy)
+          if let tick = frame.state.field("game.audio_tick")?.value {
+            let state = frame.state
+            let event = state.field("game.audio_event")?.value ?? 0
+            let source = state.field("game.audio_source")?.value ?? 0
+            let requests = state.field("game.audio_requests")?.value ?? 0
+            let winner = state.field("game.audio_effect")?.value ?? 0
+            let count = requests.nonzeroBitCount - (winner == 0 ? 0 : 1)
+            let branch =
+              event < 2
+              ? "Entry" : "Slot \((event-2)/2) · " + (event % 2 == 0 ? "Success or hit" : "Locked")
+            VStack(alignment: .leading) {
+              Text("Last audio event · tick \(tick)").bold()
+              Text("Room index \(source) · " + branch)
+              Text(
+                "Track \(state.field("game.audio_track")?.value ?? 0) · Effect \(winner) · \(count) suppressed"
+              )
+              Text("Open in Studio to see the matching assets and sources.")
+            }.font(.caption).frame(maxWidth: .infinity, alignment: .leading)
+          }
           if let target = model.item {
             Text(target.summary(frame.state)).font(.headline).textSelection(.enabled)
             ForEach(target.links, id: \.self) { link in

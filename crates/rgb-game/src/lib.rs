@@ -8,6 +8,7 @@ mod camera;
 mod metasprite;
 pub use camera::{Camera, World, WorldPoint};
 pub use metasprite::{Hitbox, Metasprite};
+pub mod audio;
 pub mod rules;
 
 use rgb_hal::{FrameIo, VideoAddress, VideoWrite};

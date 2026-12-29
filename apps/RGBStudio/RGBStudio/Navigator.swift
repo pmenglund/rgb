@@ -21,72 +21,95 @@ struct LibraryWorkspace: View {
           Slider(value: $p.zoom, in: 0.35...2.5).frame(width: 90).accessibilityLabel("Zoom")
         }.padding(.horizontal, 10)
         Divider()
-        switch p.section {
-        case .room:
-          switch p.nav.mode {
-          case .room: LinkedRoom(p: p)
-          case .world: WorldCanvas(p: p)
-          case .dialogue: DialogueReview(p: p)
-          case .editor:
-            ScrollView { ObjectInspector(p: p).padding().frame(maxWidth: 490, alignment: .leading) }
+        if let e = p.selection, e.audioAsset, p.section == .room {
+          AudioWorkspace(p: p, entry: e).id(e.id)
+        } else {
+          switch p.section {
+          case .room:
+            switch p.nav.mode {
+            case .room: LinkedRoom(p: p)
+            case .world: WorldCanvas(p: p)
+            case .dialogue: DialogueReview(p: p)
+            case .editor:
+              ScrollView {
+                ObjectInspector(p: p).padding().frame(maxWidth: 490, alignment: .leading)
+              }
+            }
+          case .art: SpriteWorkspace(p: p)
+          case .code: SourceView(project: p)
+          case .budget: BudgetView(p: p)
           }
-        case .art: SpriteWorkspace(p: p)
-        case .code: SourceView(project: p)
-        case .budget: BudgetView(p: p)
         }
       }.padding(.vertical, 8).frame(minWidth: 410, maxWidth: .infinity, maxHeight: .infinity)
-      ScrollView {
-        VStack(alignment: .leading, spacing: 12) {
-          if p.canTestRules { RuleChecks(project: p) }
-          if let pin = p.nav.pinned, let e = p.index.entries[pin] {
-            GroupBox {
-              HStack {
-                Button(e.name) { p.reveal(pin) }.buttonStyle(.link)
-                Spacer()
-                Button("Unpin") { p.nav.pinned = nil }
-              }
-              if let a = p.index.placements[e.key]?.actor {
-                Text(
-                  "\(a.x), \(a.y) · \(a.text ?? "") · \(a.interval.map{String($0)+" ticks"} ?? RuleFields.lamps(a.give ?? 0))"
-                )
-              }
-            } label: {
-              Label("Pinned", systemImage: "pin")
+      ScrollViewReader { audioScroll in
+        ScrollView {
+          VStack(alignment: .leading, spacing: 12) {
+            if p.canAdoptAudio {
+              Button("Enable Audio in a Copy…") { p.offerConversion() }.disabled(p.dirty || p.busy)
             }
-          }
-          if p.section == .budget {
-            Label("Cartridge", systemImage: "memorychip").font(.headline)
-            Text(p.name).bold()
-            if let report = CartridgeReport.read(p.measurement) {
-              Text(report.context)
-            } else {
-              Text("Measure the game to see ROM size, memory use and sprite limits.")
+            if p.canTestRules { RuleChecks(project: p) }
+            if let pin = p.nav.pinned, let e = p.index.entries[pin] {
+              GroupBox {
+                HStack {
+                  Button(e.name) { p.reveal(pin) }.buttonStyle(.link)
+                  Spacer()
+                  Button("Unpin") { p.nav.pinned = nil }
+                }
+                if let a = p.index.placements[e.key]?.actor {
+                  Text(
+                    "\(a.x), \(a.y) · \(a.text ?? "") · \(a.interval.map{String($0)+" ticks"} ?? RuleFields.lamps(a.give ?? 0))"
+                  )
+                }
+              } label: {
+                Label("Pinned", systemImage: "pin")
+              }
             }
-            if p.dirty { Text("Unsaved changes").foregroundStyle(.secondary) }
-          } else if p.nav.mode == .dialogue && p.section == .room {
-            Label("Dialogue Review", systemImage: "text.bubble").font(.headline)
-            Text("Select a conversation to edit its object.")
-          } else if p.nav.mode != .editor || p.section != .room {
-            ObjectInspector(p: p)
-          } else {
-            Text("Object editor").font(.headline)
-            UseList(p: p)
-          }
-          if let capture = p.captured?.capture, let image = capture.image {
-            Divider()
-            Text("Pocket · Frame \(capture.state.frame)").font(.headline)
-            Image(decorative: image, scale: 1).interpolation(.none).resizable().aspectRatio(
-              contentMode: .fit)
-            if let power = p.index.org.observedFlags(capture.state) {
-              if p.index.org.flagField == .flags {
-                let active = (0..<8).filter { power & (1 << $0) != 0 }.map { p.index.org.label($0) }
-                Text("Active flags · " + (active.isEmpty ? "None" : active.joined(separator: ", ")))
+            if let e = p.selection, e.audioAsset, p.section == .room {
+              AudioUses(p: p, entry: e)
+            } else if p.section == .budget {
+              Label("Cartridge", systemImage: "memorychip").font(.headline)
+              Text(p.name).bold()
+              if let report = CartridgeReport.read(p.measurement) {
+                Text(report.context)
               } else {
-                Text("Observed lamps · " + RuleFields.lamps(UInt8(clamping: power)))
+                Text("Measure the game to see ROM size, memory use and sprite limits.")
+              }
+              if p.dirty { Text("Unsaved changes").foregroundStyle(.secondary) }
+            } else if p.nav.mode == .dialogue && p.section == .room {
+              Label("Dialogue Review", systemImage: "text.bubble").font(.headline)
+              Text("Select a conversation to edit its object.")
+            } else if p.nav.mode != .editor || p.section != .room {
+              ObjectInspector(p: p)
+            } else {
+              Text("Object editor").font(.headline)
+              UseList(p: p)
+            }
+            if let capture = p.captured?.capture, p.audio != nil {
+              AudioTrace(p: p, state: capture.state)
+            }
+            if let capture = p.captured?.capture, let image = capture.image {
+              Divider()
+              Text("Pocket · Frame \(capture.state.frame)").font(.headline)
+              Image(decorative: image, scale: 1).interpolation(.none).resizable().aspectRatio(
+                contentMode: .fit)
+              if let power = p.index.org.observedFlags(capture.state) {
+                if p.index.org.flagField == .flags {
+                  let active = (0..<8).filter { power & (1 << $0) != 0 }.map {
+                    p.index.org.label($0)
+                  }
+                  Text(
+                    "Active flags · " + (active.isEmpty ? "None" : active.joined(separator: ", ")))
+                } else {
+                  Text("Observed lamps · " + RuleFields.lamps(UInt8(clamping: power)))
+                }
               }
             }
+          }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
+        }.onChange(of: p.nav.focusField) {
+          if let field = p.nav.focusField, field.hasPrefix("audio-") {
+            DispatchQueue.main.async { audioScroll.scrollTo(field, anchor: .center) }
           }
-        }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
+        }
       }.frame(minWidth: 235, idealWidth: 290, maxWidth: 335)
     }
   }
@@ -141,6 +164,10 @@ extension Project {
       select: "object:" + id)
   }
   func duplicate(_ e: LibraryEntry) {
+    if e.audioAsset {
+      newAudio(e.group, index.entries[e.parent]?.key ?? "", copy: e)
+      return
+    }
     if e.kind == "instance", let use = index.placements[e.key] {
       if let reason = placementBlock {
         status = reason
@@ -175,6 +202,10 @@ extension Project {
   }
   func modifyEntry(_ e: LibraryEntry, name: String?) {
     handle {
+      if e.audioAsset {
+        try modifyAudio(e, name)
+        return
+      }
       if e.folder {
         try organize(name == nil ? "Remove Folder" : "Rename Folder") { org in
           guard let i = org.folders.firstIndex(where: { $0.id == e.key }) else {
@@ -216,8 +247,9 @@ extension Project {
           guard let authored = c.after[worldFile] else {
             throw StudioError("Missing linked world.")
           }
-          var combined = try change(
-            c.title, [worldFile: authored, settingsFile: try settingsData(nil, org)])
+          var changes = [worldFile: authored, settingsFile: try settingsData(nil, org)]
+          if let audio = c.after[audioFile] { changes[audioFile] = audio }
+          var combined = try change(c.title, changes)
           combined.scope = c.scope
           pending = combined
         }
@@ -253,13 +285,16 @@ struct LibraryNavigator: View {
       ScrollViewReader { proxy in
         ScrollView {
           LazyVStack(alignment: .leading, spacing: 2, pinnedViews: [.sectionHeaders]) {
-            ForEach(LibraryIndex.groups, id: \.self) { group in
+            ForEach(
+              LibraryIndex.groups.filter { p.audio != nil || !["Sounds", "Music"].contains($0) },
+              id: \.self
+            ) { group in
               let rows = p.index.rows(group, p.nav)
               if visible(group) {
                 SwiftUI.Section {
                   ForEach(rows, id: \.0.id) { e, depth in row(e, depth).id(e.id) }
                 } header: {
-                  header(group).id(group).background(.regularMaterial)
+                  header(group).id(group).background(Color(nsColor: .windowBackgroundColor))
                 }
               }
             }
@@ -377,6 +412,9 @@ struct LibraryNavigator: View {
     }
   }
   @ViewBuilder func creation(_ group: String, _ parent: String) -> some View {
+    if group == "Sounds" || group == "Music" {
+      Button(group == "Sounds" ? "New Sound…" : "New Song…") { p.newAudio(group, parent) }
+    }
     if group == "Sprites" || group == "Rooms" {
       let room = group == "Rooms"
       if !room {
@@ -460,7 +498,7 @@ struct LibraryNavigator: View {
           return .handled
         }
         if key.modifiers.contains(.command), key.characters == "d",
-          ["object", "room", "instance", "picture"].contains(e.kind)
+          ["object", "room", "instance", "picture", "sound", "song"].contains(e.kind)
         {
           p.duplicate(e)
           return .handled
@@ -519,7 +557,7 @@ struct LibraryNavigator: View {
         renaming = e.id
       }
     }
-    if ["room", "object", "instance", "picture"].contains(e.kind) {
+    if ["room", "object", "instance", "picture", "sound", "song"].contains(e.kind) {
       Button("Duplicate") { p.duplicate(e) }
     }
     if let reason = p.index.deletionBlocks[e.id] {

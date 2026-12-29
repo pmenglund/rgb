@@ -26,6 +26,13 @@ struct DraftSnapshot: Codable {
   @MainActor func restore(into p: Project) throws {
     try ensureStudio(!p.dirty && state(in: p) == .recoverable, "The project has changed.")
     if let bytes = edits[worldFile] { _ = try World.read(bytes) }
+    if edits[audioFile] != nil || edits[worldFile] != nil,
+      let audio = edits[audioFile] ?? p.files[audioFile],
+      let world = edits[worldFile] ?? p.files[worldFile]
+    {
+      _ = try AudioPipe.check(world, audio)
+      _ = try JSONDecoder().decode(AudioBook.self, from: audio)
+    }
     if let bytes = edits[spriteSource] { _ = try SpriteBook.read(bytes) }
     if let bytes = edits[metaFile] { _ = try Metasprite.read(bytes) }
     try p.apply(p.change("Restore Draft", edits))
