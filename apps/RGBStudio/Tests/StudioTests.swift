@@ -2171,3 +2171,119 @@ extension StudioTests {
     }
   }
 }
+
+extension StudioTests {
+  @MainActor func testColorEditorAndTransparency() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let plain = try objectFixture(root)
+    XCTAssertNil(plain.index.colors)
+    XCTAssertEqual(plain.ink(32).colors, SpriteImage.palette)
+    XCTAssertFalse(try XCTUnwrap(plain.tileImage(32)).ink.sprite)
+
+    let poses = #"[{"name":"Run","tiles":[32,33,44,45]}]"#
+    try Data(poses.utf8).write(to: root.appendingPathComponent(posesFile))
+    let profile = """
+      {"version":1,"rooms":{"0":{"base":1,"rows":{"2":5}},"1":{"base":3}},
+       "objects":{"32":0,"33":0,"44":0,"45":0,"36":1}}
+      """
+    let path = root.appendingPathComponent(GameColors.path)
+    let bank = root.appendingPathComponent("assets/colors.bin")
+    try Data(profile.utf8).write(to: path)
+    var bytes = Data(repeating: 0, count: 128)
+    // Each pair is one little-endian RGB555 word. Red, green and blue use separate bits.
+    bytes.replaceSubrange(64..<72, with: [0, 0, 0x7f, 0x03, 0x1f, 0, 0, 0x7c])
+    bytes[74] = 0xe0
+    bytes[75] = 3
+    bytes[40] = 31
+    try bytes.write(to: bank)
+    let p = try Project(root: root)
+    let view = try XCTUnwrap(p.index.colors)
+    XCTAssertEqual(view.bank.count, 16)
+    XCTAssertEqual(view.rooms[0]?.rows[1].label, view.bank[1].label)
+    XCTAssertEqual(view.rooms[0]?.rows[2].colors, view.bank[5].colors)
+    XCTAssertEqual(view.rooms[1]?.rows[2].label, view.bank[3].label)
+    let image = try XCTUnwrap(p.tileImage(72))
+    XCTAssertTrue(image.ink.sprite)
+    XCTAssertEqual(image.ink.colors[1], Color(.sRGB, red: 1, green: 222.0 / 255.0, blue: 0))
+    XCTAssertEqual(image.ink.colors[2], Color(.sRGB, red: 1, green: 0, blue: 0))
+    XCTAssertEqual(image.ink.colors[3], Color(.sRGB, red: 0, green: 0, blue: 1))
+    XCTAssertEqual(p.ink(36).colors[1], Color(.sRGB, red: 0, green: 1, blue: 0))
+    XCTAssertFalse(p.ink(1).sprite)
+    XCTAssertEqual(image.colors, try p.pixels(72))
+    XCTAssertFalse(p.dirty)
+    XCTAssertNil(p.files[GameColors.path])
+    XCTAssertNil(p.files["assets/colors.bin"])
+    p.tile = 72
+    let shade = (image.colors[0] + 1) % 4
+    try p.apply(p.artChange(tile: 72, points: [[0, shade]]))
+    XCTAssertEqual(p.tileImage(72)?.colors.first, shade)
+    XCTAssertEqual(p.tileImage(72)?.ink.colors, image.ink.colors)
+    p.undo()
+    XCTAssertEqual(p.tileImage(72)?.colors, image.colors)
+    p.undo(true)
+    try p.save()
+    let reopened = try Project(root: root)
+    XCTAssertEqual(try reopened.pixels(72)[0], shade)
+    XCTAssertEqual(reopened.ink(72).colors, image.ink.colors)
+    XCTAssertEqual(try Data(contentsOf: bank), bytes)
+    XCTAssertEqual(try Data(contentsOf: path), Data(profile.utf8))
+  }
+
+  @MainActor func testPaletteDetailsAndFallback() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let plain = try objectFixture(root)
+    let profile = #"{"version":1,"rooms":{"0":{"base":2}},"objects":{},"detailRooms":[0,1]}"#
+    let path = root.appendingPathComponent(GameColors.path)
+    let bank = root.appendingPathComponent("assets/colors.bin")
+    let layout = root.appendingPathComponent("assets/detail.json")
+    try Data(profile.utf8).write(to: path)
+    try Data(repeating: 0, count: 128).write(to: bank)
+    let row = Array(try XCTUnwrap(plain.world?.rooms[0].rows[9]))
+    let brush = try XCTUnwrap(Int(String(row[6]), radix: 32))
+    let adjacent = try XCTUnwrap(Int(String(row[7]), radix: 32))
+    func decorate(_ pos: Int) throws {
+      try JSONSerialization.data(
+        withJSONObject: [
+          "tiles": Array(0..<72), "details": [[pos, brush, 72], [187, adjacent, 25]],
+        ] as [String: Any]
+      ).write(to: layout)
+    }
+    try decorate(186)
+    var raw = Data(repeating: 0, count: 73 * 16)
+    raw[72 * 16] = 0xa0
+    raw[72 * 16 + 1] = 0x60
+    try raw.write(to: root.appendingPathComponent("assets/detail.2bpp"))
+    let p = try Project(root: root)
+    p.choose("room:0")
+    XCTAssertEqual(p.index.colors?.rooms[0]?.details[186]?.prefix(4), "1230")
+    XCTAssertEqual(p.index.colors?.rooms[0]?.details[187], p.world?.art[25])
+    p.stroke([[186, brush == 0 ? 2 : 0]])
+    XCTAssertNil(p.index.colors?.rooms[0]?.details[186])
+    p.undo()
+    XCTAssertEqual(p.index.colors?.rooms[0]?.details[186]?.prefix(4), "1230")
+    func checkFallback() throws {
+      let opened = try Project(root: root)
+      XCTAssertNil(opened.index.colors)
+      XCTAssertEqual(opened.ink(32).colors, SpriteImage.palette)
+      XCTAssertTrue(opened.index.warnings.contains { $0.contains(GameColors.path) })
+      XCTAssertEqual(opened.files, plain.files)
+    }
+    try decorate(Int.max)
+    try checkFallback()
+    try decorate(186)
+    for invalid in [
+      profile.replacingOccurrences(of: "\"base\":2", with: "\"base\":8"),
+      profile.replacingOccurrences(of: "[0,1]", with: "[0,0]"), "{",
+    ] {
+      try Data(invalid.utf8).write(to: path)
+      try checkFallback()
+    }
+    try Data(profile.utf8).write(to: path)
+    for size in [0, 127, 129] {
+      try Data(repeating: 0, count: size).write(to: bank)
+      try checkFallback()
+    }
+  }
+}

@@ -238,7 +238,7 @@ struct SheetEditor: View {
                 VStack {
                   SpriteImage(
                     colors: grid.cells[i].compactMap(\.wholeNumberValue),
-                    transparent: role != "tiles"
+                    transparent: role != "tiles", ink: p.ink(destination ?? 0)
                   ).frame(width: 44, height: 44)
                   Text("\(i+1)").font(.caption.monospacedDigit())
                 }.padding(3).background(
@@ -286,7 +286,7 @@ struct SheetEditor: View {
             if selected.indices.contains(n) {
               SpriteImage(
                 colors: grid.cells[selected[n]].compactMap(\.wholeNumberValue),
-                transparent: role != "tiles"
+                transparent: role != "tiles", ink: p.ink(destination ?? 0)
               ).frame(width: 56, height: 56)
             }
           }
@@ -327,7 +327,8 @@ struct SpriteSummary: View {
               } label: {
                 VStack {
                   SpriteImage(
-                    colors: w.art[t].compactMap(\.wholeNumberValue), transparent: s.role != "tiles"
+                    colors: w.art[t].compactMap(\.wholeNumberValue), transparent: s.role != "tiles",
+                    ink: p.ink(t)
                   ).frame(width: 42, height: 42)
                   Text(s.role == "tiles" ? (t == s.tile ? "Unlit" : "Lit") : "\(t)").font(.caption)
                 }
@@ -407,7 +408,7 @@ private struct SavedSheet: View {
                 } label: {
                   SpriteImage(
                     colors: w.art[sprite.tile + i].compactMap(\.wholeNumberValue),
-                    transparent: sprite.role != "tiles"
+                    transparent: sprite.role != "tiles", ink: p.ink(sprite.tile + i)
                   ).frame(width: 62, height: 62)
                 }.buttonStyle(.plain).focusable(false).accessibilityLabel(label(n))
               } else {
@@ -455,8 +456,11 @@ struct SpriteInspector: View {
           if s.role == "enemy" {
             TimelineView(.animation(minimumInterval: 1 / 30)) { time in
               let tile = 36 + (Int(time.date.timeIntervalSinceReferenceDate * 60) / 8) % 2
-              SpriteImage(colors: w.art[tile].compactMap(\.wholeNumberValue), transparent: true)
-                .frame(width: 72, height: 72)
+              SpriteImage(
+                colors: w.art[tile].compactMap(\.wholeNumberValue), transparent: true,
+                ink: p.ink(tile)
+              )
+              .frame(width: 72, height: 72)
             }
           }
           Button("Ask · Shared Art…") { p.askArt() }

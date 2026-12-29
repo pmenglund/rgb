@@ -131,3 +131,21 @@ Studio follows placed sentries and doors automatically in Objects projects. If R
 Use stable room IDs, independent of build order. Each rectangle gives left, top, width and height in **pixels**, counting from the room's upper left. Multiple rectangles form one mob's range. For walking exits mark the trigger, and for interaction exits mark the object to face. Studio highlights each touched tile and shows the exact trigger within it. Arrival coordinates use **tiles**. World links use these arrivals.
 
 Keep both arrays, using `[]` for an empty group. The optional `sources` object maps project source paths already loaded by Studio to lowercase SHA-256 hashes. Refresh the annotations and hashes after changing those files. Studio warns and skips the custom file if a hash changes, a room or coordinate is invalid, or the file exceeds 64 KiB. Built-in guides remain available. The file has no effect on game logic or collision.
+
+### Game Boy Color artwork
+
+Objects projects with a color profile show the game's palettes in the sprite editor, swatches, sidebar, room and world previews. Each tile stores four indices. On a sprite, the checkerboard swatch at index zero erases a pixel. On a background, all four colors are opaque. Drawing changes the indices in the artwork. Editing the game's palette data is separate.
+
+Put the game's 128-byte palette bank at `assets/colors.bin`. It holds eight background palettes followed by eight sprite palettes, each with four little-endian RGB555 words. Add `.rgb-studio/palettes.json` to tell Studio which palettes the game uses. Reopen the project after changing either input. This example assigns background palette 1 to room ID 4, overrides two rows, and gives a four-tile player sprite palette 0.
+
+```json
+{
+  "version": 1,
+  "rooms": {"4": {"base": 1, "rows": {"1": 5, "2": 7}}},
+  "objects": {"32": 0, "33": 0, "34": 0, "35": 0}
+}
+```
+
+Room IDs, row numbers, tile indices and palette numbers start at zero. Room previews follow each row. The sprite editor shows the most common palette for a shared terrain tile in the active room, falling back to another use if necessary. A four-tile pose uses the first tile's sprite palette. Unlisted rooms use background palette 0. With no profile, the standard green shades remain available. If the profile fails validation, Studio warns and uses the standard shades.
+
+For games with decorated rooms, the optional `detailRooms` list gives the stable room IDs in the order of the flattened cell map. Studio reads `assets/detail.json` with 72 tile bank indices in `tiles` and `[cell, brush, graphic]` triples in `details`. It decodes the corresponding graphics from `assets/detail.2bpp` or the editable tile in the current draft. A special graphic appears while its original brush remains in that cell. Gameplay effects, animation and status indicators appear during Play.

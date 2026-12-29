@@ -183,6 +183,7 @@ struct ArtCanvas: View {
   @State private var shade = 3
   @State private var select = true
   @State private var stroke = Set<Int>()
+  private var ink: Ink { project.picture != nil ? .monochrome : project.ink(project.tile) }
   private var width: Int { project.artWidth }
   private var height: Int { project.artHeight }
   private var label: String {
@@ -227,9 +228,21 @@ struct ArtCanvas: View {
             shade = n
             select = false
           } label: {
-            Circle().fill(SpriteImage.palette[n]).frame(width: 32, height: 32)
+            Group {
+              if ink.sprite && n == 0 {
+                TransparencyGrid(size: 5).clipShape(Circle())
+              } else {
+                Circle().fill(ink.colors[n])
+              }
+            }.frame(width: 32, height: 32)
               .overlay(Circle().stroke(shade == n ? Color.orange : Color.secondary, lineWidth: 2))
-          }.buttonStyle(.plain).accessibilityLabel("Shade \(n)")
+          }.buttonStyle(.plain)
+            .accessibilityLabel(ink.sprite && n == 0 ? "Transparent" : "Shade \(n)")
+            .help(ink.sprite && n == 0 ? "Transparent · erase" : "Shade \(n)")
+        }
+        if !ink.label.isEmpty {
+          Text(ink.label).font(.caption).foregroundStyle(.secondary)
+            .help("Game Boy Color palette used for this preview. Drawing edits the color index.")
         }
         Spacer()
         Text(
@@ -250,24 +263,33 @@ struct ArtCanvas: View {
     return CGFloat(max(18, 352 / side) * project.zoom)
   }
 
+  private var previewPixels: [Int] {
+    if stroke.isEmpty { return pixels }
+    var result = pixels
+    for index in stroke where result.indices.contains(index) { result[index] = shade }
+    return result
+  }
+
   private var pixelGrid: some View {
     let u = cellSize
     let tone = pixels.indices.contains(cursor) ? String(pixels[cursor]) : "unknown"
     return ZStack(alignment: .topLeading) {
-      SpriteImage(colors: pixels, columns: width)
+      SpriteImage(colors: previewPixels, columns: width, ink: ink)
+        .background { if ink.sprite { TransparencyGrid(size: max(6, u / 2)) } }
       if project.guides, let w = project.world, w.art.count == 72,
         (32...35).contains(project.tile)
       {
         let n = max(1, min(4, w.frames))
         SpriteImage(
-          colors: w.art[32 + (project.tile - 32 + n - 1) % n].compactMap(\.wholeNumberValue)
+          colors: w.art[32 + (project.tile - 32 + n - 1) % n].compactMap(\.wholeNumberValue),
+          ink: ink
         )
         .opacity(0.28).allowsHitTesting(false)
       }
       ForEach(0..<(width * height), id: \.self) { i in
         let marked = project.selectedPixels.contains(i)
         let outline: Color = i == cursor ? .blue : marked ? .orange : .black.opacity(0.2)
-        Rectangle().fill(stroke.contains(i) ? SpriteImage.palette[shade] : Color.clear)
+        Rectangle().fill(Color.clear)
           .overlay(
             Rectangle().strokeBorder(outline, lineWidth: marked ? 2 : 0.5)
           )

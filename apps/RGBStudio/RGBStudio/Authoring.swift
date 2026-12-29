@@ -197,10 +197,11 @@ extension Project {
     guard let art = world?.art else { return nil }
     if let pose = pose(index) {
       guard let colors = try? pose.pixels(in: art) else { return nil }
-      return SpriteImage(colors: colors, columns: 16, transparent: transparent)
+      return SpriteImage(colors: colors, columns: 16, transparent: transparent, ink: ink(index))
     }
     guard art.indices.contains(index) else { return nil }
-    return SpriteImage(colors: art[index].compactMap(\.wholeNumberValue), transparent: transparent)
+    return SpriteImage(
+      colors: art[index].compactMap(\.wholeNumberValue), transparent: transparent, ink: ink(index))
   }
 
   func artLabel(_ n: Int) -> String {
@@ -501,6 +502,7 @@ struct SpriteImage: View {
   let colors: [Int]
   var columns = 8
   var transparent = false
+  var ink: Ink = .monochrome
   static let palette: [Color] = [
     Color(red: 0.91, green: 0.95, blue: 0.8), Color(red: 0.61, green: 0.76, blue: 0.5),
     Color(red: 0.3, green: 0.5, blue: 0.42), Color(red: 0.09, green: 0.19, blue: 0.19),
@@ -509,13 +511,13 @@ struct SpriteImage: View {
     Canvas { ctx, size in
       let u = size.width / CGFloat(columns)
       for (i, c) in colors.enumerated()
-      where Self.palette.indices.contains(c) && (!transparent || c != 0) {
+      where ink.colors.indices.contains(c) && (!(transparent || ink.sprite) || c != 0) {
         ctx.fill(
           Path(
             CGRect(
               x: CGFloat(i % columns) * u, y: CGFloat(i / columns) * u, width: u + 0.1,
               height: u + 0.1)),
-          with: .color(Self.palette[c]))
+          with: .color(ink.colors[c]))
       }
     }.aspectRatio(CGFloat(columns) / CGFloat(max(1, colors.count / columns)), contentMode: .fit)
   }

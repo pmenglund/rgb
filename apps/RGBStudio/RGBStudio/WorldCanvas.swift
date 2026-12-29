@@ -137,6 +137,7 @@ struct RoomImage: View {
   let w: World, r: Level, bounds: RoomSize
   let player: RoomSprite?
   let guides: RoomGuides
+  let colors: ColorPreview?
   var active: String? = nil, selected: String? = nil
   var collision = false, patrol = false, portals = true, starts = true, grid = false
   var showStarts = false
@@ -146,16 +147,20 @@ struct RoomImage: View {
       func box(_ x: Int, _ y: Int, _ width: Int = 1) -> CGRect {
         .init(x: CGFloat(x) * u, y: CGFloat(y) * u, width: CGFloat(width) * u, height: u)
       }
-      func draw(_ tile: Int, _ x: Int, _ y: Int, _ alpha: Bool = false) {
+      let room = colors?.rooms[r.id ?? -1]
+      func draw(_ tile: Int, _ x: Int, _ y: Int, actor: Bool = false, alpha: Bool = false) {
         guard w.art.indices.contains(tile) else { return }
         let unit = u / 8
-        for (i, digit) in w.art[tile].enumerated() {
+        let ink = actor ? colors?.ink(tile, room: r.id ?? -1) : room?.rows[y]
+        let graphic = actor ? nil : room?.details[y * r.columns + x]
+        let palette = ink?.colors ?? SpriteImage.palette
+        for (i, digit) in (graphic ?? w.art[tile]).enumerated() {
           let shade = digit.wholeNumberValue ?? 0
-          if alpha && shade == 0 { continue }
+          if (alpha || ink?.sprite == true) && shade == 0 { continue }
           let rect = CGRect(
             x: CGFloat(x * 8 + i % 8) * unit, y: CGFloat(y * 8 + i / 8) * unit, width: unit + 0.08,
             height: unit + 0.08)
-          ctx.fill(Path(rect), with: .color(SpriteImage.palette[shade]))
+          ctx.fill(Path(rect), with: .color(palette[shade]))
         }
       }
       for (y, row) in r.rows.prefix(bounds.height).enumerated() {
@@ -172,7 +177,7 @@ struct RoomImage: View {
       }
       if patrol { guides.drawMobs(&ctx, unit: u, placing: showStarts) }
       for a in r.objects ?? [] {
-        draw(a.kind == "enemy" ? 36 : a.tile, a.x, a.y, a.kind == "enemy")
+        draw(a.kind == "enemy" ? 36 : a.tile, a.x, a.y, actor: true, alpha: a.kind == "enemy")
         if a.definition == active || a.id == selected {
           ctx.stroke(
             Path(box(a.x, a.y)), with: .color(a.id == selected ? .pink : .cyan), lineWidth: 3)
@@ -298,7 +303,7 @@ struct LinkedRoom: View {
               ?? CGRect(x: CGFloat(x) * u, y: CGFloat(y) * u, width: u, height: u)
             ZStack(alignment: .topLeading) {
               RoomImage(
-                w: w, r: r, bounds: bounds, player: player, guides: guides,
+                w: w, r: r, bounds: bounds, player: player, guides: guides, colors: p.index.colors,
                 active: p.definition?.id,
                 selected: p.selectedUse?.id,
                 collision: p.collisionVisible, patrol: p.nav.patrols, portals: p.nav.portals,
@@ -386,7 +391,7 @@ struct LinkedRoom: View {
                 Button {
                   p.nav.brush = i
                 } label: {
-                  SpriteImage(colors: w.art[i].compactMap(\.wholeNumberValue)).frame(
+                  SpriteImage(colors: w.art[i].compactMap(\.wholeNumberValue), ink: p.ink(i)).frame(
                     width: 26, height: 26
                   ).overlay { if i == p.nav.brush { Rectangle().stroke(.orange, lineWidth: 2) } }
                 }.buttonStyle(.plain).accessibilityLabel("Tile \(i)")
@@ -506,7 +511,8 @@ struct WorldCanvas: View {
     let content = RoomImage(
       w: w, r: r, bounds: bounds,
       player: RoomSprite(p, w.definitions?.first { $0.kind == "player" }),
-      guides: p.index.guides[i], active: p.definition?.id, selected: p.selectedUse?.id,
+      guides: p.index.guides[i], colors: p.index.colors, active: p.definition?.id,
+      selected: p.selectedUse?.id,
       collision: p.collisionVisible, patrol: p.nav.patrols, portals: p.nav.portals,
       starts: p.nav.starts
     )

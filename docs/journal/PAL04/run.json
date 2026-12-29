@@ -1,0 +1,93 @@
+{
+  "task": "PAL04",
+  "run": "20261229T041957Z-studio",
+  "agent": "Codex",
+  "branch": "task/PAL04-color-preview",
+  "baseline": "2e26a55e4b072e13f03eebe0cb4ee8dcc76e3884",
+  "start": "2026-12-29T04:19:57+00:00",
+  "end": "2026-12-29T04:35:42+00:00",
+  "wall_seconds": 945,
+  "active_seconds": null,
+  "tokens": null,
+  "interventions": [],
+  "environment": {
+    "os": "macOS 27.3.1 arm64",
+    "xcode": "27.3",
+    "swift": "6.4.4",
+    "rustc": "1.100.1"
+  },
+  "verification": {
+    "tests": {
+      "result": "Passed",
+      "passedTests": 37,
+      "failedTests": 0,
+      "skippedTests": 1,
+      "runtimeWarnings": 1
+    },
+    "focused": {
+      "result": "Passed",
+      "passedTests": 3,
+      "failedTests": 0,
+      "skippedTests": 0,
+      "runtimeWarnings": 0
+    },
+    "render": {
+      "result": "Passed",
+      "passedTests": 1,
+      "failedTests": 0,
+      "skippedTests": 0,
+      "runtimeWarnings": 0
+    },
+    "images": {
+      "final-dog.png": "36c1981ed228ae8323cbd47902f61798af47f25d8d6cec9711b86f260f68e458",
+      "final-hero.png": "79763e9dbf1fd5d6e189167730b1e262f95d2adfb18dc087e929473055073b8c",
+      "final-library.png": "d0b84a69a8186ab0256cdd277dd57ff7452fc937f3df0eaea08e9bac567a0beb",
+      "final-street.png": "751dd27b1548db5d3b14da8b8e3bb553f8c4728cdd96a54db45cadf5ae826447",
+      "final-workspace.png": "674dbedab9d41fe3174de2ee75fc8ea5c4c9e92c9823b03a2ee5d9a2e60cecc3",
+      "final-world.png": "b9babdb96263b964c8503c9b7a65d2fbad588b84187460ddfdeb3d33d66f18d9"
+    },
+    "lint": true,
+    "diff": true,
+    "local_archive": "/private/tmp/rgb-pal04-evidence",
+    "hosted_ci": null,
+    "screen_match": {
+      "cells": 2880,
+      "poses": 8,
+      "visible_sprite_pixels": 303,
+      "transparent_pixels": 209,
+      "max_srgb_error": 1
+    }
+  },
+  "installation": {
+    "previous": "30aad80350942ef9b79570f9e71174a7106920da7cc910a924995b80630778d6",
+    "sha256": "500e66738159b62d055c46087f975bfbba107dcb8264407ef326040adf514f03",
+    "peer": "f15a439ee4c4aadc8a4b6cc25fc4ade7dfdce6cac21e936ac313e87c1b5e6a73",
+    "files_checked": 39,
+    "launch": "Confirmed editor window with disposable project"
+  },
+  "annotations": {
+    "sha256": "066a1f9d84182020c8a4271c68c81866067393afda0129de9c7e6f6982e29689",
+    "sources": {
+      ".rgb-project": "1809a86ade80b88b96143bde2f656a8bed7f3d57a676963b9827817f5131e193",
+      ".rgb-studio/settings.json": "3be7465cf014a1e03ad3401d7f8f0d37683af47efb79fcf9e756e5b006863c0e",
+      ".rgb-studio/overlays.json": "76056c98d8bccaa3f2c6c3b96f81f1bcf50ae94f63a360c49f48526d5d906a1c",
+      "src/video.rs": "0be9c6001e11301ec57f02cf6fae1a96e1a3e58753863d015040cbaf9ba9d67d",
+      "src/game.rs": "c97fd7cfd47566b4f2b979c04926d1d75dacacad91b8ba83ba0498f26652a88f",
+      "src/lib.rs": "0b61674107f9a6d06b780fe579c9bcc0315dbdd4e05ac78546bdf31218bbede0",
+      "assets/poses.json": "b4c3056f2c09d01b9334fa6f8ccffbe48c5d62c904e20bfefa2fa248438ee597",
+      "assets/studio.json": "95eaffb89e4405a4e1a198638fe285a42ed1121e224023fdf561861346511580",
+      "assets/colors.bin": "47d2e614c5e86c9e75847a12197886e9223af5c825a934a2d3dd792925fce32b",
+      "assets/detail.json": "b5bc602cc7184c83f4b06c722b94e4545470474881547aaba74d233c8d484b01",
+      "assets/detail.2bpp": "bff5672eda7c25d3237df1b188722c596cf97a46e84b12fb0038530c81438bd4",
+      "assets/tiles.bin": "bff5672eda7c25d3237df1b188722c596cf97a46e84b12fb0038530c81438bd4",
+      "assets/cells.bin": "949339c13d3a208fed0864ef4f228fb6547e1055a556bafe28bd9d5e1e9caaa7"
+    },
+    "compiler": "0935db541aa38fa2f600c090836e3008b2a18ff8ae94247b0bbb296623db47af"
+  },
+  "attempts": [
+    "Concurrent test runs received SIGTERM in testStarterReceipt. Both suites retried separately without changing any code or expectations.",
+    "Initial bitmap inspection used calibrated RGB on Display P3 captures. Used the embedded profile to convert to sRGB before comparing with source palette indices.",
+    "Strict lint flagged existing snake case in Budget.swift. Mapped raw report keys explicitly and verified measurement scope and starter receipt."
+  ],
+  "review": "QA found no blockers or required changes. Suggested future coverage for a single tile reused as both terrain and sprite art. The tested project has disjoint ranges 0\u201331 and 32\u201371."
+}

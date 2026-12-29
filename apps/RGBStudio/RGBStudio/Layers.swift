@@ -230,7 +230,7 @@ struct AnimationPanel: View {
       let index =
         32 + (Int(time.date.timeIntervalSinceReferenceDate * 60) / max(1, world.ticks))
         % max(1, min(4, world.frames))
-      SpriteImage(colors: world.art[index].compactMap(\.wholeNumberValue)).frame(
+      SpriteImage(colors: world.art[index].compactMap(\.wholeNumberValue), ink: p.ink(index)).frame(
         width: 80, height: 80)
     }
     Stepper(

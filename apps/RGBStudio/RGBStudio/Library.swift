@@ -188,6 +188,7 @@ struct LibraryIndex {
   var pictures = [String: SingleSprite]()
   var handlers = [String: SourceLink]()
   var counts = [String: Int]()
+  var colors: ColorPreview?
   var guides = [RoomGuides]()
   var warnings = [String]()
   var org = LibrarySettings()
@@ -253,6 +254,11 @@ struct LibraryIndex {
           .init(
             id: "instance:" + id, group: "Rooms", name: label, icon: "mappin", parent: roomKey,
             terms: "Instance " + d.kind, artIndex: artBySprite[d.sprite]))
+      }
+    }
+    if let source = p.colorSource {
+      do { colors = try ColorPreview(source.get(), w) } catch {
+        warnings.append("Skipped \(GameColors.path). " + error.localizedDescription)
       }
     }
     // Rebuild guides with each library revision, including room reorders and undo.

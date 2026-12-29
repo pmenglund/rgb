@@ -220,20 +220,23 @@ struct ReviewPane: View {
       if let tile = change.art, let old = try? project.pixels(tile, data: change.before),
         let new = try? project.pixels(tile, data: change.after)
       {
+        let ink = project.picture != nil ? Ink.monochrome : project.ink(tile)
         HStack {
-          SpriteImage(colors: old, columns: project.artWidth).frame(width: 96, height: 96)
+          SpriteImage(colors: old, columns: project.artWidth, ink: ink).frame(width: 96, height: 96)
             .accessibilityLabel("Before")
           if project.metasprite == nil, [36, 37].contains(tile),
             let adjacent = try? project.pixels(73 - tile, data: change.after)
           {
             TimelineView(.animation(minimumInterval: 1.0 / 15)) { t in
               let phase = Int(t.date.timeIntervalSinceReferenceDate * 60) / 8 % 2
-              SpriteImage(colors: phase == 0 ? new : adjacent).frame(width: 72, height: 72)
+              SpriteImage(
+                colors: phase == 0 ? new : adjacent, ink: project.ink(phase == 0 ? tile : 73 - tile)
+              ).frame(width: 72, height: 72)
                 .accessibilityLabel("Animated preview with the other shared frame")
             }
           }
           Image(systemName: "arrow.right")
-          SpriteImage(colors: new, columns: project.artWidth).frame(width: 96, height: 96)
+          SpriteImage(colors: new, columns: project.artWidth, ink: ink).frame(width: 96, height: 96)
             .accessibilityLabel("After")
         }
         let coords = old.indices.filter { new.indices.contains($0) && old[$0] != new[$0] }.map {

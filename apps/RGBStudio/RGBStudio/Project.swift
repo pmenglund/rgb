@@ -35,6 +35,7 @@ enum Section: String, CaseIterable, Identifiable {
   let identityDevice: Int32
   let inspection: Bool
   var original: [String: SourceFile] = [:]
+  private(set) var colorSource: Result<GameColors, Error>?
   private(set) var guideFile: Result<GuideFile, Error>?
   private(set) var poses: [TilePose] = []
   private(set) var metasprite: Metasprite?
@@ -199,6 +200,7 @@ enum Section: String, CaseIterable, Identifiable {
     source = hasRules ? rulesFile : main
     if files[mapFile] == nil { section = .code }
     if linked {
+      colorSource = GameColors.read(root)
       guideFile = GuideFile.read(root)
       nav.restore(root)
       if index.entries[nav.selected] != nil {
