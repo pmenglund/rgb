@@ -2868,3 +2868,161 @@ extension StudioTests {
     XCTAssertTrue(choice.features.contains("simpler"))
   }
 }
+
+extension StudioTests {
+  @MainActor private func withDraftProject(_ run: (Project, URL) async throws -> Void) async throws
+  {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    let folder = try PrivateFiles.folder(
+      "Drafts/" + Data(root.standardizedFileURL.path.utf8).fingerprint)
+    defer {
+      try? FileManager.default.removeItem(at: folder)
+      try? FileManager.default.removeItem(at: root)
+    }
+    let p = try objectFixture(root)
+    try p.beginDraftRecovery()
+    try await run(p, folder)
+  }
+
+  @MainActor func testDraftRecoveryAfterIdle() async throws {
+    try await withDraftProject { p, folder in
+      XCTAssertThrowsError(try DraftRecovery(root: p.root))
+      let original = p.files
+      try p.newPicture("Firefly", 16, 16, "")
+      try p.drawPixels([0, 1, 2], shade: 2)
+      let drawing = p.files
+      XCTAssertNil(try p.drafts?.read())
+      for _ in 0..<60 {
+        try await Task.sleep(for: .milliseconds(100))
+        if try p.drafts?.read() != nil { break }
+      }
+      let copy = try XCTUnwrap(p.drafts?.read())
+      XCTAssertEqual(copy.edits.keys.sorted(), [spriteSource])
+      XCTAssertFalse(
+        FileManager.default.fileExists(atPath: p.root.appendingPathComponent(spriteSource).path))
+      let file = folder.appendingPathComponent("draft.plist")
+      let attributes = try FileManager.default.attributesOfItem(atPath: file.path)
+      XCTAssertEqual((attributes[.posixPermissions] as? NSNumber)?.intValue, 0o600)
+      p.drafts = nil  // Simulate loss of the window without its close delegate.
+      let reopened = try Project(root: p.root)
+      XCTAssertEqual(reopened.files, original)
+      reopened.trusted = true
+      var compared = false
+      try reopened.beginDraftRecovery { alert in
+        guard let scroll = alert.accessoryView as? NSScrollView else {
+          XCTAssertEqual(alert.buttons[1].title, "Compare Changes")
+          return .alertSecondButtonReturn
+        }
+        XCTAssertTrue((scroll.documentView as? NSTextView)?.string.contains("Firefly") == true)
+        compared = true
+        XCTAssertEqual(alert.buttons.first?.title, "Restore Draft")
+        return .alertFirstButtonReturn
+      }
+      XCTAssertTrue(compared)
+      XCTAssertFalse(reopened.trusted)
+      XCTAssertEqual(reopened.files, drawing)
+      XCTAssertTrue(reopened.dirty)
+      XCTAssertNotNil(try reopened.drafts?.read())
+      reopened.undo()
+      XCTAssertEqual(reopened.files, original)
+      XCTAssertNil(try reopened.drafts?.read())
+      reopened.undo(true)
+      try reopened.save()
+      XCTAssertNil(try reopened.drafts?.read())
+      XCTAssertEqual(try Project(root: p.root).files, drawing)
+      XCTAssertEqual(copy.state(in: reopened), .saved)
+    }
+  }
+
+  @MainActor func testDraftDeadlineAndDiscard() async throws {
+    try await withDraftProject { p, _ in
+      try p.newRoom("Garden", 12, 10, "")
+      let recovery = try XCTUnwrap(p.drafts)
+      let now = ContinuousClock.now
+      for i in 1..<30 { recovery.schedule(p, now: now.advanced(by: .seconds(i))) }
+      XCTAssertNil(try recovery.read())
+      recovery.schedule(p, now: now.advanced(by: .seconds(30)))
+      let snapshot = try XCTUnwrap(recovery.read())
+      XCTAssertEqual(snapshot.edits[worldFile], p.files[worldFile])
+      XCTAssertFalse(try p.finishClosing(.alertThirdButtonReturn))
+      XCTAssertNotNil(try recovery.read())
+      try p.newPicture("Spark", 8, 8, "")
+      recovery.schedule(p, now: now.advanced(by: .seconds(60)))
+      // A second window can still cancel Quit after Discard was chosen here.
+      XCTAssertTrue(try p.finishClosing(.alertSecondButtonReturn))
+      XCTAssertNotNil(try recovery.read())
+      p.endDraftRecovery()
+      XCTAssertNil(try recovery.read())
+      XCTAssertFalse(try Project(root: p.root).dirty)
+    }
+  }
+
+  @MainActor func testDraftExternalEditsAndInterruptedWrite() async throws {
+    try await withDraftProject { p, folder in
+      let file = "src/game.rs"
+      let url = p.root.appendingPathComponent(file)
+      let old = try XCTUnwrap(p.files[file])
+      let draft = old + Data("// draft\n".utf8)
+      let external = old + Data("// changed on disk\n".utf8)
+      try p.apply(p.change("Edit code", [file: draft]))
+      let recovery = try XCTUnwrap(p.drafts)
+      recovery.schedule(p, now: ContinuousClock.now.advanced(by: .seconds(31)))
+      _ = try XCTUnwrap(recovery.read())
+      try Data("partial".utf8).write(to: folder.appendingPathComponent("next"))
+      try external.write(to: url)
+      XCTAssertThrowsError(try p.save())
+      let snapshot = try XCTUnwrap(recovery.read())
+      let other = try Project(root: p.root)
+      XCTAssertEqual(snapshot.state(in: other), .conflict)
+      XCTAssertTrue(snapshot.comparison(other).contains("changed on disk"))
+      XCTAssertThrowsError(try snapshot.restore(into: other))
+      XCTAssertEqual(try Data(contentsOf: url), external)
+      let archive = try recovery.keepSeparately(snapshot)
+      defer { try? FileManager.default.removeItem(at: archive) }
+      XCTAssertEqual(try Data(contentsOf: archive.appendingPathComponent("1 game.rs")), draft)
+      XCTAssertNil(try recovery.read())
+    }
+  }
+}
+
+extension StudioTests {
+  @MainActor func testDraftPromptCancelDiscardAndCorruption() async throws {
+    try await withDraftProject { p, folder in
+      try p.newPicture("Star", 8, 8, "")
+      p.drafts?.schedule(p, now: ContinuousClock.now.advanced(by: .seconds(31)))
+      _ = try XCTUnwrap(p.drafts?.read())
+      p.drafts = nil
+      let reopened = try Project(root: p.root)
+      XCTAssertThrowsError(try reopened.beginDraftRecovery { _ in .cancel })
+      try reopened.beginDraftRecovery { alert in
+        XCTAssertEqual(alert.buttons[2].title, "Discard Draft")
+        return .alertThirdButtonReturn
+      }
+      XCTAssertNil(try reopened.drafts?.read())
+      XCTAssertFalse(reopened.dirty)
+      reopened.endDraftRecovery()
+      let file = folder.appendingPathComponent("draft.plist")
+      let bad = Data("truncated".utf8)
+      try bad.write(to: file)
+      XCTAssertThrowsError(try reopened.beginDraftRecovery { _ in .alertSecondButtonReturn })
+      XCTAssertEqual(try Data(contentsOf: file), bad)
+      XCTAssertNil(reopened.drafts)
+    }
+  }
+}
+
+extension StudioTests {
+  @MainActor func testSynchronousHelperDoesNotReenterLayout() throws {
+    // The authoring helper may resolve a world during a SwiftUI body update.
+    // Force a gap between EOF and process exit to exercise the final wait.
+    let observer = CFRunLoopObserverCreateWithHandler(
+      nil, CFRunLoopActivity.entry.rawValue, false, 0
+    ) { _, _ in XCTFail("Synchronous helper started a nested main run loop") }
+    let loop = CFRunLoopGetMain()
+    CFRunLoopAddObserver(loop, observer, .defaultMode)
+    defer { CFRunLoopRemoveObserver(loop, observer, .defaultMode) }
+    let output = try Run.execute(
+      URL(fileURLWithPath: "/bin/sh"), ["-c", "printf done; exec 1>&-; sleep 0.1"], timeout: 3)
+    XCTAssertEqual(output, Data("done".utf8))
+  }
+}

@@ -30,6 +30,7 @@ apps/RGBStudio/RGBStudio/Conversion.swift
 apps/RGBStudio/RGBStudio/Creation.swift
 apps/RGBStudio/RGBStudio/Design.swift
 apps/RGBStudio/RGBStudio/DesignWindow.swift
+apps/RGBStudio/RGBStudio/DraftRecovery.swift
 apps/RGBStudio/RGBStudio/GameColors.swift
 apps/RGBStudio/RGBStudio/Guards.swift
 apps/RGBStudio/RGBStudio/Layers.swift

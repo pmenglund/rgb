@@ -31,6 +31,10 @@ struct Run {
     if args.first == "play", let paired = try? Handoff.sibling("RGBPocket") {
       p.environment?["RGB_POCKET_APP"] = paired.path
     }
+    // waitUntilExit pumps the calling run loop. A world lookup during SwiftUI
+    // layout must finish before another UI update can run on that same stack.
+    let finished = DispatchSemaphore(value: 0)
+    p.terminationHandler = { _ in finished.signal() }
     try handle.attach(p)
     if let input {
       DispatchQueue.global().async {
@@ -63,12 +67,12 @@ struct Run {
       if result.count + bytes.count > limit {
         handle.stop()
         try? reader.fileHandleForReading.close()
-        p.waitUntilExit()
+        finished.wait()
         throw StudioError("Tool output exceeded its limit.")
       }
       result.append(bytes)
     }
-    p.waitUntilExit()
+    finished.wait()
     try ensureStudio(!handle.cancelled, "Command cancelled or timed out.")
     if args == RuleReport.arguments, p.terminationReason == .exit, p.terminationStatus == 1,
       RuleReport.decode(result)?.passed == false

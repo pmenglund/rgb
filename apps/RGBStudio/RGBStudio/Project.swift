@@ -71,7 +71,10 @@ enum Section: String, CaseIterable, Identifiable {
   @Published var zoom = 1.0
   @Published var ruleResult: (report: RuleReport, inputs: String)?
   @Published var revision: UInt64 = 0 {
-    didSet { ruleResult = nil }
+    didSet {
+      ruleResult = nil
+      drafts?.schedule(self)
+    }
   }
   @Published var undos = [ChangeSet]()
   @Published var redos = [ChangeSet]()
@@ -91,6 +94,8 @@ enum Section: String, CaseIterable, Identifiable {
     }
     launches.removeAll()
   }
+  var drafts: DraftRecovery?
+  @Published var draftError: String?
   var trusted = false
   @Published var showLog = false
   @Published var measurement: Data?

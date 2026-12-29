@@ -58,7 +58,9 @@ import SwiftUI
   }
 
   func attempt(_ block: () throws -> Void) {
-    do { try block() } catch { NSAlert(error: error).runModal() }
+    do { try block() } catch CocoaError.userCancelled { return } catch {
+      NSAlert(error: error).runModal()
+    }
   }
   @objc func open() {
     let dialog = NSOpenPanel()
@@ -74,6 +76,7 @@ import SwiftUI
       return p
     }
     let project = try Project(root: location)
+    try project.beginDraftRecovery()
     let w = NSWindow(
       contentRect: NSRect(x: 0, y: 0, width: 1160, height: 740),
       styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false
@@ -181,7 +184,10 @@ import SwiftUI
   }
   func windowWillClose(_ notification: Notification) {
     if let window = notification.object as? NSWindow {
-      windows.removeValue(forKey: window)?.purgeLaunches()
+      if let project = windows.removeValue(forKey: window) {
+        project.endDraftRecovery()
+        project.purgeLaunches()
+      }
     }
   }
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -190,7 +196,10 @@ import SwiftUI
       return .terminateCancel
     }
     for w in windows.keys where !windowShouldClose(w) { return .terminateCancel }
-    for project in windows.values { project.purgeLaunches() }
+    for project in windows.values {
+      project.endDraftRecovery()
+      project.purgeLaunches()
+    }
     return .terminateNow
   }
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool

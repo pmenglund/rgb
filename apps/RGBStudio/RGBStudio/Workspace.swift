@@ -199,6 +199,10 @@ struct Workspace: View {
         Text(project.status.isEmpty ? "Ready" : project.status).lineLimit(3).textSelection(.enabled)
         Spacer()
         if !project.buildLog.isEmpty { Button("Diagnostics") { project.showLog = true } }
+        if let message = project.draftError {
+          Label("Recovery unavailable", systemImage: "exclamationmark.triangle")
+            .foregroundStyle(.orange).help(message)
+        }
         Text(project.dirty ? "Unsaved changes" : "Saved").foregroundStyle(.secondary)
       }.padding(10)
     }.frame(minWidth: 900, minHeight: 570)

@@ -88,6 +88,14 @@ Each **Send** rechecks the account, requests a temporary session with no tools, 
 
 This development pair pins each peer's executable hash. It assumes a trusted local macOS account, application directory, CLI and Docker daemon. It has no Developer ID signature or notarization. Keep private builds, recordings, recovery data and edits in the owner's Application Support folder. Close a Studio project to discard its transient play copies. Do not publish these private folders.
 
+## Recover unsaved edits
+
+Studio keeps a private recovery copy of changes applied to the draft. It updates two seconds after you stop editing, or every thirty seconds during continuous editing. This leaves your project files untouched. Save with ⌘S to write the game. A crash can lose edits made since the last checkpoint, including an unfinished stroke or text still in a dialog.
+
+Reopen the same project folder. **Compare Changes** previews the saved and recovered versions. **Restore Draft** loads the edits as one undoable change. **Discard Draft** removes the recovery copy. Cancel keeps it for later. Saving or deliberately discarding when closing clears the copy.
+
+If project inputs changed outside Studio, **Keep Draft Files Separately** opens a private folder with the recovered files for manual comparison. The current project opens as saved. Studio stores checkpoints under `~/Library/Application Support/RGB Studio/Drafts` and separated files under `Recovered Drafts` alongside it. If **Recovery unavailable** appears, save your work manually.
+
 ## Build and verify
 
 Use an Apple silicon Mac with Xcode, the [Pocket prerequisites](../RGBPocket/README.md), the pinned RGB target toolchain and warmed locked Cargo caches. Run commands from the repository root. The destination must be new. The script installs an independent CLI under Tools and leaves the default RGB command and existing applications alone.
