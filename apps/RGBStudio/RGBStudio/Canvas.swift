@@ -228,7 +228,10 @@ struct ArtCanvas: View {
     }
   }
 
-  private var cellSize: CGFloat { max(18, 352 / CGFloat(max(width, height))) * project.zoom }
+  private var cellSize: CGFloat {
+    let side = Double(max(width, height))
+    return CGFloat(max(18, 352 / side) * project.zoom)
+  }
 
   private var pixelGrid: some View {
     let u = cellSize
