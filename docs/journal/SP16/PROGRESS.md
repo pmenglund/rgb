@@ -1,0 +1,3 @@
+2026-12-29 02:35 UTC · eab7127 · Verify whole 16×16 pose editing, shared tile persistence, room editing and unchanged unedited ROM. Depends on RGB Studio, Swift, native author helper and Still Playing assets. Hypothesis: group existing tiles without changing cartridge layout.
+
+2026-12-29 02:38 UTC · Xcode 27.3, Swift 6.4.4, arm64. Built with tools/studio/build-mac.sh. RGBStudioTests/StudioTests/testTilePoses passed (xcresult 1/1). git diff --check passed. Verified 256 pixels, Draw and Library in bundled Studio16. Installed CLI build matched proof-02. Local only, independent review and CI pending before integration. Active time null.

@@ -192,10 +192,22 @@ struct ArtCanvas: View {
   var body: some View {
     VStack(spacing: 14) {
       HStack {
-        Stepper(
-          label, value: $project.tile,
-          in: 0...project.lastFrame
-        )
+        Group {
+          if project.poses.isEmpty {
+            Stepper(label, value: $project.tile, in: 0...project.lastFrame)
+          } else {
+            Picker("Sprite", selection: $project.tile) {
+              SwiftUI.Section("16 × 16") {
+                ForEach(72...project.lastFrame, id: \.self) { n in
+                  Text(project.artLabel(n)).tag(n)
+                }
+              }
+              SwiftUI.Section("8 × 8") {
+                ForEach(0..<72, id: \.self) { n in Text(project.artLabel(n)).tag(n) }
+              }
+            }
+          }
+        }
         .onChange(of: project.tile) { project.selectedPixels = [] }
         Picker("Tool", selection: $select) {
           Text("Select").tag(true)
@@ -370,8 +382,12 @@ struct ItemInspector: View {
     }
     if project.section == .art {
       if let actor = project.metasprite { MetaspriteInspector(project: project, actor: actor) }
-      if let w = project.world, w.art.count == 72 { AnimationPanel(p: project, world: w) }
-      Button(project.metasprite == nil ? "Export Frame as PNG…" : "Export Pose as PNG…") {
+      if project.poses.isEmpty, let w = project.world, w.art.count == 72 { AnimationPanel(p: project, world: w) }
+      if let pose = project.pose(project.tile) {
+        Text("16 × 16 · " + pose.name).bold()
+        Text("Shared tiles " + pose.tiles.map(String.init).joined(separator: ", "))
+      }
+      Button(project.metasprite == nil && project.pose(project.tile) == nil ? "Export Frame as PNG…" : "Export Pose as PNG…") {
         project.handle {
           let data = try project.exportFrame()
           let save = NSSavePanel()
@@ -384,7 +400,7 @@ struct ItemInspector: View {
         }
       }
       Button("Ask Codex About Selection…") { project.askArt() }
-      if project.tile == 36 || project.tile == 37, let w = project.world {
+      if project.poses.isEmpty, project.tile == 36 || project.tile == 37, let w = project.world {
         Text("\(w.sentries.count) shared uses").bold()
         ForEach(w.sentries, id: \.self) { Text($0).font(.caption) }
       }

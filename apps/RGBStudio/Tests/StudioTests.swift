@@ -5,6 +5,46 @@ import XCTest
 @testable import RGBStudio
 
 final class StudioTests: XCTestCase {
+  @MainActor func testTilePoses() throws {
+    let fm = FileManager.default
+    let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try fm.createDirectory(at: root.appendingPathComponent("assets"), withIntermediateDirectories: true)
+    defer { try? fm.removeItem(at: root) }
+    try fm.createDirectory(at: root.appendingPathComponent("src"), withIntermediateDirectories: true)
+    try Data("rgb-starter-v2\n".utf8).write(to: root.appendingPathComponent(".rgb-project"))
+    try Data("fn main() {}".utf8).write(to: root.appendingPathComponent("src/game.rs"))
+    let template = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("examples/pressure-plate-rom/templates/relay/assets/studio.json")
+    try fm.copyItem(at: template, to: root.appendingPathComponent(worldFile))
+    let file = root.appendingPathComponent(posesFile)
+    try Data(#"[{"name":"Walk","tiles":[32,33,34,34]}]"#.utf8).write(to: file)
+    XCTAssertThrowsError(try Project(root: root))
+    try Data(#"[{"name":"Walk","tiles":[32,33,34,35]}]"#.utf8).write(to: file)
+    let p = try Project(root: root)
+    XCTAssertEqual(p.artWidth, 16)
+    XCTAssertEqual(p.artHeight, 16)
+    let original = try p.pixels(p.tile)
+    XCTAssertEqual(original.count, 256)
+    let points = [119,120,135,136].map { [$0, (original[$0] + 1) % 4] }
+    XCTAssertThrowsError(try p.artChange(tile: 72, points: [[256,1]]))
+    try p.apply(p.artChange(tile: 72, points: points))
+    for (i, offset) in [63,56,7,0].enumerated() {
+      XCTAssertEqual(try p.pixels(32 + i)[offset], points[i][1])
+    }
+    let changed = try p.pixels(72)
+    p.undo()
+    XCTAssertEqual(try p.pixels(72), original)
+    XCTAssertFalse(p.dirty)
+    p.undo(true)
+    try p.save()
+    let opened = try Project(root: root)
+    XCTAssertEqual(try opened.pixels(72), changed)
+    opened.tile = 3
+    XCTAssertEqual(opened.artWidth, 8)
+    XCTAssertEqual(try opened.pixels(3).count, 64)
+  }
+
   @MainActor func testOpenIsDataOnly() throws {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(

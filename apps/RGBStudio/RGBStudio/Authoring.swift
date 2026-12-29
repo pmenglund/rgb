@@ -141,14 +141,42 @@ struct Metasprite: Codable {
   }
 }
 
-extension Project {
-  func artLabel(_ n: Int) -> String {
-    metasprite == nil ? "Frame \(n)" : "Pose \(n + 1)"
+// Indices 72 and up address named views of four existing world tiles.
+struct TilePose: Decodable {
+  let name: String
+  let tiles: [Int]
+
+  static func read(_ bytes: Data) throws -> [Self] {
+    let poses = try JSONDecoder().decode([Self].self, from: bytes)
+    try ensureStudio(
+      (1...128).contains(poses.count) && poses.allSatisfy {
+        (1...48).contains($0.name.count) && $0.tiles.count == 4 && Set($0.tiles).count == 4
+          && $0.tiles.allSatisfy { (0..<72).contains($0) }
+      }, "Each pose needs a name and four distinct tiles from 0 to 71.")
+    return poses
   }
-  var artWidth: Int { metasprite?.width ?? 8 }
-  var artHeight: Int { metasprite?.height ?? 8 }
+
+  func address(_ pixel: Int) -> (Int, Int) {
+    let x = pixel % 16
+    let y = pixel / 16
+    return (tiles[y / 8 * 2 + x / 8], y % 8 * 8 + x % 8)
+  }
+}
+
+extension Project {
+  func pose(_ n: Int) -> TilePose? {
+    guard n >= 72, poses.indices.contains(n - 72) else { return nil }
+    return poses[n - 72]
+  }
+
+  func artLabel(_ n: Int) -> String {
+    if let pose = pose(n) { return pose.name }
+    return metasprite == nil ? "Frame \(n)" : "Pose \(n + 1)"
+  }
+  var artWidth: Int { metasprite?.width ?? (pose(tile) == nil ? 8 : 16) }
+  var artHeight: Int { metasprite?.height ?? (pose(tile) == nil ? 8 : 16) }
   var lastFrame: Int {
-    metasprite.map { $0.frames.count - 1 } ?? (files[worldFile] == nil ? 7 : 71)
+    metasprite.map { $0.frames.count - 1 } ?? (files[worldFile] == nil ? 7 : 71 + poses.count)
   }
 
   func normalizeArt(_ change: ChangeSet) {
@@ -218,6 +246,14 @@ extension Project {
     }
     if let bytes = data[worldFile] {
       let world = try World.read(bytes)
+      if let pose = pose(tile) {
+        let art = world.art.map { $0.compactMap(\.wholeNumberValue) }
+        try ensureStudio(art.count == 72 && art.allSatisfy { $0.count == 64 })
+        return (0..<256).map { pixel in
+          let (frame, offset) = pose.address(pixel)
+          return art[frame][offset]
+        }
+      }
       try ensureStudio(world.art.indices.contains(tile))
       return world.art[tile].compactMap(\.wholeNumberValue)
     }
@@ -310,6 +346,26 @@ extension Project {
     evidence = withBudget(packet)
   }
   func artChange(tile n: Int, points: [[Int]]) throws -> ChangeSet {
+    if let pose = pose(n), var bytes = files[worldFile] {
+      var edits: [Int: [[Int]]] = [:]
+      var seen = Set<Int>()
+      let current = try pixels(n)
+      for point in points {
+        try ensureStudio(
+          point.count == 2 && current.indices.contains(point[0])
+            && (0...3).contains(point[1]) && seen.insert(point[0]).inserted)
+        if current[point[0]] == point[1] { continue }
+        let (frame, offset) = pose.address(point[0])
+        edits[frame, default: []].append([offset, point[1]])
+      }
+      // Publish a single undo step only after every touched quadrant validates.
+      for (frame, pixels) in edits.sorted(by: { $0.key < $1.key }) {
+        bytes = try Author.run(bytes, "art", ["room": room, "frame": frame, "points": pixels]).0
+      }
+      var patch = try change("Paint \(pose.name)", [worldFile: bytes])
+      patch.art = n
+      return patch
+    }
     if var actor = metasprite {
       try ensureStudio(actor.frames.indices.contains(n) && !points.isEmpty)
       var frame = Array(actor.frames[n].utf8)

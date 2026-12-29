@@ -2,6 +2,7 @@
 import AppKit
 import SwiftUI
 
+let posesFile = "assets/poses.json"
 let worldFile = "assets/studio.json"
 let rulesFile = "src/rules.rs"
 let interactionFile = "src/interaction.rs"
@@ -34,6 +35,7 @@ enum Section: String, CaseIterable, Identifiable {
   let identityDevice: Int32
   let inspection: Bool
   var original: [String: SourceFile] = [:]
+  private(set) var poses: [TilePose] = []
   private(set) var metasprite: Metasprite?
   @Published var files: [String: Data] = [:] {
     didSet {
@@ -140,6 +142,9 @@ enum Section: String, CaseIterable, Identifiable {
     {
       candidates.append(metaFile)
     }
+    if !inspection, FileManager.default.fileExists(atPath: root.appendingPathComponent(worldFile).path) {
+      candidates.append(posesFile)
+    }
     for file in candidates
       + ["game.rs", "lib.rs", "inspect_fields.rs", "art.rs", "inspection.rs"].map({
         prefix + "src/" + $0
@@ -156,6 +161,11 @@ enum Section: String, CaseIterable, Identifiable {
       _ = try World.read(data)
     }
     files = saved
+    if let data = files[posesFile] {
+      try ensureStudio(world?.version == 2, "Tile poses require a version 2 world.")
+      poses = try TilePose.read(data)
+      tile = 72
+    }
     if let data = files[metaFile] {
       metasprite = try Metasprite.read(data)
       tile = 0
