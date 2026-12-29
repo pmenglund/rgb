@@ -117,6 +117,26 @@ pub fn compile(dir: &Path) -> Result<()> {
             return Err("studio document too large".into());
         }
         let result = rgb_rom::studio::compile(&data)?;
+        let audio = dir.join("audio.json");
+        if audio.try_exists()?
+            || dir
+                .with_file_name("src")
+                .join("soundtrack.rs")
+                .try_exists()?
+        {
+            let document = read(&audio).map_err(|e| format!("assets/audio.json: {e}"))?;
+            let available = 16384 - result.cells.len() - result.objects.len();
+            let output = rgb_rom::audio::compile(
+                &serde_json::from_slice(&data)?,
+                &document,
+                available,
+                &[],
+            )?;
+            let out = dir.join("audio.bin");
+            if read(&out).ok().as_ref() != Some(&output.bytes) {
+                replace(&out, &output.bytes)?;
+            }
+        }
         return publish(dir, result.tiles, result.cells, result.objects);
     }
     let (mut tiles, rooms) = if world {

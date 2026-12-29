@@ -7,6 +7,8 @@ cargo fmt --manifest-path tools/studio/Cargo.toml --check
 cargo clippy --manifest-path tools/studio/Cargo.toml --locked --offline --all-targets -- -D warnings
 cargo test --manifest-path tools/studio/Cargo.toml --locked --offline
 cargo test --manifest-path tools/rom/Cargo.toml --locked --offline --lib studio::
+cargo test --manifest-path tools/rom/Cargo.toml --locked --offline --test audio
+cargo test --manifest-path tools/studio/Cargo.toml --locked --offline --release --bin rgb-studio audio::transport::last_window -- --ignored --exact
 python3 -B tools/test-inspection-contract.py
 cargo test --manifest-path pocket/Cargo.toml --locked --offline -p rgb-pocket-ffi --bin studio-compare
 if test "$(uname -s)" = Darwin; then

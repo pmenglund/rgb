@@ -3026,3 +3026,301 @@ extension StudioTests {
     XCTAssertEqual(output, Data("done".utf8))
   }
 }
+
+extension StudioTests {
+  @MainActor func testAudioDraftAndBuildInputs() throws {
+    guard let path = ProcessInfo.processInfo.environment["STUDIO_TEST_CLI"] else {
+      throw XCTSkip("Requires the Objects starter.")
+    }
+    let cli = URL(fileURLWithPath: path)
+    try Tools.requireAudio(cli)
+
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let game = root.appendingPathComponent("audio")
+    _ = try Run.execute(cli, ["new", "--template", "objects", game.path], showErrors: true)
+    let p = try Project(root: game)
+    XCTAssertTrue(p.standardBehavior)
+    XCTAssertFalse(p.audition.active)
+    let old = root.appendingPathComponent("old-rgb")
+    let stub = """
+      #!/bin/sh
+      echo "$1" >> "$0.log"
+      case "$1" in
+        studio-world-version) echo 3 ;;
+        studio-audio-version) echo 0 ;;
+        *) exit 9 ;;
+      esac
+      """
+    try Data(stub.utf8).write(to: old)
+    try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: old.path)
+    p.trusted = true
+    p.command(["play", "--inspect"], using: old)
+    let deadline = Date().addingTimeInterval(10)
+    while p.busy && Date() < deadline {
+      RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05))
+    }
+    XCTAssertFalse(p.busy)
+    XCTAssertTrue(p.buildLog.contains("audio v1"), p.buildLog)
+    XCTAssertTrue(p.launches.isEmpty)
+    XCTAssertEqual(
+      try String(contentsOf: old.appendingPathExtension("log"), encoding: .utf8),
+      "studio-world-version\nstudio-audio-version\n")
+    p.showLog = false
+    let baseline = try BuildInputs(game).digest
+    p.addTestCell()
+    var b = try XCTUnwrap(p.audio)
+    // Exercise the same commands as the step strip, roll and tracker on blank drafts.
+    b.sounds.append(SoundAsset(name: "Blank"))
+    b.songs.append(SongAsset(name: "Blank song"))
+    try p.audioEdit("New assets", b)
+    func steps() throws -> SoundEditor {
+      let draft = try XCTUnwrap(p.audio)
+      return SoundEditor(p: p, b: draft, s: try XCTUnwrap(draft.sounds.last), output: p.audition)
+    }
+    func music() throws -> MusicEditor {
+      let draft = try XCTUnwrap(p.audio)
+      return MusicEditor(p: p, b: draft, s: try XCTUnwrap(draft.songs.last), output: p.audition)
+    }
+    try steps().insert(1750)
+    try steps().step { $0.ticks = 5 }
+    try steps().insert(-2)
+    try steps().insert(-1)
+    XCTAssertEqual(try steps().s.steps.map(\.pitch), [1750, -1, -2])
+    XCTAssertEqual(try steps().s.ticks, 11)
+    try music().add(0, 1750, through: 3)
+    XCTAssertTrue(try music().cellText(0, 0).contains("A4"))
+    XCTAssertEqual(try music().cellText(4, 0), "CUT")
+    let onset = try XCTUnwrap(music().part.cells.first)
+    try music().moveNote(onset, first: 1, last: 6, pitch: 1750)
+    XCTAssertEqual(try music().cellText(7, 0), "CUT")
+    try music().edit("Repeat") {
+      $0.order.append($0.order[0])
+      $0.loopStart = 1
+    }
+    try music().makeUnique()
+    XCTAssertEqual(try music().s.patterns.count, 2)
+    try music().shift(1)
+    XCTAssertEqual(try music().s.loopStart, 0)
+    p.undo()
+    XCTAssertEqual(try music().s.loopStart, 1)
+    try p.save()
+    XCTAssertEqual(try Project(root: game).audio, p.audio)
+    b.sounds.removeLast()
+    b.songs.removeLast()
+    let sound = SoundAsset(
+      name: "Test",
+      steps: [SoundStep(ticks: 3), SoundStep(ticks: 4, pitch: -2), SoundStep(ticks: 5)])
+    b.sounds.append(sound)
+    var song = SongAsset(name: "Test signal")
+    for voice in song.instruments {
+      song.patterns[0].cells.append(
+        MusicCell(row: 0, channel: voice.channel, pitch: 1600, instrument: voice.id))
+    }
+    var end = song.patterns[0]
+    end.name = "Ending"
+    end.id = "ending"
+    end.cells.append(MusicCell(row: 4, channel: 1, pitch: -1, instrument: song.instruments[1].id))
+    song.patterns.append(end)
+    song.order += [song.order[0], end.id]
+    song.loopStart = 1
+    b.songs.append(song)
+    b.set(AudioLink(target: "object:test-power", event: "success", sound: sound.id))
+    b.set(AudioLink(target: "room:0", event: "enter", music: "play:" + song.id))
+    let local = AudioLink(
+      target: "instance:local", event: "success", sound: "denied", music: "once:" + song.id)
+    b.set(local)
+    b.set(AudioLink(target: "instance:patrol", event: "hit", sound: sound.id, music: "stop"))
+    b.set(AudioLink(target: "object:test-power", event: "locked", sound: "denied", music: "return"))
+    try p.audioEdit("Compose and assign", b)
+    let duplicate: [String: Any] = [
+      "id": "copied", "x": 8, "y": 9, "definition": "test-power", "overrides": [String: Int](),
+    ]
+    try p.apply(
+      p.libraryChange("Paste", "place", ["roomID": 0, "item": duplicate], copying: "local"))
+    XCTAssertEqual(p.audio?.link("instance:copied", "success").music, local.music)
+    try p.apply(p.libraryChange("Reorder", "order", ["id": 1, "index": 0]))
+    XCTAssertEqual(p.audio?.link("room:0", "enter").track, song.id)
+    try p.modifyAudio(XCTUnwrap(p.index.entries["sound:" + sound.id]), nil, replacement: "confirm")
+    try p.apply(XCTUnwrap(p.pending))
+    p.pending = nil
+    XCTAssertEqual(p.audio?.link("instance:patrol", "hit").sound, "confirm")
+    try p.save()
+    XCTAssertEqual(try Project(root: game).audio, p.audio)
+    p.undo()
+    p.undo()
+    p.undo()
+    XCTAssertEqual(p.audio, b)
+    let nextID = try XCTUnwrap(p.world?.nextID)
+    try p.apply(
+      p.libraryChange(
+        "Copy", "room", ["copy": 1, "name": "Copy", "id": "clone"], file: ("room:\(nextID)", "")))
+    let copies = try XCTUnwrap(p.world?.rooms.last?.objects)
+    let sentry = try XCTUnwrap(copies.first { $0.definition == "guard" }?.id)
+    XCTAssertEqual(p.audio?.link("instance:" + sentry, "hit").music, "stop")
+    let cell = try XCTUnwrap(copies.first { $0.definition == "test-power" }?.id)
+    XCTAssertEqual(p.audio?.link("instance:" + cell, "success").music, local.music)
+    try p.apply(p.libraryChange("Delete", "delete", ["id": nextID, "collection": "rooms"]))
+    XCTAssertNil(p.audio?.link("instance:" + sentry, "hit").sound)
+    p.undo()
+    try p.apply(p.libraryChange("Remove", "remove", ["id": cell]))
+    XCTAssertNil(p.audio?.link("instance:" + cell, "success").music)
+    p.undo()
+    p.undo()
+    XCTAssertEqual(p.audio, b)
+    try p.apply(
+      p.libraryChange(
+        "Duplicate", "duplicate", ["name": "Battery", "id": "test-power", "newID": "battery"]))
+    XCTAssertEqual(p.audio?.link("object:battery", "locked").music, "return")
+    try p.apply(
+      p.libraryChange("Delete", "delete", ["id": "battery", "collection": "definitions"]))
+    XCTAssertNil(p.audio?.link("object:battery", "locked").music)
+    p.undo()
+    var changed = try XCTUnwrap(p.audio)
+    changed.set(AudioLink(target: "object:battery", event: "success", sound: "hit", music: "stop"))
+    try p.audioEdit("Change defaults", changed)
+    try p.apply(p.libraryChange("Link", "group", ["id": "dock", "newID": "battery"]))
+    XCTAssertEqual(p.audio?.link("instance:dock", "success").sound, sound.id)
+    XCTAssertEqual(p.audio?.link("instance:dock", "success").music, "continue")
+    p.undo()
+    p.undo()
+    p.undo()
+    XCTAssertEqual(p.audio, b)
+    XCTAssertEqual(p.audioReport?.assets[song.id]?.channels, 15)
+    XCTAssertEqual(p.audioReport?.assets[sound.id]?.ticks, 12)
+    XCTAssertEqual(b.resolved("instance:dock", "success", "object:test-power").sound, sound.id)
+    let window = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 1160, height: 760),
+      styleMask: [.titled, .closable, .resizable],
+      backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    defer { window.close() }
+    let view = NSHostingView(
+      rootView: Workspace(project: p).background(Color(nsColor: .windowBackgroundColor)))
+    window.contentView = view
+    for (kind, key) in [
+      ("sound", sound.id), ("song", song.id), ("instance", "local"), ("room", "0"),
+    ] {
+      p.reveal(kind + ":" + key)
+      view.layoutSubtreeIfNeeded()
+      RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.15))
+      XCTAssertLessThanOrEqual(view.fittingSize.width, 1160, kind)
+      if let folder = ProcessInfo.processInfo.environment["STUDIO_AUDIO_EVIDENCE"] {
+        let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: rep)
+        let url = URL(fileURLWithPath: folder).appendingPathComponent(kind + ".png")
+        try rep.representation(using: .png, properties: [:])?.write(
+          to: url, options: .withoutOverwriting)
+      }
+    }
+    if ProcessInfo.processInfo.environment["STUDIO_AUDIO_PLAYBACK"] == "1" {
+      for music in [false, true] {
+        p.audition.play(
+          p, book: b, sound: music ? "" : sound.id, song: music ? song.id : "", ticks: 64,
+          loop: true)
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.5))
+        XCTAssertTrue(p.audition.active, p.status)
+        p.audition.toggle()
+        XCTAssertTrue(p.audition.paused)
+        let paused = p.audition.tick
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
+        XCTAssertEqual(p.audition.tick, paused)
+        p.audition.toggle()
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
+        XCTAssertNotEqual(p.audition.tick, paused)
+        p.audition.stop()
+        XCTAssertFalse(p.audition.active)
+      }
+    }
+    p.reveal("song:" + song.id)
+    XCTAssertEqual(p.selection?.name, song.name)
+    p.reveal("instance:local")
+    try p.apply(
+      p.libraryChange(
+        "Make Unique", "unique", ["id": "local", "newID": "private", "name": "Private"]))
+    XCTAssertEqual(p.audio?.link("object:private", "success").music, local.music)
+    p.undo()
+    XCTAssertEqual(p.audio, b)
+    var reset = local
+    reset.sound = nil
+    b.set(reset)
+    try p.audioEdit("Reset sound", b)
+    XCTAssertEqual(
+      p.audio?.resolved(local.target, local.event, "object:test-power").sound, sound.id)
+    XCTAssertEqual(p.audio?.link(local.target, local.event).music, local.music)
+    p.undo()
+    XCTAssertEqual(p.audio?.link(local.target, local.event), local)
+    try p.save()
+    let next = try Project(root: game)
+    XCTAssertEqual(next.audio, p.audio)
+    let inputs = try BuildInputs(game)
+    XCTAssertNotEqual(inputs.digest, baseline)
+    XCTAssertEqual(inputs.files[audioFile], p.files[audioFile])
+    try Data([42]).write(to: game.appendingPathComponent("assets/audio.bin"))
+    XCTAssertEqual(try BuildInputs(game).digest, inputs.digest)
+    try next.audioEdit("Reset", b)
+    let recovered = try Project(root: game)
+    func snapshot(_ book: Data) -> DraftSnapshot {
+      DraftSnapshot(
+        version: 1, date: Date(), project: recovered.identity,
+        baseline: recovered.saved.mapValues(\.fingerprint), mapping: recovered.draftMapping,
+        edits: [audioFile: book])
+    }
+    var invalid = b
+    invalid.set(AudioLink(target: "room:0", event: "enter", music: "play:missing"))
+    XCTAssertThrowsError(try snapshot(invalid.data()).restore(into: recovered))
+    XCTAssertFalse(recovered.dirty)
+    try snapshot(b.data()).restore(into: recovered)
+    XCTAssertEqual(recovered.audio, b)
+    recovered.undo()
+    XCTAssertFalse(recovered.dirty)
+    try Data("external edit".utf8).write(to: game.appendingPathComponent(audioFile))
+    XCTAssertThrowsError(try next.save())
+    XCTAssertTrue(next.dirty)
+    XCTAssertEqual(next.audio, b)
+    XCTAssertThrowsError(try Project(root: game))
+  }
+
+  @MainActor func testAudioAdoption() async throws {
+    guard let path = ProcessInfo.processInfo.environment["STUDIO_LEGACY_OBJECTS"] else {
+      throw XCTSkip("Requires an original c663c784 Objects game.")
+    }
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let original = root.appendingPathComponent("source")
+    try BuildInputs(URL(fileURLWithPath: path)).stage(in: original)
+    let copy = root.appendingPathComponent("copy")
+    let digest = try BuildInputs(original).digest
+    let p = try Project(root: original)
+    XCTAssertTrue(p.canAdoptAudio)
+    try await p.convert(to: copy)
+    XCTAssertEqual(digest, try BuildInputs(original).digest)
+    let q = try Project(root: copy)
+    XCTAssertEqual(q.audio?.sounds.count, 3)
+    XCTAssertTrue(q.standardBehavior)
+    XCTAssertEqual(q.files[worldFile], p.files[worldFile])
+    if let tool = ProcessInfo.processInfo.environment["STUDIO_TEST_CLI"] {
+      _ = try Run.execute(
+        URL(fileURLWithPath: tool), ["test", "tests/smoke.json", "--compare"], directory: copy,
+        timeout: 240, showErrors: true)
+    }
+    for key in [
+      interactionFile, "src/game.rs", "crates/rgb-game/src/lib.rs", "tools/rom/src/assets.rs",
+      "Cargo.toml",
+    ] {
+      let file = original.appendingPathComponent(key)
+      let bytes = try Data(contentsOf: file)
+      try (bytes + Data("\n// custom".utf8)).write(to: file)
+      let blocked = root.appendingPathComponent("blocked")
+      do {
+        let changed = try Project(root: original)
+        try await changed.convert(to: blocked)
+        XCTFail("Replaced custom input " + key)
+      } catch {
+        XCTAssertFalse(FileManager.default.fileExists(atPath: blocked.path), key)
+      }
+      try bytes.write(to: file)
+    }
+    XCTAssertEqual(try BuildInputs(original).digest, digest)
+  }
+}

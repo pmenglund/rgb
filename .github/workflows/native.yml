@@ -95,6 +95,17 @@ jobs:
         if: matrix.host == 'macos'
         working-directory: tools/native
         run: cargo test --locked --test offline platform_player_and_pyboy_override -- --exact
+      - name: Read the pre-audio Objects sources for the adoption test
+        if: matrix.host == 'macos'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: c663c784a770bb22c3c9b4738a9dbdf646fe7f97
+          path: target/studio-legacy
+          sparse-checkout: |
+            examples/pressure-plate-rom/templates
+            crates/rgb-game/src
+            tools/rom/src
       - name: Install the source archive in an empty home and replay offline
         run: |
           ln -s "$GITHUB_WORKSPACE/tools/rgb" "$RUNNER_TEMP/rgb"

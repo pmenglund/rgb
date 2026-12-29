@@ -1,5 +1,6 @@
 """Exercise authored starters through the installed CLI in disposable projects."""
 # SPDX-License-Identifier: MIT
+from audio_fixture import configure, two_cells
 import hashlib
 import json
 import os
@@ -171,6 +172,30 @@ def objects(game):
     (game / ".rgb-studio/settings.json").unlink()
     run(game, "build")
     assert initial == (game / "target/cartridge/objects.gb").read_bytes()
+    if legacy := os.environ.get("TEST_RUNNER_STUDIO_LEGACY_OBJECTS"):
+        legacy = Path(legacy)
+        for key in ["cells.bin", "objects.bin", "tiles.bin"]:
+            assert (legacy / "assets" / key).read_bytes() == (game / "assets" / key).read_bytes()
+        audio = game / "assets/audio.json"
+        defaults = audio.read_bytes()
+        configure(game)
+        # A fresh entry must request an effect, so a missing suppression on
+        # restoration cannot pass merely because the room was silent.
+        with_arrival = json.loads(audio.read_bytes())
+        arrival = next(b for b in with_arrival["bindings"] if b["target"] == "room:1")
+        arrival["sound"] = "denied"
+        audio.write_text(json.dumps(with_arrival))
+        run(game, "build")
+        run(game, "test", "--compare")
+        intake = read_inspection((game / "target/tests/smoke/intake.png").read_bytes())["state"]
+        assert intake["audio_requests"] & 2
+        old, = (legacy / "target/cartridge").glob("*.gb")
+        subprocess.run(["cargo", "test", "--manifest-path", str(Path(__file__).with_name("Cargo.toml")),
+                        "--locked", "--offline", "--release", "--lib", "route::legacy_audio_save",
+                        "--", "--ignored", "--exact"], check=True, timeout=180,
+                       env=dict(os.environ, RGB_OBJECTS_TEST=str(game), RGB_LEGACY_ROM=str(old)))
+        audio.write_bytes(defaults)
+    two_cells(game, rgb)
     game_data = json.loads(world.read_bytes())
     game_data["definitions"].append(dict(id="power", name="Power Cell", kind="pickup",
         sprite="cell", defaults=dict(need=0, give=1, text="CELL FOUND|KEEP GOING", locked="")))
@@ -268,7 +293,12 @@ def objects(game):
              dict(frames=4, buttons=["a"]),
              dict(frames=40, expect=dict(room_id=1, column=2, row=9), screenshot="back")]
     (game / "tests/scroll.json").write_text(json.dumps(steps))
+    configure(game)
     run(game, "build")
+    subprocess.run(["cargo", "test", "--manifest-path", str(Path(__file__).with_name("Cargo.toml")),
+                    "--locked", "--offline", "--release", "--bin", "rgb-studio", "audio::target::cartridge_clock",
+                    "--", "--ignored", "--exact", "--nocapture"], check=True, timeout=180,
+                   env=dict(os.environ, RGB_AUDIO_ROM=str(game / "target/cartridge/objects.gb")))
     run(game, "test", "tests/scroll.json", "--compare")
     run(game, "test", "--rules")
     subprocess.run(["cargo", "test", "--manifest-path", str(Path(__file__).with_name("Cargo.toml")),
@@ -294,7 +324,8 @@ def relay_rules(game):
 
 
 with tempfile.TemporaryDirectory() as folder:
-    for check in (objects, guards, layers, relay, relay_rules):
+    checks = (objects,) if os.environ.get("RGB_STUDIO_AUDIO_ONLY") else (objects, guards, layers, relay, relay_rules)
+    for check in checks:
         name = check.__name__.replace("_", "-")
         project = Path(folder) / name
         run(folder, "new", "--template", name, project)

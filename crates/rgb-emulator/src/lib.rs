@@ -3,7 +3,7 @@
 
 mod advance;
 mod apu;
-pub use apu::{AUDIO_HZ, AUDIO_QUEUE_FRAMES};
+pub use apu::{AudioPreview, AUDIO_HZ, AUDIO_QUEUE_FRAMES};
 mod watch;
 pub use watch::{Write, Writes};
 mod lcd;

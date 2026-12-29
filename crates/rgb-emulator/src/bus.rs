@@ -350,6 +350,26 @@ impl Bus {
         }
     }
 
+    #[inline]
+    fn observe_write(&mut self, address: u16, value: u8) {
+        if let Some(watch) = &mut self.watch {
+            if (watch.first..watch.end).contains(&address) {
+                if watch.writes.events.len() >= 1024 {
+                    watch.writes.overflow = true;
+                } else {
+                    watch.writes.events.push(crate::Write {
+                        frame: self.lcd.frames + 1,
+                        cycle: self.cycles,
+                        mode: self.lcd.mode(),
+                        line: self.lcd.read(0xff44),
+                        address,
+                        value,
+                    });
+                }
+            }
+        }
+    }
+
     pub fn write(&mut self, address: u16, value: u8) {
         if !self.transfers_in_flight.live() {
             return;
@@ -371,29 +391,16 @@ impl Bus {
             0xc000..=0xfdff => {
                 let index = self.work_index(address);
                 self.wram[index] = value;
-                if let Some(watch) = &mut self.watch {
-                    let address = 0xc000 | (address & 0x1fff);
-                    if (watch.first..watch.end).contains(&address) {
-                        if watch.writes.events.len() >= 1024 {
-                            watch.writes.overflow = true;
-                        } else {
-                            watch.writes.events.push(crate::Write {
-                                frame: self.lcd.frames + 1,
-                                cycle: self.cycles,
-                                mode: self.lcd.mode(),
-                                line: self.lcd.read(0xff44),
-                                address,
-                                value,
-                            });
-                        }
-                    }
-                }
+                self.observe_write(0xc000 | (address & 0x1fff), value);
             }
             0xfe00..=0xfe9f => self.oam[address as usize - 0xfe00] = value,
             0xff00 => self.joypad(value, self.buttons),
             0xff04 => self.reset_divider(),
             0xff05..=0xff07 => self.timer.write(address, value),
-            0xff10..=0xff3f => self.apu.write(address, value),
+            0xff10..=0xff3f => {
+                self.observe_write(address, value);
+                self.apu.write(address, value);
+            }
             0xff0f => self.interrupt_flags = value & 31,
             0xff46 => {
                 self.lcd.write(address, value);

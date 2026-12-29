@@ -357,12 +357,12 @@ enum ScrollingSupport {
     compiler: "e87b6eba0792c6b7b38a49e7204bc8279758d318f789117f986e5bcb39230d2e",
     sdk: "4ffbdb9056d69f1a84daaed4fce16c2566bc39550a21cd0e0ae49de5a2929c4e",
   ]
-  static func replacement() throws -> [String: Data] {
+  static func replacement(audio: Bool = false) throws -> [String: Data] {
     guard let resources = Bundle.main.resourceURL else { throw StudioError(unavailable) }
     var result = [String: Data]()
     for (key, resource) in [
       (game, "objects-game.rs"), (compiler, "objects-compiler/src/studio.rs"),
-      (sdk, "objects-display.rs"),
+      (sdk, audio ? "audio-kit/crates/rgb-game/src/lib.rs" : "objects-display.rs"),
     ] {
       result[key] = try SourceFile.read(resource, in: resources).bytes
     }

@@ -158,6 +158,10 @@ struct ObjectInspector: View {
             r.scripted
               ? "Scripted actors" : "Save ID \(r.id ?? 0) · \(r.objects?.count ?? 0)/8 slots")
           Text(verbatim: "Entry point \(r.spawn ?? [])")
+          if p.audio != nil {
+            AudioFields(p: p, target: e.id, event: "enter", title: "On Enter")
+            AudioFields(p: p, target: e.id, event: "leave", title: "On Leave")
+          }
           ForEach(p.index.guides[p.room].portals) { portal in
             Button(portal.detail) {
               p.reveal("room:\(w.rooms[portal.destination].id ?? portal.destination)")
@@ -288,8 +292,14 @@ struct BehaviorEditor: View {
         if d.kind == "player" { Text("Update").tag(1) }
         Text("Collision").tag(2)
       }.pickerStyle(.segmented).labelsHidden()
+        .onAppear { if p.nav.focusField == "audio-hit" { event = 2 } }
       if event == 2 {
         Text("Walls block movement. A sentry hit resets the room and counts a hit.")
+        if d.kind == "enemy", p.audio != nil {
+          AudioFields(
+            p: p, target: use.map { "instance:" + $0.id } ?? "object:" + d.id, event: "hit",
+            title: "Hit Player")
+        }
         Button("Open Collision Code") { p.code("Room::step") }
       } else if d.kind == "player" {
         if event == 0 {
@@ -338,10 +348,22 @@ struct BehaviorEditor: View {
         field("give", RuleFields.effect(d.kind))
       }
       field("text", "Message")
-      if p.standardBehavior { Text("Sound · Confirm").font(.caption) }
+      if p.audio != nil {
+        AudioFields(
+          p: p, target: use.map { "instance:" + $0.id } ?? "object:" + d.id, event: "success",
+          title: "Audio")
+      } else if p.standardBehavior {
+        Text("Sound · Confirm").font(.caption)
+      }
       Text("Locked").font(.headline)
       field("locked", "Message")
-      if p.standardBehavior { Text("Sound · Denied").font(.caption) }
+      if p.audio != nil {
+        AudioFields(
+          p: p, target: use.map { "instance:" + $0.id } ?? "object:" + d.id, event: "locked",
+          title: "Audio")
+      } else if p.standardBehavior {
+        Text("Sound · Denied").font(.caption)
+      }
       if let use, !local.isEmpty {
         HStack {
           Button("Reset Event") { preview(use, "reset", local) }

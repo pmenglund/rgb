@@ -1,4 +1,5 @@
 //! Host-side cartridge and inspection formats shared with standalone starters.
+pub mod audio;
 pub mod metasprite;
 pub mod objects;
 pub mod studio;

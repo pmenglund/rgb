@@ -1,4 +1,4 @@
-//! Optional, bounded observation of writes to a fixed WRAM range.
+//! Optional, bounded observation of writes to a fixed WRAM range or audio registers.
 use crate::Machine;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,6 +24,14 @@ pub(crate) struct Watch {
 }
 
 impl Machine {
+    /// Replace any existing watch with a bounded audio register trace.
+    pub fn watch_audio(&mut self) {
+        self.bus.watch = Some(Watch {
+            first: 0xff10,
+            end: 0xff40,
+            writes: Writes::default(),
+        });
+    }
     pub fn watch_wram(&mut self, first: u16, len: u16) -> bool {
         let Some(end) = first.checked_add(len) else {
             return false;

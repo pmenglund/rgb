@@ -20,6 +20,8 @@ apps/RGBPocket/build-rust.sh
 apps/RGBStudio/RGBStudio.xcodeproj/project.pbxproj
 apps/RGBStudio/RGBStudio.xcodeproj/xcshareddata/xcschemes/RGBStudio.xcscheme
 apps/RGBStudio/RGBStudio/Application.swift
+apps/RGBStudio/RGBStudio/AudioFields.swift
+apps/RGBStudio/RGBStudio/AudioLibrary.swift
 apps/RGBStudio/RGBStudio/Authoring.swift
 apps/RGBStudio/RGBStudio/Budget.swift
 apps/RGBStudio/RGBStudio/BuildInputs.swift
@@ -36,6 +38,7 @@ apps/RGBStudio/RGBStudio/Guards.swift
 apps/RGBStudio/RGBStudio/Layers.swift
 apps/RGBStudio/RGBStudio/Library.swift
 apps/RGBStudio/RGBStudio/LiveBuild.swift
+apps/RGBStudio/RGBStudio/MusicEditor.swift
 apps/RGBStudio/RGBStudio/Navigator.swift
 apps/RGBStudio/RGBStudio/Objects.swift
 apps/RGBStudio/RGBStudio/Preview.swift
@@ -44,6 +47,7 @@ apps/RGBStudio/RGBStudio/RoomGuides.swift
 apps/RGBStudio/RGBStudio/Rules.swift
 apps/RGBStudio/RGBStudio/Run.swift
 apps/RGBStudio/RGBStudio/Sheets.swift
+apps/RGBStudio/RGBStudio/SoundEditor.swift
 apps/RGBStudio/RGBStudio/SpriteDrawing.swift
 apps/RGBStudio/RGBStudio/Transaction.swift
 apps/RGBStudio/RGBStudio/Workspace.swift
@@ -71,6 +75,7 @@ crates/rgb-emulator/src/timing.rs
 crates/rgb-emulator/src/vectors.rs
 crates/rgb-emulator/src/watch.rs
 crates/rgb-game/Cargo.toml
+crates/rgb-game/src/audio.rs
 crates/rgb-game/src/camera.rs
 crates/rgb-game/src/lib.rs
 crates/rgb-game/src/metasprite.rs
@@ -155,9 +160,14 @@ examples/pressure-plate-rom/templates/layers/src/inspect_fields.rs
 examples/pressure-plate-rom/templates/layers/tests/smoke.json
 examples/pressure-plate-rom/templates/lib.rs
 examples/pressure-plate-rom/templates/objects/README.md
+examples/pressure-plate-rom/templates/objects/assets/audio.json
 examples/pressure-plate-rom/templates/objects/assets/studio.json
 examples/pressure-plate-rom/templates/objects/settings.json
 examples/pressure-plate-rom/templates/objects/src/game.rs
+examples/pressure-plate-rom/templates/objects/src/inspect_fields.rs
+examples/pressure-plate-rom/templates/objects/src/interaction.rs
+examples/pressure-plate-rom/templates/objects/src/lib.rs
+examples/pressure-plate-rom/templates/objects/src/soundtrack.rs
 examples/pressure-plate-rom/templates/objects/tests/smoke.json
 examples/pressure-plate-rom/templates/platformer.json
 examples/pressure-plate-rom/templates/platformer.rs
@@ -260,6 +270,7 @@ tools/rom-tool
 tools/rom/Cargo.lock
 tools/rom/Cargo.toml
 tools/rom/src/assets.rs
+tools/rom/src/audio.rs
 tools/rom/src/bin/inspect.rs
 tools/rom/src/identity.rs
 tools/rom/src/lib.rs
@@ -272,6 +283,7 @@ tools/studio/Cargo.toml
 tools/studio/build-mac.sh
 tools/studio/play.html
 tools/studio/play.js
+tools/studio/src/audio.rs
 tools/studio/src/author.rs
 tools/studio/src/lib.rs
 tools/studio/src/library.rs

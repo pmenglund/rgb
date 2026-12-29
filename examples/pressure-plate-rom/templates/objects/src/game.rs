@@ -1,7 +1,7 @@
 //! Objects. Adapted from the MIT-licensed Relay starter.
 // SPDX-License-Identifier: MIT
 //! All level data and interactions come from assets/studio.json.
-use rgb_game::{Button, Cell, Effect, Map, Point, SaveFile, Screen, Sprite};
+use rgb_game::{Button, Cell, Map, Point, SaveFile, Screen, Sprite};
 use rgb_hal::{FrameIo, GameIo};
 
 const DOOR: u8 = 1;
@@ -60,6 +60,9 @@ pub struct Room<'a> {
     pub power: u8,
     pub won: bool,
     pub hits: u8,
+    pub audio_event: u8,
+    #[cfg(rgb_inspect)]
+    pub heard: [u16; 7],
     pub page: u8,
     initial: u8,
     clock: u8,
@@ -81,6 +84,9 @@ impl<'a> Room<'a> {
             initial: 0,
             won: false,
             hits: 0,
+            audio_event: 0,
+            #[cfg(rgb_inspect)]
+            heard: [0; 7],
             page: 0,
             clock: 0,
             #[cfg(rgb_inspect)]
@@ -150,11 +156,13 @@ impl<'a> Room<'a> {
         HEADER + self.world.data[0] as usize * STRIDE + (self.page - 1) as usize * 33
     }
     pub fn step(&mut self, screen: &mut Screen<impl FrameIo + GameIo>, file: &mut SaveFile) {
+        self.audio_event = 0;
         let input = screen.input();
         if input.pressed(Button::Start) {
             #[cfg(rgb_inspect)]
             let next = self.lifetime.wrapping_add(1);
             *self = Self::new(self.world);
+            self.audio_event = 1;
             #[cfg(rgb_inspect)]
             {
                 self.lifetime = next;
@@ -214,21 +222,18 @@ impl<'a> Room<'a> {
             }
             self.delay = 6;
         }
-        for obj in self.world.actors(self.id) {
+        for (i, obj) in self.world.actors(self.id).iter().enumerate() {
             let kind = obj[0];
             if kind == 0 {
                 break;
             }
             if kind == ENEMY {
                 if self.drone(obj) == self.player {
+                    self.audio_event = 2 + i as u8 * 2;
                     self.hits = self.hits.saturating_add(1);
                     self.power = self.initial;
                     self.enter(self.id);
-                    screen.play(Effect {
-                        period: 700,
-                        volume: 9,
-                        decay: 3,
-                    });
+                    // The hit event owns this cue, including an explicit Silent.
                     return;
                 }
                 continue;
@@ -236,7 +241,10 @@ impl<'a> Room<'a> {
             if self.player != Cell(obj[1], obj[2]) || !input.pressed(Button::A) {
                 continue;
             }
-            self.interact(obj, screen);
+            self.interact(obj);
+            if self.audio_event >= 2 {
+                self.audio_event += i as u8 * 2;
+            }
             return;
         }
     }

@@ -135,7 +135,7 @@ type Inputs = BTreeMap<PathBuf, (SystemTime, u64, u64)>;
 fn scan(root: &Path, p: &Path, files: &mut Inputs) -> Result<()> {
     if matches!(
         p.to_str(),
-        Some("assets/tiles.bin" | "assets/cells.bin" | "assets/objects.bin")
+        Some("assets/tiles.bin" | "assets/cells.bin" | "assets/objects.bin" | "assets/audio.bin")
     ) || p.file_name().is_some_and(|s| s == "target")
     {
         return Ok(());

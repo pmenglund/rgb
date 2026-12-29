@@ -179,7 +179,7 @@ struct LibraryEntry: Identifiable {
   var folder: Bool { kind == "folder" }
 }
 struct LibraryIndex {
-  static let groups = ["Rooms", "Objects", "Sprites", "Code", "Variables"]
+  static let groups = ["Rooms", "Objects", "Sprites", "Code", "Variables", "Sounds", "Music"]
   var entries = [String: LibraryEntry]()
   var children = [String: [String]]()
   var paths = [String: String]()
@@ -222,6 +222,20 @@ struct LibraryIndex {
         .init(
           id: "folder:" + f.id, group: f.section, name: f.name, icon: "folder",
           parent: f.parent.isEmpty ? "" : "folder:" + f.parent))
+    }
+    if let audio = p.audio {
+      for s in audio.sounds {
+        add(
+          .init(
+            id: "sound:" + s.id, group: "Sounds", name: s.name, icon: "waveform",
+            hint: String(format: "%.2fs", Double(s.ticks) / 64)))
+      }
+      for s in audio.songs {
+        add(
+          .init(
+            id: "song:" + s.id, group: "Music", name: s.name, icon: "music.note",
+            hint: String(format: "%.1fs", Double(s.ticks) / 64)))
+      }
     }
     let defs = Dictionary(uniqueKeysWithValues: (w.definitions ?? []).map { ($0.id, $0) })
     // A pose must match all four tiles in order. Other sprites preview their first frame.
@@ -548,7 +562,7 @@ extension Project {
   }
   func libraryChange(
     _ title: String, _ action: String, _ args: [String: Any], details: String = "",
-    file: (String, String)? = nil
+    file: (String, String)? = nil, copying: String? = nil
   ) throws -> ChangeSet {
     guard let data = files[worldFile], linked else {
       throw StudioError("Create an Objects game first.")
@@ -586,7 +600,10 @@ extension Project {
           ?? RoomSize(width: args["width"] as? Int ?? 20, height: args["height"] as? Int ?? 18)
         if size.scrolls {
           switch scrollingSupport {
-          case .upgrade: edits.merge(try ScrollingSupport.replacement()) { _, new in new }
+          case .upgrade:
+            edits.merge(try ScrollingSupport.replacement(audio: files[audioFile] != nil)) {
+              _, new in new
+            }
           case .custom: throw StudioError(ScrollingSupport.unavailable)
           case .ready: break
           }
@@ -599,6 +616,7 @@ extension Project {
       }
       if needsSettings { edits[settingsFile] = try settingsData(nil, org) }
     }
+    try carryAudio(action, args, &edits, copying: copying)
     var result = try change(title, edits, details: details)
     result.scope = ProposalScope(selection: nav.selected, locked: locks)
     return result

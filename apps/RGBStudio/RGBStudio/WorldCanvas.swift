@@ -116,7 +116,8 @@ extension Project {
           item["destination"] =
             copy?.destination ?? world?.rooms.first { $0.id != roomID }?.id ?? roomID
         }
-        let edit = try libraryChange("Place " + d.name, "place", ["roomID": roomID, "item": item])
+        let edit = try libraryChange(
+          "Place " + d.name, "place", ["roomID": roomID, "item": item], copying: copy?.id)
         try apply(edit)
         choose("instance:" + id)
       }

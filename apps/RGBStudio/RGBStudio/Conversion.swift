@@ -2,6 +2,10 @@
 import AppKit
 
 extension Project {
+  var canAdoptAudio: Bool {
+    linked && files[audioFile] == nil && standardBehavior
+      && files["src/game.rs"]?.fingerprint == RelayCopy.baseline["src/game.rs"]
+  }
   var canConvert: Bool {
     world?.version == 2 && files[guardFile] == nil && files[collisionFile] == nil
       && files[interactionFile] != nil && text("src/game.rs").contains("const STRIDE: usize = 82;")
@@ -10,7 +14,10 @@ extension Project {
   var standardBehavior: Bool {
     guard let resources = Bundle.main.resourceURL else { return false }
     for (file, reference) in [
-      (rulesFile, "starter-rules.rs"), (interactionFile, "starter-interaction.rs"),
+      (rulesFile, "starter-rules.rs"),
+      (
+        interactionFile, files[audioFile] == nil ? "starter-interaction.rs" : "audio-interaction.rs"
+      ),
     ] {
       guard let source = files[file],
         let known = try? Data(contentsOf: resources.appendingPathComponent(reference)),
@@ -20,9 +27,10 @@ extension Project {
     return true
   }
   func convert(to destination: URL, checkpoint: () throws -> Void = {}) async throws {
-    guard canConvert, !dirty, !busy, let data = files[worldFile],
+    let adopt = canAdoptAudio
+    guard canConvert || adopt, !dirty, !busy, let data = files[worldFile],
       let resources = Bundle.main.resourceURL
-    else { throw StudioError("Save a recognized Relay game before making a copy.") }
+    else { throw StudioError("Save a recognized starter before making a copy.") }
     try verifyDisk()
     let ticket = CommandHandle()
     let submitted = revision
@@ -52,7 +60,11 @@ extension Project {
     try ensureStudio(
       fstat(sourceFD, &opened) == 0 && opened.st_dev == identityDevice
         && opened.st_ino == identity, "Source folder changed.")
-    let converted = try Author.run(data, "convert", [:]).0
+    let converted = try adopt ? data : Author.run(data, "convert", [:]).0
+    if adopt {
+      let audio = try Data(contentsOf: resources.appendingPathComponent("audio-kit/" + audioFile))
+      _ = try AudioPipe.check(data, audio)
+    }
     try ensureStudio(try World.read(converted).version == 3)
     let temp = ".rgb-copy-" + UUID().uuidString
     let stage = parent.appendingPathComponent(temp)
@@ -72,7 +84,7 @@ extension Project {
     status = "Copying project files and checking the compiler…"
     let job = RelayCopy(
       source: sourceFD, stage: stageFD, resources: resources, ticket: ticket,
-      expected: original)
+      expected: original, adopt: adopt)
     let snapshot = try await Task.detached { try job.snapshot(writing: converted) }.value
     try checkpoint()
     try ensureStudio(unchanged(), "Destination changed during conversion.")
@@ -94,10 +106,12 @@ extension Project {
   func offerConversion() {
     handle {
       let panel = NSSavePanel()
-      panel.title = "Enable Objects in a Copy"
-      panel.nameFieldStringValue = name + "-objects"
+      panel.title = canAdoptAudio ? "Enable Audio in a Copy" : "Enable Objects in a Copy"
+      panel.nameFieldStringValue = name + (canAdoptAudio ? "-audio" : "-objects")
       panel.message =
-        "Copy game sources, art and tests. Replace assets/studio.json, tools/rom and tools/rom-tool in the new folder with the compatible compiler. Review custom Rust before trusting its build. Each placement gets its own object. Fixed patrols stay fixed. Generated targets and Git history are excluded."
+        canAdoptAudio
+        ? "Keep the original game and world intact. Add assets/audio.json, src/soundtrack.rs and the audio SDK. Update game.rs, interaction.rs, inspect_fields.rs, the game and SDK libraries, and tools/rom in the copy. Modified starter code is refused. Generated targets and Git history are excluded."
+        : "Copy game sources, art and tests. Replace assets/studio.json, tools/rom and tools/rom-tool in the new folder with the compatible compiler. Review custom Rust before trusting its build. Each placement gets its own object. Fixed patrols stay fixed. Generated targets and Git history are excluded."
       guard panel.runModal() == .OK, let url = panel.url else { return }
       Task {
         do {
@@ -121,9 +135,28 @@ private struct RelayCopy: Sendable {
   let resources: URL
   let ticket: CommandHandle
   let expected: [String: SourceFile]
+  let adopt: Bool
+  // SHA-256 of the generated Objects starter at c663c784. Never replace custom code.
+  static let baseline = [
+    "src/game.rs": "98646b4ba34d258b2f18f57d112eae5b36ff21bb1ef84dbd2ce324d2fe6a7fe8",
+    "src/inspect_fields.rs": "91289d6aced6bdf5beab203ba1d1ac8e161c7a723f11129c16a9c355659f1054",
+    "src/interaction.rs": "15aa4f647029ac1c7a9a559ad3aa1da6346e244e3adb13b15e36c727461803f8",
+    "src/lib.rs": "da6c9124ab00aa4f40ad3de951c531915bd0b5548e0b9a16b8a75e4aad98e245",
+    "crates/rgb-game/src/lib.rs":
+      "cc1c9e3d61e22ac81729d70c619cfff9bd127121ca10ac7bf65e4006dc9ad3be",
+    "src/rules.rs": "57f8662ba8b4f1d165b484770609019a7486a09bf53e1c6ace370844a4e7e818",
+    "src/inspection.rs": "1296687fdab977e1a8d67cf8db47bf8cbf59339fe9674e7b86a1369be75efe5f",
+    "tools/rom/src/lib.rs": "017f825917e69a01711679ba52377e399ce3055a0b752fc80441852b3e517d12",
+    "tools/rom/src/assets.rs": "4c09792eb7da91da374e07e1cb3c75dfb0917867198ed79f9337f800911b4bab",
+  ]
+  let kit = [
+    "src/game.rs", "src/inspect_fields.rs", "src/interaction.rs", "src/lib.rs",
+    "crates/rgb-game/src/lib.rs", "src/soundtrack.rs", "crates/rgb-game/src/audio.rs",
+    "assets/audio.json",
+  ]
   let compiler = [
     "Cargo.toml", "Cargo.lock", "src/lib.rs", "src/metasprite.rs", "src/objects.rs",
-    "src/studio.rs",
+    "src/studio.rs", "src/audio.rs",
     "src/assets.rs", "src/identity.rs", "src/project.rs", "src/bin/inspect.rs",
   ]
   let flags = O_NOFOLLOW_ANY | O_RDONLY | O_NONBLOCK | O_CLOEXEC
@@ -132,6 +165,11 @@ private struct RelayCopy: Sendable {
     for key in compiler + ["rom-tool"] {
       files[key == "rom-tool" ? "tools/rom-tool" : "tools/rom/" + key] =
         try Data(contentsOf: resources.appendingPathComponent("objects-compiler/" + key))
+    }
+    if adopt {
+      for key in kit {
+        files[key] = try Data(contentsOf: resources.appendingPathComponent("audio-kit/" + key))
+      }
     }
     return files
   }
@@ -278,7 +316,7 @@ private struct RelayCopy: Sendable {
         }
         if !key.hasPrefix("tools/rom/") && key != "tools/rom-tool" {
           if ["Cargo.toml", "Cargo.lock"].contains(name) { graph[key] = bytes }
-          if let converted {
+          if let converted, !adopt || !kit.contains(key) {
             try write(
               key == worldFile ? converted : bytes, key, executable: st.st_mode & 0o100 != 0)
           }
@@ -294,6 +332,21 @@ private struct RelayCopy: Sendable {
       "tools/rom-tool", "src/game.rs", "src/lib.rs", worldFile,
     ] {
       try ensureStudio(result[key]?.digest != nil, "Missing Relay build input \(key).")
+    }
+    if adopt && !staged {
+      for (key, digest) in Self.baseline {
+        try ensureStudio(
+          result[key]?.digest == digest, "Modified or missing \(key). Adopt the audio SDK manually."
+        )
+      }
+      for (key, replacement) in try compilerFiles() where Self.baseline[key] == nil {
+        let existing = result[key]?.digest
+        let reference = replacement.fingerprint
+        try ensureStudio(
+          kit.contains(key) || key.hasSuffix("/audio.rs")
+            ? result[key] == nil : existing == reference,
+          "Unrecognized input \(key). The copy was cancelled.")
+      }
     }
     if converted != nil {
       for (key, data) in try compilerFiles() {

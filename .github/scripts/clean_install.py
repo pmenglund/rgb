@@ -231,7 +231,7 @@ def smoke(archive, root):
 
     evidence = {"system": platform.system(), "arch": platform.machine(),
                 "archive": hashlib.sha256(archive.read_bytes()).hexdigest(), "roms": {}}
-    for name in ("blank", "top-down", "platformer", "camera", "dungeon", "guards", "layers", "relay", "relay-rules"):
+    for name in ("blank", "top-down", "platformer", "camera", "dungeon", "guards", "layers", "relay", "relay-rules", "objects"):
         game = root / ("game " + name)
         identity = ("--name", "beacon") if name in ("relay", "relay-rules") else ()
         run(rgb, "new", "--template", name, *identity, game)
@@ -243,6 +243,10 @@ def smoke(archive, root):
                       "longest": 1050000, "missed": 50 if name == "dungeon" else 230}
             (game / "budgets.json").write_text(json.dumps(limits))
         run(game / "play", "--test")
+        if name == "objects":
+            report = json.loads(run(rgb, "test", "--rules", "--json", cwd=game, capture=True))
+            assert report["checks"] == 1024 and report["audio"]["events"]
+            run(rgb, "test", "--compare", cwd=game)
         if name == "camera":
             python = home / ".local/share/rgb/sm83/emulator/bin/python"
             evidence["camera"] = exercise_camera(game, run, rgb, env, python)
@@ -325,14 +329,21 @@ def verify_studio_install(game, root, rgb, install_env):
     launcher.write_text('#!/bin/sh\nexec ' + shlex.join(command) + ' "$@"\n')
     launcher.chmod(0o700)
     repo = Path(__file__).resolve().parents[2]
+    legacy = root / "legacy"
+    subprocess.run([launcher, "new", "--template", "objects", legacy], check=True, timeout=180)
+    fixture = runpy.run_path(str(repo / "tools/studio/audio_fixture.py"))
+    fixture["restore_legacy"](legacy, repo / "target/studio-legacy")
+    subprocess.run([launcher, "build"], cwd=legacy, check=True, timeout=240)
     result = root / "studio.xcresult"
     env = dict(os.environ, CARGO_NET_OFFLINE="true", TEST_RUNNER_STUDIO_RULES_FIXTURE=str(game),
-               TEST_RUNNER_STUDIO_TEST_CLI=str(launcher))
+               TEST_RUNNER_STUDIO_TEST_CLI=str(launcher), TEST_RUNNER_STUDIO_LEGACY_OBJECTS=str(legacy))
     tests = subprocess.run([
         "xcodebuild", "-quiet", "-project", "apps/RGBStudio/RGBStudio.xcodeproj",
         "-scheme", "RGBStudio", "-destination", f"platform=macOS,arch={platform.machine()}",
         "-derivedDataPath", str(repo / "target/verify-studio/Xcode"),
         "-resultBundlePath", result, "CODE_SIGNING_ALLOWED=NO",
+        "-only-testing:RGBStudioTests/StudioTests/testAudioDraftAndBuildInputs",
+        "-only-testing:RGBStudioTests/StudioTests/testAudioAdoption",
         "-only-testing:RGBStudioTests/StudioTests/testDesignImportWithNativeGenerator",
         "-only-testing:RGBStudioTests/StudioTests/testScrollingRooms",
         "-only-testing:RGBStudioTests/StudioTests/testRuleRouteAndHandoff",
@@ -345,7 +356,9 @@ def verify_studio_install(game, root, rgb, install_env):
     report = json.loads(subprocess.check_output(
         ["xcrun", "xcresulttool", "get", "test-results", "summary", "--path", result],
         timeout=60))
-    assert report["passedTests"] == 4 and report["skippedTests"] == 0, report
+    assert report["passedTests"] == 6 and report["skippedTests"] == 0, report
+    subprocess.run([sys.executable, "-B", "tools/studio/scenarios.py", launcher],
+                   cwd=repo, check=True, timeout=900, env=dict(env, RGB_STUDIO_AUDIO_ONLY="1"))
 
 
 def failed_edits(game, rgb, env):

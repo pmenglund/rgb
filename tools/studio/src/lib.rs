@@ -459,6 +459,43 @@ mod route {
         }
     }
 
+    #[test]
+    #[ignore = "requires a pre-audio production ROM and its audio-enabled successor"]
+    fn legacy_audio_save() -> Result<()> {
+        let mut old = machine(fs::read(std::env::var("RGB_LEGACY_ROM")?)?)?;
+        for _ in 0..90 {
+            replay_tick(&mut old, 0)?;
+        }
+        for _ in 0..15 {
+            for mask in [1, 1, 1, 1, 0, 0, 0, 0] {
+                replay_tick(&mut old, mask)?;
+            }
+        }
+        for (buttons, frames) in [(16, 4), (0, 50), (64, 4), (0, 30)] {
+            for _ in 0..frames {
+                replay_tick(&mut old, buttons)?;
+            }
+        }
+        let ram = old.save_ram().ok_or("missing legacy RAM")?;
+        let base = std::path::PathBuf::from(std::env::var("RGB_OBJECTS_TEST")?);
+        let mut game = Game::load(&base)?;
+        for m in [&mut game.inspected, &mut game.production] {
+            m.reset();
+            m.import_save_ram(ram)?;
+        }
+        game.boot()?;
+        let restored = state(&game.inspected, &game.layout)?;
+        assert_eq!(restored["room_id"], 1);
+        assert_eq!(restored["column"], 2);
+        assert_eq!(restored["audio_update"], 0);
+        assert_eq!(restored["audio_effect"], 0);
+        assert!(restored["audio_track"].as_u64().unwrap() > 0);
+        for m in [&game.inspected, &game.production] {
+            assert_eq!(m.save_ram(), Some(ram));
+        }
+        Ok(())
+    }
+
     // Tests an installed, edited Objects starter. Keep the production ROM in
     // the loop so inspection-only code cannot mask a tile or save regression.
     #[test]

@@ -15,8 +15,9 @@ mkdir -p "$resources"
 cp examples/pressure-plate-rom/templates/guards/src/game.rs "$resources/guard-template.rs"
 mkdir -p "$resources/objects-compiler/src/bin"
 cp examples/pressure-plate-rom/templates/objects/src/game.rs "$resources/objects-game.rs"
-cp crates/rgb-game/src/lib.rs "$resources/objects-display.rs"
-for file in Cargo.toml Cargo.lock src/lib.rs src/metasprite.rs src/objects.rs src/studio.rs src/assets.rs src/identity.rs src/project.rs src/bin/inspect.rs; do
+sed '/^pub mod audio;$/d' crates/rgb-game/src/lib.rs > "$resources/objects-display.rs"
+cp examples/pressure-plate-rom/templates/objects/src/interaction.rs "$resources/audio-interaction.rs"
+for file in Cargo.toml Cargo.lock src/lib.rs src/metasprite.rs src/objects.rs src/audio.rs src/studio.rs src/assets.rs src/identity.rs src/project.rs src/bin/inspect.rs; do
     cp "tools/rom/$file" "$resources/objects-compiler/$file"
 done
 cp tools/rom-tool "$resources/objects-compiler/rom-tool"
@@ -34,3 +35,10 @@ for crate in rgb-hal rgb-inspect rgb-target rgb-game; do
     mkdir -p "$ref/crates/$crate"
     cp "crates/$crate/Cargo.toml" "$ref/crates/$crate/"
 done
+kit="$resources/audio-kit"
+mkdir -p "$kit/src" "$kit/assets" "$kit/crates/rgb-game/src"
+for file in game inspect_fields interaction lib soundtrack; do
+    cp "examples/pressure-plate-rom/templates/objects/src/$file.rs" "$kit/src/"
+done
+cp examples/pressure-plate-rom/templates/objects/assets/audio.json "$kit/assets/"
+cp crates/rgb-game/src/lib.rs crates/rgb-game/src/audio.rs "$kit/crates/rgb-game/src/"
