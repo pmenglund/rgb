@@ -168,10 +168,16 @@ import SwiftUI
     }
     guard p.dirty else { return true }
     let alert = NSAlert()
-    alert.messageText = "Discard unsaved changes in \(p.name)?"
-    alert.addButton(withTitle: "Keep Editing")
-    alert.addButton(withTitle: "Discard")
-    return alert.runModal() == .alertSecondButtonReturn
+    alert.messageText = "Save changes to \(p.name) before closing?"
+    alert.addButton(withTitle: "Save")
+    alert.addButton(withTitle: "Discard").hasDestructiveAction = true
+    alert.addButton(withTitle: "Cancel").keyEquivalent = "\u{1b}"
+    do {
+      return try p.finishClosing(alert.runModal())
+    } catch {
+      NSAlert(error: error).runModal()
+      return false
+    }
   }
   func windowWillClose(_ notification: Notification) {
     if let window = notification.object as? NSWindow {
@@ -226,5 +232,17 @@ import SwiftUI
     }
     installGameMenu(menu("Game"))
     NSApp.mainMenu = bar
+  }
+}
+
+extension Project {
+  func finishClosing(_ response: NSApplication.ModalResponse) throws -> Bool {
+    switch response {
+    case .alertFirstButtonReturn:
+      try save()
+      return !dirty
+    case .alertSecondButtonReturn: return true
+    default: return false
+    }
   }
 }

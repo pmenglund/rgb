@@ -516,6 +516,68 @@ mod route {
         Ok(())
     }
 
+    #[test]
+    #[ignore = "tools/studio/scenarios.py supplies scrolling rooms and a battery checkpoint"]
+    fn scrolling_checkpoint() -> Result<()> {
+        let base = std::path::PathBuf::from(std::env::var("RGB_OBJECTS_TEST")?);
+        let mut game = Game::load(&base)?;
+        let steps: Vec<Value> = serde_json::from_slice(&fs::read(base.join("tests/scroll.json"))?)?;
+        let mut observed = vec![];
+        for step in steps {
+            for _ in 0..field(&step, "frames", 3600)? {
+                game.play(buttons(&step))?;
+            }
+            let Some(label) = step["screenshot"].as_str() else {
+                continue;
+            };
+            let origin = match label {
+                "start" | "back" => (0, 0),
+                "east" => (96, 0),
+                "corner" | "message" | "cleared" => (96, 112),
+                "tower" => (0, 80),
+                "bridge" => (80, 0),
+                _ => return Err("unexpected capture".into()),
+            };
+            for m in [&game.inspected, &game.production] {
+                assert_eq!((m.peek(0xff43), m.peek(0xff42)), origin, "{label}");
+                if label == "message" || label == "cleared" {
+                    for (i, c) in "CORNER".chars().enumerate() {
+                        let index = if label == "cleared" {
+                            0
+                        } else {
+                            40 + " ABCDEFGHIJKLMNOPQRSTUVWXYZ.!?-:".find(c).unwrap() as u8
+                        };
+                        assert_eq!(
+                            m.peek(0x9800 + 28 * 32 + 14 + i as u16),
+                            index,
+                            "{label} letter {i}"
+                        );
+                    }
+                }
+            }
+            observed.push(label.to_owned());
+        }
+        assert_eq!(
+            observed,
+            ["start", "east", "corner", "message", "cleared", "tower", "bridge", "back"]
+        );
+        let ram = game.inspected.save_ram().ok_or("missing battery")?.to_vec();
+        assert_eq!(game.production.save_ram(), Some(ram.as_slice()));
+        for m in [&mut game.inspected, &mut game.production] {
+            m.reset();
+            m.import_save_ram(&ram)?;
+        }
+        game.boot()?;
+        let restored = state(&game.inspected, &game.layout)?;
+        assert_eq!(restored["room_id"], 2);
+        assert_eq!(restored["column"], 30);
+        assert_eq!(restored["row"], 30);
+        for m in [&game.inspected, &game.production] {
+            assert_eq!((m.peek(0xff43), m.peek(0xff42)), (96, 112));
+        }
+        Ok(())
+    }
+
     // A matching pair of emulators alone cannot detect the same rule bug in both.
     #[test]
     #[ignore = "requires two built relay projects with release and inspection cartridges"]

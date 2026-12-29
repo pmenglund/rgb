@@ -2,6 +2,8 @@ import Darwin
 // SPDX-License-Identifier: MIT
 import Foundation
 
+let spriteSource = "assets/studio-sprites.json"
+
 // A swap leaves the exact displaced inode in the private transaction directory.
 // Its identity also tells recovery whether a step completed before a crash.
 struct SaveTransaction {
@@ -145,7 +147,8 @@ struct SaveTransaction {
         var entries = [Entry]()
         for name in files.keys.sorted() {
           guard let bytes = files[name], original[name]?.bytes != bytes else { continue }
-          try ensureStudio(original[name] != nil || name == settingsFile, "Unlisted file.")
+          try ensureStudio(
+            original[name] != nil || name == settingsFile || name == spriteSource, "Unlisted file.")
           if name == settingsFile && original[name] == nil {
             if mkdirat(rootFD, ".rgb-studio", 0o700) != 0 && errno != EEXIST {
               throw StudioError("Cannot create settings.")

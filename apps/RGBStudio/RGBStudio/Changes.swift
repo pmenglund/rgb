@@ -14,7 +14,7 @@ struct ChangeSet: Identifiable {
   var scope: ProposalScope?
   var paths: [String] { after.keys.filter { before[$0] != after[$0] }.sorted() }
   func diff(_ file: String) -> String {
-    guard !file.hasSuffix(".png") else { return description }
+    guard !file.hasSuffix(".png") && !file.hasSuffix(".bin") else { return description }
     let old = String(decoding: before[file] ?? Data(), as: UTF8.self).components(separatedBy: "\n")
     let new = String(decoding: after[file] ?? Data(), as: UTF8.self).components(separatedBy: "\n")
     let prefix = zip(old, new).prefix(while: ==).count
@@ -91,9 +91,21 @@ extension Project {
   func save() throws {
     try ensureStudio(!busy, "Wait for the active command to finish before saving.")
     guard dirty else { return }
-    try SaveTransaction(root: root, identity: identity).save(original: original, files: files)
+    if original[GameColors.file]?.bytes != files[GameColors.file],
+      let game = try? colorSource?.get()
+    {
+      let current = try SourceFile.read(GameColors.path, in: root, limit: 32768)
+      try ensureStudio(
+        current == game.mapping,
+        "The palette mapping changed outside Studio. Reopen the project before recoloring.")
+    }
+    var writing = files
+    if original[spriteSource] == nil && writing[spriteSource] == SpriteBook.empty {
+      writing.removeValue(forKey: spriteSource)
+    }
+    try SaveTransaction(root: root, identity: identity).save(original: original, files: writing)
     var new = [String: SourceFile]()
-    for (path, bytes) in files {
+    for (path, bytes) in writing {
       let f = try SourceFile.read(path, in: root)
       try ensureStudio(f.bytes == bytes, "Saved file changed externally. Draft retained.")
       new[path] = f
@@ -216,20 +228,23 @@ struct ReviewPane: View {
       if let tile = change.art, let old = try? project.pixels(tile, data: change.before),
         let new = try? project.pixels(tile, data: change.after)
       {
+        let ink = project.picture != nil ? Ink.monochrome : project.ink(tile)
         HStack {
-          SpriteImage(colors: old, columns: project.artWidth).frame(width: 96, height: 96)
+          SpriteImage(colors: old, columns: project.artWidth, ink: ink).frame(width: 96, height: 96)
             .accessibilityLabel("Before")
           if project.metasprite == nil, [36, 37].contains(tile),
             let adjacent = try? project.pixels(73 - tile, data: change.after)
           {
             TimelineView(.animation(minimumInterval: 1.0 / 15)) { t in
               let phase = Int(t.date.timeIntervalSinceReferenceDate * 60) / 8 % 2
-              SpriteImage(colors: phase == 0 ? new : adjacent).frame(width: 72, height: 72)
+              SpriteImage(
+                colors: phase == 0 ? new : adjacent, ink: project.ink(phase == 0 ? tile : 73 - tile)
+              ).frame(width: 72, height: 72)
                 .accessibilityLabel("Animated preview with the other shared frame")
             }
           }
           Image(systemName: "arrow.right")
-          SpriteImage(colors: new, columns: project.artWidth).frame(width: 96, height: 96)
+          SpriteImage(colors: new, columns: project.artWidth, ink: ink).frame(width: 96, height: 96)
             .accessibilityLabel("After")
         }
         let coords = old.indices.filter { new.indices.contains($0) && old[$0] != new[$0] }.map {

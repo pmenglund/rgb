@@ -230,7 +230,7 @@ struct AnimationPanel: View {
       let index =
         32 + (Int(time.date.timeIntervalSinceReferenceDate * 60) / max(1, world.ticks))
         % max(1, min(4, world.frames))
-      SpriteImage(colors: world.art[index].compactMap(\.wholeNumberValue)).frame(
+      SpriteImage(colors: world.art[index].compactMap(\.wholeNumberValue), ink: p.ink(index)).frame(
         width: 80, height: 80)
     }
     Stepper(
@@ -242,7 +242,7 @@ struct AnimationPanel: View {
       value: Binding(get: { world.ticks }, set: { update(world.frames, $0) }), in: 1...32)
     HStack {
       ForEach(0..<min(4, max(1, world.frames)), id: \.self) { f in
-        Button(String(f + 1)) { p.tile = 32 + f }
+        Button(String(f + 1)) { p.selectArt(32 + f) }
       }
     }
   }

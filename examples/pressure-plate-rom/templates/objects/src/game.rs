@@ -13,6 +13,8 @@ const BEACON: u8 = 6;
 const SLOTS: usize = 8;
 const HEADER: usize = 3;
 const STRIDE: usize = 82;
+const SCROLLING: bool = include_bytes!("../assets/cells.bin").len()
+    != include_bytes!("../assets/objects.bin")[0] as usize * 360;
 
 pub struct World {
     pub maps: [u8; include_bytes!("../assets/cells.bin").len()],
@@ -26,6 +28,22 @@ impl World {
         Map {
             tiles: &self.maps.as_chunks::<360>().0[id as usize],
             solid: [1, 7],
+        }
+    }
+    // Offsets and dimensions occupy the spare bytes in slots 2–5.
+    fn background(&self, id: u8) -> (&[u8], u8, u8) {
+        let room = self.room(id);
+        let start = u16::from_le_bytes([room[21], room[31]]) as usize;
+        let (w, h) = (room[41], room[51]);
+        (&self.maps[start..start + w as usize * h as usize], w, h)
+    }
+    fn clear(&self, id: u8, cell: Cell) -> bool {
+        let Cell(x, y) = cell;
+        if SCROLLING {
+            let (map, w, h) = self.background(id);
+            x < w && y < h && !matches!(map[y as usize * w as usize + x as usize], 1 | 7)
+        } else {
+            x < 20 && y < 18 && self.map(id).fits(Point::at(cell))
         }
     }
     fn actors(&self, id: u8) -> &[[u8; 10]] {
@@ -47,6 +65,8 @@ pub struct Room<'a> {
     clock: u8,
     #[cfg(rgb_inspect)]
     pub lifetime: u16,
+    origin: Cell,
+    moved: bool,
     delay: u8,
     reload: bool,
     dirty: bool,
@@ -65,6 +85,8 @@ impl<'a> Room<'a> {
             clock: 0,
             #[cfg(rgb_inspect)]
             lifetime: 1,
+            origin: Cell(0, 0),
+            moved: false,
             delay: 0,
             reload: true,
             dirty: true,
@@ -92,7 +114,7 @@ impl<'a> Room<'a> {
         // Byte 11 is the reserved byte of the first object slot.
         if let Some(index) = (0..self.world.data[0]).find(|&i| self.world.room(i)[11] == id) {
             self.enter(index);
-            if x < 20 && y < 18 && self.world.map(index).fits(Point::at(pos)) {
+            if self.world.clear(index, pos) {
                 self.player = pos;
             }
             self.power = power;
@@ -186,8 +208,9 @@ impl<'a> Room<'a> {
                 self.player.0.wrapping_add_signed(dx),
                 self.player.1.wrapping_add_signed(dy),
             );
-            if self.world.map(self.id).fits(Point::at(next)) {
+            if self.world.clear(self.id, next) {
                 self.player = next;
+                self.moved = SCROLLING;
             }
             self.delay = 6;
         }
@@ -218,12 +241,35 @@ impl<'a> Room<'a> {
         }
     }
     pub fn draw(&mut self, screen: &mut Screen<impl FrameIo>) {
-        if self.reload {
+        if SCROLLING {
+            // A stationary frame needs neither a map slice nor a camera update.
+            if self.reload || self.moved {
+                let room = self.world.room(self.id);
+                let origin = Cell(
+                    self.player.0.saturating_sub(10).min(room[41] - 20),
+                    self.player.1.saturating_sub(9).min(room[51] - 18),
+                );
+                if self.reload {
+                    let (tiles, width, _) = self.world.background(self.id);
+                    screen.load_background(tiles, width);
+                }
+                if self.reload || self.origin != origin {
+                    screen.scroll_background(origin);
+                    self.origin = origin;
+                }
+                self.moved = false;
+            }
+        } else if self.reload {
             screen.draw_room(&self.world.map(self.id));
-            self.reload = false;
         }
+        self.reload = false;
         let paused = self.page != 0;
         if self.dirty {
+            let bottom = if SCROLLING {
+                self.world.room(self.id)[51] - 1
+            } else {
+                17
+            };
             // The bottom rail shows the goal of the first gated exit.
             let goal = self
                 .world
@@ -237,9 +283,9 @@ impl<'a> Room<'a> {
                     } else {
                         18 + ((o[4] >> i) & 1)
                     };
-                    screen.draw_tile(Cell(6 + i, 17), tile);
+                    screen.background_tile(Cell(6 + i, bottom), tile);
                 }
-                screen.draw_tile(Cell(6 + i, 0), 18 + ((self.power >> i) & 1));
+                screen.background_tile(Cell(6 + i, 0), 18 + ((self.power >> i) & 1));
             }
             for obj in self.world.actors(self.id) {
                 let kind = obj[0];
@@ -253,13 +299,13 @@ impl<'a> Room<'a> {
                     SWITCH | PICKUP => self.power & obj[5] == obj[5],
                     _ => self.powered(obj),
                 };
-                screen.draw_tile(Cell(obj[1], obj[2]), obj[3] + u8::from(lit));
+                screen.background_tile(Cell(obj[1], obj[2]), obj[3] + u8::from(lit));
             }
             if paused {
                 let offset = self.page_start();
                 for i in 0..32u8 {
-                    screen.draw_tile(
-                        Cell(2 + (i & 15), 14 + (i >> 4)),
+                    screen.background_tile(
+                        Cell(self.origin.0 + 2 + (i & 15), self.origin.1 + 14 + (i >> 4)),
                         self.world.data[offset + i as usize],
                     );
                 }
@@ -267,18 +313,21 @@ impl<'a> Room<'a> {
             self.dirty = false;
         }
         let tick = (self.clock / self.world.data[2]) % self.world.data[1];
+        let project =
+            |Cell(x, y): Cell| Cell(x.wrapping_sub(self.origin.0), y.wrapping_sub(self.origin.1));
         screen.sprite(
             0,
             (!paused).then_some(Sprite {
-                pos: Point::at(self.player),
+                pos: Point::at(project(self.player)),
                 tile: 32 + tick,
                 flip_x: false,
             }),
         );
         for (i, obj) in self.world.actors(self.id).iter().enumerate().take(SLOTS) {
             let enemy = if obj[0] == ENEMY && !paused {
-                Some(Sprite {
-                    pos: Point::at(self.drone(obj)),
+                let cell = project(self.drone(obj));
+                (cell.0 < 20 && cell.1 < 18).then(|| Sprite {
+                    pos: Point::at(cell),
                     tile: 36 + ((self.clock >> 3) & 1),
                     flip_x: false,
                 })

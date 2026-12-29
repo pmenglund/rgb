@@ -223,6 +223,59 @@ def objects(game):
     assert subprocess.run([rgb, "build"], cwd=game, capture_output=True).returncode != 0
     assert before == [f.read_bytes() for f in files]
 
+    # Keep the original smoke route. Add a second door into a two-axis map.
+    dock = original["rooms"][0]
+    door = dock["objects"][0]
+    dock["objects"].append(dict(door, id="enter", x=4, y=9, destination=2))
+    original["definitions"].append(dict(id="guide", name="Guide", kind="npc", sprite="keeper",
+                                        defaults=dict(need=0, give=0, text="CORNER", locked="")))
+
+    def area(name, w, h, objects):
+        stride = max(w, 20)
+        wall = "1" * stride
+        rows = [wall] * max(h, 18)
+        rows[1:h-1] = ["1" + "0" * (w - 2) + "1" * (stride + 1 - w)] * (h - 2)
+        original["rooms"].append(dict(id=original["next_id"], name=name, spawn=[2, min(h-2, 9)],
+                                      rows=rows, objects=objects))
+        original["next_id"] += 1
+
+    area("Field", 32, 32, [dict(door, id="tower", x=29, y=30, destination=3),
+                           dict(id="enemy", definition="guard", x=26, y=25, overrides={}),
+                           dict(id="corner", definition="guide", x=30, y=30, overrides={})])
+    area("Tower", 10, 28, [dict(door, id="bridge", x=8, y=26, destination=4)])
+    area("Bridge", 30, 6, [dict(door, id="leave", x=28, y=4)])
+    world.write_text(json.dumps(original))
+    steps = [dict(frames=8, expect=dict(room_id=0, column=2, row=9)),
+             dict(frames=10, buttons=["right"]), dict(frames=6, expect=dict(column=4)),
+             dict(frames=4, buttons=["a"]),
+             dict(frames=38, expect=dict(room_id=2, column=2, row=9), screenshot="start"),
+             dict(frames=220, buttons=["right"]),
+             dict(frames=5, expect=dict(column=30, row=9), screenshot="east"),
+             dict(frames=175, buttons=["down"]),
+             dict(frames=6, expect=dict(column=30, row=30), screenshot="corner"),
+             dict(frames=4, buttons=["select"]), dict(frames=30),
+             dict(frames=4, buttons=["a"]),
+             dict(frames=40, expect=dict(dialogue=1), screenshot="message"),
+             dict(frames=4, buttons=["b"]),
+             dict(frames=40, expect=dict(dialogue=0), screenshot="cleared"),
+             dict(frames=4, buttons=["left"]), dict(frames=5, expect=dict(column=29)),
+             dict(frames=4, buttons=["a"]), dict(frames=40, expect=dict(room_id=3)),
+             dict(frames=64, buttons=["right"]), dict(frames=144, buttons=["down"]),
+             dict(frames=6, expect=dict(column=8, row=26), screenshot="tower"),
+             dict(frames=4, buttons=["a"]), dict(frames=40, expect=dict(room_id=4)),
+             dict(frames=12, buttons=["down"]), dict(frames=220, buttons=["right"]),
+             dict(frames=6, expect=dict(column=28, row=4), screenshot="bridge"),
+             dict(frames=4, buttons=["a"]),
+             dict(frames=40, expect=dict(room_id=1, column=2, row=9), screenshot="back")]
+    (game / "tests/scroll.json").write_text(json.dumps(steps))
+    run(game, "build")
+    run(game, "test", "tests/scroll.json", "--compare")
+    run(game, "test", "--rules")
+    subprocess.run(["cargo", "test", "--manifest-path", str(Path(__file__).with_name("Cargo.toml")),
+                    "--locked", "--offline", "--release", "--lib", "route::scrolling_checkpoint",
+                    "--", "--ignored", "--exact"], check=True, timeout=180,
+                   env=dict(os.environ, RGB_OBJECTS_TEST=str(game)))
+
 
 def relay_rules(game):
     world = game / "assets/studio.json"

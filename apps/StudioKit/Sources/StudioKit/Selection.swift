@@ -73,8 +73,17 @@ struct Observation: Codable {
   }
   struct Published: Codable {
     let available: Bool
-    let game_update: Int?
+    let gameUpdate: Int?
     let objects: [String: [String: Field]]?
+    enum CodingKeys: String, CodingKey {
+      case available, objects
+      case gameUpdate = "game_update"
+    }
+    init(available: Bool, game_update gameUpdate: Int?, objects: [String: [String: Field]]?) {
+      self.available = available
+      self.gameUpdate = gameUpdate
+      self.objects = objects
+    }
   }
   let version: Int
   let session, run, engine, rom: String
@@ -156,6 +165,7 @@ struct PickTarget: Codable, Identifiable {
   var placement: Int?
   var ruleSummary: String?
   var instanceID, objectID: String?
+  var mapColumns, mapRows: Int?
 
   static func watch(_ bit: Int, states: [Observation], endingAt selected: Observation) -> [String] {
     guard (0..<8).contains(bit) else { return [] }
@@ -170,7 +180,7 @@ struct PickTarget: Codable, Identifiable {
   }
   func bounds(_ state: Observation) -> CGRect? {
     guard state.game.available, (1...160).contains(w), (1...144).contains(h),
-      (0...160).contains(x), (0...144).contains(y),
+      (0...256).contains(x), (0...256).contains(y),
       fields.allSatisfy({ state.field($0) != nil }),
       lifetime.map({ state.field($0) != nil }) ?? true
     else { return nil }
@@ -187,7 +197,17 @@ struct PickTarget: Codable, Identifiable {
       px += a * scale
       py += b * scale
     }
-    guard px + w <= 160, py + h <= 144 else { return nil }
+    if mapColumns != nil || mapRows != nil {
+      guard let columns = mapColumns, let rows = mapRows,
+        (20...32).contains(columns), (18...32).contains(rows),
+        let playerX = state.field("game.column")?.value,
+        let playerY = state.field("game.row")?.value,
+        (0..<columns).contains(playerX), (0..<rows).contains(playerY)
+      else { return nil }
+      px -= min(max(0, playerX - 10), columns - 20) * 8
+      py -= min(max(0, playerY - 9), rows - 18) * 8
+    }
+    guard px >= 0, py >= 0, px + w <= 160, py + h <= 144 else { return nil }
     return CGRect(x: px, y: py, width: w, height: h)
   }
   func summary(_ state: Observation) -> String {

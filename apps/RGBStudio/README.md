@@ -5,8 +5,8 @@ RGB Studio edits local Rust games. RGB Pocket runs them. Keep both applications 
 ## First session
 
 1. Open RGBStudio.app. Use **New Game From Template** to start from a template or **[New Game From Design](#start-with-a-game-design)** for an existing spec. Choose **Objects** for a reusable object library, **layers** for tile painting and walk cycles, **guards** for linked events or **relay** for the Beacon Shift game. Choose **camera** for a scrolling world. It opens in **Code**. Choose **Sprites** to edit the 16×16 character, preview the walk cycle in either direction, change the frame size and adjust the collision box. Run `rgb edit` in the game directory to paint its four sections or edit individual poses.
-2. Pick an item with the pointer or move the focus around a grid with the arrow keys and press Space. In Rooms, choose Paint and drag for a single undoable stroke. In Sprites, select a rectangle to constrain drawing. Use **Code** to edit Rust source and choose a function in the inspector.
-3. Save with ⌘S. Use **Play** for the regular preview or **Play & Inspect** for a build with game observations. Only run trusted games. These actions run local project code in a private working copy. The optional Try action has separate isolation requirements.
+2. Pick an item with the pointer or move the focus around a grid with the arrow keys and press Space. In Rooms, choose Paint and drag for a single undoable stroke. In Sprites, draw directly with **Pencil**. **Fill** colors a connected area, **Pick** samples a pixel and returns to Pencil, and **Select** limits drawing to a rectangle. Press Escape to clear it. Each stroke or fill goes straight into the draft and can be undone with ⌘Z. Save with ⌘S. Use **Code** to edit Rust source and choose a function in the inspector.
+3. Save with ⌘S, or use **Save & Play** or **Save & Test** to save a draft and run it in one step. Closing offers Save, Discard and Cancel. Use **Play** for the regular preview or **Play & Inspect** for a build with game observations. Only run trusted games. These actions run local project code in a private working copy. The optional Try action has separate isolation requirements.
 4. In RGB Pocket, press ⌘P to pause. Click an object or press ⌘J to inspect the frame. When objects overlap, use the Inspect picker to choose between them. **Ask Codex** reviews a question about that exact picture. **Open in RGB Studio** returns to the matching source. Keep the originating Studio window open for authored games. Rebuild after changing source.
 5. In Studio, review a proposed change before applying it to the draft. Save explicitly. The author can discard a proposal or undo an applied change. A lock, conflict or missing build can disable an operation.
 
@@ -17,14 +17,20 @@ Choose **New Game From Template → Objects**. Select the **Items** folder under
 Click the Intake cell and set the message to `BACKUP CELL`. Choose **Edit Object**, change the default to `CELL FOUND` and review the affected placements. **Reset Field** restores inheritance. **Apply to Object** promotes the selected exception. **Make Unique** creates independent defaults while sharing artwork and Rust. Save with ⌘S. In play, stand on a cell and press A. Move east to the door and press A to enter the other room. Cells granting the same lamp share progress. Choose a different Grant mask for independent rewards.
 
 * **Navigate** with the five disclosure headers. Search also finds hidden entries. Drag items into a folder in the same section or use **Move to…**. Removing a folder keeps its contents. Labels and room layout are saved to `.rgb-studio/settings.json`. Disclosure state stays on this Mac.
+* **Mobs** shades the places an enemy can reach with amber stripes. In **Place**, dots mark valid sentry starts with two free tiles to the right. **Portals** marks exit tiles in cyan. Hover over a tile or use the arrow keys to see the destination and how to enter. These guides are independent of **Collision** and **Starts**.
 * **World** shows doors, starts and occupancy. Drag the background to pan. Drag a card to arrange the world. Use **Connections** to select a door and **Change Destination** to change where it leads. **Variables** traces each lamp to its readers and writers. Pick a lamp in Pocket after tracing a frame to see observed changes.
+* **Rooms → + → New Room…** starts at 20 × 18 tiles. Enter 3–32 tiles per side, including the outside walls. Smaller rooms use solid padding. The camera follows the player on each axis that exceeds one screen. Maps and dialogue share a 16 KiB bank. The first scrolling room in an unmodified older Objects game also updates its starter code, display library and compiler in the same undo step. Custom runtimes need their own camera support.
+* **Sprites → + → New Game Sprite…** allocates an unused 8 × 8 object tile pair. Choose Static to draw both states together or Unlit and lit to draw them separately. Assign the art to a door, pickup, switch, NPC or beacon now or later. All uses of that definition update together. Players and sentries have dedicated frames. Edit their artwork from Objects.
+* **Sprites → + → New Drawing…** creates an independent 16 × 16 image by default. Choose multiples of 8 up to 80 × 144 pixels and 40 tiles total. Studio saves drawings in \`assets/studio-sprites.json\`. Choose **Copy Cells to Game Tiles…** to map cells into a game sprite, or **Copy Whole Image to Pose…** for a 16 × 16 drawing in a project with named poses. Check the affected poses and use **Update Copies…** to replace local edits in those destinations later.
+* Search for a pose by name or choose it in the canvas. **Mark shared tiles** outlines shared quadrants. Hover or open **Tile details** to see which other poses use each part.
+* In Rooms, drag **Erase** over terrain and undo the stroke with ⌘Z. Click a placement to review removing only that actor. Locked rooms offer an explicit unlock action. Projects using the custom wide terrain compiler can open existing 80 × 18 maps. Actor placement on these maps belongs to the game's entry code.
 * **Sprites → + → Import PNG Sheet…** reads a static opaque PNG up to 128 KiB, 256 × 256 pixels, aligned to 8 × 8 cells. Use the arrow keys and Space to choose cells in order. A single static cell fills both background states. A pair supplies distinct unlit and lit tiles. The player uses one to four walk frames and every sentry shares one animation. Only selected cells travel with the project. Reopen a PNG to add cells or reimport it. Remap saved cells explicitly when the grid changes.
 * **Dialogue Review** counts shared text and expanded pages. Separate pages with `|`. Each page holds up to 32 characters in the game font, with 128 pages after expansion. **Code** links to verified Rust handlers. Review custom logic in its source.
 * **Adopt an existing game** with **Enable Objects in a Copy** on compatible banked Relay games. Save the original first. Studio checks the starter’s Cargo manifests and lockfiles, then replaces the copy’s bundled compiler. Projects with custom build controls require manual migration. The copy keeps each placement independent and uses the original fixed patrol. Use **Link to Object** to group compatible instances. Keep Studio and its matching RGB command together. If Studio reports an older command, choose **Game → Configure Tools** and select the accompanying `Tools/bin/rgb`. Older browser editors cannot edit Objects games.
 
 **Guard events.** Select three guards and the chest. Link shows the full proposal before a draft changes. If the starter's defeat handler, notification or chime is missing, review the request for additional Rust scope. The optional repair restores recognized omissions from the installed template. Review customized handlers in the Rust editor.
 
-**Sprite export.** Choose **Export Pose as PNG** for a metasprite or **Export Frame as PNG** for an 8×8 tile. The grayscale image uses the dimensions of the selected artwork. Onion skinning, selection outlines and brushes stay in the editor.
+**Sprite export.** Choose **As Displayed** for an sRGB PNG with the current palette and transparency, or **Indexed Grayscale** for four opaque shades suitable for reimport. **Export PNG…** saves the selected frame at its original dimensions without guides or selections.
 
 ### Start with a game design
 
@@ -108,3 +114,41 @@ python3 -B tools/studio/clean_profile.py "$PAIR" "$MAC_TOOLCHAIN_ARCHIVE"
 ```
 
 **Attended evaluation.** Run `python3 -B tools/studio/live.py "$PAIR"` to verify local prerequisites. Append `--check-login` to verify your local ChatGPT login and isolation without sending a prompt. Only in an authorized Codex test environment, append `--attended` to open the two examples in random order and a disposable Intake project. An author explicitly reviews and submits each request in the app. An independent scorer records only factual scores. The script checks the exact Intake diff and route.
+
+### Room guides for custom game code
+
+Studio follows placed sentries and doors automatically in Objects projects. If Rust code also controls roaming areas or exits, add a read-only `.rgb-studio/overlays.json` and reopen the game. For example, this room has a mob that can move in a rectangle and a narrow doorway leading to room 1.
+
+```json
+{
+  "version": 1,
+  "mobs": [
+    {"room": 0, "name": "Scout", "areas": [[24, 32, 48, 16]]}
+  ],
+  "portals": [
+    {"room": 0, "destination": 1, "rect": [72, 132, 16, 1], "arrival": [9, 2], "action": "Walk south"}
+  ]
+}
+```
+
+Use stable room IDs, independent of build order. Each rectangle gives left, top, width and height in **pixels**, counting from the room's upper left. Multiple rectangles form one mob's range. For walking exits mark the trigger, and for interaction exits mark the object to face. Studio highlights each touched tile and shows the exact trigger within it. Arrival coordinates use **tiles**. World links use these arrivals.
+
+Keep both arrays, using `[]` for an empty group. The optional `sources` object maps project source paths already loaded by Studio to lowercase SHA-256 hashes. Refresh the annotations and hashes after changing those files. Studio warns and skips the custom file if a hash changes, a room or coordinate is invalid, or the file exceeds 64 KiB. Built-in guides remain available. The file has no effect on game logic or collision.
+
+### Game Boy Color artwork
+
+Objects projects with a color profile show the game's palettes in the sprite editor, swatches, sidebar, room and world previews. Each tile stores four indices. On a sprite, the checkerboard swatch at index zero erases a pixel. On a background, all four colors are opaque. Drawing changes the indices in the artwork. To replace a color, click an opaque swatch and choose **Edit Color…**. Pick a preset, adjust red, green and blue, or paste a six-digit hex value. The canvas previews the nearest game color. The picker shows which assets share it. **Use Color** updates that palette across the draft in one undo step. **Cancel** leaves the palette alone. Save to write the palette bank for Play. Sprites have three visible colors plus transparency per palette. Standalone drawings and projects without a game palette use fixed shades.
+
+Put the game's 128-byte palette bank at `assets/colors.bin`. It holds eight background palettes followed by eight sprite palettes, each with four little-endian RGB555 words. Add `.rgb-studio/palettes.json` to tell Studio which palettes the game uses. Reopen the project after changing either input outside Studio. This example assigns background palette 1 to room ID 4, overrides two rows, and gives a four-tile player sprite palette 0.
+
+```json
+{
+  "version": 1,
+  "rooms": {"4": {"base": 1, "rows": {"1": 5, "2": 7}}},
+  "objects": {"32": 0, "33": 0, "34": 0, "35": 0}
+}
+```
+
+Room IDs, row numbers, tile indices and palette numbers start at zero. Room previews follow each row. The sprite editor shows the most common palette for a shared terrain tile in the active room, falling back to another use if necessary. A four-tile pose uses the first tile's sprite palette. Unlisted rooms use background palette 0. With no profile, the standard green shades remain available. If the profile fails validation, Studio warns and uses the standard shades.
+
+For games with decorated rooms, the optional `detailRooms` list gives the stable room IDs in the order of the flattened cell map. Studio reads `assets/detail.json` with 72 tile bank indices in `tiles` and `[cell, brush, graphic]` triples in `details`. It decodes the corresponding graphics from `assets/detail.2bpp` or the editable tile in the current draft. A special graphic appears while its original brush remains in that cell. Gameplay effects, animation and status indicators appear during Play.

@@ -11,30 +11,42 @@ struct CartridgeReport: Decodable {
     let contributors: [Slot]
   }
   struct Sample: Decodable {
+    private enum CodingKeys: String, CodingKey {
+      case peak, sprites, line, longest, normal, stretched
+      case sampledMinSP = "sampled_min_sp"
+      case backgroundIndices = "background_indices"
+    }
     let peak: Peak?
-    let sprites, line, longest, normal, stretched, sampled_min_sp, background_indices: Int?
+    let sprites, line, longest, normal, stretched, sampledMinSP, backgroundIndices: Int?
   }
   struct Bank: Decodable { let index, used: Int }
+  private enum CodingKeys: String, CodingKey {
+    case banks, mode, route, scenario, frames, missed, cartridge, sram, rom, sample
+    case studioVersion = "studio_version"
+    case romSHA256 = "rom_sha256"
+    case firstFrame = "first_frame"
+    case staticWRAM = "static_wram"
+  }
   let banks: [Bank]?
-  let studio_version: Int?
-  let rom_sha256, mode, route, scenario: String?
-  let frames, first_frame, missed, cartridge, sram, static_wram, rom: Int?
+  let studioVersion: Int?
+  let romSHA256, mode, route, scenario: String?
+  let frames, firstFrame, missed, cartridge, sram, staticWRAM, rom: Int?
   let sample: Sample?
   static func read(_ data: Data?) -> Self? {
     guard let data else { return nil }
     guard let r = try? JSONDecoder().decode(Self.self, from: data),
-      r.studio_version == 1, let hash = r.rom_sha256, PrivateFiles.validDigest(hash),
+      r.studioVersion == 1, let hash = r.romSHA256, PrivateFiles.validDigest(hash),
       let route = r.route, let n = r.frames, (1...10_000_000).contains(n),
-      let start = r.first_frame, start > 0,
+      let start = r.firstFrame, start > 0,
       (r.mode == "inspection" && PrivateFiles.validDigest(route))
         || (r.mode == "preview" && route == "idle"),
       [
-        r.rom, r.static_wram, r.sram, r.cartridge, r.missed, r.sample?.longest, r.sample?.normal,
+        r.rom, r.staticWRAM, r.sram, r.cartridge, r.missed, r.sample?.longest, r.sample?.normal,
         r.sample?.stretched,
       ].compactMap({ $0 }).allSatisfy({ $0 >= 0 }),
       (0...40).contains(r.sample?.line ?? 0), (0...40).contains(r.sample?.sprites ?? 0),
-      (0...65535).contains(r.sample?.sampled_min_sp ?? 0),
-      (0...256).contains(r.sample?.background_indices ?? 0)
+      (0...65535).contains(r.sample?.sampledMinSP ?? 0),
+      (0...256).contains(r.sample?.backgroundIndices ?? 0)
     else { return nil }
     if let peak = r.sample?.peak {
       guard (0..<144).contains(peak.scanline), [8, 16].contains(peak.height), peak.frame >= 0,
@@ -51,19 +63,19 @@ struct CartridgeReport: Decodable {
     return r
   }
   func matches(_ other: Self) -> Bool {
-    guard let mode, let route, let frames, let first_frame,
-      let sha = rom_sha256, let prev = other.rom_sha256,
+    guard let mode, let route, let frames, let firstFrame,
+      let sha = romSHA256, let prev = other.romSHA256,
       PrivateFiles.validDigest(sha), PrivateFiles.validDigest(prev)
     else { return false }
     return mode == other.mode && route == other.route && frames == other.frames
-      && first_frame == other.first_frame
+      && firstFrame == other.firstFrame
   }
   static func label(_ n: Int?) -> String { n.map(String.init) ?? "unknown" }
   var warning: Bool { (sample?.line ?? 0) > 10 }
   var context: String {
     let r = Self.label
     return """
-      \(mode ?? "unknown") · \(scenario ?? route ?? "unknown") · \(r(frames)) periods. Linked fixed ROM \(r(rom))/16384 bytes, static WRAM \(r(static_wram))/8192 bytes. Sampled sprites \(r(sample?.sprites))/40, peak per line \(r(sample?.line))/10, longest \(r(sample?.longest)) cycles. These observations cover only this run.
+      \(mode ?? "unknown") · \(scenario ?? route ?? "unknown") · \(r(frames)) periods. Linked fixed ROM \(r(rom))/16384 bytes, static WRAM \(r(staticWRAM))/8192 bytes. Sampled sprites \(r(sample?.sprites))/40, peak per line \(r(sample?.line))/10, longest \(r(sample?.longest)) cycles. These observations cover only this run.
       """
   }
 }
@@ -144,9 +156,9 @@ struct BudgetView: View {
     let mode = r.mode ?? "unknown"
     let route = r.scenario ?? r.route ?? "unknown"
     Text("\(p.template) · \(mode) · \(route)")
-    Text("ROM " + (r.rom_sha256 ?? "unknown")).font(.caption.monospaced()).textSelection(
+    Text("ROM " + (r.romSHA256 ?? "unknown")).font(.caption.monospaced()).textSelection(
       .enabled)
-    row("First period", r.first_frame)
+    row("First period", r.firstFrame)
     row("Periods sampled", r.frames)
     row("Periods without picture", r.missed)
   }
@@ -155,7 +167,7 @@ struct BudgetView: View {
     Text("Linked sizes and hardware limits").font(.headline)
     row("Fixed ROM", r.rom, 16384, "B")
     row("Cartridge including padding", r.cartridge, nil, "B")
-    row("Static work RAM", r.static_wram, 8192, "B")
+    row("Static work RAM", r.staticWRAM, 8192, "B")
     row("Save RAM", r.sram, nil, "B")
     if let banks = r.banks, !banks.isEmpty {
       ForEach(banks, id: \.index) { bank in
@@ -164,13 +176,15 @@ struct BudgetView: View {
     } else {
       Text("Switched banks · unknown")
     }
-    Text("DMG · 4 shades per palette")
+    Text(
+      p.colorSource == nil || p.index.colors == nil
+        ? "DMG · 4 shades per palette" : "CGB · 8 background and 8 sprite palettes")
   }
 
   @ViewBuilder private func samples(_ r: CartridgeReport) -> some View {
     Text("Sampled peaks · this run only").font(.headline)
-    row("Lowest stack pointer", r.sample?.sampled_min_sp, nil, "address")
-    row("Background map indices", r.sample?.background_indices, 256)
+    row("Lowest stack pointer", r.sample?.sampledMinSP, nil, "address")
+    row("Background map indices", r.sample?.backgroundIndices, 256)
     row("Sprites overlapping the screen vertically", r.sample?.sprites, 40)
     row("Sprites on one line", r.sample?.line, 10)
     row("Longest interval", r.sample?.longest, r.sample?.normal, "cycles")
@@ -194,7 +208,7 @@ struct BudgetView: View {
           && p.revision == p.measuredRevision && peak.height == 8
         {
           Button("Tile \(item.tile)") {
-            p.tile = item.tile
+            p.selectArt(item.tile)
             p.section = .art
           }
         } else {

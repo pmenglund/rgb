@@ -26,6 +26,7 @@ struct NamedSprite: Codable, Identifiable {
   let id, name, sheet, role: String
   let tile: Int
   let cells: [Int]
+  var isStatic: Bool { role == "tiles" && cells.count == 2 && cells.first == cells.last }
   var tiles: Range<Int> { tile..<(tile + cells.count) }
 }
 struct Placement: Identifiable {
@@ -43,12 +44,24 @@ struct LibrarySettings: Codable {
   var folders = [LibraryFolder]()
   var membership = [String: String]()
   var labels = [String: String]()
+  var roomSizes: [String: RoomSize]?
   var positions = [String: [Int]]()
+  enum FlagField: String, Codable {
+    case power = "game.power"
+    case flags = "game.flags"
+  }
+  var flagField: FlagField?
+  var flagPath: String { (flagField ?? .power).rawValue }
+  func observedFlags(_ state: Observation?) -> Int? { state?.field(flagPath)?.value }
+
   func label(_ bit: Int) -> String { labels[String(bit)] ?? "Lamp \(bit+1)" }
   func validate() throws {
     try ensureStudio(
       version == 1 && folders.count <= 1024,
       "Unsupported library settings. Existing settings are protected.")
+    try ensureStudio(
+      roomSizes?.values.allSatisfy { RoomSize.allowed($0.width, $0.height) } ?? true,
+      "Invalid room dimensions.")
     var map = [String: LibraryFolder]()
     var names = Set<[String]>()
     for f in folders {
@@ -100,7 +113,7 @@ struct LibraryNavigation {
   var peers = Set<String>()
   var tool = Tool.select
   var mode = Mode.room
-  var history = [(String, Int?, Double, Mode)]()
+  var history = [(String, Int?, Double, Mode, Int)]()
   var search = "", closed = Set<String>(), expanded = Set<String>(), scroll = [String: String]()
   var reveal: String?
   var filteredClosed = Set<String>()
@@ -122,7 +135,7 @@ struct LibraryNavigation {
     }
   }
   var brush = 0
-  var starts = true, patrols = true, links = true
+  var starts = true, patrols = true, portals = true, links = true
   var focusField: String?
   struct Preferences: Codable {
     var closed, expanded: Set<String>
@@ -158,11 +171,11 @@ struct LibraryNavigation {
 struct LibraryEntry: Identifiable {
   let id, group, name, icon: String
   var parent = "", source = "", hint = "", terms = ""
-  var tile: Int?
+  var artIndex: Int?
   var count = 0
   var kind: String { String(id.prefix(while: { $0 != ":" })) }
   var key: String { String(id.dropFirst(kind.count + 1)) }
-  var movable: Bool { kind != "instance" }
+  var movable: Bool { !["instance", "frame", "bank"].contains(kind) }
   var folder: Bool { kind == "folder" }
 }
 struct LibraryIndex {
@@ -172,8 +185,12 @@ struct LibraryIndex {
   var paths = [String: String]()
   var uses = [String: [Placement]]()
   var placements = [String: Placement]()
+  var sizes = [Int: RoomSize]()
+  var pictures = [String: SingleSprite]()
   var handlers = [String: SourceLink]()
   var counts = [String: Int]()
+  var colors: ColorPreview?
+  var guides = [RoomGuides]()
   var warnings = [String]()
   var org = LibrarySettings()
   var protected = false
@@ -207,13 +224,27 @@ struct LibraryIndex {
           parent: f.parent.isEmpty ? "" : "folder:" + f.parent))
     }
     let defs = Dictionary(uniqueKeysWithValues: (w.definitions ?? []).map { ($0.id, $0) })
+    // A pose must match all four tiles in order. Other sprites preview their first frame.
+    let artBySprite = Dictionary(
+      uniqueKeysWithValues: (w.sprites ?? []).map { sprite in
+        let pose = p.poses.firstIndex { $0.tiles.elementsEqual(sprite.tiles) }
+        return (sprite.id, pose.map { 72 + $0 } ?? sprite.tile)
+      })
     for (i, r) in w.rooms.enumerated() {
       let name = r.name ?? "Room"
+      if let id = r.id, let size = org.roomSizes?[String(id)] {
+        if size.fits(r) {
+          sizes[id] = size
+        } else {
+          warnings.append(
+            "Showing the full screen for " + name + " because its outer walls changed.")
+        }
+      }
       let roomKey = "room:\(r.id ?? i)"
       add(
         .init(
           id: roomKey, group: "Rooms", name: name, icon: i == 0 ? "house" : "square.grid.3x3",
-          hint: "\(r.objects?.count ?? 0)/8"))
+          hint: r.scripted ? "Scripted" : "\(r.objects?.count ?? 0)/8"))
       for (slot, a) in (r.objects ?? []).enumerated() {
         guard let id = a.id, let d = defs[a.definition ?? ""] else { continue }
         let label = "\(d.name) · \(a.x), \(a.y)"
@@ -223,8 +254,31 @@ struct LibraryIndex {
         add(
           .init(
             id: "instance:" + id, group: "Rooms", name: label, icon: "mappin", parent: roomKey,
-            terms: "Instance " + d.kind, tile: a.kind == "enemy" ? 36 : a.tile))
+            terms: "Instance " + d.kind, artIndex: artBySprite[d.sprite]))
       }
+    }
+    if let source = p.colorSource {
+      do {
+        let game = try source.get()
+        colors = try ColorPreview(game, w, bytes: p.files[GameColors.file] ?? game.bankFile.bytes)
+      } catch {
+        warnings.append("Skipped \(GameColors.path). " + error.localizedDescription)
+      }
+    }
+    // Rebuild guides with each library revision, including room reorders and undo.
+    let roomSizes = sizes
+    func bounds(_ level: Level) -> (Int, Int) {
+      let size = roomSizes[level.id ?? -1] ?? level.mapSize
+      return (size.width, size.height)
+    }
+    guides = w.rooms.enumerated().map { i, level in
+      let (width, height) = bounds(level)
+      return RoomGuides(level, room: i, world: w, width: width, height: height)
+    }
+    do {
+      try p.guideFile?.get().apply(to: &guides, world: w, files: p.files, bounds: bounds)
+    } catch {
+      warnings.append("Skipped \(GuideFile.path). " + error.localizedDescription)
     }
     for d in w.definitions ?? [] {
       let n = d.kind == "player" ? w.rooms.count : uses[d.id]?.count ?? 0
@@ -232,18 +286,56 @@ struct LibraryIndex {
         .init(
           id: "object:" + d.id, group: "Objects", name: d.name, icon: "cube",
           hint: n == 1 ? "1 use" : "\(n) uses",
-          terms: "Object " + d.kind, tile: w.sprites?.first { $0.id == d.sprite }?.tile))
+          terms: "Object " + d.kind, artIndex: artBySprite[d.sprite]))
+    }
+    if let data = p.files[spriteSource], let book = try? SpriteBook.read(data) {
+      for item in book.sprites {
+        pictures[item.key] = item
+        add(
+          .init(
+            id: item.key, group: "Sprites", name: item.name, icon: "photo",
+            hint: "Drawing · " + item.dimensions, terms: "Single sprite"))
+      }
     }
     for s in w.sheets ?? [] {
       add(.init(id: "sheet:" + s.id, group: "Sprites", name: s.name, icon: "square.grid.2x2"))
     }
     for s in w.sprites ?? [] {
       let name = w.sheets?.first { $0.id == s.sheet }?.name ?? ""
+      let art = artBySprite[s.id]
+      let hint =
+        s.isStatic ? "8 × 8" : art.flatMap(p.pose) == nil ? "\(s.cells.count) fr" : "16 × 16"
       add(
         .init(
           id: "sprite:" + s.id, group: "Sprites", name: s.name, icon: "photo",
-          parent: "sheet:" + s.sheet, source: name, hint: "\(s.cells.count) fr", terms: s.role,
-          tile: s.tile))
+          parent: "sheet:" + s.sheet, source: name, hint: hint,
+          terms: s.role + " " + (art.flatMap(p.pose)?.name ?? ""),
+          artIndex: art))
+    }
+    // Give every unlisted pose a stable navigation target. Keep the sheet row for
+    // a sprite whose four ordered tiles already represent the entire pose.
+    for (i, pose) in p.poses.enumerated() where !artBySprite.values.contains(72 + i) {
+      let related = w.sprites?.first { s in
+        s.role == "player"
+          && (pose.tiles.contains(where: s.tiles.contains)
+            || pose.name.lowercased().hasPrefix("player ")
+            || pose.name.lowercased().hasPrefix("walk "))
+      }
+      add(
+        .init(
+          id: "pose:\(i)", group: "Sprites", name: pose.name, icon: "photo",
+          parent: related.map { "sheet:" + $0.sheet } ?? "", hint: "16 × 16", terms: "Pose",
+          artIndex: 72 + i))
+    }
+    if !w.art.isEmpty {
+      add(
+        .init(id: "bank:raw", group: "Sprites", name: "Individual tiles", icon: "square.grid.2x2"))
+      for n in w.art.indices {
+        add(
+          .init(
+            id: "frame:\(n)", group: "Sprites", name: "Frame \(n)", icon: "square",
+            parent: "bank:raw", hint: "8 × 8", artIndex: n))
+      }
     }
     for path in p.rust {
       let lines = p.text(path).components(separatedBy: "\n")
@@ -256,9 +348,21 @@ struct LibraryIndex {
       switch path {
       case rulesFile: links = RuleFunction.allCases.map(\.link)
       case "src/game.rs":
-        links = ["step", "draw", "drone", "enter"].map {
+        var methods = ["step", "draw", "drone", "enter"]
+        if p.rust.contains("src/video.rs") && !functions.contains("fn draw(") {
+          methods.removeAll { $0 == "draw" }
+        }
+        if p.rust.contains("src/combat.rs") && !functions.contains("fn drone(") {
+          methods.removeAll { $0 == "drone" }
+        }
+        if functions.contains("fn interact(") { methods.append("interact") }
+        links = methods.map {
           SourceLink(file: path, symbol: "Room::" + $0, anchor: "fn " + $0 + "(")
         }
+      case "src/video.rs" where functions.contains("fn draw("):
+        links = [SourceLink(file: path, symbol: "Display::draw", anchor: "fn draw(")]
+      case "src/combat.rs" where functions.contains("fn tick("):
+        links = [SourceLink(file: path, symbol: "Combat::tick", anchor: "fn tick(")]
       case interactionFile:
         links = ["powered", "interact"].map {
           SourceLink(file: path, symbol: "Room::" + $0, anchor: "fn " + $0 + "(")
@@ -282,7 +386,8 @@ struct LibraryIndex {
       add(
         .init(
           id: "flag:\(bit)", group: "Variables", name: org.label(bit), icon: "lightbulb",
-          hint: "L\(bit+1)", terms: "Lamp \(bit+1) game.power"))
+          hint: org.flagField == .flags ? "Bit \(bit)" : "L\(bit+1)",
+          terms: "Lamp \(bit+1) " + org.flagPath))
     }
     for d in w.definitions ?? [] {
       deletionBlocks["sprite:" + d.sprite] =
@@ -452,13 +557,47 @@ extension Project {
     try ensureStudio(
       !locks || !settings.actorsLocked,
       "Unlock actors before editing placements or their shared defaults.")
+    if ["place", "start"].contains(action), let id = args["roomID"] as? Int,
+      world?.rooms.first(where: { $0.id == id })?.scripted == true
+    {
+      throw StudioError(Self.scriptedPlacement)
+    }
+    if action == "room", let id = args["copy"] as? Int,
+      world?.rooms.first(where: { $0.id == id })?.scripted == true
+    {
+      throw StudioError("The custom runtime controls this room. Create a standard room instead.")
+    }
     var input = args
     input["action"] = action
     var edits = [worldFile: try Author.run(data, "library", input).0]
-    if let (id, parent) = file, !parent.isEmpty {
+    if let (id, parent) = file {
       var org = try librarySettings()
-      org.membership[id] = parent
-      edits[settingsFile] = try settingsData(nil, org)
+      var needsSettings = false
+      if !parent.isEmpty {
+        try ensureStudio(
+          org.folders.contains { $0.id == parent && (action != "room" || $0.section == "Rooms") },
+          "Choose an existing folder.")
+        org.membership[id] = parent
+        needsSettings = true
+      }
+      if action == "room", let next = world?.nextID {
+        let size =
+          (args["copy"] as? Int).flatMap { index.sizes[$0] }
+          ?? RoomSize(width: args["width"] as? Int ?? 20, height: args["height"] as? Int ?? 18)
+        if size.scrolls {
+          switch scrollingSupport {
+          case .upgrade: edits.merge(try ScrollingSupport.replacement()) { _, new in new }
+          case .custom: throw StudioError(ScrollingSupport.unavailable)
+          case .ready: break
+          }
+        }
+        if size.padded {
+          if org.roomSizes == nil { org.roomSizes = [:] }
+          org.roomSizes?[String(next)] = size
+          needsSettings = true
+        }
+      }
+      if needsSettings { edits[settingsFile] = try settingsData(nil, org) }
     }
     var result = try change(title, edits, details: details)
     result.scope = ProposalScope(selection: nav.selected, locked: locks)
@@ -478,14 +617,23 @@ extension Project {
     if let use = selectedUse {
       room = use.room
       slot = use.slot
-      cell = use.actor.y * 20 + use.actor.x
+      cell = use.actor.y * w.rooms[room].columns + use.actor.x
     } else {
       if let i = w.rooms.firstIndex(where: { $0.id == nav.roomID }) { room = i }
       if !w.rooms.indices.contains(room) { room = 0 }
       slot = -1
-      if selection == nil { nav.selected = "room:\(w.rooms[room].id ?? room)" }
+      if selection == nil && !["workspace:budget", "workspace:dialogue"].contains(nav.selected) {
+        if section == .art {
+          section = .room
+          nav.mode = .room
+          selectedPixels = []
+        }
+        nav.selected = "room:\(w.rooms[room].id ?? room)"
+      }
     }
     nav.roomID = w.rooms[room].id
+    if nav.tool == .place && placementBlock != nil { setRoomTool(.select) }
+    if !roomSize(w.rooms[room]).contains(cell) { cell = 0 }
     nav.peers = nav.peers.filter { index.entries[$0] != nil }
     if let id = nav.placement, index.entries["object:" + id] == nil {
       nav.placement = nil
@@ -493,9 +641,26 @@ extension Project {
     }
   }
   func choose(_ id: String, open: Bool = false, remember: Bool = true) {
+    let workspace = id == "workspace:budget" || id == "workspace:dialogue"
+    guard workspace || index.entries[id] != nil else { return }
+    if remember && (nav.selected != id || (id.hasPrefix("room:") && open && nav.mode != .room)) {
+      nav.history.append((nav.selected, nav.roomID, zoom, nav.mode, tile))
+    }
+    if nav.selected != id { selectedPixels = [] }
+    if workspace {
+      nav.selected = id
+      nav.peers = []
+      nav.mode = id == "workspace:dialogue" ? .dialogue : .room
+      section = id == "workspace:budget" ? .budget : .room
+      slot = -1
+      setRoomTool(.select)
+      return
+    }
     guard let e = index.entries[id] else { return }
-    if remember && nav.selected != id {
-      nav.history.append((nav.selected, nav.roomID, zoom, nav.mode))
+    if !["room", "instance"].contains(e.kind) && nav.tool == .place { setRoomTool(.select) }
+    if e.folder && picture != nil {
+      section = .room
+      nav.mode = .room
     }
     nav.selected = id
     nav.peers = [id]
@@ -509,9 +674,12 @@ extension Project {
     switch e.kind {
     case "room": nav.roomID = Int(e.key)
     case "object": if open { nav.mode = .editor }
-    case "sheet", "sprite":
+    case "picture":
       section = .art
-      tile = e.tile ?? 0
+      tile = 0
+    case "sheet", "sprite", "pose", "frame":
+      section = .art
+      tile = e.artIndex ?? 0
     case "file":
       source = e.key
       selectedLink = nil
@@ -527,6 +695,29 @@ extension Project {
     syncSelection()
     nav.remember(root)
   }
+  func showMap(_ mode: LibraryNavigation.Mode) {
+    guard let r = level else { return }
+    choose("room:\(r.id ?? room)", open: true)
+    nav.mode = mode
+  }
+  func selectArt(_ n: Int) {
+    guard linked else {
+      tile = n
+      return
+    }
+    if let e = index.entries.values.first(where: {
+      ($0.kind == "sprite" || $0.kind == "pose") && $0.artIndex == n
+    }) {
+      reveal(e.id)
+    } else if poses.isEmpty, let s = world?.sprites?.first(where: { $0.tiles.contains(n) }) {
+      reveal("sprite:" + s.id)
+      tile = n
+    } else if index.entries["frame:\(n)"] != nil {
+      reveal("frame:\(n)")
+    } else {
+      tile = n
+    }
+  }
   func reveal(_ id: String) {
     guard let e = index.entries[id] else {
       status = "No matching entry. Check its source and rebuild."
@@ -539,16 +730,25 @@ extension Project {
       nav.expanded.insert(parent)
       parent = ancestor.parent
     }
-    choose(id)
+    if nav.selected != id { choose(id) }
     nav.reveal = id
     nav.scroll[e.group] = id
     nav.remember(root)
   }
   func back() {
-    guard let (id, r, z, mode) = nav.history.popLast() else { return }
+    while let last = nav.history.last,
+      index.entries[last.0] == nil && !last.0.hasPrefix("workspace:")
+    {
+      nav.history.removeLast()
+    }
+    guard let (id, r, z, mode, frame) = nav.history.popLast() else { return }
     nav.roomID = r
     zoom = z
     choose(id, remember: false)
+    if section == .art && picture == nil {
+      tile = frame
+      reveal(id)
+    }
     nav.mode = mode
   }
 }

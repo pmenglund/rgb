@@ -2,6 +2,7 @@
 import AppKit
 import SwiftUI
 
+let posesFile = "assets/poses.json"
 let worldFile = "assets/studio.json"
 let rulesFile = "src/rules.rs"
 let interactionFile = "src/interaction.rs"
@@ -34,6 +35,9 @@ enum Section: String, CaseIterable, Identifiable {
   let identityDevice: Int32
   let inspection: Bool
   var original: [String: SourceFile] = [:]
+  private(set) var colorSource: Result<GameColors, Error>?
+  private(set) var guideFile: Result<GuideFile, Error>?
+  private(set) var poses: [TilePose] = []
   private(set) var metasprite: Metasprite?
   @Published var files: [String: Data] = [:] {
     didSet {
@@ -102,11 +106,19 @@ enum Section: String, CaseIterable, Identifiable {
     {
       result[settingsFile] = Presets.defaultBytes
     }
+    if result[spriteSource] == nil, result[worldFile].flatMap({ try? World.read($0) })?.version == 3
+    {
+      result[spriteSource] = SpriteBook.empty
+    }
     return result
   }
   var dirty: Bool { files != saved }
   var name: String { root.lastPathComponent }
-  var rust: [String] { files.keys.filter { $0.hasSuffix(".rs") }.sorted() }
+  var rust: [String] {
+    files.keys.filter {
+      $0.hasSuffix(".rs") && $0 != ScrollingSupport.compiler && $0 != ScrollingSupport.sdk
+    }.sorted()
+  }
   var mapFile: String { files[worldFile] == nil ? roomFile : worldFile }
   func text(_ file: String) -> String { String(decoding: files[file] ?? Data(), as: UTF8.self) }
 
@@ -140,8 +152,16 @@ enum Section: String, CaseIterable, Identifiable {
     {
       candidates.append(metaFile)
     }
+    if !inspection,
+      FileManager.default.fileExists(atPath: root.appendingPathComponent(worldFile).path)
+    {
+      candidates.append(posesFile)
+    }
     for file in candidates
-      + ["game.rs", "lib.rs", "inspect_fields.rs", "art.rs", "inspection.rs"].map({
+      + [
+        "game.rs", "lib.rs", "inspect_fields.rs", "art.rs", "inspection.rs", "combat.rs",
+        "video.rs",
+      ].map({
         prefix + "src/" + $0
       })
     {
@@ -153,9 +173,34 @@ enum Section: String, CaseIterable, Identifiable {
     if let data = original[worldFile]?.bytes,
       (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["version"] as? Int == 3
     {
-      _ = try World.read(data)
+      let opened = try World.read(data)
+      for name in [ScrollingSupport.compiler, ScrollingSupport.sdk] {
+        if let input = try? SourceFile.read(name, in: root) { original[name] = input }
+      }
+      if opened.rooms.contains(where: \.scripted) {
+        try ensureStudio(
+          original[ScrollingSupport.compiler].map {
+            String(decoding: $0.bytes, as: UTF8.self).contains("pub fn compile_wide(")
+          } == true,
+          "80 × 18 rooms require the project’s wide terrain compiler. Restore its custom tools/rom/src/studio.rs."
+        )
+        try ensureStudio(
+          opened.rooms.allSatisfy { $0.scripted || $0.mapSize == RoomSize() },
+          "The wide terrain compiler supports 20 × 18 screens and 80 × 18 scripted rooms.")
+      }
+      if FileManager.default.fileExists(atPath: root.appendingPathComponent(spriteSource).path) {
+        let source = try SourceFile.read(spriteSource, in: root)
+        _ = try SpriteBook.read(source.bytes)
+        original[spriteSource] = source
+      }
     }
     files = saved
+    if let data = files[posesFile] {
+      try ensureStudio(
+        world?.version == 2 || linked, "Tile poses require a version 2 or 3 world.")
+      poses = try TilePose.read(data)
+      tile = 72
+    }
     if let data = files[metaFile] {
       metasprite = try Metasprite.read(data)
       tile = 0
@@ -166,6 +211,18 @@ enum Section: String, CaseIterable, Identifiable {
     source = hasRules ? rulesFile : main
     if files[mapFile] == nil { section = .code }
     if linked {
+      if let source = GameColors.read(root), let w = world {
+        do {
+          let game = try source.get()
+          _ = try ColorPreview(game, w, bytes: game.bankFile.bytes)
+          colorSource = source
+          original[GameColors.file] = game.bankFile
+          files[GameColors.file] = game.bankFile.bytes
+        } catch {
+          colorSource = .failure(error)
+        }
+      }
+      guideFile = GuideFile.read(root)
       nav.restore(root)
       if index.entries[nav.selected] != nil {
         choose(nav.selected, remember: false)

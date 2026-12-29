@@ -59,13 +59,19 @@ struct Workspace: View {
     VStack(spacing: 0) {
       HStack {
         if !project.inspection {
-          Button("Play", systemImage: "play.fill") { project.command(["play"]) }.buttonStyle(
+          Button(project.runTitle("Play"), systemImage: "play.fill") {
+            project.command(["play"], saveFirst: true)
+          }.buttonStyle(
             .borderedProminent
           ).disabled(project.busy)
-          Button("Play & Inspect", systemImage: "scope") { project.command(["play", "--inspect"]) }
-            .disabled(project.busy)
-            .help("Pause with ⌘P in Pocket. Click the picture or choose Inspect Frame with ⌘J.")
-          Button("Test", systemImage: "checkmark.circle") { project.command(["test"]) }.disabled(
+          Button(project.runTitle("Play & Inspect"), systemImage: "scope") {
+            project.command(["play", "--inspect"], saveFirst: true)
+          }
+          .disabled(project.busy)
+          .help("Pause with ⌘P in Pocket. Click the picture or choose Inspect Frame with ⌘J.")
+          Button(project.runTitle("Test"), systemImage: "checkmark.circle") {
+            project.command(["test"], saveFirst: true)
+          }.disabled(
             project.busy)
         }
         if let running = project.runningCommand { Button("Cancel") { running.stop() } }

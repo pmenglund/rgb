@@ -12,6 +12,7 @@ struct SheetInput: Identifiable {
   let name, parent: String
   var original: SpriteSheet?
   var reimport = false
+  var drawing: SingleSprite?
   @MainActor static func pick(
     parent: String = "", sheet: SpriteSheet? = nil, reimport: Bool = false
   ) throws -> SheetInput? {
@@ -41,6 +42,18 @@ extension World {
   }
 }
 extension Project {
+  func recordingCells(_ edit: ChangeSet, sprite s: NamedSprite, drawing: SingleSprite) throws
+    -> ChangeSet
+  {
+    try ensureStudio(picture?.id == drawing.id && edit.revision == revision && edit.before == files)
+    let copy = SingleSprite.Copy(
+      spriteID: s.id, sheetID: s.sheet, tiles: Array(s.tiles), cells: s.cells)
+    var edits = edit.after.filter { edit.before[$0.key] != $0.value }
+    edits[spriteSource] = try recordingCopy(copy, from: drawing)
+    var combined = try change(edit.title, edits, details: edit.description)
+    combined.scope = edit.scope
+    return combined
+  }
   func spriteFrame(_ s: NamedSprite, _ art: [String]) -> [String: Any] {
     [
       "sprite": [
@@ -50,7 +63,7 @@ extension Project {
     ]
   }
   func uniqueSprite(_ s: NamedSprite, _ d: ObjectDefinition) {
-    guard let w = world, let tile = w.freePairs.first, s.role == "tiles",
+    guard let w = world, let tile = freeGamePairs.first, s.role == "tiles",
       let name = nameDialog("Make Sprite Unique", s.name + " copy")
     else { return }
     let copy = NamedSprite(
@@ -93,12 +106,15 @@ struct SheetEditor: View {
   }
   var replace: NamedSprite? { role == "tiles" ? nil : p.world?.sprites?.first { $0.role == role } }
   var destination: Int? {
-    replace?.tile ?? (role == "tiles" ? p.world?.freePairs.first : role == "player" ? 32 : 36)
+    replace?.tile ?? (role == "tiles" ? p.freeGamePairs.first : role == "player" ? 32 : 36)
   }
   var requirement: String? {
     if input.reimport {
       if originalSprites.isEmpty { return "There are no frames to replace on this sheet." }
       return needsMapping ? "Remap every saved cell before replacing frames." : nil
+    }
+    if role != "tiles" && !p.poses.isEmpty {
+      return "Reserved poses must be edited as whole images."
     }
     if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Name the sprite." }
     guard destination != nil else { return "No compatible tile range is available." }
@@ -176,11 +192,14 @@ struct SheetEditor: View {
           s.name + " · changed tiles " + changed.joined(separator: ", ") + "\n" + p.usage(s))
         return p.spriteFrame(s, art)
       }
-      let edit = try p.libraryChange(
+      var edit = try p.libraryChange(
         input.reimport ? "Reimport Sheet" : "Import Sprite", "import", args,
         details: "Overwrites any local pixel edits on these frames.\n"
           + details.joined(separator: "\n"),
         file: input.original == nil ? ("sheet:" + source, input.parent) : nil)
+      if let drawing = input.drawing, let s = sprites.first {
+        edit = try p.recordingCells(edit, sprite: s, drawing: drawing)
+      }
       try p.apply(edit)
       p.reveal(input.reimport ? "sheet:" + source : "sprite:" + (sprites.first?.id ?? ""))
       dismiss()
@@ -216,11 +235,11 @@ struct SheetEditor: View {
         TextField("Sprite name", text: $name)
         Picker("Frames", selection: $role) {
           Text("Static or Unlit / Lit").tag("tiles")
-          Text("Walk · 1–4").tag("player")
-          Text("Sentry · 2").tag("enemy")
+          Text("Walk · 1–4").tag("player").disabled(!p.poses.isEmpty)
+          Text("Sentry · 2").tag("enemy").disabled(!p.poses.isEmpty)
         }.pickerStyle(.segmented)
         if let tile = destination {
-          Text("Start tile \(tile) · \(p.world?.freePairs.count ?? 0) possible pair positions")
+          Text("Start tile \(tile) · \(p.freeGamePairs.count) possible pair positions")
         } else {
           Text("No compatible pair remains.").foregroundStyle(.orange)
         }
@@ -238,7 +257,7 @@ struct SheetEditor: View {
                 VStack {
                   SpriteImage(
                     colors: grid.cells[i].compactMap(\.wholeNumberValue),
-                    transparent: role != "tiles"
+                    transparent: role != "tiles", ink: p.ink(destination ?? 0)
                   ).frame(width: 44, height: 44)
                   Text("\(i+1)").font(.caption.monospacedDigit())
                 }.padding(3).background(
@@ -286,7 +305,7 @@ struct SheetEditor: View {
             if selected.indices.contains(n) {
               SpriteImage(
                 colors: grid.cells[selected[n]].compactMap(\.wholeNumberValue),
-                transparent: role != "tiles"
+                transparent: role != "tiles", ink: p.ink(destination ?? 0)
               ).frame(width: 56, height: 56)
             }
           }
@@ -308,6 +327,7 @@ struct SheetEditor: View {
       }
     }.padding(20).frame(width: 660, height: 590).onAppear {
       name = (input.name as NSString).deletingPathExtension
+      if input.drawing != nil && grid.cells.count == 1 { selected = [0] }
     }
   }
 }
@@ -319,25 +339,59 @@ struct SpriteSummary: View {
     if let w = p.world {
       GroupBox("Sprite · " + s.name) {
         VStack(alignment: .leading, spacing: 5) {
-          HStack {
-            ForEach(Array(s.tiles), id: \.self) { t in
-              Button {
-                p.reveal("sprite:" + s.id)
-                p.tile = t
-              } label: {
-                VStack {
-                  SpriteImage(
-                    colors: w.art[t].compactMap(\.wholeNumberValue), transparent: s.role != "tiles"
-                  ).frame(width: 42, height: 42)
-                  Text(s.role == "tiles" ? (t == s.tile ? "Unlit" : "Lit") : "\(t)").font(.caption)
-                }
-              }.buttonStyle(.plain)
+          if let n = p.index.entries["sprite:" + s.id]?.artIndex, let pose = p.pose(n),
+            let image = p.tileImage(n, transparent: s.role != "tiles")
+          {
+            Button {
+              p.reveal("sprite:" + s.id)
+            } label: {
+              image.frame(width: 96, height: 96)
+            }.buttonStyle(.plain).accessibilityLabel("Edit " + pose.name)
+            Text("16 × 16 · 4 tiles")
+            DisclosureGroup("Tile details") {
+              Text(pose.tiles.map(String.init).joined(separator: ", ")).font(.caption)
+            }
+          } else {
+            HStack {
+              ForEach(Array(s.tiles.prefix(s.isStatic ? 1 : s.cells.count)), id: \.self) { t in
+                Button {
+                  p.selectArt(t)
+                } label: {
+                  VStack {
+                    SpriteImage(
+                      colors: w.art[t].compactMap(\.wholeNumberValue),
+                      transparent: s.role != "tiles",
+                      ink: p.ink(t)
+                    ).frame(width: 42, height: 42)
+                    Text(
+                      s.isStatic
+                        ? "Static" : s.role == "tiles" ? (t == s.tile ? "Unlit" : "Lit") : "\(t)"
+                    ).font(.caption)
+                  }
+                }.buttonStyle(.plain)
+              }
+            }
+            Text(
+              "8 × 8 · " + (s.isStatic ? "Static · " : "\(s.cells.count) frames · ")
+                + (w.sheets?.first { $0.id == s.sheet }?.name ?? ""))
+          }
+          Text(p.usage(s)).font(.caption)
+          if definition == nil && s.role == "tiles" {
+            Menu("Assign to Object…") {
+              ForEach((w.definitions ?? []).filter { !["player", "enemy"].contains($0.kind) }) {
+                d in
+                Button(d.name) {
+                  p.handle {
+                    p.pending = try p.libraryChange(
+                      "Assign " + s.name, "sprite",
+                      ["id": d.id, "sprite": s.id],
+                      details: "Update all placements of " + d.name
+                        + ". The previous sprite stays in Sprites.")
+                  }
+                }.disabled(d.sprite == s.id)
+              }
             }
           }
-          Text(
-            "8 × 8 · \(s.cells.count) frames · "
-              + (w.sheets?.first { $0.id == s.sheet }?.name ?? ""))
-          Text(p.usage(s)).font(.caption)
           Button("Edit Sprite") { p.reveal("sprite:" + s.id) }.buttonStyle(.link)
           if let definition {
             Menu("Assign Sprite…") {
@@ -351,7 +405,7 @@ struct SpriteSummary: View {
                 }.disabled(other.id == s.id)
               }
             }
-            if s.role == "tiles" && !w.freePairs.isEmpty {
+            if s.role == "tiles" && !p.freeGamePairs.isEmpty {
               Button("Make Sprite Unique…") { p.uniqueSprite(s, definition) }
             }
           }
@@ -368,7 +422,7 @@ struct SpriteWorkspace: View {
     {
       SavedSheet(p: p, sheet: sheet, w: w).id(sheet.id)
     } else {
-      ArtCanvas(project: p)
+      ArtCanvas(project: p).id(p.nav.selected)
     }
   }
 }
@@ -392,8 +446,7 @@ private struct SavedSheet: View {
       p.status = "Empty cell. Choose Add Cells from PNG."
       return
     }
-    p.reveal("sprite:" + sprite.id)
-    p.tile = sprite.tile + frame
+    p.selectArt(sprite.tile + frame)
   }
   var body: some View {
     ScrollViewReader { proxy in
@@ -407,7 +460,7 @@ private struct SavedSheet: View {
                 } label: {
                   SpriteImage(
                     colors: w.art[sprite.tile + i].compactMap(\.wholeNumberValue),
-                    transparent: sprite.role != "tiles"
+                    transparent: sprite.role != "tiles", ink: p.ink(sprite.tile + i)
                   ).frame(width: 62, height: 62)
                 }.buttonStyle(.plain).focusable(false).accessibilityLabel(label(n))
               } else {
@@ -455,8 +508,11 @@ struct SpriteInspector: View {
           if s.role == "enemy" {
             TimelineView(.animation(minimumInterval: 1 / 30)) { time in
               let tile = 36 + (Int(time.date.timeIntervalSinceReferenceDate * 60) / 8) % 2
-              SpriteImage(colors: w.art[tile].compactMap(\.wholeNumberValue), transparent: true)
-                .frame(width: 72, height: 72)
+              SpriteImage(
+                colors: w.art[tile].compactMap(\.wholeNumberValue), transparent: true,
+                ink: p.ink(tile)
+              )
+              .frame(width: 72, height: 72)
             }
           }
           Button("Ask · Shared Art…") { p.askArt() }

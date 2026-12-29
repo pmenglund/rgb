@@ -88,6 +88,7 @@ def inputs(mac):
                         "crates/rgb-emulator/src/**/*.rs", "apps/RGBPocket/build-rust.sh",
                         "apps/StudioKit/Sources/StudioKit/*.swift", "apps/RGBStudio/build-rust.sh",
                         "apps/RGBStudio/RGBStudio/*.swift", "apps/RGBStudio/Tests/*.swift",
+                        "apps/RGBStudio/Tests/Fixtures/objects-*.txt",
                         "apps/RGBStudio/RGBStudio.xcodeproj/project.pbxproj",
                         "apps/RGBStudio/RGBStudio.xcodeproj/xcshareddata/xcschemes/*.xcscheme",
                         "apps/RGBPocket/RGBPocket/*.swift", "apps/RGBPocket/Tests/*.swift",

@@ -145,10 +145,28 @@ pub fn edit(doc: &mut Value, req: &Value) -> Result<()> {
         }
         "room" => {
             let mut r = if req["copy"].is_null() {
-                let mut rows = vec![format!("1{}1", "0".repeat(18)); 18];
-                rows[0] = "1".repeat(20);
-                rows[17] = rows[0].clone();
-                json!({"rows":rows,"spawn":[2,9],"objects":[]})
+                let dimension = |field: &str, default: usize| -> Result<usize> {
+                    let Some(n) = req.get(field) else {
+                        return Ok(default);
+                    };
+                    let size = super::author::index(n, 33)?;
+                    if size < 3 {
+                        return Err("allow at least two walls and one floor tile".into());
+                    }
+                    Ok(size)
+                };
+                let width = dimension("width", 20)?;
+                let height = dimension("height", 18)?;
+                // Pad smaller axes up to the display size with solid tiles.
+                let stride = width.max(20);
+                let mut rows = vec!["1".repeat(stride); height.max(18)];
+                let floor = format!(
+                    "1{}{}",
+                    "0".repeat(width - 2),
+                    "1".repeat(stride + 1 - width)
+                );
+                rows[1..height - 1].fill(floor);
+                json!({"rows":rows,"spawn":[2.min(width-2),9.min(height-2)],"objects":[]})
             } else {
                 let mut r = doc["rooms"][at(&doc["rooms"], &req["copy"])?].clone();
                 for (n, o) in r["objects"].as_array_mut().unwrap().iter_mut().enumerate() {
@@ -540,6 +558,53 @@ mod tests {
             [0, 255].repeat(8)
         );
         assert_eq!(w["sprites"][7]["cells"], json!([3, 1]));
+    }
+    #[test]
+    fn sized_rooms_compile_with_safe_spawns_and_solid_padding() {
+        for (w, h) in [
+            (3, 3),
+            (4, 18),
+            (16, 9),
+            (20, 18),
+            (32, 32),
+            (8, 27),
+            (29, 11),
+        ] {
+            let mut v = game();
+            edit(
+                &mut v,
+                &json!({"action":"room","name":"Garden","width":w,"height":h}),
+            )
+            .unwrap();
+            let compiled = assets(&v).unwrap();
+            let room = &v["rooms"][2];
+            assert_eq!(room["spawn"], json!([2.min(w - 2), 9.min(h - 2)]));
+            let stride = w.max(20);
+            assert_eq!(compiled.cells.len(), 720 + stride * h.max(18));
+            if w > 20 || h > 18 {
+                let record = &compiled.objects[3 + 2 * 82..];
+                assert_eq!(u16::from_le_bytes([record[21], record[31]]), 720);
+                assert_eq!((record[41], record[51]), (stride as u8, h.max(18) as u8));
+            }
+            for (i, &tile) in compiled.cells[720..].iter().enumerate() {
+                let (x, y) = (i % stride, i / stride);
+                assert_eq!(tile, u8::from(x == 0 || y == 0 || x >= w - 1 || y >= h - 1));
+            }
+            if (w, h) == (20, 18) {
+                let mut default = game();
+                edit(&mut default, &json!({"action":"room","name":"Garden"})).unwrap();
+                assert_eq!(default, v);
+            }
+        }
+        for (w, h) in [(2, 18), (20, 2), (-1, 6), (33, 12), (9, 33)] {
+            let mut v = game();
+            assert!(edit(
+                &mut v,
+                &json!({"action":"room","name":"Garden","width":w,"height":h})
+            )
+            .is_err());
+            assert_eq!(v, game());
+        }
     }
     #[test]
     fn full_room_starts_and_enemy_layout() {

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
+import ImageIO
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct Level: Decodable {
   struct Actor: Decodable {
@@ -16,6 +18,9 @@ struct Level: Decodable {
   let id: Int?
   let spawn: [Int]?
   let rows: [String]
+  var columns: Int { rows.first?.utf8.count ?? 20 }
+  var scripted: Bool { columns == 80 && rows.count == 18 }
+  var mapSize: RoomSize { RoomSize(width: columns, height: rows.count) }
   let objects: [Actor]?
 }
 
@@ -47,10 +52,16 @@ struct World: Decodable {
     }
     try ensureStudio(
       (1...24).contains(world.rooms.count) && (world.art.isEmpty || world.art.count == 72)
-        && world.rooms.allSatisfy {
-          $0.rows.count == 18 && $0.rows.allSatisfy { $0.count == 20 }
-            && ($0.objects ?? []).count <= 8
-            && ($0.objects ?? []).allSatisfy { (0..<20).contains($0.x) && (0..<18).contains($0.y) }
+        && world.rooms.allSatisfy { level in
+          let width = level.columns
+          let height = level.rows.count
+          return (world.version == 3 || (width == 20 && height == 18))
+            && (((20...32).contains(width) && (18...32).contains(height)) || level.scripted)
+            && level.rows.allSatisfy { $0.utf8.count == width && $0.count == width }
+            && (level.objects ?? []).count <= 8
+            && (level.objects ?? []).allSatisfy {
+              (0..<width).contains($0.x) && (0..<height).contains($0.y)
+            }
         } && world.art.allSatisfy { $0.count == 64 }, "Unsupported room or sprite dimensions.")
     cache.setObject(Box(world), forKey: data as NSData)
     return world
@@ -141,14 +152,79 @@ struct Metasprite: Codable {
   }
 }
 
-extension Project {
-  func artLabel(_ n: Int) -> String {
-    metasprite == nil ? "Frame \(n)" : "Pose \(n + 1)"
+// Indices 72 and up address named views of four existing world tiles.
+struct TilePose: Decodable {
+  let name: String
+  let tiles: [Int]
+
+  static func read(_ bytes: Data) throws -> [Self] {
+    let poses = try JSONDecoder().decode([Self].self, from: bytes)
+    try ensureStudio(
+      (1...128).contains(poses.count)
+        && poses.allSatisfy {
+          (1...48).contains($0.name.count) && $0.tiles.count == 4 && Set($0.tiles).count == 4
+            && $0.tiles.allSatisfy { (0..<72).contains($0) }
+        }, "Each pose needs a name and four distinct tiles from 0 to 71.")
+    return poses
   }
-  var artWidth: Int { metasprite?.width ?? 8 }
-  var artHeight: Int { metasprite?.height ?? 8 }
+
+  private func location(_ pixel: Int) -> (Int, Int) {
+    let x = pixel % 16
+    let y = pixel / 16
+    return (y / 8 * 2 + x / 8, y % 8 * 8 + x % 8)
+  }
+
+  func address(_ pixel: Int) -> (Int, Int) {
+    let (quadrant, offset) = location(pixel)
+    return (tiles[quadrant], offset)
+  }
+
+  func pixels(in art: [String]) throws -> [Int] {
+    try ensureStudio(art.count == 72)
+    let parts = tiles.map { art[$0].compactMap(\.wholeNumberValue) }
+    try ensureStudio(parts.allSatisfy { $0.count == 64 })
+    return (0..<256).map { pixel in
+      let (quadrant, offset) = location(pixel)
+      return parts[quadrant][offset]
+    }
+  }
+}
+
+extension Project {
+  func pose(_ n: Int) -> TilePose? {
+    guard n >= 72, poses.indices.contains(n - 72) else { return nil }
+    return poses[n - 72]
+  }
+
+  func sharedQuadrants(_ n: Int) -> [[String]] {
+    guard let current = pose(n) else { return [] }
+    return current.tiles.map { part in
+      poses.enumerated().compactMap { i, other in
+        i + 72 != n && other.tiles.contains(part) ? other.name : nil
+      }
+    }
+  }
+
+  func tileImage(_ index: Int, transparent: Bool = false) -> SpriteImage? {
+    guard let art = world?.art else { return nil }
+    if let pose = pose(index) {
+      guard let colors = try? pose.pixels(in: art) else { return nil }
+      return SpriteImage(colors: colors, columns: 16, transparent: transparent, ink: ink(index))
+    }
+    guard art.indices.contains(index) else { return nil }
+    return SpriteImage(
+      colors: art[index].compactMap(\.wholeNumberValue), transparent: transparent, ink: ink(index))
+  }
+
+  func artLabel(_ n: Int) -> String {
+    if let picture { return picture.name }
+    if let pose = pose(n) { return pose.name }
+    return metasprite == nil ? "Frame \(n)" : "Pose \(n + 1)"
+  }
+  var artWidth: Int { picture?.width ?? metasprite?.width ?? (pose(tile) == nil ? 8 : 16) }
+  var artHeight: Int { picture?.height ?? metasprite?.height ?? (pose(tile) == nil ? 8 : 16) }
   var lastFrame: Int {
-    metasprite.map { $0.frames.count - 1 } ?? (files[worldFile] == nil ? 7 : 71)
+    metasprite.map { $0.frames.count - 1 } ?? (files[worldFile] == nil ? 7 : 71 + poses.count)
   }
 
   func normalizeArt(_ change: ChangeSet) {
@@ -211,6 +287,12 @@ extension Project {
   }
   func pixels(_ tile: Int, data: [String: Data]? = nil) throws -> [Int] {
     let data = data ?? files
+    if let picture {
+      guard let bytes = data[spriteSource],
+        let snapshot = try SpriteBook.read(bytes).sprites.first(where: { $0.id == picture.id })
+      else { throw StudioError("Missing sprite.") }
+      return snapshot.shades
+    }
     if let bytes = data[metaFile] {
       let actor = try Metasprite.read(bytes)
       try ensureStudio(actor.frames.indices.contains(tile))
@@ -218,6 +300,7 @@ extension Project {
     }
     if let bytes = data[worldFile] {
       let world = try World.read(bytes)
+      if let pose = pose(tile) { return try pose.pixels(in: world.art) }
       try ensureStudio(world.art.indices.contains(tile))
       return world.art[tile].compactMap(\.wholeNumberValue)
     }
@@ -228,11 +311,44 @@ extension Project {
     return try Author.run(bytes, "png", ["width": player ? 8 : 64, "frame": player ? 0 : tile]).1
   }
 
-  func exportFrame() throws -> Data {
+  enum PNGFormat: String, CaseIterable {
+    case displayed = "As Displayed"
+    case grayscale = "Indexed Grayscale"
+  }
+  func exportFrame(_ format: PNGFormat = .grayscale) throws -> Data {
     let shades = try pixels(tile)
     try ensureStudio(
       shades.count == artWidth * artHeight && shades.allSatisfy { (0...3).contains($0) },
       "The frame requires \(artWidth * artHeight) pixels in shades 0 through 3.")
+    if format == .displayed {
+      let palette = picture == nil ? ink(tile) : .monochrome
+      let rgba = try palette.colors.enumerated().map { i, value -> [UInt8] in
+        guard let c = NSColor(value).usingColorSpace(.sRGB) else {
+          throw StudioError("Invalid palette color.")
+        }
+        return [
+          c.redComponent, c.greenComponent, c.blueComponent, palette.sprite && i == 0 ? 0 : 1,
+        ]
+        .map { UInt8(clamping: Int(($0 * 255).rounded())) }
+      }
+      // The palette bytes already describe sRGB. A device RGB bitmap would
+      // reinterpret them in the current display profile on wide-gamut Macs.
+      let bytes = Data(shades.flatMap { rgba[$0] })
+      let data = NSMutableData()
+      guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+        let provider = CGDataProvider(data: bytes as CFData),
+        let image = CGImage(
+          width: artWidth, height: artHeight, bitsPerComponent: 8,
+          bitsPerPixel: 32, bytesPerRow: artWidth * 4, space: space,
+          bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue), provider: provider,
+          decode: nil, shouldInterpolate: false, intent: .defaultIntent),
+        let encoder = CGImageDestinationCreateWithData(
+          data, UTType.png.identifier as CFString, 1, nil)
+      else { throw StudioError("Could not prepare a color image.") }
+      CGImageDestinationAddImage(encoder, image, nil)
+      try ensureStudio(CGImageDestinationFinalize(encoder), "Could not encode an RGBA PNG.")
+      return data as Data
+    }
     // Export the selected model frame only. Guides and selection are view state.
     return try Author.run(
       Data(shades.map(UInt8.init)), "export_frame", ["width": artWidth, "height": artHeight]
@@ -244,6 +360,11 @@ extension Project {
   ) throws -> ChangeSet {
     if operation == "terrain" {
       try ensureStudio(!locked && !settings.terrainLocked, "Unlock terrain first.")
+      if linked, let level, let points = args["points"] as? [[Int]] {
+        let size = roomSize(level)
+        try ensureStudio(
+          points.allSatisfy(size.permits), "Keep the outside of the room enclosed with walls.")
+      }
     }
     if ["place", "remove"].contains(operation) {
       try ensureStudio(!settings.actorsLocked, "Unlock actors first.")
@@ -285,7 +406,7 @@ extension Project {
           separator: ", ")
       ])
     packet.change =
-      "Only the starting column of this placement. Return one decimal integer from 0 to 17. If shared changes are needed return EXPAND instead."
+      "Only the starting column of this placement. Return one decimal integer from 0 to \(level.columns - 3). If shared changes are needed return EXPAND instead."
     packet.expand = { [weak self] in
       guard let self, revision == rev else { throw StudioError("Select the sentry again.") }
       try verifyDisk()
@@ -310,6 +431,31 @@ extension Project {
     evidence = withBudget(packet)
   }
   func artChange(tile n: Int, points: [[Int]]) throws -> ChangeSet {
+    if let picture { return try paintPicture(picture, points) }
+    if let pose = pose(n), var bytes = files[worldFile] {
+      var edits: [Int: [[Int]]] = [:]
+      var seen = Set<Int>()
+      let current = try pixels(n)
+      for point in points {
+        try ensureStudio(
+          point.count == 2 && current.indices.contains(point[0])
+            && (0...3).contains(point[1]) && seen.insert(point[0]).inserted)
+        if current[point[0]] == point[1] { continue }
+        let (frame, offset) = pose.address(point[0])
+        edits[frame, default: []].append([offset, point[1]])
+      }
+      // Publish a single undo step only after every touched quadrant validates.
+      for (frame, pixels) in edits.sorted(by: { $0.key < $1.key }) {
+        bytes = try Author.run(bytes, "art", ["room": room, "frame": frame, "points": pixels]).0
+      }
+      let shared = poses.filter { other in other.tiles.contains { edits[$0] != nil } }
+      var patch = try change(
+        "Paint \(pose.name)", [worldFile: bytes],
+        details: "Affects " + shared.map(\.name).joined(separator: ", "))
+      patch.art = n
+      if linked { patch.scope = ProposalScope(selection: nav.selected, locked: false, tile: n) }
+      return patch
+    }
     if var actor = metasprite {
       try ensureStudio(actor.frames.indices.contains(n) && !points.isEmpty)
       var frame = Array(actor.frames[n].utf8)
@@ -333,6 +479,17 @@ extension Project {
       + ((n == 36 || n == 37) ? " · \(uses) sentries" : "")
     if let sprite = world?.sprites?.first(where: { $0.tiles.contains(n) }) {
       details += "\nShared Art · " + usage(sprite)
+    }
+    if let s = world?.sprites?.first(where: { $0.isStatic && $0.tiles.contains(n) }),
+      var bytes = files[worldFile]
+    {
+      for t in s.tiles {
+        bytes = try Author.run(bytes, "art", ["room": room, "frame": t, "points": points]).0
+      }
+      var edit = try change("Draw on " + s.name, [worldFile: bytes], details: details)
+      edit.art = n
+      edit.scope = ProposalScope(selection: nav.selected, locked: false, tile: n)
+      return edit
     }
     var patch = try asset(
       path, relay ? "art" : "png",
@@ -386,12 +543,13 @@ extension Project {
     return packet
   }
 
-  func stroke(_ points: [[Int]]) {
+  func stroke(_ points: [[Int]], erasing: Bool = false) {
     handle {
       try ensureStudio(!locked, "Unlock terrain first.")
       try apply(
         asset(
-          mapFile, "terrain", ["points": points], title: "Paint terrain",
+          mapFile, "terrain", ["points": points],
+          title: erasing ? "Erase terrain" : "Paint terrain",
           description: "\(points.count) cells"), reviewed: false)
     }
   }
@@ -401,6 +559,7 @@ struct SpriteImage: View {
   let colors: [Int]
   var columns = 8
   var transparent = false
+  var ink: Ink = .monochrome
   static let palette: [Color] = [
     Color(red: 0.91, green: 0.95, blue: 0.8), Color(red: 0.61, green: 0.76, blue: 0.5),
     Color(red: 0.3, green: 0.5, blue: 0.42), Color(red: 0.09, green: 0.19, blue: 0.19),
@@ -409,13 +568,13 @@ struct SpriteImage: View {
     Canvas { ctx, size in
       let u = size.width / CGFloat(columns)
       for (i, c) in colors.enumerated()
-      where Self.palette.indices.contains(c) && (!transparent || c != 0) {
+      where ink.colors.indices.contains(c) && (!(transparent || ink.sprite) || c != 0) {
         ctx.fill(
           Path(
             CGRect(
               x: CGFloat(i % columns) * u, y: CGFloat(i / columns) * u, width: u + 0.1,
               height: u + 0.1)),
-          with: .color(Self.palette[c]))
+          with: .color(ink.colors[c]))
       }
     }.aspectRatio(CGFloat(columns) / CGFloat(max(1, colors.count / columns)), contentMode: .fit)
   }
