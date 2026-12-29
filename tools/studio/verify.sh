@@ -21,9 +21,17 @@ if test "$(uname -s)" = Darwin; then
     if test -n "${RGB_STUDIO_TARGET_CLI:-}"; then
         export TEST_RUNNER_STUDIO_TEST_CLI="$RGB_STUDIO_TARGET_CLI"
     fi
+    results=$(mktemp -d "$build/tests.XXXXXXXX")
     xcodebuild -quiet -project apps/RGBStudio/RGBStudio.xcodeproj -scheme RGBStudio \
         -derivedDataPath "${RGB_STUDIO_DERIVED:-$build/Xcode}" \
-        -destination "platform=macOS,arch=$(uname -m)" CODE_SIGNING_ALLOWED=NO test
+        -destination "platform=macOS,arch=$(uname -m)" CODE_SIGNING_ALLOWED=NO \
+        -resultBundlePath "$results/Studio.xcresult" test || {
+        status=$?
+        # Quiet builds only print method names. Include the failing assertions in CI.
+        xcrun xcresulttool get test-results summary --path "$results/Studio.xcresult" || :
+        exit "$status"
+    }
+    rm -r "$results"
 fi
 if test -n "${RGB_STUDIO_TARGET_CLI:-}"; then
     python3 -B tools/studio/crowd.py "$RGB_STUDIO_TARGET_CLI"

@@ -2058,7 +2058,7 @@ extension StudioTests {
       window.contentView = view
       view.layoutSubtreeIfNeeded()
       RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.18))
-      XCTAssertLessThanOrEqual(view.fittingSize.width, size.width)
+      XCTAssertLessThanOrEqual(view.fittingSize.width, size.width, name)
       if let folder = ProcessInfo.processInfo.environment["STUDIO_UI_EVIDENCE"] {
         let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
         view.cacheDisplay(in: view.bounds, to: rep)
