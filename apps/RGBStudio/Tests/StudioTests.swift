@@ -2052,10 +2052,18 @@ extension StudioTests {
         contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled], backing: .buffered,
         defer: false)
       window.isReleasedWhenClosed = false
-      defer { window.close() }
+      // The sheet focuses a text field on appearance. Give AppKit a key window
+      // and finish editing before detaching each host from the shared project.
+      defer {
+        window.makeFirstResponder(nil)
+        window.contentView = nil
+        window.close()
+      }
       let view = NSHostingView(
         rootView: content.padding(6).background(Color(nsColor: .windowBackgroundColor)))
       window.contentView = view
+      window.center()
+      window.makeKeyAndOrderFront(nil)
       view.layoutSubtreeIfNeeded()
       RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.18))
       XCTAssertLessThanOrEqual(view.fittingSize.width, size.width, name)
@@ -2072,6 +2080,9 @@ extension StudioTests {
         room ? "new-room" : "new-sprite", NewAsset(p: p, request: .init(room: room, parent: "")),
         .init(width: 420, height: 340))
     }
+    try render(
+      "new-game-sprite", NewAsset(p: p, request: .init(room: false, parent: "", gameSprite: true)),
+      .init(width: 440, height: 460))
     XCTAssertFalse(p.dirty)
     try p.newPicture("Bird", 24, 16, "")
     try render("single", Workspace(project: p), .init(width: 1160, height: 740))

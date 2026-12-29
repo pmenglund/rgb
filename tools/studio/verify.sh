@@ -29,6 +29,24 @@ if test "$(uname -s)" = Darwin; then
         status=$?
         # Quiet builds only print method names. Include the failing assertions in CI.
         xcrun xcresulttool get test-results summary --path "$results/Studio.xcresult" || :
+        # Only show the current test host's faulting symbols on disposable runners.
+        if test "${GITHUB_ACTIONS:-}" = true; then
+            python3 -B - "$results" <<'PYTHON' || :
+import json, pathlib, sys
+start = pathlib.Path(sys.argv[1]).stat().st_birthtime
+reports = pathlib.Path.home() / "Library/Logs/DiagnosticReports"
+for report in reports.glob("RGBStudio-*.ips"):
+    if report.stat().st_mtime < start:
+        continue
+    with report.open() as data:
+        data.readline()  # incident metadata
+        crash = json.load(data)
+    for thread in crash.get("threads", []):
+        if thread.get("triggered"):
+            for frame in thread.get("frames", [])[:48]:
+                print(frame.get("symbol", "<unknown>")[:180], frame.get("sourceLine", ""))
+PYTHON
+        fi
         exit "$status"
     }
     rm -r "$results"
