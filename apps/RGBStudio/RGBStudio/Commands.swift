@@ -2,10 +2,7 @@
 import SwiftUI
 
 @MainActor enum Tools {
-  static let starters = [
-    "blank", "relay", "relay-rules", "guards", "layers", "platformer", "top-down", "dungeon",
-    "camera",
-  ]
+  static let starters = GameStarter.allCases.map(\.rawValue)
   static func locate() throws -> URL {
     let home = FileManager.default.homeDirectoryForCurrentUser
     let defaultCLI = home.appendingPathComponent(".local/bin/rgb")
@@ -144,6 +141,10 @@ extension Project {
 
 extension StudioApp {
   @objc func createGame() {
+    if let designProgress {
+      designProgress.makeKeyAndOrderFront(nil)
+      return
+    }
     attempt {
       let cli = try Tools.locate()
       let panel = NSSavePanel()

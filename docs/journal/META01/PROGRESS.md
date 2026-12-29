@@ -9,3 +9,7 @@ The independent architecture review cleared slot management, collision, mirrored
 Both source packages contain the new files. A separate local Mac kit generated the project, ROM and 19-second clip. Existing installations and prior demo artifacts are unchanged. See `run.json` for local verification, commands, time, sources, artifact hashes and scope. Remote CI is required before integration. Hardware measurements and external publication remain pending.
 
 2026-12-28T23:09:05Z · Implementation `8aa4721e2f164a03fc9ad310d3d67d3e88fc7dd0`. The architecture, QA and UX reviewers cleared the changes. The reviewed kit recreated the source ZIP contents and produced a byte-identical cartridge. Local checks complete.
+
+2026-12-29 00:02:35 UTC · Resuming at `847b982` for PR, hosted CI, merge and local installation. Main advanced to `5d3c510` with Studio design imports. Preserved both creation paths and the character editor in the first-session guide. Verify the combined Studio tests and hosted checks, then install RGB and a matched Studio and Pocket pair from the merged tree. Confirm both installed CLIs can generate and run the same Crossroads game. Preserve the library wrapper, preview configuration and rollback copies.
+
+2026-12-29 00:04 UTC · Combined Studio tests passed with the native CLI, including authoring and design imports across all nine starters. Xcode reported 19 passes, no failures and one fixture-dependent isolated-repair skip. The README was the only manual merge resolution. The PR and GitHub Actions will record hosted results.

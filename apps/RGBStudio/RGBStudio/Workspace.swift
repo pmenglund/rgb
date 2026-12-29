@@ -72,6 +72,11 @@ struct Workspace: View {
       HSplitView {
         VStack(alignment: .leading, spacing: 12) {
           Label(project.name, systemImage: "shippingbox.fill").font(.headline).lineLimit(1)
+          if !project.inspection {
+            Button("Open in Codex", systemImage: "arrow.up.forward.app") { project.openInCodex() }
+              .disabled(project.busy)
+              .help("Open the saved game folder in desktop Codex. No prompt is sent.")
+          }
           if project.hasRules {
             Button("Rust Rules", systemImage: "function") {
               project.showRule()

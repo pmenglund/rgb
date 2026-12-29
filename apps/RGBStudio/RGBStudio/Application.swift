@@ -13,6 +13,7 @@ import SwiftUI
 
   private var windows: [NSWindow: Project] = [:]
   private var welcome: NSWindow?
+  var designProgress: NSPanel?
   var active: Project? { NSApp.mainWindow.flatMap { windows[$0] } }
   func applicationDidFinishLaunching(_ notification: Notification) {
     PrivateFiles.reap("Handoffs")
@@ -32,7 +33,7 @@ import SwiftUI
 
   func start() {
     let panel = NSWindow(
-      contentRect: NSRect(x: 0, y: 0, width: 500, height: 330), styleMask: [.titled, .closable],
+      contentRect: NSRect(x: 0, y: 0, width: 520, height: 370), styleMask: [.titled, .closable],
       backing: .buffered, defer: false)
     panel.title = "RGB Studio"
     panel.isReleasedWhenClosed = false
@@ -41,9 +42,12 @@ import SwiftUI
         Image(systemName: "square.grid.3x3.square").font(.system(size: 54)).foregroundStyle(.tint)
         Text("RGB Studio").font(.largeTitle.bold())
         Text("Rooms, sprites and Rust for Game Boy").foregroundStyle(.secondary)
+        Button("New Game From Design…", systemImage: "doc.badge.plus") { [weak self] in
+          self?.newGameFromDesign()
+        }.buttonStyle(.borderedProminent).controlSize(.large)
         HStack {
-          Button("New Game…") { [weak self] in self?.createGame() }
-          Button("Open Project…") { [weak self] in self?.open() }.buttonStyle(.borderedProminent)
+          Button("New Game From Template…") { [weak self] in self?.createGame() }
+          Button("Open Project…") { [weak self] in self?.open() }
         }
         Button("Try Pressure Plate in Pocket") { [weak self] in self?.example() }.buttonStyle(.link)
         Text("Pause with ⌘P in Pocket, then click an object.").font(.caption)
@@ -175,6 +179,10 @@ import SwiftUI
     }
   }
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    if let designProgress {
+      designProgress.makeKeyAndOrderFront(nil)
+      return .terminateCancel
+    }
     for w in windows.keys where !windowShouldClose(w) { return .terminateCancel }
     for project in windows.values { project.purgeLaunches() }
     return .terminateNow
@@ -200,6 +208,9 @@ import SwiftUI
       keyEquivalent: "q")
     let file = menu("File")
     file.addItem(withTitle: "New…", action: #selector(createGame), keyEquivalent: "n").target = self
+    file.addItem(
+      withTitle: "New Game From Design…", action: #selector(newGameFromDesign), keyEquivalent: "N"
+    ).target = self
     file.addItem(withTitle: "Open…", action: #selector(open), keyEquivalent: "o").target = self
     file.addItem(withTitle: "Save", action: #selector(save), keyEquivalent: "s").target = self
     file.addItem(

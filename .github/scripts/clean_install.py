@@ -308,7 +308,7 @@ def smoke(archive, root):
         run("cargo", "test", "--offline", "--locked", "--manifest-path", Path(host) / "Cargo.toml",
             cwd=plain)
     if sys.platform == "darwin":
-        verify_studio_rules(rules, root, rgb, env)
+        verify_studio_install(rules, root, rgb, env)
     failed_edits(rules, rgb, env)
     exercise_rules(rules, run, rgb, env)
     for name in ("relay", "relay-rules"):
@@ -316,7 +316,7 @@ def smoke(archive, root):
     print(json.dumps(dict(evidence, checkpoints=2, offline=True), sort_keys=True))
 
 
-def verify_studio_rules(game, root, rgb, install_env):
+def verify_studio_install(game, root, rgb, install_env):
     # Studio deliberately starts tools with its own HOME and PATH. Keep Xcode
     # on the host, but run the real CLI with the same offline home and compiler
     # paths as the other clean-install checks, even with a nonstandard rustup.
@@ -325,7 +325,7 @@ def verify_studio_rules(game, root, rgb, install_env):
     launcher.write_text('#!/bin/sh\nexec ' + shlex.join(command) + ' "$@"\n')
     launcher.chmod(0o700)
     repo = Path(__file__).resolve().parents[2]
-    result = root / "rules.xcresult"
+    result = root / "studio.xcresult"
     env = dict(os.environ, CARGO_NET_OFFLINE="true", TEST_RUNNER_STUDIO_RULES_FIXTURE=str(game),
                TEST_RUNNER_STUDIO_TEST_CLI=str(launcher))
     tests = subprocess.run([
@@ -333,6 +333,7 @@ def verify_studio_rules(game, root, rgb, install_env):
         "-scheme", "RGBStudio", "-destination", f"platform=macOS,arch={platform.machine()}",
         "-derivedDataPath", str(repo / "target/verify-studio/Xcode"),
         "-resultBundlePath", result, "CODE_SIGNING_ALLOWED=NO",
+        "-only-testing:RGBStudioTests/StudioTests/testDesignImportWithNativeGenerator",
         "-only-testing:RGBStudioTests/StudioTests/testRuleRouteAndHandoff",
         "-only-testing:RGBStudioTests/StudioTests/testRuleChecksAndNavigation", "test",
     ], cwd=repo, env=env, timeout=600)
@@ -343,7 +344,7 @@ def verify_studio_rules(game, root, rgb, install_env):
     report = json.loads(subprocess.check_output(
         ["xcrun", "xcresulttool", "get", "test-results", "summary", "--path", result],
         timeout=60))
-    assert report["passedTests"] == 2 and report["skippedTests"] == 0, report
+    assert report["passedTests"] == 3 and report["skippedTests"] == 0, report
 
 
 def failed_edits(game, rgb, env):
