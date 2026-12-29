@@ -3,7 +3,8 @@ import SwiftUI
 
 /// Indexed pixels remain 0...3. Only the presentation of those indices changes.
 struct Ink {
-  let colors: [Color]
+  var colors: [Color]
+  var bankIndex: Int?
   var sprite = false
   var label = ""
   static let monochrome = Ink(colors: SpriteImage.palette)
@@ -18,8 +19,9 @@ struct Ink {
   }
 }
 
-/// Read once at project open. All paths are fixed, read-only and outside the draft.
+/// The profile is read-only. A validated bank can be edited in the project draft.
 struct GameColors {
+  static let file = "assets/colors.bin"
   static let path = ".rgb-studio/palettes.json"
 
   struct Profile: Decodable {
@@ -43,7 +45,7 @@ struct GameColors {
     let pixels: String
   }
 
-  let bank: [Ink]
+  let mapping, bankFile: SourceFile
   let profile: Profile
   let details: [Int: Detail]
 
@@ -55,7 +57,8 @@ struct GameColors {
   }
 
   private init(root: URL) throws {
-    let data = try SourceFile.read(Self.path, in: root, limit: 32768).bytes
+    mapping = try SourceFile.read(Self.path, in: root, limit: 32768)
+    let data = mapping.bytes
     let p = try JSONDecoder().decode(Profile.self, from: data)
     try ensureStudio(p.version == 1 && p.rooms.count <= 24, "Invalid color profile.")
     for (id, rule) in p.rooms {
@@ -74,16 +77,7 @@ struct GameColors {
           && (0..<8).contains(number), "Invalid sprite palette.")
     }
     profile = p
-    let bytes = try SourceFile.read("assets/colors.bin", in: root, limit: 128).bytes
-    try ensureStudio(bytes.count == 128, "Expected 16 Game Boy Color palettes.")
-    bank = (0..<16).map { n in
-      let colors = (0..<4).map { i -> Color in
-        let j = 8 * n + i * 2
-        return Ink.rgb(UInt16(bytes[j]) | (UInt16(bytes[j + 1]) << 8))
-      }
-      return Ink(
-        colors: colors, sprite: n >= 8, label: n >= 8 ? "Sprite palette \(n-8)" : "BG palette \(n)")
-    }
+    bankFile = try SourceFile.read(Self.file, in: root, limit: 128)
     if let order = p.detailRooms {
       try ensureStudio(
         !order.isEmpty && order.count <= 24 && Set(order).count == order.count,
@@ -91,6 +85,19 @@ struct GameColors {
       details = try Self.readDetails(root)
     } else {
       details = [:]
+    }
+  }
+
+  static func decode(_ bytes: Data) throws -> [Ink] {
+    try ensureStudio(bytes.count == 128, "Expected 16 Game Boy Color palettes.")
+    return (0..<16).map { n in
+      let colors = (0..<4).map { i -> Color in
+        let j = 8 * n + i * 2
+        return Ink.rgb(UInt16(bytes[j]) | (UInt16(bytes[j + 1]) << 8))
+      }
+      return Ink(
+        colors: colors, bankIndex: n, sprite: n >= 8,
+        label: n >= 8 ? "Sprite palette \(n-8)" : "BG palette \(n)")
     }
   }
 
@@ -143,9 +150,10 @@ struct ColorPreview {
   var rooms = [Int: Room]()
   var defaults = [Int: Ink]()
 
-  init(_ game: GameColors, _ world: World) throws {
+  init(_ game: GameColors, _ world: World, bytes: Data) throws {
     try ensureStudio(world.art.count == 72, "Color previews require a linked tile bank.")
-    bank = game.bank
+    let bank = try GameColors.decode(bytes)
+    self.bank = bank
     objects = game.profile.objects
     var offsets = [Int: Int]()
     var offset = 0
@@ -162,7 +170,7 @@ struct ColorPreview {
       let rule = game.profile.rooms[String(id)]
       let base = rule?.base ?? 0
       let indices = r.rows.indices.map { rule?.rows?[String($0)] ?? base }
-      var preview = Room(rows: indices.map { game.bank[$0] })
+      var preview = Room(rows: indices.map { bank[$0] })
       var counts = [Int: [Int]]()
       for (y, row) in r.rows.enumerated() {
         for (x, cell) in row.enumerated() {
@@ -184,8 +192,8 @@ struct ColorPreview {
       }
       for (tile, usage) in counts {
         let number = usage.indices.max { usage[$0] < usage[$1] } ?? base
-        preview.brushes[tile] = game.bank[number]
-        if defaults[tile] == nil { defaults[tile] = game.bank[number] }
+        preview.brushes[tile] = bank[number]
+        if defaults[tile] == nil { defaults[tile] = bank[number] }
       }
       rooms[id] = preview
     }

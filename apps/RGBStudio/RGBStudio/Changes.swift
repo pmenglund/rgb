@@ -14,7 +14,7 @@ struct ChangeSet: Identifiable {
   var scope: ProposalScope?
   var paths: [String] { after.keys.filter { before[$0] != after[$0] }.sorted() }
   func diff(_ file: String) -> String {
-    guard !file.hasSuffix(".png") else { return description }
+    guard !file.hasSuffix(".png") && !file.hasSuffix(".bin") else { return description }
     let old = String(decoding: before[file] ?? Data(), as: UTF8.self).components(separatedBy: "\n")
     let new = String(decoding: after[file] ?? Data(), as: UTF8.self).components(separatedBy: "\n")
     let prefix = zip(old, new).prefix(while: ==).count
@@ -91,6 +91,14 @@ extension Project {
   func save() throws {
     try ensureStudio(!busy, "Wait for the active command to finish before saving.")
     guard dirty else { return }
+    if original[GameColors.file]?.bytes != files[GameColors.file],
+      let game = try? colorSource?.get()
+    {
+      let current = try SourceFile.read(GameColors.path, in: root, limit: 32768)
+      try ensureStudio(
+        current == game.mapping,
+        "The palette mapping changed outside Studio. Reopen the project before recoloring.")
+    }
     var writing = files
     if original[spriteSource] == nil && writing[spriteSource] == SpriteBook.empty {
       writing.removeValue(forKey: spriteSource)

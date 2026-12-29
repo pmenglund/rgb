@@ -2213,7 +2213,7 @@ extension StudioTests {
     XCTAssertEqual(image.colors, try p.pixels(72))
     XCTAssertFalse(p.dirty)
     XCTAssertNil(p.files[GameColors.path])
-    XCTAssertNil(p.files["assets/colors.bin"])
+    XCTAssertEqual(p.files[GameColors.file], bytes)
     p.tile = 72
     let shade = (image.colors[0] + 1) % 4
     try p.apply(p.artChange(tile: 72, points: [[0, shade]]))
@@ -2284,6 +2284,302 @@ extension StudioTests {
     for size in [0, 127, 129] {
       try Data(repeating: 0, count: size).write(to: bank)
       try checkFallback()
+    }
+  }
+}
+
+extension StudioTests {
+  func testBrushContinuityAndFillBoundaries() throws {
+    XCTAssertEqual(PixelBrush.line(from: 0, to: 15, width: 16), Array(0...15))
+    XCTAssertEqual(
+      PixelBrush.line(from: 255, to: 0, width: 16), Array(stride(from: 255, through: 0, by: -17)))
+    XCTAssertEqual(PixelBrush.line(from: 9, to: 9, width: 16), [9])
+    let cells = [1, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 1]
+    XCTAssertEqual(PixelBrush.region(0, pixels: cells, width: 4, selection: []), [0, 4, 5, 9])
+    XCTAssertEqual(PixelBrush.region(3, pixels: cells, width: 4, selection: []), [3])
+    XCTAssertEqual(PixelBrush.region(0, pixels: cells, width: 4, selection: [0, 4, 9]), [0, 4])
+    XCTAssertEqual(PixelBrush.region(1, pixels: cells, width: 4, selection: [0, 4]), [])
+  }
+
+  @MainActor func testDirectSpriteStroke() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    _ = try objectFixture(root)
+    let poses = #"[{"name":"Walk","tiles":[32,33,44,45]},{"name":"Idle","tiles":[32,33,34,35]}]"#
+    try Data(poses.utf8).write(to: root.appendingPathComponent(posesFile))
+    let p = try Project(root: root)
+    p.tile = 72
+    XCTAssertThrowsError(try PaletteEdit(p, slot: 1))
+    let before = p.files
+    let old = try p.pixels(72)
+    let points: Set<Int> = [0, 15, 240, 255]
+    let shade = try XCTUnwrap((0...3).first { n in points.allSatisfy { old[$0] != n } })
+    try p.drawPixels(points, shade: shade)
+    XCTAssertNil(p.pending)
+    XCTAssertTrue(p.status.contains("Idle"))
+    XCTAssertEqual(p.undos.count, 1)
+    XCTAssertEqual(try p.pixels(73)[0], shade)
+    let painted = try p.pixels(72)
+    for i in old.indices { XCTAssertEqual(painted[i], points.contains(i) ? shade : old[i]) }
+    try p.drawPixels(points, shade: shade)
+    XCTAssertEqual(p.undos.count, 1)
+    XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent(worldFile)), before[worldFile])
+    p.undo()
+    XCTAssertEqual(p.files, before)
+    p.undo(true)
+    XCTAssertEqual(try p.pixels(72), painted)
+    p.selectedPixels = [0]
+    try p.drawPixels(points, shade: (shade + 1) % 4)
+    XCTAssertEqual(try p.pixels(72)[15], shade)
+    XCTAssertEqual(try p.pixels(72)[0], (shade + 1) % 4)
+    XCTAssertThrowsError(try p.drawPixels([256], shade: 0))
+    XCTAssertThrowsError(try p.drawPixels([0], shade: 4))
+    p.pending = try p.artChange(tile: 72, points: [[0, shade]])
+    XCTAssertThrowsError(try p.drawPixels([0], shade: shade))
+    XCTAssertNotNil(p.pending)
+  }
+
+  @MainActor func testPaletteDraftAndSave() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    _ = try objectFixture(root)
+    let profile = Data(
+      #"{"version":1,"rooms":{"0":{"base":1}},"objects":{"32":2,"33":2,"36":3}}"#.utf8)
+    let path = root.appendingPathComponent(GameColors.path)
+    try profile.write(to: path)
+    let file = root.appendingPathComponent(GameColors.file)
+    var bytes = Data(repeating: 0, count: 128)
+    bytes[85] = 0x80
+    try bytes.write(to: file)
+    let p = try Project(root: root)
+    let original = p.files
+    let inputs = try BuildInputs(root)
+    p.tile = 32
+    XCTAssertFalse(p.dirty)
+    XCTAssertThrowsError(try PaletteEdit(p, slot: 0))
+    XCTAssertThrowsError(try PaletteEdit(p, slot: 4))
+    XCTAssertNil(PaletteColor(hex: "zzzzzz"))
+    XCTAssertNil(PaletteColor(hex: "#123"))
+    let pink = try XCTUnwrap(PaletteColor(hex: "#ff0080"))
+    XCTAssertEqual(pink.hex, "#FF0084")
+    XCTAssertEqual(pink.word, 0x401f)
+    for i in 0...31 {
+      let c = PaletteColor(UInt16(i | (i << 5) | (i << 10)))
+      XCTAssertEqual(PaletteColor(hex: c.hex), c)
+    }
+    let edit = try PaletteEdit(p, slot: 2)
+    try edit.apply(edit.original, to: p)
+    XCTAssertFalse(p.dirty)
+    p.tile = 33
+    XCTAssertThrowsError(try edit.apply(pink, to: p))
+    p.tile = 32
+    try edit.apply(pink, to: p)
+    XCTAssertThrowsError(try edit.apply(pink, to: p))
+    XCTAssertNil(p.pending)
+    XCTAssertEqual(p.undos.count, 1)
+    XCTAssertEqual(p.files[worldFile], original[worldFile])
+    XCTAssertEqual(p.tileImage(33)?.ink.colors[2], pink.color)
+    XCTAssertNotEqual(p.ink(36).colors[2], pink.color)
+    XCTAssertEqual(try Data(contentsOf: file), bytes)
+    bytes[84] = 0x1f
+    bytes[85] = 0xc0
+    XCTAssertEqual(p.files[GameColors.file], bytes)
+    p.undo()
+    XCTAssertEqual(p.files, original)
+    XCTAssertNotEqual(p.ink(32).colors[2], pink.color)
+    p.undo(true)
+    try p.save()
+    let reopened = try Project(root: root)
+    XCTAssertEqual(reopened.ink(32).colors[2], pink.color)
+    XCTAssertEqual(try BuildInputs(root).files[GameColors.file], bytes)
+    XCTAssertNotEqual(try BuildInputs(root).digest, inputs.digest)
+    reopened.tile = 0
+    let bg = try PaletteEdit(reopened, slot: 0)
+    try bg.apply(pink, to: reopened)
+    XCTAssertEqual(reopened.index.colors?.bank[bg.bank].colors[0], pink.color)
+    try (profile + Data([10])).write(to: path)
+    XCTAssertThrowsError(try reopened.save())
+    XCTAssertEqual(try Data(contentsOf: file), bytes)
+    let conflict = try Project(root: root)
+    conflict.tile = 32
+    try PaletteEdit(conflict, slot: 1).apply(pink, to: conflict)
+    bytes[9] = 1
+    try bytes.write(to: file)
+    XCTAssertThrowsError(try conflict.save())
+    XCTAssertEqual(try Data(contentsOf: file), bytes)
+  }
+}
+
+extension StudioTests {
+  @MainActor private func withSpriteCanvas(
+    _ action: @MainActor (Project, NSWindow, NSHostingView<ArtCanvas>) throws -> Void
+  ) throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    _ = try objectFixture(root)
+    try Data(#"[{"name":"Walk","tiles":[32,33,44,45]}]"#.utf8).write(
+      to: root.appendingPathComponent(posesFile))
+    try Data(#"{"version":1,"rooms":{},"objects":{"32":0}}"#.utf8).write(
+      to: root.appendingPathComponent(GameColors.path))
+    try Data(repeating: 0, count: 128).write(to: root.appendingPathComponent(GameColors.file))
+    let p = try Project(root: root)
+    p.tile = 72
+    let window = NSWindow(
+      contentRect: NSRect(x: 100, y: 140, width: 505, height: 540), styleMask: [.titled],
+      backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    defer { window.close() }
+    let host = NSHostingView(rootView: ArtCanvas(project: p))
+    window.contentView = host
+    window.center()
+    window.makeKeyAndOrderFront(nil)
+    host.layoutSubtreeIfNeeded()
+    settleCanvas()
+    try action(p, window, host)
+  }
+
+  @MainActor private func settleCanvas() {
+    RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.25))
+  }
+
+  @MainActor private func click(_ window: NSWindow, _ point: NSPoint) throws {
+    func event(_ type: NSEvent.EventType) throws -> NSEvent {
+      try XCTUnwrap(
+        NSEvent.mouseEvent(
+          with: type, location: point, modifierFlags: [],
+          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+          context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+    }
+    let down = try event(.leftMouseDown)
+    let up = try event(.leftMouseUp)
+    NSApp.postEvent(up, atStart: true)
+    window.sendEvent(down)
+    if let pending = NSApp.nextEvent(
+      matching: .leftMouseUp, until: .distantPast, inMode: .default, dequeue: true)
+    {
+      NSApp.sendEvent(pending)
+    }
+    settleCanvas()
+  }
+
+  @MainActor private func find<T: NSView>(_ type: T.Type, _ view: NSView) -> T? {
+    if let hit = view as? T { return hit }
+    for child in view.subviews {
+      if let hit = find(type, child) { return hit }
+    }
+    return nil
+  }
+
+  @MainActor private func send(
+    _ kind: NSEvent.EventType, _ cell: Int, in host: NSHostingView<ArtCanvas>
+  ) throws {
+    let grid = try XCTUnwrap(find(SpritePointer.Surface.self, host))
+    let window = try XCTUnwrap(host.window)
+    let point = NSPoint(
+      x: (CGFloat(cell % 16) + 0.5) * grid.bounds.width / 16,
+      y: (CGFloat(cell / 16) + 0.5) * grid.bounds.height / 16)
+    let location = grid.convert(point, to: nil)
+    XCTAssertTrue(host.hitTest(host.convert(location, from: nil)) === grid)
+    let e = try XCTUnwrap(
+      NSEvent.mouseEvent(
+        with: kind, location: location, modifierFlags: [],
+        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+        context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+    switch kind {
+    case .leftMouseDown: grid.mouseDown(with: e)
+    case .leftMouseDragged: grid.mouseDragged(with: e)
+    case .leftMouseUp: grid.mouseUp(with: e)
+    default: XCTFail("Unexpected mouse event")
+    }
+  }
+  @MainActor func testCanvasMouseStroke() throws {
+    try withSpriteCanvas { p, _, host in
+      let initial = try p.pixels(72)
+      let cell = try XCTUnwrap(initial.firstIndex { $0 != 3 })
+      try send(.leftMouseDown, cell, in: host)
+      try send(.leftMouseUp, cell, in: host)
+      XCTAssertEqual(try p.pixels(72)[cell], 3)
+      XCTAssertNil(p.pending)
+      XCTAssertEqual(p.undos.count, 1)
+      p.undo()
+      let left = cell / 16 * 16
+      try send(.leftMouseDown, left, in: host)
+      try send(.leftMouseDragged, left + 11, in: host)
+      XCTAssertEqual(try p.pixels(72), initial)
+      try send(.leftMouseUp, left + 15, in: host)
+      XCTAssertEqual(Array(try p.pixels(72)[left...left + 15]), Array(repeating: 3, count: 16))
+      XCTAssertEqual(p.undos.count, 1)
+      XCTAssertNil(p.pending)
+      p.undo()
+      XCTAssertEqual(try p.pixels(72), initial)
+
+    }
+  }
+
+  @MainActor func testSpriteTools() throws {
+    try withSpriteCanvas { p, window, host in
+      let picker = try XCTUnwrap(find(NSSegmentedControl.self, host))
+      @MainActor func choose(_ tool: SpriteTool) throws {
+        picker.selectedSegment = try XCTUnwrap(SpriteTool.allCases.firstIndex(of: tool))
+        XCTAssertTrue(picker.sendAction(picker.action, to: picker.target))
+        settleCanvas()
+      }
+      @MainActor func pixel(_ x: Int) throws {
+        try send(.leftMouseDown, x, in: host)
+        try send(.leftMouseUp, x, in: host)
+        settleCanvas()
+      }
+      let before = try p.pixels(72)
+      try choose(.select)
+      try pixel(0)
+      XCTAssertEqual(p.selectedPixels, [0])
+      try choose(.fill)
+      try pixel(0)
+      XCTAssertEqual(Array(try p.pixels(72).prefix(2)), [3, 0])
+      let escape = try XCTUnwrap(
+        NSEvent.keyEvent(
+          with: .keyDown, location: .zero, modifierFlags: [],
+          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+          context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}",
+          isARepeat: false, keyCode: 53))
+      NSApp.sendEvent(escape)
+      settleCanvas()
+      XCTAssertTrue(p.selectedPixels.isEmpty)
+      try choose(.sample)
+      try pixel(1)
+      XCTAssertEqual(picker.selectedSegment, 0)
+      XCTAssertEqual(p.undos.count, 1)
+      try pixel(0)
+      XCTAssertEqual(try p.pixels(72), before)
+      XCTAssertNil(p.pending)
+    }
+  }
+
+  // Click inside the fixed-size editor and picker in logical points. Anchor to the
+  // trailing edge of the editor and the top of the popover, independent of display scale.
+  @MainActor func testColorPopover() throws {
+    try withSpriteCanvas { p, window, host in
+      let original = p.files
+      @MainActor func preview() throws -> NSWindow {
+        let windows = NSApp.windows.filter(\.isVisible)
+        try click(window, NSPoint(x: host.bounds.width - 75, y: 51))
+        let pop = try XCTUnwrap(
+          NSApp.windows.first { $0.isVisible && !windows.contains($0) && $0.frame.height > 320 })
+        try click(pop, NSPoint(x: pop.frame.width / 2 + 58, y: pop.frame.height - 145))
+        XCTAssertEqual(p.files, original)
+        return pop
+      }
+      let cancel = try preview()
+      try click(cancel, NSPoint(x: 62, y: 32))
+      XCTAssertFalse(cancel.isVisible)
+      XCTAssertEqual(p.files, original)
+      XCTAssertTrue(p.undos.isEmpty)
+      let apply = try preview()
+      try click(apply, NSPoint(x: apply.frame.width - 70, y: 32))
+      XCTAssertEqual(p.ink(72).colors[3], try XCTUnwrap(PaletteColor(hex: "#42B5FF")).color)
+      XCTAssertEqual(p.undos.count, 1)
+      p.undo()
+      XCTAssertEqual(p.files, original)
     }
   }
 }

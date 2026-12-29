@@ -181,9 +181,15 @@ struct ArtCanvas: View {
   @State private var pixels = [Int]()
   @State private var cursor = 0
   @State private var shade = 3
-  @State private var select = true
+  @State private var tool = SpriteTool.pencil
+  @FocusState private var gridFocused: Bool
+  @State private var previous = 0
+  @State private var anchor = 0
+  @State private var dragContext: String?
+  @State private var edit: PaletteEdit?
+  @State private var previewColor = PaletteColor(0)
   @State private var stroke = Set<Int>()
-  private var ink: Ink { project.picture != nil ? .monochrome : project.ink(project.tile) }
+  private var palette: Ink { project.picture != nil ? .monochrome : project.ink(project.tile) }
   private var width: Int { project.artWidth }
   private var height: Int { project.artHeight }
   private var label: String {
@@ -191,11 +197,11 @@ struct ArtCanvas: View {
       ? "Frame \(project.tile)" : "Pose \(project.tile+1) of \(project.lastFrame+1)"
   }
   var body: some View {
-    VStack(spacing: 14) {
+    VStack(spacing: 10) {
       HStack {
         Group {
           if let picture = project.picture {
-            Text(picture.dimensions + " px").monospacedDigit()
+            Text(picture.name).lineLimit(1)
           } else if project.poses.isEmpty {
             Stepper(label, value: $project.tile, in: 0...project.lastFrame)
           } else {
@@ -212,55 +218,127 @@ struct ArtCanvas: View {
           }
         }
         .onChange(of: project.tile) { project.selectedPixels = [] }
-        Picker("Tool", selection: $select) {
-          Text("Select").tag(true)
-          Text("Draw").tag(false)
-        }
-        .pickerStyle(.segmented)
-        Button("Clear Selection") { project.selectedPixels = [] }
-      }
-      ScrollView([.horizontal, .vertical]) {
-        pixelGrid
+        Spacer()
+        Text("\(width) × \(height) px").foregroundStyle(.secondary).monospacedDigit()
       }
       HStack {
-        ForEach(0..<4, id: \.self) { n in
-          Button {
-            shade = n
-            select = false
-          } label: {
-            Group {
-              if ink.sprite && n == 0 {
-                TransparencyGrid(size: 5).clipShape(Circle())
-              } else {
-                Circle().fill(ink.colors[n])
-              }
-            }.frame(width: 32, height: 32)
-              .overlay(Circle().stroke(shade == n ? Color.orange : Color.secondary, lineWidth: 2))
-          }.buttonStyle(.plain)
-            .accessibilityLabel(ink.sprite && n == 0 ? "Transparent" : "Shade \(n)")
-            .help(ink.sprite && n == 0 ? "Transparent · erase" : "Shade \(n)")
+        Picker("Tool", selection: $tool) {
+          ForEach(SpriteTool.allCases, id: \.self) { item in
+            Label(item.rawValue, systemImage: item.symbol).tag(item).help(item.help)
+          }
+        }.pickerStyle(.segmented).labelsHidden()
+        if !project.selectedPixels.isEmpty {
+          Button("Deselect") { project.selectedPixels = [] }.keyboardShortcut(.cancelAction)
         }
-        if !ink.label.isEmpty {
-          Text(ink.label).font(.caption).foregroundStyle(.secondary)
-            .help("Game Boy Color palette used for this preview. Drawing edits the color index.")
-        }
-        Spacer()
-        Text(
-          "\(project.selectedPixels.isEmpty ? width * height : project.selectedPixels.count) pixels in scope"
-        )
       }
-    }.padding().onAppear { if project.picture != nil { select = false } }.task(
-      id: "\(project.nav.selected)-\(project.tile)-\(project.revision)"
-    ) {
+      if let pose = project.pose(project.tile) {
+        let tiles = Set(pose.tiles)
+        let shared = project.poses.filter {
+          $0.name != pose.name && !tiles.isDisjoint(with: $0.tiles)
+        }.map(\.name)
+        if !shared.isEmpty {
+          let note = "Shares tiles with " + shared.joined(separator: ", ")
+          Label(note, systemImage: "link").lineLimit(1).help(note)
+            .font(.caption).foregroundStyle(.secondary).frame(
+              maxWidth: .infinity, alignment: .leading)
+        }
+      }
+      GeometryReader { area in
+        ScrollView([.horizontal, .vertical]) {
+          pixelGrid(cellSize(in: area.size))
+            .frame(minWidth: area.size.width, minHeight: area.size.height)
+        }
+      }
+      Divider()
+      paletteBar
+    }.padding(14).task(id: context) {
       cursor = min(cursor, width * height - 1)
       stroke = []
-      project.handle { pixels = try project.pixels(project.tile) }
+      dragContext = nil
+      edit = nil
+      do { pixels = try project.pixels(project.tile) } catch {
+        pixels = []
+        project.status = error.localizedDescription
+      }
     }
   }
 
-  private var cellSize: CGFloat {
+  private var context: String { "\(project.nav.selected)-\(project.tile)-\(project.revision)" }
+
+  private var ink: Ink {
+    var result = palette
+    if let edit, edit.revision == project.revision, edit.tile == project.tile,
+      edit.bank == result.bankIndex
+    {
+      result.colors[edit.slot] = previewColor.color
+    }
+    return result
+  }
+
+  private var paletteBar: some View {
+    let current = ink
+    let erasing = current.sprite && shade == 0
+    return VStack(alignment: .leading, spacing: 8) {
+      HStack(spacing: 10) {
+        ForEach(0..<4, id: \.self) { n in
+          let transparent = current.sprite && n == 0
+          let name = transparent ? "Transparent · erase" : "Color \(n)"
+          Button {
+            shade = n
+            if tool != .fill { tool = .pencil }
+          } label: {
+            Group {
+              if transparent { TransparencyGrid(size: 5) } else { current.colors[n] }
+            }
+            .frame(width: 33, height: 33)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.primary.opacity(0.22)))
+            .overlay {
+              if shade == n {
+                RoundedRectangle(cornerRadius: 8).stroke(Color.accentColor, lineWidth: 2.5).padding(
+                  -3)
+              }
+            }
+          }.buttonStyle(.plain).accessibilityLabel(name)
+            .accessibilityAddTraits(shade == n ? .isSelected : [])
+            .help(name)
+        }
+        Spacer()
+        if current.bankIndex != nil {
+          Button {
+            project.handle {
+              let color = try PaletteEdit(project, slot: shade)
+              previewColor = color.original
+              edit = color
+            }
+          } label: {
+            Label("Edit Color…", systemImage: "slider.horizontal.3")
+          }
+          .disabled(erasing)
+          .popover(item: $edit, arrowEdge: .leading) { change in
+            SpriteColorEditor(edit: change, value: $previewColor) {
+              project.handle { try change.apply(previewColor, to: project) }
+            }
+          }
+        }
+      }.padding(.horizontal, 3)
+      HStack {
+        Text(current.label.isEmpty ? "Monochrome · 4 fixed shades" : current.label)
+        Spacer()
+        if erasing {
+          Text("Transparent · erase")
+        } else if current.sprite {
+          Text("Checkerboard erases")
+        }
+      }.font(.caption).foregroundStyle(.secondary)
+    }
+  }
+
+  private func cellSize(in size: CGSize) -> CGFloat {
     let side = Double(max(width, height))
-    return CGFloat(max(18, 352 / side) * project.zoom)
+    let available = min(size.width / CGFloat(width), size.height / CGFloat(height))
+    let base = min(max(18, 352 / side), max(10, available.rounded(.down)))
+    return base * project.zoom
   }
 
   private var previewPixels: [Int] {
@@ -270,8 +348,8 @@ struct ArtCanvas: View {
     return result
   }
 
-  private var pixelGrid: some View {
-    let u = cellSize
+  private func pixelGrid(_ u: CGFloat) -> some View {
+    let ink = self.ink
     let tone = pixels.indices.contains(cursor) ? String(pixels[cursor]) : "unknown"
     return ZStack(alignment: .topLeading) {
       SpriteImage(colors: previewPixels, columns: width, ink: ink)
@@ -304,55 +382,74 @@ struct ArtCanvas: View {
     }
     .frame(width: CGFloat(width) * u, height: CGFloat(height) * u)
     .contentShape(Rectangle())
-    .gesture(paintGesture)
+    .overlay {
+      SpritePointer { point, phase in track(point, phase: phase, cellSize: u) }
+    }
     .modifier(
       GridCursor(
         index: $cursor, columns: width, rows: height, label: "Sprite grid, shade \(tone)",
-        action: activatePixel))
+        action: activatePixel)
+    )
+    .focused($gridFocused)
   }
 
-  private func cell(_ p: CGPoint) -> Int {
-    min(height - 1, max(0, Int(p.y / cellSize))) * width
-      + min(width - 1, max(0, Int(p.x / cellSize)))
-  }
-
-  private var paintGesture: some Gesture {
-    DragGesture(minimumDistance: 0).onChanged { g in
-      let a = cell(g.startLocation)
-      let b = cell(g.location)
-      cursor = b
-      if select {
-        let columns = min(a % width, b % width)...max(a % width, b % width)
-        let rows = min(a / width, b / width)...max(a / width, b / width)
-        project.selectedPixels = Set(
-          (0..<(width * height)).filter {
-            columns.contains($0 % width) && rows.contains($0 / width)
-          })
-      } else if project.selectedPixels.isEmpty || project.selectedPixels.contains(b) {
-        stroke.insert(b)
+  private func track(_ point: CGPoint, phase: SpritePointer.Phase, cellSize: CGFloat) {
+    let b =
+      min(height - 1, max(0, Int(point.y / cellSize))) * width
+      + min(width - 1, max(0, Int(point.x / cellSize)))
+    if phase == .down {
+      gridFocused = true
+      dragContext = context
+      anchor = b
+      previous = b
+      stroke = []
+    }
+    guard dragContext == context else { return }
+    cursor = b
+    switch tool {
+    case .select:
+      let columns = min(anchor % width, b % width)...max(anchor % width, b % width)
+      let rows = min(anchor / width, b / width)...max(anchor / width, b / width)
+      project.selectedPixels = Set(rows.flatMap { y in columns.map { y * width + $0 } })
+    case .pencil:
+      let cells = PixelBrush.line(from: previous, to: b, width: width)
+      stroke.formUnion(
+        cells.filter { project.selectedPixels.isEmpty || project.selectedPixels.contains($0) })
+      previous = b
+    case .sample, .fill: break
+    }
+    if phase == .up {
+      dragContext = nil
+      switch tool {
+      case .pencil: paint(stroke)
+      case .sample, .fill: activatePixel()
+      case .select: break
       }
-    }.onEnded { _ in
-      if !select && !stroke.isEmpty { paint(stroke) }
       stroke = []
     }
   }
 
   private func activatePixel() {
-    if select {
+    switch tool {
+    case .select:
       if !project.selectedPixels.insert(cursor).inserted { project.selectedPixels.remove(cursor) }
-    } else if project.selectedPixels.isEmpty || project.selectedPixels.contains(cursor) {
-      paint([cursor])
+    case .pencil: paint([cursor])
+    case .sample:
+      if pixels.indices.contains(cursor) {
+        shade = pixels[cursor]
+        tool = .pencil
+      }
+    case .fill:
+      paint(
+        PixelBrush.region(cursor, pixels: pixels, width: width, selection: project.selectedPixels))
     }
   }
 
   private func paint(_ indices: Set<Int>) {
+    guard !indices.isEmpty else { return }
     project.handle {
-      let change = try project.artChange(tile: project.tile, points: indices.map { [$0, shade] })
-      if project.linked && project.picture == nil {
-        project.pending = change
-      } else {
-        try project.apply(change, reviewed: false)
-      }
+      try project.drawPixels(indices, shade: shade)
+      pixels = try project.pixels(project.tile)
     }
   }
 }

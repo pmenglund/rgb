@@ -200,7 +200,17 @@ enum Section: String, CaseIterable, Identifiable {
     source = hasRules ? rulesFile : main
     if files[mapFile] == nil { section = .code }
     if linked {
-      colorSource = GameColors.read(root)
+      if let source = GameColors.read(root), let w = world {
+        do {
+          let game = try source.get()
+          _ = try ColorPreview(game, w, bytes: game.bankFile.bytes)
+          colorSource = source
+          original[GameColors.file] = game.bankFile
+          files[GameColors.file] = game.bankFile.bytes
+        } catch {
+          colorSource = .failure(error)
+        }
+      }
       guideFile = GuideFile.read(root)
       nav.restore(root)
       if index.entries[nav.selected] != nil {

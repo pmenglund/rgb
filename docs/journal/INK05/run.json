@@ -1,0 +1,69 @@
+{
+  "task": "INK05",
+  "run": "20261229T043606Z-studio",
+  "agent": "Codex",
+  "branch": "task/INK05-sprite-drawing",
+  "baseline": "2ac1f8b4c7697bf646d15e09943708d9e4dfe412",
+  "start": "2026-12-29T04:36:06+00:00",
+  "end": "2026-12-29T05:01:41+00:00",
+  "wall_seconds": 1535,
+  "active_seconds": null,
+  "tokens": null,
+  "interventions": [],
+  "environment": {
+    "os": "macOS 27.3.1 arm64",
+    "xcode": "27.3",
+    "swift": "6.4.4",
+    "rustc": "1.100.1"
+  },
+  "verification": {
+    "tests": {
+      "result": "Passed",
+      "passedTests": 41,
+      "failedTests": 0,
+      "skippedTests": 1,
+      "runtimeWarnings": 1
+    },
+    "after_review": {
+      "result": "Passed",
+      "passedTests": 8,
+      "failedTests": 0,
+      "skippedTests": 0,
+      "runtimeWarnings": 1
+    },
+    "render_and_mouse": {
+      "result": "Passed",
+      "passedTests": 7,
+      "failedTests": 0,
+      "skippedTests": 0,
+      "runtimeWarnings": 1
+    },
+    "images": {
+      "final-blue.png": "493bbbdd6f4f692a0c6e2c5fb8daa896845ab45a1d5c8443aea280cc1b9204fc",
+      "final-editor.png": "c67d2b24ff32b11ec41ac1b93f23e936db2606f52fc7f05b52b38d696624be4c",
+      "final-picker.png": "3f62e5bffceab1ec7d5f7b1a50ef7d3ca7fe39cc8729c6b20040fa09065e3e65",
+      "final-workspace.png": "1e976a04c0b8f2351a027db3f119df2e6bb47427237756182165ff31340743d2"
+    },
+    "lint": true,
+    "diff": true,
+    "local_archive": "/private/tmp/rgb-ink05-evidence",
+    "hosted_ci": null,
+    "skipped": "testIsolatedRepair",
+    "matching_originals": [
+      "assets/colors.bin",
+      "assets/studio.json",
+      ".rgb-studio/palettes.json"
+    ]
+  },
+  "installation": {
+    "previous": "500e66738159b62d055c46087f975bfbba107dcb8264407ef326040adf514f03",
+    "sha256": "81b03e7da60f8b0376c1571057614f5beb238827a136337afb552e82dab6b109",
+    "peer": "f15a439ee4c4aadc8a4b6cc25fc4ade7dfdce6cac21e936ac313e87c1b5e6a73",
+    "files_checked": 39,
+    "launch": "Confirmed editor window with disposable project"
+  },
+  "attempts": [
+    "Posting synthetic events to the app or window did not deliver the pencil gesture reliably. The first synthetic preset click also hit black. Used grid hit testing and delivered down, drag and up to the resolved native surface. Calibrated preset by the captured picker. The final checks passed. The first draft of additional UI tests needed main actor annotations before it could compile."
+  ],
+  "review": "Independent review-qa found a coverage gap in tool transitions and popover cancellation. Added permanent tests for Select, bounded Fill, Escape, Pick, Cancel and Use Color. Both eight-test groups passed and the reviewer confirmed the gap closed with no outstanding findings."
+}

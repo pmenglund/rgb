@@ -257,7 +257,10 @@ struct LibraryIndex {
       }
     }
     if let source = p.colorSource {
-      do { colors = try ColorPreview(source.get(), w) } catch {
+      do {
+        let game = try source.get()
+        colors = try ColorPreview(game, w, bytes: p.files[GameColors.file] ?? game.bankFile.bytes)
+      } catch {
         warnings.append("Skipped \(GameColors.path). " + error.localizedDescription)
       }
     }
