@@ -1,0 +1,69 @@
+{
+  "task_id": "OBJ00",
+  "run_id": "OBJ00-20261228T203257Z",
+  "agent": "Codex",
+  "model": null,
+  "branch": "task/OBJ00-reusable-objects-plan",
+  "baseline_commit": "d5fd17766f66830485f7baab4c3dfa8d156fccb0",
+  "result_commit": null,
+  "started_at_utc": "2026-12-28T20:32:57Z",
+  "ended_at_utc": "2026-12-28T20:35:33Z",
+  "elapsed_seconds": 156,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "wait_seconds": null,
+  "tokens": null,
+  "environment": {
+    "host": "macOS",
+    "git": "2.54.0 Apple Git-157",
+    "python": "3.13.15"
+  },
+  "goal": "Plan independent disclosure controls for all five project sections.",
+  "hypothesis": "Local disclosure state can preserve context without changing game data or undo.",
+  "sources": [
+    "apps/RGBStudio/RGBStudio/Workspace.swift",
+    "apps/RGBStudio/RGBStudio/Project.swift",
+    "docs/initiatives/rgb-studio/objects/PLAN.md"
+  ],
+  "decisions": [
+    "Use the header title and triangle as a disclosure button. Keep add actions independent.",
+    "Remember expansion and scroll locally by project. Temporarily open matching sections while searching."
+  ],
+  "commands": [
+    "git status --short --branch",
+    "git diff --stat",
+    "git diff --cached --stat",
+    "git diff --check",
+    "python3.13 render.py <preview> --check",
+    "python3.13 render.py <preview> --serve",
+    "python3.13 validation of plan links, section behavior, source hashes and exits",
+    "/bin/sh -n on both command blocks"
+  ],
+  "verification": {
+    "plan": {
+      "local_links": 41,
+      "distinct_design_references": 16,
+      "steps_with_exit_checks": 6,
+      "shell_blocks_syntax_valid": 2,
+      "folder_sections": 5,
+      "plan_sha256": "2fb761f1bf8517ac98092633d0500b1b0574cb3e277e28bd6a80f8f8fe013388",
+      "source_baselines_rechecked": 5
+    },
+    "conversation_preview": [
+      "Static check passed. Closed all five sections while the inspector kept Auxiliary Power selected and Undo stayed disabled.",
+      "Frost Drone search revealed only Objects. Escape returned to all closed. Reopening Objects restored the open Items folder.",
+      "Verified Left, Right, Return and Space on section headers. Cancelled a new Sprite folder with the section still closed.",
+      "Following the selected variable to Intake revealed Rooms and Station. Following its sprite revealed Sprites and Pickups."
+    ]
+  },
+  "failed_approaches": [],
+  "human_interventions": [
+    "Owner requested collapsible sections like the supplied GB Studio reference."
+  ],
+  "limitations": "Draft and sample preview only. Native restoration across sessions, scroll position, VoiceOver, build parity and CI remain for implementation. No benchmarks or hardware runs.",
+  "publication_notes": [
+    "Closing the list preserves the selected item in the inspector.",
+    "Temporary search expansion can reveal results without resetting the sidebar."
+  ],
+  "next": "Review the draft. Implementation requires separate authorization."
+}

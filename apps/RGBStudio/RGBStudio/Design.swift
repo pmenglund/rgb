@@ -6,11 +6,15 @@ enum GameStarter: String, CaseIterable {
   case relayRules = "relay-rules"
   case guards, layers, platformer
   case topDown = "top-down"
-  case dungeon, camera
+  case dungeon, camera, objects
+
+  var title: String { self == .objects ? "Objects" : rawValue }
 
   var summary: String {
     switch self {
     case .blank: "One empty room with directional movement. Add your own rules."
+    case .objects:
+      "Place reusable players, sentries and items in rooms. Edit shared defaults or individual instances."
     case .relay: "A multi-room quest with switches, dialogue, sentries and saves."
     case .relayRules: "The relay quest with editable Rust rules for doors and conversations."
     case .guards: "Link guards to a chest and trigger an event when the last guard falls."

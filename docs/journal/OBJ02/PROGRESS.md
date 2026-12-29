@@ -1,0 +1,7 @@
+# OBJ02 · Library and sprite sheets
+
+The native Objects workspace uses the bounded helper, draft ChangeSets and existing save transaction. The five independent trees, permanent identity index, source-following children, lamp labels, editor layout, project preferences, interactive placement and pixel editor were exercised with native fixtures. Tests cover first-save undo without settings, protected newer settings, stale selections, external edits and unchanged build inputs. The PNG tests cover ordered multirow cells, opaque shade conversion, shared assignment, reimport, reserved and invalid destinations, malformed input, alpha, animation and size limits. The installer builds a matched Studio, Pocket and RGB toolset without replacing installed applications.
+
+The UI layout test renders Room, World and Dialogue Review using the real SwiftUI views. Native rendering identified overlapping straight door links. The implementation now draws separate curves. Interactive VoiceOver use remains separate from these automated layout checks.
+
+The large-outline Xcode test uses 120 definitions and 24 rooms, then checks nested multi-item moves, filtering, scroll and selection identity, reopened preferences and an unrelated project. Search-time disclosure has independent state. The import and saved sheet grids use arrow keys and Space. One static background cell supplies both hardware states. The terrain-only case paints two cells, verifies usage and deletion protection, then checks undo.

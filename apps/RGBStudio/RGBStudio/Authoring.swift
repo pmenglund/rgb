@@ -3,6 +3,9 @@ import SwiftUI
 
 struct Level: Decodable {
   struct Actor: Decodable {
+    let id, definition: String?
+    let overrides: ObjectFields?
+    let interval, destination: Int?
     let kind: String
     let x, y, tile: Int
     let target: String
@@ -11,18 +14,32 @@ struct Level: Decodable {
   }
   let name: String?
   let id: Int?
+  let spawn: [Int]?
   let rows: [String]
   let objects: [Actor]?
 }
 
 struct World: Decodable {
+  enum CodingKeys: String, CodingKey {
+    case version, definitions, sheets, sprites, patrol, rooms, art, frames, ticks
+    case nextID = "next_id"
+  }
+  var version, nextID: Int?
+  var definitions: [ObjectDefinition]?
+  var sheets: [SpriteSheet]?
+  var sprites: [NamedSprite]?
+  var patrol: Bool?
   let rooms: [Level]
   let art: [String]
   let frames, ticks: Int
   static func read(_ data: Data) throws -> World {
     let decoder = JSONDecoder()
     let world: World
-    if let w = try? decoder.decode(World.self, from: data) {
+    if let cached = cache.object(forKey: data as NSData) { return cached.value }
+    if (try? decoder.decode(Header.self, from: data))?.version == 3 {
+      let bytes = try Author.run(data, "resolve", [:]).0
+      world = try decoder.decode(World.self, from: bytes)
+    } else if let w = try? decoder.decode(World.self, from: data) {
       world = w
     } else {
       let level = try decoder.decode(Level.self, from: data)
@@ -35,8 +52,19 @@ struct World: Decodable {
             && ($0.objects ?? []).count <= 8
             && ($0.objects ?? []).allSatisfy { (0..<20).contains($0.x) && (0..<18).contains($0.y) }
         } && world.art.allSatisfy { $0.count == 64 }, "Unsupported room or sprite dimensions.")
+    cache.setObject(Box(world), forKey: data as NSData)
     return world
   }
+  private struct Header: Decodable { let version: Int }
+  private final class Box {
+    let value: World
+    init(_ value: World) { self.value = value }
+  }
+  private static let cache: NSCache<NSData, Box> = {
+    let c = NSCache<NSData, Box>()
+    c.countLimit = 6
+    return c
+  }()
   var sentries: [String] {
     rooms.flatMap { room in
       (room.objects ?? []).filter { $0.kind == "enemy" }.map {
@@ -246,6 +274,7 @@ extension Project {
     let index = room
     let target = slot
     let rev = revision
+    let scope = ProposalScope(selection: nav.selected, locked: true)
     let uses = world.sentries.count
     var packet = Evidence(
       title: "\(level.name ?? "Room") · Sentry (\(actor.x), \(actor.y))",
@@ -274,7 +303,9 @@ extension Project {
       guard let x = Int(value), String(x) == value else {
         throw StudioError("Only an integer column is permitted.")
       }
+      if linked { try scope.validate(self) }
       pending = try move(x, room: index, slot: target)
+      if linked { pending?.scope = scope }
     }
     evidence = withBudget(packet)
   }
@@ -297,14 +328,18 @@ extension Project {
     let relay = files[worldFile] != nil
     let path = relay ? worldFile : n == 2 ? playerFile : artFile
     let uses = world?.sentries.count ?? 0
-    let details =
+    var details =
       "Frame \(n) · \(points.count) selected pixels"
       + ((n == 36 || n == 37) ? " · \(uses) sentries" : "")
+    if let sprite = world?.sprites?.first(where: { $0.tiles.contains(n) }) {
+      details += "\nShared Art · " + usage(sprite)
+    }
     var patch = try asset(
       path, relay ? "art" : "png",
       ["width": n == 2 ? 8 : 64, "frame": (!relay && n == 2) ? 0 : n, "points": points],
       title: "Paint frame \(n)", description: details)
     patch.art = n
+    if linked { patch.scope = ProposalScope(selection: nav.selected, locked: false, tile: n) }
     return patch
   }
   func askArt() {
@@ -312,6 +347,7 @@ extension Project {
   }
   func artPacket(_ n: Int, selection: Set<Int>) throws -> Evidence {
     let rev = revision
+    let scope = ProposalScope(selection: nav.selected, locked: false, tile: n)
     let p = try pixels(n)
     let indices = selection.isEmpty ? Array(p.indices) : selection.sorted()
     try ensureStudio(indices.allSatisfy { p.indices.contains($0) })
@@ -344,6 +380,7 @@ extension Project {
             $0.count == 2 && indices.contains($0[0]) && (0...3).contains($0[1])
           } && Set(points.map { $0[0] }).count == points.count,
         "One or more pixels fall outside this selection.")
+      if linked { try scope.validate(self) }
       pending = try artChange(tile: n, points: points)
     }
     return packet
@@ -363,6 +400,7 @@ extension Project {
 struct SpriteImage: View {
   let colors: [Int]
   var columns = 8
+  var transparent = false
   static let palette: [Color] = [
     Color(red: 0.91, green: 0.95, blue: 0.8), Color(red: 0.61, green: 0.76, blue: 0.5),
     Color(red: 0.3, green: 0.5, blue: 0.42), Color(red: 0.09, green: 0.19, blue: 0.19),
@@ -370,7 +408,8 @@ struct SpriteImage: View {
   var body: some View {
     Canvas { ctx, size in
       let u = size.width / CGFloat(columns)
-      for (i, c) in colors.enumerated() where Self.palette.indices.contains(c) {
+      for (i, c) in colors.enumerated()
+      where Self.palette.indices.contains(c) && (!transparent || c != 0) {
         ctx.fill(
           Path(
             CGRect(

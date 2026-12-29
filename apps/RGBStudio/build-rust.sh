@@ -13,3 +13,22 @@ cp "$CARGO_TARGET_DIR/release/studio-compare" "$dest/studio-compare"
 resources="$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Resources"
 mkdir -p "$resources"
 cp examples/pressure-plate-rom/templates/guards/src/game.rs "$resources/guard-template.rs"
+mkdir -p "$resources/objects-compiler/src/bin"
+for file in Cargo.toml Cargo.lock src/lib.rs src/metasprite.rs src/objects.rs src/studio.rs src/assets.rs src/identity.rs src/project.rs src/bin/inspect.rs; do
+    cp "tools/rom/$file" "$resources/objects-compiler/$file"
+done
+cp tools/rom-tool "$resources/objects-compiler/rom-tool"
+for file in rules interaction; do
+    cp "examples/pressure-plate-rom/templates/relay-rules/src/$file.rs" "$resources/starter-$file.rs"
+done
+# Data-only reference inputs for checking the supported Relay build graph.
+ref="$resources/relay-build"
+mkdir -p "$ref/host"
+cp examples/pressure-plate-rom/Cargo.toml "$ref/"
+cp examples/pressure-plate-rom/templates/dungeon/Cargo.lock "$ref/"
+cp examples/pressure-plate-rom/templates/relay-rules/host/Cargo.toml "$ref/host/"
+cp examples/pressure-plate-rom/templates/relay-rules/host/Cargo.lock "$ref/host/"
+for crate in rgb-hal rgb-inspect rgb-target rgb-game; do
+    mkdir -p "$ref/crates/$crate"
+    cp "crates/$crate/Cargo.toml" "$ref/crates/$crate/"
+done

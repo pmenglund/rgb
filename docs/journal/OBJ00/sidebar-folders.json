@@ -1,0 +1,77 @@
+{
+  "task_id": "OBJ00",
+  "run_id": "OBJ00-20261228T200322Z",
+  "agent": "Codex",
+  "model": null,
+  "branch": "task/OBJ00-reusable-objects-plan",
+  "baseline_commit": "cbe8be926e159d307854dd3f0db62691f25be7c3",
+  "result_commit": null,
+  "started_at_utc": "2026-12-28T20:03:22Z",
+  "ended_at_utc": "2026-12-28T20:08:02Z",
+  "elapsed_seconds": 280,
+  "active_seconds": null,
+  "tokens": null,
+  "queue_seconds": null,
+  "wait_seconds": null,
+  "environment": {
+    "host": "macOS",
+    "git": "2.54.0 Apple Git-157",
+    "python": "3.13.15"
+  },
+  "goal": "Extend the proposed sidebar folders to Sprites and Code.",
+  "hypothesis": "Folder membership can stay independent of sprite sources and Rust file paths.",
+  "planner": "One read-only follow-up from the original planner. Verified the recommendation against file loading, rule symbols, source selection and build collection.",
+  "sources": [
+    "apps/RGBStudio/RGBStudio/Project.swift",
+    "apps/RGBStudio/RGBStudio/Workspace.swift",
+    "apps/RGBStudio/RGBStudio/Rules.swift",
+    "apps/RGBStudio/RGBStudio/BuildInputs.swift",
+    "examples/pressure-plate-rom/templates/relay-rules/src/rules.rs"
+  ],
+  "human_interventions": [
+    "Owner requested the same folder support for Sprites and Code."
+  ],
+  "decisions": [
+    "Use one outline component across four independent sections in OBJ02.",
+    "Allow separately filed named sprites and verified handlers to return to their source grouping.",
+    "Keep project-relative source keys limited to loaded files. Revalidate handler symbols in the current draft."
+  ],
+  "commands": [
+    "git status --short --branch",
+    "git worktree list",
+    "git diff --stat",
+    "git diff --cached --stat",
+    "git diff HEAD..main -- apps/RGBStudio/RGBStudio/Rules.swift",
+    "git diff --check",
+    "python3.13 render.py <preview> --check",
+    "python3.13 render.py <preview> --serve",
+    "python3.13 validation of local links, prior source hashes, folder requirements and milestone exits",
+    "/bin/sh -n on both command blocks"
+  ],
+  "verification": {
+    "plan": {
+      "local_links": 41,
+      "distinct_design_references": 16,
+      "steps_with_exit_checks": 6,
+      "shell_blocks_syntax_valid": 2,
+      "folder_sections": 4,
+      "plan_sha256": "6b731ff8a78a5a735d1555dc270f74a5b901f189ef6e27dc9a596c613411d73d",
+      "source_baselines_rechecked": 5
+    },
+    "preview": [
+      "Static check passed. Verified four sections and their folder controls in the local browser preview.",
+      "Moving the sheet to the section root brought Walk and Sentry. Cell stayed in Pickups. Searching Station.png showed all four entries.",
+      "Moving the Rust file to the root brought requirement. The separately grouped interaction stayed in Interactions. Searching src/rules.rs showed all three entries.",
+      "Verified Return to Sheet, Return to File and Undo. Created Gameplay / Doors, moved requirement underneath it, then undid the move."
+    ]
+  },
+  "failed_approaches": [
+    "No dedicated sdlc-plan skill was available. Followed the existing repository convention."
+  ],
+  "limitations": "Planning and interactive preview only. No application or accepted document changes. Save and reload, build parity and Pocket checks remain implementation criteria. No benchmarks, CI, integration or hardware runs.",
+  "publication_notes": [
+    "A sprite can be filed by purpose while retaining its source sheet.",
+    "Sidebar organization leaves Rust module paths alone."
+  ],
+  "next": "Review the draft. Implementation requires separate authorization."
+}

@@ -1,0 +1,124 @@
+{
+  "task_id": "OBJ00",
+  "run_id": "OBJ00-20261228T060353Z",
+  "agent": "Codex",
+  "model": null,
+  "branch": "task/OBJ00-reusable-objects-plan",
+  "baseline_commit": "26b316bbe74afc5be5689e4ce3609121164e771e",
+  "result_commit": null,
+  "started_at_utc": "2026-12-28T06:03:53Z",
+  "ended_at_utc": "2026-12-28T06:18:53Z",
+  "elapsed_seconds": 900,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "wait_seconds": null,
+  "tokens": null,
+  "environment": {
+    "host": "macOS 27.3.1 arm64",
+    "git": "2.54.0 Apple Git-157",
+    "python": "3.13.15",
+    "rustc": "1.100.1",
+    "cargo": "1.100.1",
+    "swift": "6.4.4"
+  },
+  "goal": "Plan an Objects library with reusable instances, informed by a Game World reference and the official GB Studio documentation.",
+  "hypothesis": "Resolve gameplay references in Rust before compiling the existing bounded assets. Keep navigation metadata outside build inputs.",
+  "decisions": [
+    "Propose an opt-in v3 starter with conversion on a separate copy.",
+    "Use one object model for shared properties, local event overrides, promotion and making a placement independent.",
+    "Test a two-room pickup first, then follow a flag to a gated door through the world map."
+  ],
+  "planner": {
+    "count": 1,
+    "access": "read-only",
+    "followups": 2,
+    "disposition": "Checked runtime slots, starter distribution, world layout, scripts, guard data and selection mappings. Incorporated directed links, review of dialogue and scoped overrides."
+  },
+  "sources": {
+    "docs/initiatives/rgb-studio/INTENT.md": "2e849e77dcaba5d78243872ff4e8d39e4ac637b0f38584897789c41f711df8af",
+    "docs/initiatives/rgb-studio/SPEC.md": "54d98575d5fd5112ed9c29ac2440fec8181966d3a32604adb24de75435c70334",
+    "docs/initiatives/rgb-studio/PLAN.md": "65bdab180dd3e72a9ad91e1c67fa1709d922157999a032e29eac421b5b6a6b1b",
+    "docs/initiatives/rgb-dsl/PLAN.md": "ec0d6f5fde847d0fb7c3cc5ce64fcf44cba5954e51ca86fa52033be11d7ecdb1",
+    "examples/pressure-plate-rom/templates/relay/assets/studio.json": "46a7bc2004c81aac73ac94f700521948e88f55c0356f6478e5e4a8a6bd775dc2"
+  },
+  "design_references": [
+    "https://www.gbstudio.dev/docs/",
+    "https://manual.gamemaker.io/lts/en/Quick_Start_Guide/Objects_And_Instances.htm",
+    "https://manual.gamemaker.io/lts/en/The_Asset_Editors/Object_Properties/Object_Variables.htm",
+    "https://www.gbstudio.dev/docs/project-editor/prefabs/",
+    "https://www.gbstudio.dev/docs/project-editor/navigator/",
+    "https://www.gbstudio.dev/docs/project-editor/scenes/",
+    "https://www.gbstudio.dev/docs/project-editor/scenes/limits/",
+    "https://www.gbstudio.dev/docs/project-editor/actors/",
+    "https://www.gbstudio.dev/docs/assets/sprites/",
+    "https://www.gbstudio.dev/docs/scripting/",
+    "https://www.gbstudio.dev/docs/project-editor/",
+    "https://www.gbstudio.dev/docs/scripting/custom-scripts/",
+    "https://www.gbstudio.dev/docs/scripting/script-glossary/variables/",
+    "https://www.gbstudio.dev/docs/debugger/",
+    "https://www.gbstudio.dev/docs/project-editor/player/",
+    "https://www.gbstudio.dev/docs/project-editor/triggers/"
+  ],
+  "commands": [
+    "git status --short --branch",
+    "git diff --stat",
+    "git diff --cached --stat",
+    "git worktree list",
+    "git worktree add -b task/OBJ00-reusable-objects-plan /private/tmp/rgb-obj00-plan-20261228T060353Z 26b316bbe74afc5be5689e4ce3609121164e771e",
+    "cargo test --locked --offline --manifest-path tools/rom/Cargo.toml --lib studio::tests",
+    "cargo test --locked --offline --manifest-path tools/studio/Cargo.toml --bin rgb-studio author::tests",
+    "cargo build --locked --offline --manifest-path tools/rom/Cargo.toml --bin inspect",
+    "tools/rom/target/debug/inspect --check-studio",
+    "python3.13 inline fixture checks, Markdown link and digest checks, /bin/sh -n for each planned command block"
+  ],
+  "observed": {
+    "compiler_tests_passed": 3,
+    "author_tests_passed": 3,
+    "relay_rooms": 10,
+    "doors": 18,
+    "sentries": 14,
+    "rooms_with_sentries": 9,
+    "lamp_1_field_uses": 23,
+    "door_forbidden_uses_of_lamp_1": 4,
+    "tile_13_blank": true
+  },
+  "probes": {
+    "method": "Use Python JSON copies of the relay world and pass each complete document as stdin to inspect --check-studio. Never write the fixture.",
+    "accepted": [
+      "unaltered v2",
+      "append a copy of Sounding pickup with text POWER CELL at (3,9) in Dock and Intake",
+      "append one tile 12 pickup per room at (6,9) in Dock and Intake with give 1, need 0, empty target and locked, messages CELL FOUND and BACKUP CELL"
+    ],
+    "rejected": [
+      "v2 plus empty definitions list",
+      "version 3 with v2 fields",
+      "new Dock object moved to spawn (2,9)",
+      "ninth Lens object",
+      "Intake enemy at column 14"
+    ]
+  },
+  "plan": "docs/initiatives/rgb-studio/objects/PLAN.md",
+  "plan_sha256": "189de05bfd321260d81952c2a874bfb62a5e2236da66ccd1903faf461f6ff0d7",
+  "checks": {
+    "local_links": 33,
+    "official_reference_links": 16,
+    "steps_with_exit_checks": 6,
+    "shell_blocks_syntax_only": 2,
+    "sketch": "Static check passed. In the temporary browser preview the shared message changed in Dock, Intake preserved its override, reset inherited, undo restored the override and a new pickup went from zero to two uses. Inspected the revised link label. This is a design exercise only."
+  },
+  "failed_approaches": [
+    "The sdlc-plan skill was unavailable. Used the repository planning convention.",
+    "Corrected a malformed sketch patch before any file was written. The local checker and loopback server needed sandbox approval. Retried successfully and moved an overlapping label.",
+    "An initial Scene Limits URL was unavailable. Followed the official Sprites link to the documented limits page."
+  ],
+  "human_interventions": [
+    "Owner supplied the GB Studio Game World reference and requested the official guide."
+  ],
+  "publication_notes": [
+    "One item can occupy an object slot while drawing as a background tile.",
+    "Using a single lamp bit for several pickups links their visible state.",
+    "Room layout and door destinations require distinct edit operations."
+  ],
+  "limits": "Draft only. No change to the product or accepted documents. No new runtime, cartridge, emulator, benchmark, CI, integration, public distribution or hardware results. The interactive sketch is conversation-only.",
+  "next": "Review the proposed opt-in starter, scope and compatibility decision. Implementation requires separate authorization."
+}

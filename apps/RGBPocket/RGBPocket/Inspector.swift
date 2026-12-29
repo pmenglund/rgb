@@ -27,6 +27,7 @@ extension Game {
     didSet { if !notice.isEmpty { AccessibilityNotification.Announcement(notice).post() } }
   }
   @Published var history: [Observation] = []
+  @Published var watchedBit = 0
   @Published var busy = false
   @Published var options = [PickTarget]()
   private var window: NSWindow?
@@ -277,6 +278,17 @@ struct InspectorView: View {
               Button("Open in RGB Studio", action: model.link(frame, target, map))
             }
             Button("Trace last 16 frames") { model.trace() }
+            if frame.state.field("game.power") != nil {
+              Picker("Watch lamp", selection: $model.watchedBit) {
+                ForEach(0..<8, id: \.self) { bit in Text("Lamp \(bit+1)").tag(bit) }
+              }
+              if !model.history.isEmpty {
+                Text(
+                  PickTarget.watch(model.watchedBit, states: model.history, endingAt: frame.state)
+                    .joined(separator: "\n")
+                ).font(.caption.monospaced())
+              }
+            }
             if !model.history.isEmpty {
               let rows = target.trace(model.history, endingAt: frame.state)
               Text(rows.joined(separator: "\n")).font(.caption.monospaced())

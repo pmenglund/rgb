@@ -42,7 +42,7 @@ private struct DesignReview: View {
         GridRow {
           Text("Template")
           Picker("Template", selection: $choices.game.template) {
-            ForEach(GameStarter.allCases, id: \.self) { Text($0.rawValue) }
+            ForEach(GameStarter.allCases, id: \.self) { Text($0.title) }
           }.labelsHidden()
         }
         GridRow {
@@ -124,7 +124,8 @@ extension StudioApp {
           designProgress = nil
         }
         root = try await Task.detached {
-          try design.create(
+          if game.template == .objects { try Tools.requireObjects(cli) }
+          return try design.create(
             in: parent, settings: game, includeIntent: includeIntent, command: handle
           ) { args in
             _ = try Run.execute(cli, args, showErrors: true, handle: handle)

@@ -25,9 +25,9 @@ def inputs(mac):
                  "check-target-toolchain.sh", "build-sm83-toolchain.sh", "rgb-emulator", "rgb-pocket",
                  "frame_png.py", "rgb_screen.py", "game_inspection.py", "generate-inspection.py",
                  "emulator-requirements.txt", "rom/Cargo.toml", "rom/Cargo.lock", "rom/src/lib.rs",
-                 "rom/src/metasprite.rs", "rom/src/assets.rs", "rom/src/studio.rs", "rom/src/project.rs", "rom/src/identity.rs", "rom/src/bin/inspect.rs"):
+                 "rom/src/metasprite.rs", "rom/src/assets.rs", "rom/src/studio.rs", "rom/src/objects.rs", "rom/src/project.rs", "rom/src/identity.rs", "rom/src/bin/inspect.rs"):
         yield "tools/" + name
-    for name in ("workbench.py", "studio/Cargo.toml", "studio/Cargo.lock", "studio/src/main.rs", "studio/src/lib.rs", "studio/src/author.rs",
+    for name in ("workbench.py", "studio/Cargo.toml", "studio/Cargo.lock", "studio/src/main.rs", "studio/src/lib.rs", "studio/src/author.rs", "studio/src/library.rs",
                  "studio/world.html", "studio/world.js", "studio/theme.css", "studio/play.html",
                  "studio/play.js"):
         yield "tools/" + name
@@ -70,6 +70,8 @@ def inputs(mac):
         for name in ("README.md", "AGENTS.md", "src/game.rs", "src/inspect_fields.rs", "assets/studio.json",
                      "tests/smoke.json", "assets/" + asset):
             yield f"{game}/templates/{template}/{name}"
+    for name in ("README.md", "settings.json", "assets/studio.json", "tests/smoke.json", "src/game.rs"):
+        yield f"{game}/templates/objects/{name}"
     yield f"{game}/templates/relay/src/interaction.rs"
     yield f"{game}/templates/relay-rules/src/interaction.rs"
     yield f"{game}/templates/relay-rules/src/rules.rs"

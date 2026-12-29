@@ -1,0 +1,331 @@
+{
+  "task_id": "OBJ01",
+  "related": [
+    "OBJ02",
+    "OBJ03",
+    "OBJ04",
+    "OBJ05",
+    "OBJ06"
+  ],
+  "run_id": "OBJ01-20261228T212141Z",
+  "agent": "Codex",
+  "model": null,
+  "branch": "task/OBJ01-reusable-objects",
+  "baseline_commit": "fe9aefe65ffd321b163c018007e055aade0d3b60",
+  "result_commit": null,
+  "started_at_utc": "2026-12-28T21:21:41Z",
+  "ended_at_utc": "2026-12-28T22:11:01Z",
+  "elapsed_seconds": 2960,
+  "active_seconds": null,
+  "queue_seconds": null,
+  "wait_seconds": null,
+  "tokens": null,
+  "environment": {
+    "host": "macOS 27.3.1 arm64",
+    "rustc": "1.100.1",
+    "cargo": "1.100.1",
+    "swift": "6.4.4",
+    "xcode": "27.3",
+    "python3": "3.9.6",
+    "python3.13": "3.13.15",
+    "target": "Pinned SM83 toolchain with a legacy integrity receipt warning",
+    "target_lock_sha256": "d8c54bae3367853526a38e34e6323a8e6272803c958d526d125e6e68ac62f39b"
+  },
+  "goal": "Execute OBJ01 through OBJ06 for a linked Objects starter with five collapsible library sections.",
+  "hypothesis": "Resolve references on the host to preserve banked records and keep organization out of gameplay.",
+  "plan": {
+    "path": "docs/initiatives/rgb-studio/objects/PLAN.md",
+    "sha256": "2fb761f1bf8517ac98092633d0500b1b0574cb3e277e28bd6a80f8f8fe013388",
+    "authority": "Owner requested execution. Reviewed input and acceptance metadata unchanged."
+  },
+  "source_references": [
+    {
+      "path": "examples/pressure-plate-rom/templates/relay/src/game.rs",
+      "commit": "fe9aefe65ffd321b163c018007e055aade0d3b60",
+      "symbols": "World, Room, Room::drone (lines 116–119), step and draw",
+      "spdx": "MIT"
+    },
+    {
+      "path": "examples/pressure-plate-rom/templates/relay/assets/studio.json",
+      "commit": "fe9aefe65ffd321b163c018007e055aade0d3b60",
+      "symbols": "art and terrain",
+      "spdx": "MIT"
+    },
+    {
+      "path": "examples/pressure-plate-rom/templates/relay-rules/src/interaction.rs",
+      "commit": "fe9aefe65ffd321b163c018007e055aade0d3b60",
+      "symbols": "Room::interact, Room::powered",
+      "spdx": "MIT"
+    },
+    {
+      "path": "examples/pressure-plate-rom/templates/relay-rules/src/rules.rs",
+      "commit": "fe9aefe65ffd321b163c018007e055aade0d3b60",
+      "symbols": "requirement, interaction",
+      "spdx": "MIT"
+    }
+  ],
+  "commands": [
+    "cargo fmt -p xtask --check",
+    "for d in tools/rom tools/studio tools/native; do (cd \"$d\" && cargo fmt --check && cargo clippy --all-targets --locked --offline -- -D warnings && cargo test --locked --offline) || exit 1; done",
+    "sh tools/studio/build-mac.sh \"$PAIR\"",
+    "RGB_STUDIO_TARGET_CLI=\"$PAIR/Tools/bin/rgb\" cargo xtask verify-studio",
+    "TEST_RUNNER_STUDIO_TEST_CLI=\"$PAIR/Tools/bin/rgb\" xcodebuild -project apps/RGBStudio/RGBStudio.xcodeproj -scheme RGBStudio -destination \"platform=macOS,arch=arm64\" CODE_SIGNING_ALLOWED=NO test",
+    "sh tools/build-demo.sh target/p01/rust && sh tools/build-pressure-plate.sh target/p02 && RGB_POCKET_FIXTURES=target/objects-pinned sh tools/pocket/fixtures.sh",
+    "TEST_RUNNER_RGB_POCKET_FIXTURES=\"$PWD/target/objects-pinned\" xcodebuild -project apps/RGBPocket/RGBPocket.xcodeproj -scheme RGBPocket -destination \"platform=macOS,arch=arm64\" CODE_SIGNING_ALLOWED=NO test",
+    "python3 -B tools/package-rgb.py --source \"$PYTHON_OUT\"",
+    "rgb package --source \"$NATIVE_OUT\"",
+    "rgb new --template objects --name cells \"$WORK/cells\" && cd \"$WORK/cells\" && rgb build && rgb test --compare && rgb test --rules && rgb stats --scenario tests/smoke.json --json && rgb export",
+    "RGB_RELAY_TEST=\"$GAME\" cargo test --release --manifest-path tools/studio/Cargo.toml --offline --locked route::beacon_shift -- --ignored --exact",
+    "RGB_RELAY_TEST=\"$RELAY\" RGB_RULES_TEST=\"$LINKED_RULES\" cargo test --release --manifest-path tools/studio/Cargo.toml --offline --locked route::rule_parity -- --ignored --exact"
+  ],
+  "local_tests": {
+    "rust": {
+      "tools/rom": 8,
+      "tools/studio": 11,
+      "tools/native": 52,
+      "fmt": "passed",
+      "clippy": "passed"
+    },
+    "studio_kit": 10,
+    "studio": {
+      "passedTests": 18,
+      "failedTests": 0,
+      "skippedTests": 1
+    },
+    "pocket": {
+      "passedTests": 12,
+      "failedTests": 0,
+      "skippedTests": 0
+    },
+    "scenarios": [
+      "objects",
+      "guards",
+      "layers",
+      "relay",
+      "relay-rules",
+      "crowd"
+    ],
+    "pocket_inputs": "compatibility/rgb-pocket/production.json (both digests verified)",
+    "recovery": [
+      "ready",
+      "exchange0",
+      "exchange1",
+      "exchange2",
+      "commit",
+      "external conflict"
+    ]
+  },
+  "outcomes": {
+    "OBJ01": "Flat vs linked compiler parity, invalid definitions, overrides, starts, placements, missing IDs, 128-page expansion, last good assets.",
+    "OBJ02": "120 definitions and 24 rooms. Five disclosure states, nested moves, search, preferences, first-save undo, PNG sheet decoding and assignment, shared Power Cell and local Intake message.",
+    "OBJ03": "Player start with all slots occupied, sentries at two intervals through wrap, locked recipients and 1,024 gate checks. Original Guards and Layers routes passed.",
+    "OBJ04": "Dock denial before power, two-page dialogue, grant and successful transition. Layout changes leave build digest and ROM unchanged. Release and inspection message tiles, frame pixels and restored SRAM verified.",
+    "OBJ05": "Build-bound instance and object IDs, stale selection refusal, scripted proposal checks, recorded flag values and gaps.",
+    "OBJ06": "Fresh installation, export and source packaging. Both Relay originals and linked copies matched on all asset hashes, ROMs, golden routes and checkpoint upgrades. Copy rejected external mutation, cancellation and custom build commands."
+  },
+  "cartridges": [
+    {
+      "name": "objects",
+      "production_sha256": {
+        "target/cartridge/cells.gb": "d4a9aa2038648f79203ee2e9578d5033942d3326ef57e4ffad90bbcf8395ec65",
+        "assets/cells.bin": "c844c6348fdb20b33fa9c81e7ccccd092b5601eef7e96544519b6efa8bbcf2cf",
+        "assets/objects.bin": "08a96542527f7ef8828433731077b2ed6494f7839db513cf8cb4f5e5b6492e2c",
+        "assets/tiles.bin": "66bfec6f0544cefb603add89734fc2e2523d5b1161a5ba9fb3ebee20e287f9ae"
+      },
+      "production_bytes": 65536,
+      "production_idle_120_frames": {
+        "fixed_extent": 9197,
+        "static_WRAM": 15,
+        "peak_sprites": 1,
+        "peak_per_line": 1,
+        "lowest_SP": 56613,
+        "longest_dots": 70224,
+        "over_budget": 0
+      },
+      "inspection_smoke": {
+        "studio_version": 1,
+        "banks": [
+          {
+            "index": 1,
+            "used": 1152
+          },
+          {
+            "index": 2,
+            "used": 887
+          }
+        ],
+        "rom": 10129,
+        "fixed_max": 16384,
+        "static_wram": 48,
+        "wram_max": 8192,
+        "frames": 143,
+        "first_frame": 48,
+        "missed": 13,
+        "rom_sha256": "583995e41aad1c73388772316f5855085759ae965860533219a3ef7238a283db",
+        "cartridge": 65536,
+        "sram": 8192,
+        "mode": "inspection",
+        "route": "c48940fa85932d49242a8edcdcaf78569a55fa2ea900a67c9e89075c8acbfe5a",
+        "scenario": "smoke.json",
+        "sample": {
+          "sprites": 2,
+          "sprites_max": 40,
+          "line": 1,
+          "line_max": 10,
+          "background_indices": 11,
+          "longest": 927704,
+          "normal": 70224,
+          "stretched": 1,
+          "sampled_min_sp": 56592
+        }
+      }
+    },
+    {
+      "name": "relay",
+      "production_sha256": {
+        "assets/cells.bin": "749ac68e5134dd42e0c8182ac9aaead47eacbc5a476b26548c3e51ba6602309c",
+        "assets/objects.bin": "a1db02b3f72fc99de9f6000a5e9d96df33f5778941730979d40260039a2d83e4",
+        "assets/tiles.bin": "d5f28a2b457e183f9cea0d78a1642686c24a4d114ed12da9f3c5a99cd3299120",
+        "target/cartridge/relay.gb": "37bbb36d5503f0ba9aaef23d90ae80a71ef0ddbe114809603c318a24d4001bdc"
+      },
+      "production_bytes": 65536,
+      "production_idle_120_frames": {
+        "fixed_extent": 7729,
+        "static_WRAM": 15,
+        "peak_sprites": 1,
+        "peak_per_line": 1,
+        "lowest_SP": 56617,
+        "longest_dots": 70224,
+        "over_budget": 0
+      },
+      "inspection_smoke": {
+        "studio_version": 1,
+        "banks": [
+          {
+            "index": 1,
+            "used": 1152
+          },
+          {
+            "index": 2,
+            "used": 5083
+          }
+        ],
+        "rom": 8684,
+        "fixed_max": 16384,
+        "static_wram": 48,
+        "wram_max": 8192,
+        "frames": 422,
+        "first_frame": 48,
+        "missed": 81,
+        "rom_sha256": "a0e6f153b0d0405c835058c5e5730bb0567cfbf3f98e661549e166bbbab04160",
+        "cartridge": 65536,
+        "sram": 8192,
+        "mode": "inspection",
+        "route": "443609ce0b404f26543dc43d1dbe6b46fa6830bff11b16434c7231d41e35dcaf",
+        "scenario": "smoke.json",
+        "sample": {
+          "sprites": 1,
+          "sprites_max": 40,
+          "line": 1,
+          "line_max": 10,
+          "background_indices": 26,
+          "longest": 1004712,
+          "normal": 70224,
+          "stretched": 6,
+          "sampled_min_sp": 56569
+        }
+      }
+    },
+    {
+      "name": "relay-rules",
+      "production_sha256": {
+        "assets/cells.bin": "749ac68e5134dd42e0c8182ac9aaead47eacbc5a476b26548c3e51ba6602309c",
+        "assets/objects.bin": "a1db02b3f72fc99de9f6000a5e9d96df33f5778941730979d40260039a2d83e4",
+        "assets/tiles.bin": "d5f28a2b457e183f9cea0d78a1642686c24a4d114ed12da9f3c5a99cd3299120",
+        "target/cartridge/relay-rules.gb": "7e3425edc1f6805edcae9403464a59134f5539437d288de23e69bfe4f043817a"
+      },
+      "production_bytes": 65536,
+      "production_idle_120_frames": {
+        "fixed_extent": 9194,
+        "static_WRAM": 15,
+        "peak_sprites": 1,
+        "peak_per_line": 1,
+        "lowest_SP": 56617,
+        "longest_dots": 70224,
+        "over_budget": 0
+      },
+      "inspection_smoke": {
+        "studio_version": 1,
+        "banks": [
+          {
+            "index": 1,
+            "used": 1152
+          },
+          {
+            "index": 2,
+            "used": 5083
+          }
+        ],
+        "rom": 10149,
+        "fixed_max": 16384,
+        "static_wram": 48,
+        "wram_max": 8192,
+        "frames": 422,
+        "first_frame": 48,
+        "missed": 81,
+        "rom_sha256": "75ec49c5ddfcf80531c3ae7596f477ae5582bacc2677c6cfc352d870042c78d5",
+        "cartridge": 65536,
+        "sram": 8192,
+        "mode": "inspection",
+        "route": "443609ce0b404f26543dc43d1dbe6b46fa6830bff11b16434c7231d41e35dcaf",
+        "scenario": "smoke.json",
+        "sample": {
+          "sprites": 1,
+          "sprites_max": 40,
+          "line": 1,
+          "line_max": 10,
+          "background_indices": 26,
+          "longest": 1008892,
+          "normal": 70224,
+          "stretched": 6,
+          "sampled_min_sp": 56569
+        }
+      }
+    }
+  ],
+  "relay_parity": {
+    "steps": 214,
+    "ticks": 2982,
+    "original_and_converted_runs": 4,
+    "matching_assets_and_rom": true,
+    "old_save_upgrade": true,
+    "rule_parity": true
+  },
+  "source_packages_sha256": {
+    "python": "1bdfd3bc45654ecdfcccec8f381379bab31cad824f215885240a1c52bdd5ce21",
+    "native": "79629f45c1caaa6b558d216b4075293459da020d18dfc6aa6223265361860f66"
+  },
+  "reviews": {
+    "architecture": "Resolved archive omissions and removed source-text runtime replacement. Rechecked.",
+    "ux": "Resolved sidebar scrolling, search, deletion protection, grid accessibility and confirmation issues. Existing compiler placement validation confirmed. Rechecked.",
+    "security": "Verified descriptor-relative traversal, checked file sets, complete compiler replacement and supported build graphs. Rechecked."
+  },
+  "failed_attempts": [
+    "Xcode compiler plugins and loopback tests required the authorized macOS execution environment.",
+    "Initial browser test expected a URL when v3 startup correctly refused. Added a running v2 server swap test.",
+    "Pocket fixture initially absent. Existing cache had older hashes. Rebuilt both pinned games and reran all Pocket app tests.",
+    "A mutation test included its own fixture in the comparison. Removed the newly created test-only file before verifying the original digest.",
+    "Split a SwiftUI room-card expression after a type-check timeout.",
+    "Standalone runtime rustfmt requires the sibling interaction module. Checked the identical generated runtime and its assembled modules."
+  ],
+  "remaining": [
+    "One optional isolated repair test requires separate private door builds and a Linux preview image.",
+    "No live VoiceOver walkthrough or hardware run.",
+    "Strict Swift lint reports the pre-existing game_update wire property in StudioKit Selection.swift, reproduced on the baseline.",
+    "Foundation, Native RGB and Pocket CI remain integration gates."
+  ],
+  "human_interventions": [
+    "Owner authorized implementation of the plan."
+  ],
+  "publication": "Local artifacts only. No push, integration, hardware writes or publication. Review game and cartridge-header rights before redistribution."
+}

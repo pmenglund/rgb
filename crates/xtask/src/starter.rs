@@ -58,6 +58,7 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
         "tools/rom/src/project.rs",
         "tools/rom/src/assets.rs",
         "tools/rom/src/studio.rs",
+        "tools/rom/src/objects.rs",
         "tools/rom/src/identity.rs",
         "tools/rom/src/bin/inspect.rs",
         "tools/rgb_screen.py",
@@ -79,7 +80,8 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
     if let Some(name) = identity {
         identity::validate("name", name)
             .map_err(|error| io::Error::new(ErrorKind::InvalidInput, error))?;
-        let use_rules = template == "relay-rules";
+        let objects = template == "objects";
+        let use_rules = objects || template == "relay-rules";
         let template = if use_rules { "relay" } else { template };
         if !matches!(
             template,
@@ -104,7 +106,7 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
             template,
             "dungeon" | "relay" | "guards" | "layers" | "camera"
         ) {
-            adventure(root, dest, template)?;
+            adventure(root, dest, template, objects)?;
             if template == "relay" {
                 let variant = if use_rules { "relay-rules" } else { "relay" };
                 let source = game.join("templates").join(variant);
@@ -112,7 +114,9 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
                     source.join("src/interaction.rs"),
                     dest.join("src/interaction.rs"),
                 )?;
-                if use_rules {
+                if objects {
+                    fs::copy(source.join("src/rules.rs"), dest.join("src/rules.rs"))?;
+                } else if use_rules {
                     let guide = fs::read_to_string(dest.join("README.md"))?;
                     let rules = fs::read_to_string(source.join("rules.md"))?;
                     fs::write(dest.join("README.md"), format!("{rules}\n{guide}"))?;
@@ -158,6 +162,7 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
             "camera" => "Hold the D-pad to explore the crossroads. Try diagonals and follow a road to the edge.",
             "layers" => "Move one square per press. Press A to use a switch or door.",
             "guards" => "Left, Up, Right and Down defeat guards A through D. Start resets the room.",
+            "relay" if objects => "Walk east to the door and press A. Select saves. B resets the room or skips dialogue.",
             "relay" => "Move with the directional pad. Press A on relays and lifts to reach the beacon. B resets the deck or skips dialogue. Select saves. Start restarts.",
             "dungeon" => "Walk west, dodge the bat and collect the key. Return east and press A at the chest. Select saves. Start restarts after victory.",
             "platformer" => "Hold Left or Right to run. Press A to jump between platforms.",
@@ -222,7 +227,7 @@ fn starter_room(game: &Path, dest: &Path, template: &str) -> io::Result<()> {
     Ok(())
 }
 
-fn adventure(root: &Path, dest: &Path, template: &str) -> io::Result<()> {
+fn adventure(root: &Path, dest: &Path, template: &str, objects: bool) -> io::Result<()> {
     let src = root
         .join("examples/pressure-plate-rom/templates")
         .join(template);
@@ -264,7 +269,10 @@ fn adventure(root: &Path, dest: &Path, template: &str) -> io::Result<()> {
         "src/inspect_fields.rs",
         "tests/smoke.json",
     ] {
-        let source = if matches!(template, "guards" | "layers") && file == "src/lib.rs" {
+        let source = if objects && matches!(file, "README.md" | "tests/smoke.json" | "src/game.rs")
+        {
+            src.with_file_name("objects")
+        } else if matches!(template, "guards" | "layers") && file == "src/lib.rs" {
             src.with_file_name("relay")
         } else {
             src.clone()
@@ -277,7 +285,19 @@ fn adventure(root: &Path, dest: &Path, template: &str) -> io::Result<()> {
             dest.join("assets/save-layout.json"),
         )?;
     }
-    let files: &[&str] = if template == "camera" {
+    let files: &[&str] = if objects {
+        let library = src.with_file_name("objects");
+        fs::create_dir(dest.join(".rgb-studio"))?;
+        fs::copy(
+            library.join("settings.json"),
+            dest.join(".rgb-studio/settings.json"),
+        )?;
+        fs::copy(
+            library.join("assets/studio.json"),
+            dest.join("assets/studio.json"),
+        )?;
+        &[]
+    } else if template == "camera" {
         &[
             "assets/tiles.png",
             "assets/metasprite.json",

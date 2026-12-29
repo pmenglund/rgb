@@ -54,7 +54,7 @@ extension Project {
     handle {
       var p = settings
       block(&p)
-      try apply(change("Update brushes and locks", [settingsFile: try JSONEncoder().encode(p)]))
+      try apply(change("Update brushes and locks", [settingsFile: try settingsData(p)]))
     }
   }
   func stamp(remove: Bool) throws -> ChangeSet {
@@ -235,7 +235,8 @@ struct AnimationPanel: View {
     }
     Stepper(
       "Walk frames \(world.frames)",
-      value: Binding(get: { world.frames }, set: { update($0, world.ticks) }), in: 1...4)
+      value: Binding(get: { world.frames }, set: { update($0, world.ticks) }),
+      in: 1...(world.sprites?.first { $0.role == "player" }?.cells.count ?? 4))
     Stepper(
       "Ticks \(world.ticks)",
       value: Binding(get: { world.ticks }, set: { update(world.frames, $0) }), in: 1...32)

@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "terrainLocked": false,
+  "actorsLocked": false,
+  "collisionLocked": true,
+  "brush": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      -1
+    ],
+    [
+      1,
+      0
+    ]
+  ],
+  "library": {
+    "version": 1,
+    "folders": [
+      {
+        "id": "f0",
+        "section": "Rooms",
+        "name": "Station",
+        "parent": ""
+      },
+      {
+        "id": "f1",
+        "section": "Objects",
+        "name": "Characters",
+        "parent": ""
+      },
+      {
+        "id": "f2",
+        "section": "Objects",
+        "name": "Mobs",
+        "parent": ""
+      },
+      {
+        "id": "f3",
+        "section": "Objects",
+        "name": "Items",
+        "parent": ""
+      },
+      {
+        "id": "f4",
+        "section": "Objects",
+        "name": "Doors",
+        "parent": ""
+      },
+      {
+        "id": "f5",
+        "section": "Sprites",
+        "name": "Artwork",
+        "parent": ""
+      },
+      {
+        "id": "f6",
+        "section": "Sprites",
+        "name": "Pickups",
+        "parent": ""
+      },
+      {
+        "id": "f7",
+        "section": "Code",
+        "name": "Gameplay",
+        "parent": ""
+      },
+      {
+        "id": "f8",
+        "section": "Code",
+        "name": "Interactions",
+        "parent": ""
+      },
+      {
+        "id": "f9",
+        "section": "Variables",
+        "name": "Power",
+        "parent": ""
+      },
+      {
+        "id": "f10",
+        "section": "Variables",
+        "name": "Other lamps",
+        "parent": ""
+      }
+    ],
+    "membership": {
+      "room:0": "f0",
+      "room:1": "f0",
+      "object:player": "f1",
+      "object:guard": "f2",
+      "object:door": "f4",
+      "sheet:station": "f5",
+      "sheet:equipment": "f5",
+      "sprite:cell": "f6",
+      "file:src/rules.rs": "f7",
+      "file:src/game.rs": "f7",
+      "handler:src/rules.rs:rules::interaction": "f8",
+      "flag:0": "f9",
+      "flag:1": "f9",
+      "flag:2": "f10",
+      "flag:3": "f10",
+      "flag:4": "f10",
+      "flag:5": "f10",
+      "flag:6": "f10",
+      "flag:7": "f10"
+    },
+    "labels": {
+      "0": "Auxiliary Power",
+      "1": "Backup Power"
+    },
+    "positions": {}
+  }
+}

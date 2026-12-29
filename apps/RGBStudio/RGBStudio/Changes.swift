@@ -7,9 +7,11 @@ struct ChangeSet: Identifiable {
   let title: String
   let epoch: UUID
   let revision: UInt64
-  let before, after: [String: Data]
+  let before: [String: Data]
+  let after: [String: Data]
   let description: String
   var art: Int?
+  var scope: ProposalScope?
   var paths: [String] { after.keys.filter { before[$0] != after[$0] }.sorted() }
   func diff(_ file: String) -> String {
     guard !file.hasSuffix(".png") else { return description }
@@ -52,6 +54,7 @@ extension Project {
   func apply(_ proposed: ChangeSet, reviewed: Bool = true) throws {
     try ensureStudio(
       proposed.epoch == epoch && proposed.revision == revision && proposed.before == files)
+    if let guardSelection = proposed.scope { try guardSelection.validate(self) }
     if reviewed { try verifyDisk() }
     if proposed.paths.contains(where: { $0.hasSuffix(".rs") }) { trusted = false }
     undos.append(proposed)
@@ -60,6 +63,7 @@ extension Project {
     files = proposed.after
     normalizeArt(proposed)
     revision &+= 1
+    if linked { syncSelection() }
     pending = nil
     status = "\(proposed.title) · Applied to draft"
   }
@@ -79,6 +83,7 @@ extension Project {
       files = forward ? change.after : change.before
       normalizeArt(change)
       revision &+= 1
+      if linked { syncSelection() }
       pending = nil
       status = (forward ? "Redid " : "Undid ") + change.title
     }
@@ -130,6 +135,8 @@ extension Project {
       }
       let selected = lines[area].joined(separator: "\n")
       let rev = revision
+      let selectionScope = ProposalScope(selection: nav.selected, locked: false, source: path)
+      let symbol = selectedLink?.symbol
       var facts = "Selected source:\n" + selected
       var attachments = [
         "Surrounding code": lines[
@@ -167,8 +174,14 @@ extension Project {
         try ensureStudio(
           rev == revision && !response.contains("~~~") && !response.contains("\u{60}\u{60}\u{60}")
             && !response.contains("\0"))
+        if linked {
+          try selectionScope.validate(self)
+          try ensureStudio(
+            selectedLink?.symbol == symbol && (try? ruleRange(lines, anchor: anchor)) != nil,
+            "Choose a verified Rust handler first.")
+        }
         let replacement = shared ? response.trimmingCharacters(in: .newlines) : response
-        if shared {
+        if shared || linked {
           let declaration = lines[area.lowerBound]
           guard let fn = declaration.range(of: "fn "),
             let args = declaration[fn.upperBound...].firstIndex(of: "(")
@@ -183,6 +196,7 @@ extension Project {
         next.replaceSubrange(area, with: [replacement])
         pending = try change(
           "Edit \(kind)", [path: Data(next.joined(separator: "\n").utf8)], details: review)
+        if linked { pending?.scope = selectionScope }
       }
       evidence = withBudget(e)
     }
@@ -195,7 +209,10 @@ struct ReviewPane: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       Text(change.title).font(.title2.bold())
-      Text(change.description)
+      ScrollView {
+        Text(change.description).frame(maxWidth: .infinity, alignment: .leading).textSelection(
+          .enabled)
+      }.frame(maxHeight: 90)
       if let tile = change.art, let old = try? project.pixels(tile, data: change.before),
         let new = try? project.pixels(tile, data: change.after)
       {

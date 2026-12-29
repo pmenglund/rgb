@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: MIT
 import SwiftUI
 
-private struct GridCursor: ViewModifier {
+struct GridCursor: ViewModifier {
   @Binding var index: Int
   let columns, rows: Int
   let label: String
+  var detail: String = ""
   let action: () -> Void
   func body(content: Content) -> some View {
     content.focusable().accessibilityElement(children: .ignore)
       .accessibilityLabel(label)
-      .accessibilityValue("Column \(index%columns), row \(index/columns)")
+      .accessibilityValue("Column \(index%columns), row \(index/columns) " + detail)
       .accessibilityHint("Arrow keys move. Space or Return activates the current cell.")
       .accessibilityAction { action() }
       .accessibilityAdjustableAction { direction in
@@ -309,7 +310,11 @@ struct ArtCanvas: View {
   private func paint(_ indices: Set<Int>) {
     project.handle {
       let change = try project.artChange(tile: project.tile, points: indices.map { [$0, shade] })
-      try project.apply(change, reviewed: false)
+      if project.linked {
+        project.pending = change
+      } else {
+        try project.apply(change, reviewed: false)
+      }
     }
   }
 }
