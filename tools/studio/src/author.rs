@@ -132,6 +132,15 @@ fn operation(req: &Value) -> Result<Value> {
     } else {
         &mut doc
     };
+    let (width, height) = if linked {
+        // compile above validated the rectangular grid and both axis limits.
+        (
+            part["rows"][0].as_str().unwrap().len(),
+            part["rows"].as_array().unwrap().len(),
+        )
+    } else {
+        (20, 18)
+    };
     match op {
         "interaction" if relay => {
             let slot = index(&req["slot"], part["objects"].as_array().unwrap().len())?;
@@ -157,7 +166,7 @@ fn operation(req: &Value) -> Result<Value> {
         }
         "move" if relay => {
             let slot = index(&req["slot"], part["objects"].as_array().unwrap().len())?;
-            let x = index(&req["x"], 20)?;
+            let x = index(&req["x"], width)?;
             let obj = &part["objects"][slot];
             if resolved
                 .as_ref()
@@ -166,7 +175,7 @@ fn operation(req: &Value) -> Result<Value> {
             {
                 return Err("select a sentry".into());
             }
-            let y = index(&obj["y"], 18)?;
+            let y = index(&obj["y"], height)?;
             for col in x..=x + 2 {
                 let t = part["rows"][y].as_str().unwrap().as_bytes().get(col);
                 if matches!(t, None | Some(b'1' | b'7')) {
@@ -177,7 +186,7 @@ fn operation(req: &Value) -> Result<Value> {
         }
         "terrain" => {
             for point in req["points"].as_array().ok_or("missing stroke")? {
-                let i = index(&point[0], 360)?;
+                let i = index(&point[0], width * height)?;
                 let id = index(&point[1], if relay { 32 } else { 8 })?;
                 if !relay
                     && (id == 2
@@ -188,8 +197,8 @@ fn operation(req: &Value) -> Result<Value> {
                 }
                 let rows = part["rows"].as_array_mut().ok_or("missing terrain")?;
                 paint(
-                    rows.get_mut(i / 20).ok_or("invalid row")?,
-                    i % 20,
+                    rows.get_mut(i / width).ok_or("invalid row")?,
+                    i % width,
                     b"0123456789abcdefghijklmnopqrstuv"[id],
                 )?;
             }

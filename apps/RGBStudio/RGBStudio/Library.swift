@@ -43,6 +43,7 @@ struct LibrarySettings: Codable {
   var folders = [LibraryFolder]()
   var membership = [String: String]()
   var labels = [String: String]()
+  var roomSizes: [String: RoomSize]?
   var positions = [String: [Int]]()
   enum FlagField: String, Codable {
     case power = "game.power"
@@ -57,6 +58,9 @@ struct LibrarySettings: Codable {
     try ensureStudio(
       version == 1 && folders.count <= 1024,
       "Unsupported library settings. Existing settings are protected.")
+    try ensureStudio(
+      roomSizes?.values.allSatisfy { RoomSize.allowed($0.width, $0.height) } ?? true,
+      "Invalid room dimensions.")
     var map = [String: LibraryFolder]()
     var names = Set<[String]>()
     for f in folders {
@@ -180,6 +184,8 @@ struct LibraryIndex {
   var paths = [String: String]()
   var uses = [String: [Placement]]()
   var placements = [String: Placement]()
+  var sizes = [Int: RoomSize]()
+  var pictures = [String: SingleSprite]()
   var handlers = [String: SourceLink]()
   var counts = [String: Int]()
   var warnings = [String]()
@@ -217,6 +223,14 @@ struct LibraryIndex {
     let defs = Dictionary(uniqueKeysWithValues: (w.definitions ?? []).map { ($0.id, $0) })
     for (i, r) in w.rooms.enumerated() {
       let name = r.name ?? "Room"
+      if let id = r.id, let size = org.roomSizes?[String(id)] {
+        if size.fits(r) {
+          sizes[id] = size
+        } else {
+          warnings.append(
+            "Showing the full screen for " + name + " because its outer walls changed.")
+        }
+      }
       let roomKey = "room:\(r.id ?? i)"
       add(
         .init(
@@ -241,6 +255,15 @@ struct LibraryIndex {
           id: "object:" + d.id, group: "Objects", name: d.name, icon: "cube",
           hint: n == 1 ? "1 use" : "\(n) uses",
           terms: "Object " + d.kind, tile: w.sprites?.first { $0.id == d.sprite }?.tile))
+    }
+    if let data = p.files[spriteSource], let book = try? SpriteBook.read(data) {
+      for item in book.sprites {
+        pictures[item.key] = item
+        add(
+          .init(
+            id: item.key, group: "Sprites", name: item.name, icon: "photo",
+            hint: item.dimensions, terms: "Single sprite"))
+      }
     }
     for s in w.sheets ?? [] {
       add(.init(id: "sheet:" + s.id, group: "Sprites", name: s.name, icon: "square.grid.2x2"))
@@ -476,10 +499,34 @@ extension Project {
     var input = args
     input["action"] = action
     var edits = [worldFile: try Author.run(data, "library", input).0]
-    if let (id, parent) = file, !parent.isEmpty {
+    if let (id, parent) = file {
       var org = try librarySettings()
-      org.membership[id] = parent
-      edits[settingsFile] = try settingsData(nil, org)
+      var needsSettings = false
+      if !parent.isEmpty {
+        try ensureStudio(
+          org.folders.contains { $0.id == parent && (action != "room" || $0.section == "Rooms") },
+          "Choose an existing folder.")
+        org.membership[id] = parent
+        needsSettings = true
+      }
+      if action == "room", let next = world?.nextID {
+        let size =
+          (args["copy"] as? Int).flatMap { index.sizes[$0] }
+          ?? RoomSize(width: args["width"] as? Int ?? 20, height: args["height"] as? Int ?? 18)
+        if size.scrolls {
+          switch scrollingSupport {
+          case .upgrade: edits.merge(try ScrollingSupport.replacement()) { _, new in new }
+          case .custom: throw StudioError(ScrollingSupport.unavailable)
+          case .ready: break
+          }
+        }
+        if size.padded {
+          if org.roomSizes == nil { org.roomSizes = [:] }
+          org.roomSizes?[String(next)] = size
+          needsSettings = true
+        }
+      }
+      if needsSettings { edits[settingsFile] = try settingsData(nil, org) }
     }
     var result = try change(title, edits, details: details)
     result.scope = ProposalScope(selection: nav.selected, locked: locks)
@@ -499,14 +546,21 @@ extension Project {
     if let use = selectedUse {
       room = use.room
       slot = use.slot
-      cell = use.actor.y * 20 + use.actor.x
+      cell = use.actor.y * w.rooms[room].columns + use.actor.x
     } else {
       if let i = w.rooms.firstIndex(where: { $0.id == nav.roomID }) { room = i }
       if !w.rooms.indices.contains(room) { room = 0 }
       slot = -1
-      if selection == nil { nav.selected = "room:\(w.rooms[room].id ?? room)" }
+      if selection == nil {
+        if nav.selected.hasPrefix("picture:") {
+          section = .room
+          selectedPixels = []
+        }
+        nav.selected = "room:\(w.rooms[room].id ?? room)"
+      }
     }
     nav.roomID = w.rooms[room].id
+    if !roomSize(w.rooms[room]).contains(cell) { cell = 0 }
     nav.peers = nav.peers.filter { index.entries[$0] != nil }
     if let id = nav.placement, index.entries["object:" + id] == nil {
       nav.placement = nil
@@ -517,6 +571,11 @@ extension Project {
     guard let e = index.entries[id] else { return }
     if remember && nav.selected != id {
       nav.history.append((nav.selected, nav.roomID, zoom, nav.mode))
+    }
+    if nav.selected != id { selectedPixels = [] }
+    if e.folder && picture != nil {
+      section = .room
+      nav.mode = .room
     }
     nav.selected = id
     nav.peers = [id]
@@ -530,6 +589,9 @@ extension Project {
     switch e.kind {
     case "room": nav.roomID = Int(e.key)
     case "object": if open { nav.mode = .editor }
+    case "picture":
+      section = .art
+      tile = 0
     case "sheet", "sprite":
       section = .art
       // A sheet cell still opens its individual tile. Selecting the whole sprite

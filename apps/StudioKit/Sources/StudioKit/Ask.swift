@@ -25,7 +25,7 @@ struct Evidence: Identifiable {
     if let t = target, let m = map {
       try ensureStudio(m.receipt.rom == s.rom && m.receipt.descriptor == s.descriptor)
       values += "\n" + t.summary(s)
-      if let n = s.game.game_update { values += "\nGame update \(n)." }
+      if let n = s.game.gameUpdate { values += "\nGame update \(n)." }
       for link in t.links { sources[link.symbol] = try m.excerpt(link) }
     } else {
       values += "\nRegion only. Identity and source are unknown."

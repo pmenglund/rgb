@@ -302,6 +302,38 @@ impl<P: FrameIo> Screen<P> {
         assert!(x < 20 && y < 18);
         self.push(write(0x9800 + u16::from(y) * 32 + u16::from(x), tile));
     }
+    /// Load a room that fits the hardware background in full. The caller supplies
+    /// the tile-aligned viewport with scroll_background before presenting.
+    pub fn load_background(&mut self, tiles: &[u8], width: u8) {
+        assert!((20..=32).contains(&width));
+        let stride = width as usize;
+        assert!((stride * 18..=stride * 32).contains(&tiles.len()) && tiles.len() % stride == 0);
+        self.begin_load();
+        self.scrolling = true;
+        // Stream whole rows while the LCD is off. The map dimensions above
+        // bound every write, including the last cell at 0x9bff.
+        let mut base = 0x9800;
+        for row in tiles.chunks_exact(stride) {
+            for (x, &tile) in row.iter().enumerate() {
+                self.push(write(base + x as u16, tile));
+            }
+            base += 32;
+        }
+    }
+
+    /// Write a world-space cell on the 32 × 32 hardware background.
+    pub fn background_tile(&mut self, Cell(x, y): Cell, tile: u8) {
+        assert!(x < 32 && y < 32);
+        self.push(write(0x9800 + u16::from(y) * 32 + u16::from(x), tile));
+    }
+
+    /// Pan a loaded background without wrapping past its hardware edges.
+    pub fn scroll_background(&mut self, Cell(x, y): Cell) {
+        assert!(self.scrolling && x <= 12 && y <= 14);
+        self.push(write(0xff43, x * 8));
+        self.push(write(0xff42, y * 8));
+    }
+
     /// Persistent object slots 0..39. Pass None to hide a previously drawn actor.
     pub fn sprite(&mut self, slot: u8, sprite: Option<Sprite>) {
         assert!(slot < 40);

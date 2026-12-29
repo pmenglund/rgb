@@ -1,0 +1,114 @@
+{
+  "task": "SIZE01",
+  "baseline": "ab18da7b8db8504e664f5461b624ae1309172876",
+  "startedUtc": "2026-12-29T03:01:32+00:00",
+  "endedUtc": "2026-12-29T03:36:59+00:00",
+  "wallSeconds": 2127,
+  "activeSeconds": null,
+  "tokens": null,
+  "environment": {
+    "platform": "macOS 27.3.1 arm64",
+    "xcode": "27.3",
+    "swift": "6.4.4",
+    "rust": "1.100.1"
+  },
+  "acceptance": {
+    "sprite": "16x16 default, 8 px steps, editable independent drawing",
+    "rooms": "20x18 default, 3 through 32 on either axis, scrolling above one screen"
+  },
+  "local": {
+    "studio": {
+      "result": "Passed",
+      "passedTests": 32,
+      "failedTests": 0,
+      "skippedTests": 1,
+      "threadPriorityWarnings": 1
+    },
+    "pocket": {
+      "result": "Passed",
+      "passedTests": 12,
+      "failedTests": 0,
+      "skippedTests": 0,
+      "threadPriorityWarnings": 3
+    },
+    "studioKitPassed": 11,
+    "skipped": "testIsolatedRepair requires private door builds and offline Linux image",
+    "rustPassed": {
+      "rgb-game": 17,
+      "native": 53
+    },
+    "checks": [
+      "Swift lint on changed files",
+      "Cargo fmt and Clippy",
+      "Studio crash recovery",
+      "RGB_STUDIO_TARGET_CLI=$PWD/tools/native/target/release/rgb sh tools/studio/verify.sh"
+    ],
+    "verifiedStarters": [
+      "objects",
+      "guards",
+      "layers",
+      "relay",
+      "relay-rules"
+    ],
+    "cleanInstallStudioTestsPassed": 4,
+    "cleanInstallFixtureRouteSteps": 214,
+    "emulators": [
+      "native",
+      "PyBoy"
+    ],
+    "rooms": [
+      [
+        32,
+        32
+      ],
+      [
+        10,
+        28
+      ],
+      [
+        30,
+        6
+      ]
+    ],
+    "steps": [
+      5,
+      29
+    ],
+    "ruleChecks": 3072,
+    "checkpoint": {
+      "cartridges": [
+        "production",
+        "inspection"
+      ],
+      "restoredPlayer": [
+        30,
+        30
+      ],
+      "scrollPixels": [
+        96,
+        112
+      ],
+      "dialogue": "drawn and cleared"
+    },
+    "screenshots": {
+      "new-room.png": "f8159c5d34fd947e12df9840ead58ed6234671434aff6cc218c21a87d04a15e5",
+      "new-sprite.png": "85c81496032e18f729341265445150d4106bb563e11c279c31c8ff532cf43e81",
+      "single.png": "65e8e9f07b455d3b9106ddefb33e4ae5ad2bc581404b91ada46438dea6fe02dd",
+      "small.png": "f14b2374a7fcc61452f95169c54b80c70752603fdd0c3f7174cef7a7d5b12f57"
+    }
+  },
+  "review": {
+    "review-qa": "Migration, mixed-axis rooms and save/dialogue coverage added. Recheck clear. Added packaged CLI upgrade test to the clean-install selection."
+  },
+  "sha256": {
+    "RGBStudio": "3b219e2076e09ae9ba1d38a914c5b68988fefb198850ebd7668b4a0e1fa8d90c",
+    "RGBPocket": "f15a439ee4c4aadc8a4b6cc25fc4ade7dfdce6cac21e936ac313e87c1b5e6a73",
+    "rgb": "2d68abe5f8b6b6657558bcaad9d2e142c0dd06a13aa379512e41e28f203b83e0",
+    "cartridge": "7621d6a3411ee2c9512ea01edd454a4e73d4942781a7fda92d21f45714281afb",
+    "backup": "4829bc78dceec41e3b3d6d48b3bd8fb87c54b45bf318ab2fee3815091ad25ae3"
+  },
+  "verifiedInstalledFiles": 320,
+  "hostedCI": null,
+  "merged": false,
+  "published": false
+}

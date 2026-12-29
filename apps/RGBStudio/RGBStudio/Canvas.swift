@@ -193,7 +193,9 @@ struct ArtCanvas: View {
     VStack(spacing: 14) {
       HStack {
         Group {
-          if project.poses.isEmpty {
+          if let picture = project.picture {
+            Text(picture.dimensions + " px").monospacedDigit()
+          } else if project.poses.isEmpty {
             Stepper(label, value: $project.tile, in: 0...project.lastFrame)
           } else {
             Picker("Sprite", selection: $project.tile) {
@@ -234,7 +236,9 @@ struct ArtCanvas: View {
           "\(project.selectedPixels.isEmpty ? width * height : project.selectedPixels.count) pixels in scope"
         )
       }
-    }.padding().task(id: "\(project.tile)-\(project.revision)") {
+    }.padding().onAppear { if project.picture != nil { select = false } }.task(
+      id: "\(project.nav.selected)-\(project.tile)-\(project.revision)"
+    ) {
       cursor = min(cursor, width * height - 1)
       stroke = []
       project.handle { pixels = try project.pixels(project.tile) }
@@ -322,7 +326,7 @@ struct ArtCanvas: View {
   private func paint(_ indices: Set<Int>) {
     project.handle {
       let change = try project.artChange(tile: project.tile, points: indices.map { [$0, shade] })
-      if project.linked {
+      if project.linked && project.picture == nil {
         project.pending = change
       } else {
         try project.apply(change, reviewed: false)
@@ -382,12 +386,17 @@ struct ItemInspector: View {
     }
     if project.section == .art {
       if let actor = project.metasprite { MetaspriteInspector(project: project, actor: actor) }
-      if project.poses.isEmpty, let w = project.world, w.art.count == 72 { AnimationPanel(p: project, world: w) }
+      if project.poses.isEmpty, let w = project.world, w.art.count == 72 {
+        AnimationPanel(p: project, world: w)
+      }
       if let pose = project.pose(project.tile) {
         Text("16 × 16 · " + pose.name).bold()
         Text("Shared tiles " + pose.tiles.map(String.init).joined(separator: ", "))
       }
-      Button(project.metasprite == nil && project.pose(project.tile) == nil ? "Export Frame as PNG…" : "Export Pose as PNG…") {
+      Button(
+        project.metasprite == nil && project.pose(project.tile) == nil
+          ? "Export Frame as PNG…" : "Export Pose as PNG…"
+      ) {
         project.handle {
           let data = try project.exportFrame()
           let save = NSSavePanel()

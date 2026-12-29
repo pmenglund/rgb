@@ -13,9 +13,9 @@ extension Project {
   // A lightweight preview over the compiled draft. Every commit is revalidated
   // by rgb_rom::studio::compile, including drag, keyboard, inspector and proposals.
   func cellDescription(_ pos: Int) -> String {
-    guard let level, (0..<360).contains(pos) else { return "Outside room" }
-    let x = pos % 20
-    let y = pos / 20
+    guard let level, roomSize(level).contains(pos) else { return "Outside room" }
+    let x = pos % level.columns
+    let y = pos / level.columns
     if level.spawn == [x, y] { return "Player start" }
     if let a = level.objects?.first(where: { a in
       a.y == y && (a.x == x || (a.kind == "enemy" && x > a.x && x <= a.x + 2))
@@ -32,17 +32,18 @@ extension Project {
     }
     for dx in 0...(d.kind == "enemy" ? 2 : 0) {
       let cell = cellDescription(pos + dx)
-      if cell != "Floor" || pos % 20 + dx >= 20 {
+      if cell != "Floor" || pos % (level?.columns ?? 20) + dx >= (level.map(roomSize)?.width ?? 20)
+      {
         return dx == 0 ? "Blocked by \(cell)." : "Patrol needs two clear cells to the right."
       }
     }
     return nil
   }
   func activateCell(_ pos: Int, drop: String? = nil) {
-    guard let level, let roomID = level.id, (0..<360).contains(pos) else { return }
+    guard let level, let roomID = level.id, roomSize(level).contains(pos) else { return }
     cell = pos
-    let x = pos % 20
-    let y = pos / 20
+    let x = pos % level.columns
+    let y = pos / level.columns
     let occupant = level.objects?.first { $0.x == x && $0.y == y }
     let target = drop ?? nav.placement
     handle {
@@ -100,12 +101,12 @@ extension Project {
   }
 }
 struct RoomImage: View {
-  let w: World, r: Level
+  let w: World, r: Level, bounds: RoomSize
   var active: String? = nil, selected: String? = nil
   var collision = false, patrol = false, starts = true, grid = false
   var body: some View {
     Canvas { ctx, size in
-      let u = size.width / 20
+      let u = size.width / CGFloat(bounds.width)
       func box(_ x: Int, _ y: Int, _ width: Int = 1) -> CGRect {
         .init(x: CGFloat(x) * u, y: CGFloat(y) * u, width: CGFloat(width) * u, height: u)
       }
@@ -121,8 +122,8 @@ struct RoomImage: View {
           ctx.fill(Path(rect), with: .color(SpriteImage.palette[shade]))
         }
       }
-      for (y, row) in r.rows.enumerated() {
-        for (x, c) in row.enumerated() {
+      for (y, row) in r.rows.prefix(bounds.height).enumerated() {
+        for (x, c) in row.prefix(bounds.width).enumerated() {
           let t = Int(String(c), radix: 32) ?? 0
           draw(t, x, y)
           if collision && [1, 7].contains(t) {
@@ -158,6 +159,7 @@ struct LinkedRoom: View {
   @FocusState private var gridFocus: Bool
   var body: some View {
     if let w = p.world, let r = p.level {
+      let bounds = p.roomSize(r)
       let placing = p.nav.tool == .place ? w.definitions?.first { $0.id == p.nav.placement } : nil
       let issue = placing.flatMap { p.placementIssue(p.cell, $0) }
       let detail =
@@ -194,17 +196,20 @@ struct LinkedRoom: View {
           Toggle("Patrols", isOn: $p.nav.patrols)
           Toggle("Starts", isOn: $p.nav.starts)
           Spacer()
-          Text("X \(p.cell%20)  Y \(p.cell/20)").monospacedDigit()
+          Text("X \(p.cell%bounds.stride)  Y \(p.cell/bounds.stride)").monospacedDigit()
         }.controlSize(.small)
         if placing != nil {
           Text(detail).font(.caption).foregroundStyle(issue == nil ? Color.primary : .orange)
         }
         GeometryReader { g in
-          let u = max(8, min(g.size.width / 20, g.size.height / 18) * p.zoom)
+          let u = max(
+            8,
+            min(g.size.width / CGFloat(bounds.width), g.size.height / CGFloat(bounds.height))
+              * p.zoom)
           ScrollView([.horizontal, .vertical]) {
             ZStack(alignment: .topLeading) {
               RoomImage(
-                w: w, r: r, active: p.definition?.id, selected: p.selectedUse?.id,
+                w: w, r: r, bounds: bounds, active: p.definition?.id, selected: p.selectedUse?.id,
                 collision: p.collisionVisible, patrol: p.nav.patrols, starts: p.nav.starts,
                 grid: true)
               if p.nav.tool == .place,
@@ -215,7 +220,8 @@ struct LinkedRoom: View {
                   colors: w.art[s.tile].compactMap(\.wholeNumberValue),
                   transparent: s.role != "tiles"
                 ).frame(width: u, height: u).opacity(0.75)
-                  .offset(x: CGFloat(p.cell % 20) * u, y: CGFloat(p.cell / 20) * u)
+                  .offset(
+                    x: CGFloat(p.cell % bounds.stride) * u, y: CGFloat(p.cell / bounds.stride) * u)
               }
               let patrol =
                 p.nav.tool == .place
@@ -225,12 +231,14 @@ struct LinkedRoom: View {
               ).frame(
                 width: patrol ? u * 3 : u, height: u
               )
-              .offset(x: CGFloat(p.cell % 20) * u, y: CGFloat(p.cell / 20) * u)
+              .offset(
+                x: CGFloat(p.cell % bounds.stride) * u, y: CGFloat(p.cell / bounds.stride) * u)
               ForEach(Array(path), id: \.self) { i in
                 Color.orange.opacity(0.45).frame(width: u, height: u).offset(
-                  x: CGFloat(i % 20) * u, y: CGFloat(i / 20) * u)
+                  x: CGFloat(i % bounds.stride) * u, y: CGFloat(i / bounds.stride) * u)
               }
-            }.frame(width: u * 20, height: u * 18).contentShape(Rectangle())
+            }.frame(width: u * CGFloat(bounds.width), height: u * CGFloat(bounds.height))
+              .contentShape(Rectangle())
               .onContinuousHover { phase in
                 if case .active(let pt) = phase, p.nav.tool != .select, let i = pos(pt, u) {
                   p.cell = i
@@ -258,7 +266,10 @@ struct LinkedRoom: View {
               }
               .modifier(
                 GridCursor(
-                  index: $p.cell, columns: 20, rows: 18,
+                  index: Binding(
+                    get: { p.cell / bounds.stride * bounds.width + p.cell % bounds.stride },
+                    set: { p.cell = $0 / bounds.width * bounds.stride + $0 % bounds.width }),
+                  columns: bounds.width, rows: bounds.height,
                   label: "\(r.name ?? "Room") · \(p.nav.tool.rawValue)", detail: detail
                 ) { p.activateCell(p.cell) }
               )
@@ -301,8 +312,12 @@ struct LinkedRoom: View {
     }
   }
   func pos(_ point: CGPoint, _ u: CGFloat) -> Int? {
-    guard point.x >= 0, point.y >= 0, point.x < u * 20, point.y < u * 18 else { return nil }
-    return Int(point.y / u) * 20 + Int(point.x / u)
+    guard let r = p.level else { return nil }
+    let bounds = p.roomSize(r)
+    guard point.x >= 0, point.y >= 0, point.x < u * CGFloat(bounds.width),
+      point.y < u * CGFloat(bounds.height)
+    else { return nil }
+    return Int(point.y / u) * bounds.stride + Int(point.x / u)
   }
 }
 
@@ -313,7 +328,11 @@ struct WorldCanvas: View {
   @State private var pan = CGSize.zero
   @State private var prior = CGSize.zero
   func origin(_ i: Int, _ r: Level) -> CGPoint {
-    let pos = p.index.org.positions[String(r.id ?? i)] ?? [24 + (i % 3) * 244, 38 + (i / 3) * 236]
+    let large = p.world?.rooms.contains { $0.mapSize.scrolls } ?? false
+    let pos =
+      p.index.org.positions[String(r.id ?? i)] ?? [
+        24 + (i % 3) * (large ? 364 : 244), 38 + (i / 3) * (large ? 376 : 236),
+      ]
     let dx = drag == i ? offset.width : 0
     let dy = drag == i ? offset.height : 0
     return CGPoint(
@@ -340,11 +359,12 @@ struct WorldCanvas: View {
     let count = r.objects?.count ?? 0
     let exits = doors.filter { $0.room == i }.count
     let caption = (i == 0 ? "★ " : "") + (r.name ?? "") + " · " + String(count) + "/8"
+    let bounds = p.roomSize(r)
     let content = RoomImage(
-      w: w, r: r, active: p.definition?.id, selected: p.selectedUse?.id,
+      w: w, r: r, bounds: bounds, active: p.definition?.id, selected: p.selectedUse?.id,
       collision: p.collisionVisible, patrol: false, starts: p.nav.starts
     )
-    .frame(width: 200 * p.zoom, height: 180 * p.zoom)
+    .frame(width: CGFloat(bounds.width * 10) * p.zoom, height: CGFloat(bounds.height * 10) * p.zoom)
     .overlay { Rectangle().stroke(i == p.room ? Color.accentColor : .gray, lineWidth: 2) }
     .overlay(alignment: .topLeading) {
       Text(caption).font(.caption.bold()).padding(3).background(.regularMaterial).offset(y: -20)
@@ -395,9 +415,12 @@ struct WorldCanvas: View {
             Button("Fit") {
               pan = .zero
               prior = .zero
-              let bounds = w.rooms.enumerated().map { origin($0.offset, $0.element) }
-              let width = (bounds.map(\.x).max() ?? 0) / p.zoom + 230
-              let height = (bounds.map(\.y).max() ?? 0) / p.zoom + 210
+              let bounds = w.rooms.enumerated().map { i, r in
+                let size = p.roomSize(r)
+                return point(origin(i, r), size.width, size.height)
+              }
+              let width = (bounds.map(\.x).max() ?? 0) / p.zoom + 25
+              let height = (bounds.map(\.y).max() ?? 0) / p.zoom + 25
               p.zoom = min(2.5, g.size.width / width, max(100, g.size.height - 110) / height)
             }
             Menu("Connections") {

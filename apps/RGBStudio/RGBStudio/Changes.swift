@@ -91,9 +91,13 @@ extension Project {
   func save() throws {
     try ensureStudio(!busy, "Wait for the active command to finish before saving.")
     guard dirty else { return }
-    try SaveTransaction(root: root, identity: identity).save(original: original, files: files)
+    var writing = files
+    if original[spriteSource] == nil && writing[spriteSource] == SpriteBook.empty {
+      writing.removeValue(forKey: spriteSource)
+    }
+    try SaveTransaction(root: root, identity: identity).save(original: original, files: writing)
     var new = [String: SourceFile]()
-    for (path, bytes) in files {
+    for (path, bytes) in writing {
       let f = try SourceFile.read(path, in: root)
       try ensureStudio(f.bytes == bytes, "Saved file changed externally. Draft retained.")
       new[path] = f

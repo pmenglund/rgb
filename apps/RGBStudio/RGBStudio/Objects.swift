@@ -145,6 +145,8 @@ struct ObjectInspector: View {
           BehaviorEditor(p: p, d: d, use: use).id("\(e.id)-\(p.revision)-\(p.nav.peers.sorted())")
         } else if e.kind == "flag", let bit = Int(e.key) {
           FlagInspector(p: p, bit: bit)
+        } else if let image = p.index.pictures[e.id] {
+          PictureInspector(p: p, image: image)
         } else if e.kind == "sprite" || e.kind == "sheet" {
           if p.section == .art && e.kind == "sprite" && !p.poses.isEmpty {
             ItemInspector(project: p)
@@ -154,6 +156,7 @@ struct ObjectInspector: View {
           }
         } else if e.kind == "room", let r = p.level, let w = p.world {
           Text(p.room == 0 ? "Starting room" : "Room").font(.headline)
+          Text(p.roomSize(r).label).monospacedDigit()
           Text("Save ID \(r.id ?? 0) · \(r.objects?.count ?? 0)/8 slots")
           Text(verbatim: "Entry point \(r.spawn ?? [])")
           Button("Move Player Start") {
@@ -245,8 +248,9 @@ struct LocationEditor: View {
   }
   var body: some View {
     HStack {
-      Stepper("X \(use.actor.x)", value: coordinate(true), in: 0...19)
-      Stepper("Y \(use.actor.y)", value: coordinate(false), in: 0...17)
+      let bounds = p.level.map(p.roomSize) ?? RoomSize()
+      Stepper("X \(use.actor.x)", value: coordinate(true), in: 0...(bounds.width - 1))
+      Stepper("Y \(use.actor.y)", value: coordinate(false), in: 0...(bounds.height - 1))
     }
     if let target = use.actor.destination {
       Picker(

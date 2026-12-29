@@ -334,6 +334,7 @@ def verify_studio_install(game, root, rgb, install_env):
         "-derivedDataPath", str(repo / "target/verify-studio/Xcode"),
         "-resultBundlePath", result, "CODE_SIGNING_ALLOWED=NO",
         "-only-testing:RGBStudioTests/StudioTests/testDesignImportWithNativeGenerator",
+        "-only-testing:RGBStudioTests/StudioTests/testScrollingRooms",
         "-only-testing:RGBStudioTests/StudioTests/testRuleRouteAndHandoff",
         "-only-testing:RGBStudioTests/StudioTests/testRuleChecksAndNavigation", "test",
     ], cwd=repo, env=env, timeout=600)
@@ -344,7 +345,7 @@ def verify_studio_install(game, root, rgb, install_env):
     report = json.loads(subprocess.check_output(
         ["xcrun", "xcresulttool", "get", "test-results", "summary", "--path", result],
         timeout=60))
-    assert report["passedTests"] == 3 and report["skippedTests"] == 0, report
+    assert report["passedTests"] == 4 and report["skippedTests"] == 0, report
 
 
 def failed_edits(game, rgb, env):

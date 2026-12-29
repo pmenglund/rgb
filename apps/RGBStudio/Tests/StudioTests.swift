@@ -1751,3 +1751,256 @@ extension StudioTests {
     XCTAssertEqual(try Data(contentsOf: spec), original)
   }
 }
+
+extension StudioTests {
+  @MainActor func testSingleSprites() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer {
+      try? FileManager.default.removeItem(at: root)
+      UserDefaults.standard.removeObject(forKey: LibraryNavigation.key(root))
+    }
+    let p = try objectFixture(root)
+    let original = p.files
+    let parent = try XCTUnwrap(p.index.org.folders.first { $0.section == "Sprites" }).id
+    for (w, h) in [(0, 8), (9, 16), (8, 7), (56, 48), (Int.max, Int.max)] {
+      XCTAssertThrowsError(try p.newPicture("Test", w, h, parent))
+    }
+    XCTAssertThrowsError(try p.newPicture(" ", 8, 8, parent))
+    XCTAssertEqual(original, p.files)
+    try p.newPicture("Bird", 24, 16, parent)
+    let id = p.nav.selected
+    XCTAssertEqual(p.selection?.parent, "folder:" + parent)
+    XCTAssertEqual(p.artWidth, 24)
+    XCTAssertEqual(p.artHeight, 16)
+    XCTAssertEqual(try p.pixels(p.tile), [Int](repeating: 0, count: 384))
+    XCTAssertThrowsError(try p.newPicture("BIRD", 8, 8, ""))
+    p.undo()
+    XCTAssertFalse(p.dirty)
+    XCTAssertNil(p.index.entries[id])
+    p.undo(true)
+    p.reveal(id)
+    XCTAssertThrowsError(try p.artChange(tile: p.tile, points: [[384, 2]]))
+    try p.apply(p.artChange(tile: p.tile, points: [[0, 1], [383, 3], [24 * 8 + 8, 2]]))
+    let image = try XCTUnwrap(p.picture)
+    let grid = image.sheet()
+    XCTAssertEqual(grid.columns, 3)
+    XCTAssertEqual(grid.rows, 2)
+    XCTAssertEqual(grid.cells[0].first, "1")
+    XCTAssertEqual(grid.cells[4].first, "2")
+    XCTAssertEqual(grid.cells[5].last, "3")
+    let png = try XCTUnwrap(NSBitmapImageRep(data: p.exportFrame()))
+    XCTAssertEqual([png.pixelsWide, png.pixelsHigh], [24, 16])
+    let draft = try p.artChange(tile: p.tile, points: [[1, 3]])
+    p.choose("folder:" + parent)
+    XCTAssertThrowsError(try p.apply(draft))
+    p.reveal(id)
+    try p.newPicture("Bird 2", 24, 16, "", copying: image)
+    XCTAssertNotEqual(id, p.nav.selected)
+    XCTAssertEqual(try p.pixels(0), image.shades)
+    try p.apply(p.artChange(tile: 0, points: [[0, 0]]))
+    let copy = try XCTUnwrap(p.selection)
+    try p.modifyPicture(copy, "Bird copy")
+    XCTAssertEqual(p.picture?.name, "Bird copy")
+    try p.modifyPicture(copy, nil)
+    try p.apply(XCTUnwrap(p.pending))
+    XCTAssertNil(p.index.entries[copy.id])
+    p.undo()
+    XCTAssertEqual(p.index.pictures[copy.id]?.pixels.first, "0")
+    p.reveal(id)
+    XCTAssertEqual(p.picture?.pixels.first, "1")
+    try p.save()
+    XCTAssertFalse(p.dirty)
+    XCTAssertEqual(try BuildInputs(root).files[spriteSource], p.files[spriteSource])
+    let reopened = try Project(root: root)
+    XCTAssertEqual(reopened.picture?.pixels, image.pixels)
+    XCTAssertEqual(reopened.index.pictures.count, 2)
+    XCTAssertEqual(reopened.selection?.parent, "folder:" + parent)
+    XCTAssertEqual(reopened.files[worldFile], original[worldFile])
+    try Data(#"{"version":1,"sprites":[{}]}"#.utf8).write(
+      to: root.appendingPathComponent(spriteSource))
+    XCTAssertThrowsError(try Project(root: root))
+  }
+
+  @MainActor func testSizedRooms() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer {
+      try? FileManager.default.removeItem(at: root)
+      UserDefaults.standard.removeObject(forKey: LibraryNavigation.key(root))
+    }
+    let p = try objectFixture(root)
+    let original = p.files
+    let folder = try XCTUnwrap(p.index.org.folders.first { $0.section == "Rooms" }).id
+    XCTAssertThrowsError(try p.newRoom("Narrow", 2, 12, ""))
+    XCTAssertThrowsError(try p.newRoom("Wide", 33, 18, ""))
+    XCTAssertEqual(original, p.files)
+    try p.newRoom("Garden", 12, 7, folder)
+    let room = try XCTUnwrap(p.level)
+    let key = try XCTUnwrap(room.id)
+    let bounds = RoomSize(width: 12, height: 7)
+    XCTAssertEqual(p.selection?.parent, "folder:" + folder)
+    XCTAssertEqual(p.roomSize(room), bounds)
+    XCTAssertEqual(room.spawn, [2, 5])
+    XCTAssertEqual(p.cellDescription(6 * 20 + 11), "Wall")
+    XCTAssertEqual(p.cellDescription(6 * 20 + 12), "Outside room")
+    XCTAssertEqual(p.cellDescription(7 * 20 + 1), "Outside room")
+    XCTAssertEqual(LinkedRoom(p: p).pos(CGPoint(x: 119, y: 69), 10), 131)
+    XCTAssertNil(LinkedRoom(p: p).pos(CGPoint(x: 120, y: 69), 10))
+    XCTAssertNil(LinkedRoom(p: p).pos(CGPoint(x: 119, y: 70), 10))
+    let before = p.files
+    p.stroke([[110, 1], [111, 0]])
+    XCTAssertEqual(p.files, before)
+    p.stroke([[110, 1]])
+    XCTAssertEqual(p.cellDescription(110), "Wall")
+    p.undo()
+    XCTAssertEqual(before, p.files)
+    p.undo()
+    XCTAssertEqual(original, p.files)
+    p.undo(true)
+    p.reveal("room:\(key)")
+    let next = try XCTUnwrap(p.world?.nextID)
+    try p.apply(
+      p.libraryChange(
+        "Copy", "room", ["copy": key, "name": "Copy", "id": "clone"], file: ("room:\(next)", "")))
+    p.reveal("room:\(next)")
+    XCTAssertEqual(p.roomSize(try XCTUnwrap(p.level)), bounds)
+    p.modifyEntry(try XCTUnwrap(p.selection), name: nil)
+    try p.apply(XCTUnwrap(p.pending))
+    XCTAssertNil(p.index.org.roomSizes?[String(next)])
+    try p.newRoom("Small", 3, 3, "")
+    XCTAssertEqual(p.level?.spawn, [1, 1])
+    try p.newRoom("Hall", 20, 18, "")
+    XCTAssertEqual(p.roomSize(try XCTUnwrap(p.level)), RoomSize())
+    XCTAssertEqual(p.level?.spawn, [2, 9])
+    p.reveal("room:\(key)")
+    try p.save()
+    XCTAssertFalse(
+      FileManager.default.fileExists(atPath: root.appendingPathComponent(spriteSource).path))
+    let reopened = try Project(root: root)
+    XCTAssertEqual(reopened.roomSize(try XCTUnwrap(reopened.level)), bounds)
+    XCTAssertEqual(reopened.selection?.parent, "folder:" + folder)
+    XCTAssertEqual(reopened.index.org.roomSizes?.count, 2)
+    XCTAssertFalse(reopened.dirty)
+  }
+}
+
+extension StudioTests {
+  @MainActor func testScrollingRooms() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer {
+      try? FileManager.default.removeItem(at: root)
+      UserDefaults.standard.removeObject(
+        forKey: LibraryNavigation.key(root.appendingPathComponent("field")))
+    }
+    let game = root.appendingPathComponent("field")
+    let cli = ProcessInfo.processInfo.environment["STUDIO_TEST_CLI"].map {
+      URL(fileURLWithPath: $0)
+    }
+    if let cli {
+      _ = try Run.execute(cli, ["new", "--template", "objects", game.path], showErrors: true)
+      XCTAssertEqual(try Project(root: game).scrollingSupport, .ready)
+    } else {
+      let incomplete = try objectFixture(game)
+      XCTAssertThrowsError(try incomplete.newRoom("Field", 32, 32, ""))
+      XCTAssertFalse(incomplete.dirty)
+    }
+    // Original MIT starter, compiler and display library from ab18da7.
+    let old = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent(
+      "Fixtures")
+    for (file, fixture) in [
+      (ScrollingSupport.compiler, "compiler"), (ScrollingSupport.game, "game"),
+      (ScrollingSupport.sdk, "display"),
+    ] {
+      let dest = game.appendingPathComponent(file)
+      try FileManager.default.createDirectory(
+        at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+      let source = try SourceFile.read("objects-" + fixture + ".txt", in: old).bytes
+      try source.write(to: dest)
+    }
+    let p = try Project(root: game)
+    let initial = p.files
+    XCTAssertEqual(p.scrollingSupport, .upgrade)
+    try p.newRoom("Field", 32, 32, "")
+    XCTAssertEqual(p.scrollingSupport, .ready)
+    XCTAssertEqual(p.level?.columns, 32)
+    XCTAssertEqual(p.level?.rows.count, 32)
+    XCTAssertEqual(p.cell, 9 * 32 + 2)
+    p.undo()
+    XCTAssertEqual(p.files, initial)
+    p.undo(true)
+    p.reveal("room:2")
+    let grid = LinkedRoom(p: p)
+    XCTAssertEqual(grid.pos(CGPoint(x: 305, y: 305), 10), 990)
+    p.stroke([[990, 1]])
+    XCTAssertEqual(p.cellDescription(990), "Wall")
+    p.undo()
+    XCTAssertEqual(p.cellDescription(990), "Floor")
+    p.activateCell(990, drop: "door")
+    XCTAssertEqual(p.selectedUse?.actor.x, 30, p.status)
+    XCTAssertEqual(p.selectedUse?.actor.y, 30)
+    XCTAssertEqual(p.cell, 990)
+    p.activateCell(28 * 32 + 28, drop: "guard")
+    XCTAssertEqual(p.selectedUse?.actor.kind, "enemy", p.status)
+    try p.apply(p.move(26, room: p.room, slot: p.slot))
+    XCTAssertEqual(p.cell, 28 * 32 + 26)
+    XCTAssertThrowsError(try p.move(29, room: p.room, slot: p.slot))
+    try p.newRoom("Tower", 10, 28, "")
+    XCTAssertEqual(p.roomSize(try XCTUnwrap(p.level)), RoomSize(width: 10, height: 28))
+    XCTAssertEqual(p.level?.columns, 20)
+    XCTAssertEqual(grid.pos(CGPoint(x: 95, y: 275), 10), 549)
+    try p.newRoom("Bridge", 30, 6, "")
+    XCTAssertEqual(grid.pos(CGPoint(x: 295, y: 55), 10), 179)
+    p.reveal("room:2")
+    try p.save()
+    if let cli {
+      _ = try Run.execute(cli, ["build"], directory: game, timeout: 240, showErrors: true)
+    }
+    let read = try Project(root: game)
+    XCTAssertEqual(read.scrollingSupport, .ready)
+    XCTAssertEqual(read.level?.mapSize, RoomSize(width: 32, height: 32))
+    XCTAssertEqual(read.level?.objects?.last?.x, 26)
+    XCTAssertFalse(read.rust.contains(ScrollingSupport.compiler))
+    XCTAssertFalse(read.rust.contains(ScrollingSupport.sdk))
+    XCTAssertFalse(read.dirty)
+    try Data("// custom camera\n".utf8).write(
+      to: game.appendingPathComponent(ScrollingSupport.game))
+    let custom = try Project(root: game)
+    XCTAssertThrowsError(try custom.newRoom("Annex", 23, 20, ""))
+    XCTAssertFalse(custom.dirty)
+  }
+
+  @MainActor func testCreationLayout() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let p = try objectFixture(root)
+    func render(_ name: String, _ content: some View, _ size: CGSize) throws {
+      let window = NSWindow(
+        contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled], backing: .buffered,
+        defer: false)
+      window.isReleasedWhenClosed = false
+      defer { window.close() }
+      let view = NSHostingView(
+        rootView: content.padding(6).background(Color(nsColor: .windowBackgroundColor)))
+      window.contentView = view
+      view.layoutSubtreeIfNeeded()
+      RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.18))
+      XCTAssertLessThanOrEqual(view.fittingSize.width, size.width)
+      if let folder = ProcessInfo.processInfo.environment["STUDIO_UI_EVIDENCE"] {
+        let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: rep)
+        let url = URL(fileURLWithPath: folder).appendingPathComponent(name + ".png")
+        try rep.representation(using: .png, properties: [:])?.write(
+          to: url, options: .withoutOverwriting)
+      }
+    }
+    for room in [true, false] {
+      try render(
+        room ? "new-room" : "new-sprite", NewAsset(p: p, request: .init(room: room, parent: "")),
+        .init(width: 420, height: 340))
+    }
+    XCTAssertFalse(p.dirty)
+    try p.newPicture("Bird", 24, 16, "")
+    try render("single", Workspace(project: p), .init(width: 1160, height: 740))
+    try p.newRoom("Garden", 12, 10, "")
+    try render("small", Workspace(project: p), .init(width: 1160, height: 740))
+  }
+}

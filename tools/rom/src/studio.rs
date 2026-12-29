@@ -30,8 +30,21 @@ pub(crate) fn list<'a>(v: &'a Value, k: &str) -> Result<&'a [Value]> {
 fn spawn(v: &Value) -> Result<[u8; 2]> {
     Ok(serde_json::from_value(v["spawn"].clone())?)
 }
-fn clear(map: &[u8], [x, y]: [u8; 2]) -> bool {
-    x < 20 && y < 18 && !matches!(map[usize::from(y) * 20 + usize::from(x)], 1 | 7)
+#[derive(Clone, Copy)]
+struct Layout {
+    start: usize,
+    width: usize,
+    height: usize,
+}
+impl Layout {
+    fn clear(self, cells: &[u8], [x, y]: [u8; 2]) -> bool {
+        usize::from(x) < self.width
+            && usize::from(y) < self.height
+            && !matches!(
+                cells[self.start + usize::from(y) * self.width + usize::from(x)],
+                1 | 7
+            )
+    }
 }
 pub(crate) fn script(v: &Value, key: &str, lines: &mut Vec<u8>, limit: usize) -> Result<u8> {
     let message = v[key].as_str().ok_or("expected dialogue text")?;
@@ -64,7 +77,8 @@ pub struct Assets {
 
 pub fn compile(data: &[u8]) -> Result<Assets> {
     let world: Value = serde_json::from_slice(data)?;
-    let world = if world["version"] == 3 {
+    let linked = world["version"] == 3;
+    let world = if linked {
         if data.len() > 131072 {
             return Err("Studio file exceeds 128 KiB".into());
         }
@@ -109,6 +123,7 @@ pub fn compile(data: &[u8]) -> Result<Assets> {
     let mut ids = HashSet::new();
     let mut names = HashMap::new();
     let mut cells = vec![];
+    let mut layouts = vec![];
     let mut occupied = HashSet::new();
     for (id, r) in rooms.iter().enumerate() {
         if banked {
@@ -132,32 +147,47 @@ pub fn compile(data: &[u8]) -> Result<Assets> {
             return Err("use unique room names of 1..24 letters, spaces, digits, - or _".into());
         }
         let rows = list(r, "rows")?;
-        if rows.len() != 18 || list(r, "objects")?.len() > 8 {
-            return Err(format!("{name}: expected 18 rows and up to 8 objects").into());
+        let width = rows.first().and_then(Value::as_str).map_or(0, str::len);
+        let height = rows.len();
+        if (width, height) != (20, 18)
+            && (!linked || !(20..=32).contains(&width) || !(18..=32).contains(&height))
+        {
+            return Err(format!(
+                "{name}: expected a 20 × 18 screen or an Objects map up to 32 × 32"
+            )
+            .into());
         }
+        if list(r, "objects")?.len() > 8 {
+            return Err(format!("{name}: expected up to 8 objects").into());
+        }
+        let layout = Layout {
+            start: cells.len(),
+            width,
+            height,
+        };
+        layouts.push(layout);
         for (y, row) in rows.iter().enumerate() {
             for (x, c) in row
                 .as_str()
-                .filter(|s| s.len() == 20)
-                .ok_or("expected 20 cells")?
+                .filter(|s| s.len() == width)
+                .ok_or("room rows must have the same width")?
                 .bytes()
                 .enumerate()
             {
                 let t = (c as char).to_digit(32).ok_or("invalid tile")? as u8;
-                if (x == 0 || x == 19 || y == 0 || y == 17) && !matches!(t, 1 | 7) {
+                if (x == 0 || x + 1 == width || y == 0 || y + 1 == height) && !matches!(t, 1 | 7) {
                     return Err(format!("{name}: enclose the room with walls").into());
                 }
                 cells.push(t);
             }
         }
-        let map = &cells[id * 360..];
         let start = spawn(r)?;
-        if !clear(map, start) {
+        if !layout.clear(&cells, start) {
             return Err(format!("{name}: blocked spawn").into());
         }
         for obj in list(r, "objects")? {
             let pos = [byte(obj, "x")?, byte(obj, "y")?];
-            if !clear(map, pos) || pos == start || !occupied.insert((id, pos)) {
+            if !layout.clear(&cells, pos) || pos == start || !occupied.insert((id, pos)) {
                 return Err(format!("{name}: occupied or blocked object at {pos:?}").into());
             }
         }
@@ -212,9 +242,9 @@ pub fn compile(data: &[u8]) -> Result<Assets> {
                 id
             };
             if kind == 5
-                && (x > 16
+                && (usize::from(x) + 3 >= layouts[id].width
                     || (1..=2).any(|i| {
-                        !clear(&cells[id * 360..], [x + i, y])
+                        !layouts[id].clear(&cells, [x + i, y])
                             || occupied.contains(&(id, [x + i, y]))
                             || start == [x + i, y]
                     }))
@@ -240,7 +270,18 @@ pub fn compile(data: &[u8]) -> Result<Assets> {
         objects.resize(3 + (id + 1) * 82, 0);
         // Reserved byte in the first slot, even for a room without actors.
         // A v1 document copied into a new game still uses ordinal IDs.
-        objects[3 + id * 82 + 11] = if banked { byte(r, "id")? } else { id as u8 };
+        let base = 3 + id * 82;
+        objects[base + 11] = if banked { byte(r, "id")? } else { id as u8 };
+        // Spare bytes of slots 2–5 describe all maps in a scrolling game.
+        // Single-screen games retain the original bytes and fast path.
+        if cells.len() != rooms.len() * 360 {
+            let layout = layouts[id];
+            let [lo, hi] = u16::try_from(layout.start)?.to_le_bytes();
+            objects[base + 21] = lo;
+            objects[base + 31] = hi;
+            objects[base + 41] = layout.width as u8;
+            objects[base + 51] = layout.height as u8;
+        }
     }
     objects.extend(lines);
     if cells.len() + objects.len() > 16384 {

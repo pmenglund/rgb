@@ -104,11 +104,19 @@ enum Section: String, CaseIterable, Identifiable {
     {
       result[settingsFile] = Presets.defaultBytes
     }
+    if result[spriteSource] == nil, result[worldFile].flatMap({ try? World.read($0) })?.version == 3
+    {
+      result[spriteSource] = SpriteBook.empty
+    }
     return result
   }
   var dirty: Bool { files != saved }
   var name: String { root.lastPathComponent }
-  var rust: [String] { files.keys.filter { $0.hasSuffix(".rs") }.sorted() }
+  var rust: [String] {
+    files.keys.filter {
+      $0.hasSuffix(".rs") && $0 != ScrollingSupport.compiler && $0 != ScrollingSupport.sdk
+    }.sorted()
+  }
   var mapFile: String { files[worldFile] == nil ? roomFile : worldFile }
   func text(_ file: String) -> String { String(decoding: files[file] ?? Data(), as: UTF8.self) }
 
@@ -164,6 +172,14 @@ enum Section: String, CaseIterable, Identifiable {
       (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["version"] as? Int == 3
     {
       _ = try World.read(data)
+      for name in [ScrollingSupport.compiler, ScrollingSupport.sdk] {
+        if let input = try? SourceFile.read(name, in: root) { original[name] = input }
+      }
+      if FileManager.default.fileExists(atPath: root.appendingPathComponent(spriteSource).path) {
+        let source = try SourceFile.read(spriteSource, in: root)
+        _ = try SpriteBook.read(source.bytes)
+        original[spriteSource] = source
+      }
     }
     files = saved
     if let data = files[posesFile] {

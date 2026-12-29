@@ -16,6 +16,8 @@ struct Level: Decodable {
   let id: Int?
   let spawn: [Int]?
   let rows: [String]
+  var columns: Int { rows.first?.utf8.count ?? 20 }
+  var mapSize: RoomSize { RoomSize(width: columns, height: rows.count) }
   let objects: [Actor]?
 }
 
@@ -47,10 +49,16 @@ struct World: Decodable {
     }
     try ensureStudio(
       (1...24).contains(world.rooms.count) && (world.art.isEmpty || world.art.count == 72)
-        && world.rooms.allSatisfy {
-          $0.rows.count == 18 && $0.rows.allSatisfy { $0.count == 20 }
-            && ($0.objects ?? []).count <= 8
-            && ($0.objects ?? []).allSatisfy { (0..<20).contains($0.x) && (0..<18).contains($0.y) }
+        && world.rooms.allSatisfy { level in
+          let width = level.columns
+          let height = level.rows.count
+          return (world.version == 3 || (width == 20 && height == 18))
+            && (20...32).contains(width) && (18...32).contains(height)
+            && level.rows.allSatisfy { $0.utf8.count == width && $0.count == width }
+            && (level.objects ?? []).count <= 8
+            && (level.objects ?? []).allSatisfy {
+              (0..<width).contains($0.x) && (0..<height).contains($0.y)
+            }
         } && world.art.allSatisfy { $0.count == 64 }, "Unsupported room or sprite dimensions.")
     cache.setObject(Box(world), forKey: data as NSData)
     return world
@@ -171,11 +179,12 @@ extension Project {
   }
 
   func artLabel(_ n: Int) -> String {
+    if let picture { return picture.name }
     if let pose = pose(n) { return pose.name }
     return metasprite == nil ? "Frame \(n)" : "Pose \(n + 1)"
   }
-  var artWidth: Int { metasprite?.width ?? (pose(tile) == nil ? 8 : 16) }
-  var artHeight: Int { metasprite?.height ?? (pose(tile) == nil ? 8 : 16) }
+  var artWidth: Int { picture?.width ?? metasprite?.width ?? (pose(tile) == nil ? 8 : 16) }
+  var artHeight: Int { picture?.height ?? metasprite?.height ?? (pose(tile) == nil ? 8 : 16) }
   var lastFrame: Int {
     metasprite.map { $0.frames.count - 1 } ?? (files[worldFile] == nil ? 7 : 71 + poses.count)
   }
@@ -240,6 +249,12 @@ extension Project {
   }
   func pixels(_ tile: Int, data: [String: Data]? = nil) throws -> [Int] {
     let data = data ?? files
+    if let picture {
+      guard let bytes = data[spriteSource],
+        let snapshot = try SpriteBook.read(bytes).sprites.first(where: { $0.id == picture.id })
+      else { throw StudioError("Missing sprite.") }
+      return snapshot.shades
+    }
     if let bytes = data[metaFile] {
       let actor = try Metasprite.read(bytes)
       try ensureStudio(actor.frames.indices.contains(tile))
@@ -281,6 +296,11 @@ extension Project {
   ) throws -> ChangeSet {
     if operation == "terrain" {
       try ensureStudio(!locked && !settings.terrainLocked, "Unlock terrain first.")
+      if linked, let level, let points = args["points"] as? [[Int]] {
+        let size = roomSize(level)
+        try ensureStudio(
+          points.allSatisfy(size.permits), "Keep the outside of the room enclosed with walls.")
+      }
     }
     if ["place", "remove"].contains(operation) {
       try ensureStudio(!settings.actorsLocked, "Unlock actors first.")
@@ -322,7 +342,7 @@ extension Project {
           separator: ", ")
       ])
     packet.change =
-      "Only the starting column of this placement. Return one decimal integer from 0 to 17. If shared changes are needed return EXPAND instead."
+      "Only the starting column of this placement. Return one decimal integer from 0 to \(level.columns - 3). If shared changes are needed return EXPAND instead."
     packet.expand = { [weak self] in
       guard let self, revision == rev else { throw StudioError("Select the sentry again.") }
       try verifyDisk()
@@ -347,6 +367,7 @@ extension Project {
     evidence = withBudget(packet)
   }
   func artChange(tile n: Int, points: [[Int]]) throws -> ChangeSet {
+    if let picture { return try paintPicture(picture, points) }
     if let pose = pose(n), var bytes = files[worldFile] {
       var edits: [Int: [[Int]]] = [:]
       var seen = Set<Int>()

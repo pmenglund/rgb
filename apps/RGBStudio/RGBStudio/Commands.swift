@@ -67,7 +67,13 @@ extension Project {
       let cli = try Tools.locate()
       let receipt = try setup ? nil : BuildInputs(root)
       try ensureStudio(
-        setup || saved.allSatisfy { $0.key == settingsFile || receipt?.files[$0.key] == $0.value },
+        setup
+          || saved.allSatisfy {
+            $0.key == settingsFile
+              || ($0.key == spriteSource && original[spriteSource] == nil
+                && receipt?.files[spriteSource] == nil)
+              || receipt?.files[$0.key] == $0.value
+          },
         "A project file changed before the build.")
       let ticket = UUID()
       let dir = try setup ? nil : PrivateFiles.folder("Runs/" + ticket.uuidString)

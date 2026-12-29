@@ -74,3 +74,32 @@ final class SelectionTests: XCTestCase {
     }
   }
 }
+
+extension SelectionTests {
+  func testScrollingPickTargets() throws {
+    func state(_ x: Int, _ y: Int) throws -> Observation {
+      let values = ["column": x, "row": y]
+      let fields = try JSONDecoder().decode(
+        [String: Observation.Field].self,
+        from: JSONSerialization.data(
+          withJSONObject: values.mapValues { ["type": "u8", "value": $0] as [String: Any] }))
+      return Observation(
+        version: 1, session: "s", run: "r", engine: "e", rom: "a", descriptor: "b", frame: 1,
+        first: 1, cycle: 100, buttons: 0,
+        game: .init(available: true, game_update: nil, objects: ["game": fields]))
+    }
+    let actor = PickTarget(
+      id: "player", name: "Player", room: "Field", layer: "Actors", order: 1, x: 0, y: 0, w: 8,
+      h: 8, column: "game.column", row: "game.row", lifetime: nil, scale: 8, fields: [], links: [],
+      mapColumns: 32, mapRows: 32)
+    let door = PickTarget(
+      id: "door", name: "Exit", room: "Field", layer: "Objects", order: 0, x: 240, y: 240, w: 8,
+      h: 8, column: nil, row: nil, lifetime: nil, scale: nil, fields: [], links: [], mapColumns: 32,
+      mapRows: 32)
+    XCTAssertNil(door.bounds(try state(2, 9)))
+    XCTAssertEqual(actor.bounds(try state(16, 16)), CGRect(x: 80, y: 72, width: 8, height: 8))
+    XCTAssertEqual(door.bounds(try state(30, 30)), CGRect(x: 144, y: 128, width: 8, height: 8))
+    XCTAssertEqual(actor.bounds(try state(30, 30)), door.bounds(try state(30, 30)))
+    XCTAssertNil(actor.bounds(try state(43, 30)))
+  }
+}

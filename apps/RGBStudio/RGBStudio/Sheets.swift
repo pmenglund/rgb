@@ -368,7 +368,7 @@ struct SpriteWorkspace: View {
     {
       SavedSheet(p: p, sheet: sheet, w: w).id(sheet.id)
     } else {
-      ArtCanvas(project: p)
+      ArtCanvas(project: p).id(p.nav.selected)
     }
   }
 }

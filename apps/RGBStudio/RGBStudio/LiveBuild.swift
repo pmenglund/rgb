@@ -67,6 +67,7 @@ extension BuildInputs {
           )
           break
         }
+        let firstTarget = targets.count
         let layers = files[collisionFile] != nil
         let condition = layers ? "game.room" : "game.room_id"
         actor(
@@ -106,6 +107,12 @@ extension BuildInputs {
                 column: nil, row: nil, lifetime: nil,
                 scale: nil, fields: ["game.trigger"], links: [draw, step], roomField: condition,
                 roomCode: code, placement: slot))
+          }
+        }
+        if level.mapSize.scrolls {
+          for i in firstTarget..<targets.count {
+            targets[i].mapColumns = level.columns
+            targets[i].mapRows = level.rows.count
           }
         }
       }

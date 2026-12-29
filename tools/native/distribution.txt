@@ -27,6 +27,7 @@ apps/RGBStudio/RGBStudio/Canvas.swift
 apps/RGBStudio/RGBStudio/Changes.swift
 apps/RGBStudio/RGBStudio/Commands.swift
 apps/RGBStudio/RGBStudio/Conversion.swift
+apps/RGBStudio/RGBStudio/Creation.swift
 apps/RGBStudio/RGBStudio/Design.swift
 apps/RGBStudio/RGBStudio/DesignWindow.swift
 apps/RGBStudio/RGBStudio/Guards.swift
@@ -43,6 +44,9 @@ apps/RGBStudio/RGBStudio/Sheets.swift
 apps/RGBStudio/RGBStudio/Transaction.swift
 apps/RGBStudio/RGBStudio/Workspace.swift
 apps/RGBStudio/RGBStudio/WorldCanvas.swift
+apps/RGBStudio/Tests/Fixtures/objects-compiler.txt
+apps/RGBStudio/Tests/Fixtures/objects-display.txt
+apps/RGBStudio/Tests/Fixtures/objects-game.txt
 apps/RGBStudio/Tests/StudioTests.swift
 apps/RGBStudio/build-rust.sh
 apps/StudioKit/Sources/StudioKit/Ask.swift

@@ -108,14 +108,6 @@ extension Project {
   }
   func addItem(_ kind: String, _ parent: String) {
     let id = UUID().uuidString
-    if kind == "room" {
-      guard let name = nameDialog("New Room", "Room \((world?.rooms.count ?? 0)+1)"),
-        let next = world?.nextID
-      else { return }
-      let key = "room:\(next)"
-      performLibrary("Add Room", "room", ["name": name], file: (key, parent), select: key)
-      return
-    }
     let label = kind == "enemy" ? "Sentry" : RuleFields.name(kind)
     guard let name = nameDialog("New " + label, label) else { return }
     let frames = ["enemy": 36, "pickup": 12, "door": 8, "npc": 14, "switch": 10, "beacon": 16]
@@ -151,7 +143,12 @@ extension Project {
     guard let name = nameDialog("Duplicate " + e.name, e.name + " copy") else { return }
     let id = UUID().uuidString
     let parent = index.entries[e.parent]?.key ?? ""
-    if e.kind == "room", let roomID = Int(e.key), let next = world?.nextID {
+    if e.kind == "picture" {
+      handle {
+        guard let picture = index.pictures[e.id] else { throw StudioError("Select a sprite.") }
+        try newPicture(name, picture.width, picture.height, parent, copying: picture)
+      }
+    } else if e.kind == "room", let roomID = Int(e.key), let next = world?.nextID {
       let key = "room:\(next)"
       performLibrary(
         "Duplicate Room", "room", ["copy": roomID, "name": name, "id": id], file: (key, parent),
@@ -171,6 +168,8 @@ extension Project {
           }
           if let name { org.folders[i].name = name } else { try org.remove(e.key) }
         }
+      } else if e.kind == "picture" {
+        try modifyPicture(e, name)
       } else if e.kind == "flag", let name {
         try ensureStudio(!name.isEmpty && name.count <= 64, "Use a short variable name.")
         try organize("Name lamp") { $0.labels[e.key] = name }
@@ -196,7 +195,10 @@ extension Project {
           let c = try libraryChange("Delete " + e.name, "delete", args)
           var org = try librarySettings()
           org.membership.removeValue(forKey: e.id)
-          if e.kind == "room" { org.positions.removeValue(forKey: e.key) }
+          if e.kind == "room" {
+            org.positions.removeValue(forKey: e.key)
+            org.roomSizes?.removeValue(forKey: e.key)
+          }
           guard let authored = c.after[worldFile] else {
             throw StudioError("Missing linked world.")
           }
@@ -216,6 +218,7 @@ struct LibraryNavigator: View {
   @State private var name = ""
   @FocusState private var focus: String?
   @State private var importer: SheetInput?
+  @State private var creationRequest: CreationRequest?
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       OpenInCodexButton(project: p)
@@ -280,6 +283,7 @@ struct LibraryNavigator: View {
       }
       Button("Cartridge", systemImage: "memorychip") { p.section = .budget }
     }.buttonStyle(.plain).padding(9).background(.quaternary.opacity(0.35))
+      .sheet(item: $creationRequest) { NewAsset(p: p, request: $0) }
       .sheet(item: $importer) { SheetEditor(p: p, input: $0) }
       .onExitCommand { p.nav.search = "" }
       .onChange(of: p.nav.scroll) { p.nav.remember(p.root) }
@@ -358,16 +362,22 @@ struct LibraryNavigator: View {
     }
   }
   @ViewBuilder func creation(_ group: String, _ parent: String) -> some View {
+    if group == "Sprites" || group == "Rooms" {
+      let room = group == "Rooms"
+      Button(room ? "New Room…" : "New Sprite…") {
+        creationRequest = CreationRequest(room: room, parent: parent)
+      }
+      if !room {
+        Button("Import PNG Sheet…") { p.handle { importer = try SheetInput.pick(parent: parent) } }
+      }
+      Divider()
+    }
     Button("New Folder…") { p.addFolder(group, parent) }
     if !parent.isEmpty { Button("New Folder at Root…") { p.addFolder(group, "") } }
-    if group == "Rooms" { Button("Room…") { p.addItem("room", parent) } }
     if group == "Objects" {
       ForEach(["pickup", "enemy", "door", "switch", "npc", "beacon"], id: \.self) { kind in
         Button(kind == "enemy" ? "Sentry" : RuleFields.name(kind)) { p.addItem(kind, parent) }
       }
-    }
-    if group == "Sprites" {
-      Button("Import PNG Sheet…") { p.handle { importer = try SheetInput.pick(parent: parent) } }
     }
   }
   @ViewBuilder func row(_ e: LibraryEntry, _ depth: Int) -> some View {
@@ -385,7 +395,9 @@ struct LibraryNavigator: View {
       } else {
         Color.clear.frame(width: 12, height: 1)
       }
-      if let tile = e.tile, let art = p.world?.art, tile < art.count {
+      if let picture = p.index.pictures[e.id] {
+        SpriteImage(colors: picture.shades, columns: picture.width).frame(width: 18, height: 18)
+      } else if let tile = e.tile, let art = p.world?.art, tile < art.count {
         SpriteImage(colors: art[tile].compactMap(\.wholeNumberValue)).frame(width: 18, height: 18)
       } else {
         Image(systemName: e.icon).foregroundStyle(.secondary).frame(width: 18)
@@ -420,7 +432,7 @@ struct LibraryNavigator: View {
           return .handled
         }
         if key.modifiers.contains(.command), key.characters == "d",
-          ["object", "room", "instance"].contains(e.kind)
+          ["object", "room", "instance", "picture"].contains(e.kind)
         {
           p.duplicate(e)
           return .handled
@@ -471,7 +483,9 @@ struct LibraryNavigator: View {
         renaming = e.id
       }
     }
-    if ["room", "object", "instance"].contains(e.kind) { Button("Duplicate") { p.duplicate(e) } }
+    if ["room", "object", "instance", "picture"].contains(e.kind) {
+      Button("Duplicate") { p.duplicate(e) }
+    }
     if let reason = p.index.deletionBlocks[e.id] {
       Button("Show Uses") {
         p.reveal(e.id)

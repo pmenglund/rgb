@@ -450,7 +450,7 @@ extension Project {
       reveal("instance:" + id)
       nav.mode = .room
     }
-    if let actor { cell = actor.y * 20 + actor.x }
+    if let actor { cell = actor.y * (level?.columns ?? 20) + actor.x }
     if !openSource {
       section = .room
     } else if hasRules {
