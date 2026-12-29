@@ -146,7 +146,12 @@ struct ObjectInspector: View {
         } else if e.kind == "flag", let bit = Int(e.key) {
           FlagInspector(p: p, bit: bit)
         } else if e.kind == "sprite" || e.kind == "sheet" {
-          SpriteInspector(p: p)
+          if p.section == .art && e.kind == "sprite" && !p.poses.isEmpty {
+            ItemInspector(project: p)
+          }
+          if e.kind == "sheet" || p.pose(p.tile) == nil {
+            SpriteInspector(p: p)
+          }
         } else if e.kind == "room", let r = p.level, let w = p.world {
           Text(p.room == 0 ? "Starting room" : "Room").font(.headline)
           Text("Save ID \(r.id ?? 0) · \(r.objects?.count ?? 0)/8 slots")
@@ -468,13 +473,15 @@ struct FlagInspector: View {
   @ObservedObject var p: Project
   let bit: Int
   var body: some View {
-    Text("Lamp \(bit+1) · game.power bit \(bit)").font(.callout.monospaced())
+    let org = p.index.org
+    let label = org.flagField == .flags ? "Flag" : "Lamp \(bit+1)"
+    Text("\(label) · \(org.flagPath) bit \(bit)").font(.callout.monospaced())
     Button("Rename…") {
-      if let name = p.nameDialog("Lamp \(bit+1)", p.index.org.label(bit)), let e = p.selection {
+      if let name = p.nameDialog(label, org.label(bit)), let e = p.selection {
         p.modifyEntry(e, name: name)
       }
     }
-    if let value = p.captured?.capture.state.field("game.power")?.value {
+    if let value = org.observedFlags(p.captured?.capture.state) {
       Text("Captured · " + (value & (1 << bit) == 0 ? "Off" : "On"))
     }
     if !p.standardBehavior { Text("Custom Rust · possible uses from authored masks only.") }

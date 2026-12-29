@@ -142,11 +142,16 @@ enum Section: String, CaseIterable, Identifiable {
     {
       candidates.append(metaFile)
     }
-    if !inspection, FileManager.default.fileExists(atPath: root.appendingPathComponent(worldFile).path) {
+    if !inspection,
+      FileManager.default.fileExists(atPath: root.appendingPathComponent(worldFile).path)
+    {
       candidates.append(posesFile)
     }
     for file in candidates
-      + ["game.rs", "lib.rs", "inspect_fields.rs", "art.rs", "inspection.rs"].map({
+      + [
+        "game.rs", "lib.rs", "inspect_fields.rs", "art.rs", "inspection.rs", "combat.rs",
+        "video.rs",
+      ].map({
         prefix + "src/" + $0
       })
     {
@@ -162,7 +167,8 @@ enum Section: String, CaseIterable, Identifiable {
     }
     files = saved
     if let data = files[posesFile] {
-      try ensureStudio(world?.version == 2, "Tile poses require a version 2 world.")
+      try ensureStudio(
+        world?.version == 2 || linked, "Tile poses require a version 2 or 3 world.")
       poses = try TilePose.read(data)
       tile = 72
     }

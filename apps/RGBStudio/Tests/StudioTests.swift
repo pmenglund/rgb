@@ -8,9 +8,11 @@ final class StudioTests: XCTestCase {
   @MainActor func testTilePoses() throws {
     let fm = FileManager.default
     let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-    try fm.createDirectory(at: root.appendingPathComponent("assets"), withIntermediateDirectories: true)
+    try fm.createDirectory(
+      at: root.appendingPathComponent("assets"), withIntermediateDirectories: true)
     defer { try? fm.removeItem(at: root) }
-    try fm.createDirectory(at: root.appendingPathComponent("src"), withIntermediateDirectories: true)
+    try fm.createDirectory(
+      at: root.appendingPathComponent("src"), withIntermediateDirectories: true)
     try Data("rgb-starter-v2\n".utf8).write(to: root.appendingPathComponent(".rgb-project"))
     try Data("fn main() {}".utf8).write(to: root.appendingPathComponent("src/game.rs"))
     let template = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
@@ -26,10 +28,10 @@ final class StudioTests: XCTestCase {
     XCTAssertEqual(p.artHeight, 16)
     let original = try p.pixels(p.tile)
     XCTAssertEqual(original.count, 256)
-    let points = [119,120,135,136].map { [$0, (original[$0] + 1) % 4] }
-    XCTAssertThrowsError(try p.artChange(tile: 72, points: [[256,1]]))
+    let points = [119, 120, 135, 136].map { [$0, (original[$0] + 1) % 4] }
+    XCTAssertThrowsError(try p.artChange(tile: 72, points: [[256, 1]]))
     try p.apply(p.artChange(tile: 72, points: points))
-    for (i, offset) in [63,56,7,0].enumerated() {
+    for (i, offset) in [63, 56, 7, 0].enumerated() {
       XCTAssertEqual(try p.pixels(32 + i)[offset], points[i][1])
     }
     let changed = try p.pixels(72)
@@ -43,6 +45,79 @@ final class StudioTests: XCTestCase {
     opened.tile = 3
     XCTAssertEqual(opened.artWidth, 8)
     XCTAssertEqual(try opened.pixels(3).count, 64)
+  }
+
+  @MainActor func testSplitSourcesAndCheckpointFlags() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let base = try objectFixture(root)
+    XCTAssertEqual(base.index.org.flagPath, "game.power")
+    try base.organize("Use checkpoint flags") { $0.flagField = .flags }
+    try base.save()
+    for (module, methods) in [
+      "game": ["step", "enter", "interact"], "combat": ["tick"], "video": ["draw"],
+    ] {
+      let text = methods.map { "pub fn " + $0 + "() {\n}\n" }.joined()
+      try Data(text.utf8).write(to: root.appendingPathComponent("src/" + module + ".rs"))
+    }
+    let p = try Project(root: root)
+    XCTAssertTrue(p.index.warnings.isEmpty, p.index.warnings.joined())
+    for file in ["src/video.rs", "src/combat.rs"] {
+      XCTAssertTrue(p.rust.contains(file))
+      XCTAssertEqual(p.index.entries["file:" + file]?.group, "Code")
+    }
+    XCTAssertNotNil(p.index.handlers["handler:src/video.rs:Display::draw"])
+    XCTAssertNotNil(p.index.handlers["handler:src/combat.rs:Combat::tick"])
+    let encoded = Data(#"{"type":"u8","value":17}"#.utf8)
+    let flags = try JSONDecoder().decode(Observation.Field.self, from: encoded)
+    let game = Observation.Published(
+      available: true, game_update: 1, objects: ["game": ["flags": flags]])
+    let state = Observation(
+      version: 1, session: "session", run: "a", engine: "fixture", rom: "rom",
+      descriptor: nil, frame: 1, first: 1, cycle: 1, buttons: 0, game: game)
+    XCTAssertEqual(p.index.org.observedFlags(state), 17)
+    XCTAssertNil(LibrarySettings().observedFlags(state))
+  }
+
+  @MainActor func testLinkedTilePoses() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    _ = try objectFixture(root)
+    let poses = #"[{"name":"Stand","tiles":[32,33,34,35]},{"name":"Run","tiles":[32,33,44,45]}]"#
+    try Data(poses.utf8).write(to: root.appendingPathComponent(posesFile))
+    let p = try Project(root: root)
+    XCTAssertTrue(p.linked)
+    p.choose("sprite:walk")
+    XCTAssertEqual(p.tile, 72)
+    let original = try p.pixels(p.tile)
+    XCTAssertEqual(original.count, 256)
+    let points = [119, 120, 135, 136].map { [$0, (original[$0] + 1) % 4] }
+    let edit = try p.artChange(tile: 72, points: points)
+    XCTAssertTrue(edit.description.contains("Run"))
+    p.tile = 73
+    XCTAssertThrowsError(try p.apply(edit))
+    p.tile = 72
+    try p.apply(edit)
+    for point in points {
+      XCTAssertEqual(try p.pixels(72)[point[0]], point[1])
+    }
+    XCTAssertEqual(try p.pixels(73)[119], points[0][1])
+    let changed = try p.pixels(72)
+    let image = try XCTUnwrap(NSBitmapImageRep(data: p.exportFrame()))
+    XCTAssertEqual(image.pixelsWide, 16)
+    XCTAssertEqual(image.pixelsHigh, 16)
+    p.undo()
+    XCTAssertEqual(try p.pixels(72), original)
+    XCTAssertFalse(p.dirty)
+    p.undo(true)
+    try p.save()
+    let reopened = try Project(root: root)
+    XCTAssertEqual(reopened.world?.version, 3)
+    XCTAssertEqual(try reopened.pixels(72), changed)
+    XCTAssertEqual(reopened.world?.definitions?.count, p.world?.definitions?.count)
+    reopened.choose("sprite:cell")
+    XCTAssertEqual(reopened.tile, 12)
+    XCTAssertEqual(reopened.artWidth, 8)
   }
 
   @MainActor func testOpenIsDataOnly() throws {

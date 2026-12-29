@@ -44,6 +44,14 @@ struct LibrarySettings: Codable {
   var membership = [String: String]()
   var labels = [String: String]()
   var positions = [String: [Int]]()
+  enum FlagField: String, Codable {
+    case power = "game.power"
+    case flags = "game.flags"
+  }
+  var flagField: FlagField?
+  var flagPath: String { (flagField ?? .power).rawValue }
+  func observedFlags(_ state: Observation?) -> Int? { state?.field(flagPath)?.value }
+
   func label(_ bit: Int) -> String { labels[String(bit)] ?? "Lamp \(bit+1)" }
   func validate() throws {
     try ensureStudio(
@@ -256,9 +264,21 @@ struct LibraryIndex {
       switch path {
       case rulesFile: links = RuleFunction.allCases.map(\.link)
       case "src/game.rs":
-        links = ["step", "draw", "drone", "enter"].map {
+        var methods = ["step", "draw", "drone", "enter"]
+        if p.rust.contains("src/video.rs") && !functions.contains("fn draw(") {
+          methods.removeAll { $0 == "draw" }
+        }
+        if p.rust.contains("src/combat.rs") && !functions.contains("fn drone(") {
+          methods.removeAll { $0 == "drone" }
+        }
+        if functions.contains("fn interact(") { methods.append("interact") }
+        links = methods.map {
           SourceLink(file: path, symbol: "Room::" + $0, anchor: "fn " + $0 + "(")
         }
+      case "src/video.rs" where functions.contains("fn draw("):
+        links = [SourceLink(file: path, symbol: "Display::draw", anchor: "fn draw(")]
+      case "src/combat.rs" where functions.contains("fn tick("):
+        links = [SourceLink(file: path, symbol: "Combat::tick", anchor: "fn tick(")]
       case interactionFile:
         links = ["powered", "interact"].map {
           SourceLink(file: path, symbol: "Room::" + $0, anchor: "fn " + $0 + "(")
@@ -282,7 +302,8 @@ struct LibraryIndex {
       add(
         .init(
           id: "flag:\(bit)", group: "Variables", name: org.label(bit), icon: "lightbulb",
-          hint: "L\(bit+1)", terms: "Lamp \(bit+1) game.power"))
+          hint: org.flagField == .flags ? "Bit \(bit)" : "L\(bit+1)",
+          terms: "Lamp \(bit+1) " + org.flagPath))
     }
     for d in w.definitions ?? [] {
       deletionBlocks["sprite:" + d.sprite] =
@@ -511,7 +532,15 @@ extension Project {
     case "object": if open { nav.mode = .editor }
     case "sheet", "sprite":
       section = .art
-      tile = e.tile ?? 0
+      // A sheet cell still opens its individual tile. Selecting the whole sprite
+      // opens a matching pose when all four quadrants are authored together.
+      if e.kind == "sprite", let sprite = world?.sprites?.first(where: { $0.id == e.key }),
+        let i = poses.firstIndex(where: { $0.tiles == Array(sprite.tiles) })
+      {
+        tile = 72 + i
+      } else {
+        tile = e.tile ?? 0
+      }
     case "file":
       source = e.key
       selectedLink = nil

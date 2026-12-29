@@ -67,8 +67,13 @@ struct LibraryWorkspace: View {
             Text("Pocket · Frame \(capture.state.frame)").font(.headline)
             Image(decorative: image, scale: 1).interpolation(.none).resizable().aspectRatio(
               contentMode: .fit)
-            if let power = capture.state.field("game.power")?.value {
-              Text("Observed lamps · " + RuleFields.lamps(UInt8(clamping: power)))
+            if let power = p.index.org.observedFlags(capture.state) {
+              if p.index.org.flagField == .flags {
+                let active = (0..<8).filter { power & (1 << $0) != 0 }.map { p.index.org.label($0) }
+                Text("Active flags · " + (active.isEmpty ? "None" : active.joined(separator: ", ")))
+              } else {
+                Text("Observed lamps · " + RuleFields.lamps(UInt8(clamping: power)))
+              }
             }
           }
         }.padding(12).frame(maxWidth: .infinity, alignment: .leading)

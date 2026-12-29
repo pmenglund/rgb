@@ -149,10 +149,11 @@ struct TilePose: Decodable {
   static func read(_ bytes: Data) throws -> [Self] {
     let poses = try JSONDecoder().decode([Self].self, from: bytes)
     try ensureStudio(
-      (1...128).contains(poses.count) && poses.allSatisfy {
-        (1...48).contains($0.name.count) && $0.tiles.count == 4 && Set($0.tiles).count == 4
-          && $0.tiles.allSatisfy { (0..<72).contains($0) }
-      }, "Each pose needs a name and four distinct tiles from 0 to 71.")
+      (1...128).contains(poses.count)
+        && poses.allSatisfy {
+          (1...48).contains($0.name.count) && $0.tiles.count == 4 && Set($0.tiles).count == 4
+            && $0.tiles.allSatisfy { (0..<72).contains($0) }
+        }, "Each pose needs a name and four distinct tiles from 0 to 71.")
     return poses
   }
 
@@ -362,8 +363,12 @@ extension Project {
       for (frame, pixels) in edits.sorted(by: { $0.key < $1.key }) {
         bytes = try Author.run(bytes, "art", ["room": room, "frame": frame, "points": pixels]).0
       }
-      var patch = try change("Paint \(pose.name)", [worldFile: bytes])
+      let shared = poses.filter { other in other.tiles.contains { edits[$0] != nil } }
+      var patch = try change(
+        "Paint \(pose.name)", [worldFile: bytes],
+        details: "Affects " + shared.map(\.name).joined(separator: ", "))
       patch.art = n
+      if linked { patch.scope = ProposalScope(selection: nav.selected, locked: false, tile: n) }
       return patch
     }
     if var actor = metasprite {
