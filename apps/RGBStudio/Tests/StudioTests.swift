@@ -147,6 +147,49 @@ final class StudioTests: XCTestCase {
     for id in rows { XCTAssertEqual(try preview(reopened, id).colors, changed) }
   }
 
+  @MainActor func testPlayerRoomSprite() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer {
+      try? FileManager.default.removeItem(at: root)
+      UserDefaults.standard.removeObject(forKey: LibraryNavigation.key(root))
+    }
+    let plain = try objectFixture(root)
+    let player = try XCTUnwrap(plain.world?.definitions?.first { $0.kind == "player" })
+    let single = try XCTUnwrap(RoomSprite(plain, player))
+    XCTAssertEqual(single.image.colors, try plain.pixels(32))
+    XCTAssertEqual(single.frame(9, 10, 8), CGRect(x: 72, y: 80, width: 8, height: 8))
+
+    let file = root.appendingPathComponent(worldFile)
+    var doc = try XCTUnwrap(
+      JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+    var art = try XCTUnwrap(doc["art"] as? [String])
+    for i in 0...3 { art[32 + i] = String(repeating: String(i), count: 64) }
+    doc["art"] = art
+    try JSONSerialization.data(withJSONObject: doc).write(to: file)
+    let poses = #"[{"name":"Run","tiles":[32,33,44,45]},{"name":"Stand","tiles":[32,33,34,35]}]"#
+    try Data(poses.utf8).write(to: root.appendingPathComponent(posesFile))
+    let p = try Project(root: root)
+    p.choose("room:0")
+    let preview = try XCTUnwrap(RoomSprite(p, player))
+    XCTAssertTrue(preview.image.transparent)
+    XCTAssertEqual(preview.image.columns, 16)
+    XCTAssertEqual(preview.image.colors, try p.pixels(73))
+    XCTAssertEqual([0, 15, 240, 255].map { preview.image.colors[$0] }, [0, 1, 2, 3])
+    XCTAssertEqual(preview.frame(9, 10, 8), CGRect(x: 68, y: 73, width: 16, height: 16))
+    XCTAssertEqual(preview.frame(9, 10, 20), CGRect(x: 170, y: 182.5, width: 40, height: 40))
+    XCTAssertFalse(preview.hit(CGPoint(x: 69, y: 74), spawn: [9, 10], unit: 8))
+    XCTAssertTrue(preview.hit(CGPoint(x: 82, y: 74), spawn: [9, 10], unit: 8))
+    XCTAssertFalse(preview.hit(CGPoint(x: 84, y: 74), spawn: [9, 10], unit: 8))
+    p.startPlacement(player.id)
+    p.activateCell(186)
+    try p.apply(XCTUnwrap(p.pending))
+    XCTAssertEqual(p.level?.spawn, [6, 9])
+    XCTAssertEqual(p.cellDescription(186), "Player start")
+    XCTAssertEqual(p.cellDescription(185), "Floor")
+    p.undo()
+    XCTAssertEqual(p.level?.spawn, [2, 9])
+  }
+
   @MainActor func testOpenIsDataOnly() throws {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(

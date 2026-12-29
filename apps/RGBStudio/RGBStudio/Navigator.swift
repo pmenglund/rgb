@@ -384,13 +384,7 @@ struct LibraryNavigator: View {
     if let picture = p.index.pictures[e.id] {
       return SpriteImage(colors: picture.shades, columns: picture.width)
     }
-    guard let index = e.artIndex, let art = p.world?.art else { return nil }
-    if let pose = p.pose(index) {
-      guard let colors = try? pose.pixels(in: art) else { return nil }
-      return SpriteImage(colors: colors, columns: 16)
-    }
-    guard art.indices.contains(index) else { return nil }
-    return SpriteImage(colors: art[index].compactMap(\.wholeNumberValue))
+    return e.artIndex.flatMap { p.tileImage($0) }
   }
 
   @ViewBuilder func row(_ e: LibraryEntry, _ depth: Int) -> some View {

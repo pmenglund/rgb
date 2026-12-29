@@ -1,0 +1,59 @@
+{
+  "task": "POSE02",
+  "run": "20261229T035211Z-studio",
+  "agent": "Codex",
+  "branch": "task/POSE02-player-placement",
+  "baseline": "77765c780c5b2368231f2dd8ac72b3518bd64bb9",
+  "environment": {
+    "macOS": "27.3.1 arm64",
+    "xcode": "27.3",
+    "swift": "6.4.4",
+    "rustc": "1.100.1"
+  },
+  "started": "2026-12-29T03:52:11+00:00",
+  "ended": "2026-12-29T04:00:49+00:00",
+  "wallSeconds": 518,
+  "activeSeconds": null,
+  "tokens": null,
+  "queueSeconds": null,
+  "tests": {
+    "result": "Passed",
+    "passedTests": 33,
+    "failedTests": 0,
+    "skippedTests": 1,
+    "runtimeWarnings": 1
+  },
+  "strictSwiftLint": "pass",
+  "releaseExecutable": "verified",
+  "installedSHA256": "961ca24ad0e4b78964a2a02b1ec77dc0be0ec590fbeae23958a1a10ea37f7e92",
+  "priorSHA256": "d69b5d77cacf2efdf72adac5dec40e207bac8a77c093efe7a1741a4a0dbbaa76",
+  "checkedAppFiles": 39,
+  "pairedChecksums": "pass",
+  "gameReferenceSHA256": {
+    "src/video.rs": "0be9c6001e11301ec57f02cf6fae1a96e1a3e58753863d015040cbaf9ba9d67d",
+    "src/game.rs": "c97fd7cfd47566b4f2b979c04926d1d75dacacad91b8ba83ba0498f26652a88f",
+    "assets/studio.json": "95eaffb89e4405a4e1a198638fe285a42ed1121e224023fdf561861346511580",
+    "assets/poses.json": "b4c3056f2c09d01b9334fa6f8ccffbe48c5d62c904e20bfefa2fa248438ee597"
+  },
+  "studio16CaptureRun": {
+    "result": "Passed",
+    "passedTests": 4,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "runtimeWarnings": 0
+  },
+  "studio16CaptureSHA256": {
+    "after-ghost.png": "398f284916d22656548e95ea2e27bf821fd04fb43d487d4afef890a5fe3ddb1a",
+    "after-hidden.png": "444377a26f827af582f2126a9a763b31fd650b119553baddc5a0e1bd7f8597ec",
+    "after-room.png": "fd6e30bc21eee9723de8d7b4bf4b2b73a929b8c66e634c24d90245f9c5d40285",
+    "after-world.png": "2e410cbeb2f0ebf9aeee665a639a746e1d2693dee6c65d0c86b90bfbf8f82aa1",
+    "before-ghost.png": "44319d890756baa39d8ec62afcdc939324a9ec389aebc8c51a438ac28ce3a004",
+    "before-hidden.png": "444377a26f827af582f2126a9a763b31fd650b119553baddc5a0e1bd7f8597ec",
+    "before-room.png": "0cb5aa74fedad427b79e40bf9dd3b5bcf51f99a2379d8c4f4c63f62b07bf38fe",
+    "before-world.png": "d8a10a4759399732c85a0586bc2fa531e046a7766172643b582fe8d81ccd9c7d"
+  },
+  "independentIntegrationReview": null,
+  "hostedCI": null,
+  "merged": false,
+  "published": false
+}

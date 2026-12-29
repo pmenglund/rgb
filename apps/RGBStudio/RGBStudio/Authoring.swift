@@ -193,6 +193,16 @@ extension Project {
     return poses[n - 72]
   }
 
+  func tileImage(_ index: Int, transparent: Bool = false) -> SpriteImage? {
+    guard let art = world?.art else { return nil }
+    if let pose = pose(index) {
+      guard let colors = try? pose.pixels(in: art) else { return nil }
+      return SpriteImage(colors: colors, columns: 16, transparent: transparent)
+    }
+    guard art.indices.contains(index) else { return nil }
+    return SpriteImage(colors: art[index].compactMap(\.wholeNumberValue), transparent: transparent)
+  }
+
   func artLabel(_ n: Int) -> String {
     if let picture { return picture.name }
     if let pose = pose(n) { return pose.name }

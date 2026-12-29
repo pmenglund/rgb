@@ -100,8 +100,42 @@ extension Project {
     }
   }
 }
+
+/// The spawn is a tile coordinate. A full pose extends above and around that tile.
+struct RoomSprite {
+  let image: SpriteImage
+
+  @MainActor init?(_ project: Project, _ definition: ObjectDefinition?) {
+    guard let definition,
+      let art = project.index.entries["object:" + definition.id]?.artIndex,
+      let sprite = project.tileImage(
+        art, transparent: definition.kind == "player" || definition.kind == "enemy")
+    else { return nil }
+    image = sprite
+  }
+
+  func frame(_ x: Int, _ y: Int, _ unit: CGFloat) -> CGRect {
+    let cell = CGRect(x: CGFloat(x) * unit, y: CGFloat(y) * unit, width: unit, height: unit)
+    guard image.columns == 16 else { return cell }
+    // The character's anchor at pixel (8, 11) sits at the center of the spawn tile.
+    let pixel = unit / 8
+    return CGRect(
+      x: cell.midX - 8 * pixel, y: cell.midY - 11 * pixel, width: 16 * pixel, height: 16 * pixel)
+  }
+
+  func hit(_ point: CGPoint, spawn: [Int], unit: CGFloat) -> Bool {
+    let rect = frame(spawn[0], spawn[1], unit)
+    guard rect.contains(point) else { return false }
+    let x = Int((point.x - rect.minX) * 8 / unit)
+    let y = Int((point.y - rect.minY) * 8 / unit)
+    let i = y * image.columns + x
+    return image.colors.indices.contains(i) && image.colors[i] != 0
+  }
+}
+
 struct RoomImage: View {
   let w: World, r: Level, bounds: RoomSize
+  let player: RoomSprite?
   var active: String? = nil, selected: String? = nil
   var collision = false, patrol = false, starts = true, grid = false
   var body: some View {
@@ -145,11 +179,17 @@ struct RoomImage: View {
             Path(box(a.x, a.y)), with: .color(a.id == selected ? .pink : .cyan), lineWidth: 3)
         }
       }
-      if starts, let pos = r.spawn {
-        draw(32, pos[0], pos[1], true)
-        ctx.stroke(Path(ellipseIn: box(pos[0], pos[1])), with: .color(.blue), lineWidth: 2)
+    }.overlay(alignment: .topLeading) {
+      if starts, let pos = r.spawn, let player {
+        GeometryReader { g in
+          let u = g.size.width / CGFloat(bounds.width)
+          let rect = player.frame(pos[0], pos[1], u)
+          player.image.frame(width: rect.width, height: rect.height)
+            .overlay { RoundedRectangle(cornerRadius: u / 2).stroke(.blue, lineWidth: 2) }
+            .offset(x: rect.minX, y: rect.minY)
+        }
       }
-    }
+    }.clipped()
   }
 }
 
@@ -160,7 +200,9 @@ struct LinkedRoom: View {
   var body: some View {
     if let w = p.world, let r = p.level {
       let bounds = p.roomSize(r)
+      let player = RoomSprite(p, w.definitions?.first { $0.kind == "player" })
       let placing = p.nav.tool == .place ? w.definitions?.first { $0.id == p.nav.placement } : nil
+      let preview = placing?.kind == "player" ? player : RoomSprite(p, placing)
       let issue = placing.flatMap { p.placementIssue(p.cell, $0) }
       let detail =
         p.cellDescription(p.cell)
@@ -207,37 +249,34 @@ struct LinkedRoom: View {
             min(g.size.width / CGFloat(bounds.width), g.size.height / CGFloat(bounds.height))
               * p.zoom)
           ScrollView([.horizontal, .vertical]) {
+            let x = p.cell % bounds.stride
+            let y = p.cell / bounds.stride
+            let onStart = p.nav.tool == .select && p.nav.starts && r.spawn == [x, y]
+            let cursor =
+              (onStart ? player : preview)?.frame(x, y, u)
+              ?? CGRect(x: CGFloat(x) * u, y: CGFloat(y) * u, width: u, height: u)
             ZStack(alignment: .topLeading) {
               RoomImage(
-                w: w, r: r, bounds: bounds, active: p.definition?.id, selected: p.selectedUse?.id,
+                w: w, r: r, bounds: bounds, player: player, active: p.definition?.id,
+                selected: p.selectedUse?.id,
                 collision: p.collisionVisible, patrol: p.nav.patrols, starts: p.nav.starts,
                 grid: true)
-              if p.nav.tool == .place,
-                let d = w.definitions?.first(where: { $0.id == p.nav.placement }),
-                let s = w.sprites?.first(where: { $0.id == d.sprite })
-              {
-                SpriteImage(
-                  colors: w.art[s.tile].compactMap(\.wholeNumberValue),
-                  transparent: s.role != "tiles"
-                ).frame(width: u, height: u).opacity(0.75)
-                  .offset(
-                    x: CGFloat(p.cell % bounds.stride) * u, y: CGFloat(p.cell / bounds.stride) * u)
+              if let preview {
+                preview.image.frame(width: cursor.width, height: cursor.height).opacity(0.75)
+                  .offset(x: cursor.minX, y: cursor.minY)
               }
-              let patrol =
-                p.nav.tool == .place
-                && w.definitions?.first(where: { $0.id == p.nav.placement })?.kind == "enemy"
               Rectangle().stroke(
                 p.nav.tool == .erase || issue != nil ? .red : .orange, lineWidth: 2
               ).frame(
-                width: patrol ? u * 3 : u, height: u
+                width: placing?.kind == "enemy" ? u * 3 : cursor.width, height: cursor.height
               )
-              .offset(
-                x: CGFloat(p.cell % bounds.stride) * u, y: CGFloat(p.cell / bounds.stride) * u)
+              .offset(x: cursor.minX, y: cursor.minY)
               ForEach(Array(path), id: \.self) { i in
                 Color.orange.opacity(0.45).frame(width: u, height: u).offset(
                   x: CGFloat(i % bounds.stride) * u, y: CGFloat(i / bounds.stride) * u)
               }
             }.frame(width: u * CGFloat(bounds.width), height: u * CGFloat(bounds.height))
+              .clipped()
               .contentShape(Rectangle())
               .onContinuousHover { phase in
                 if case .active(let pt) = phase, p.nav.tool != .select, let i = pos(pt, u) {
@@ -252,6 +291,10 @@ struct LinkedRoom: View {
                   if p.nav.tool == .paint {
                     if !path.isEmpty { p.stroke(path.sorted().map { [$0, p.nav.brush] }) }
                     path = []
+                  } else if p.nav.tool == .select, p.nav.starts, let spawn = r.spawn,
+                    player?.hit(v.location, spawn: spawn, unit: u) == true
+                  {
+                    p.activateCell(spawn[1] * r.columns + spawn[0])
                   } else if let i = pos(v.location, u) {
                     p.activateCell(i)
                   }
@@ -361,7 +404,9 @@ struct WorldCanvas: View {
     let caption = (i == 0 ? "★ " : "") + (r.name ?? "") + " · " + String(count) + "/8"
     let bounds = p.roomSize(r)
     let content = RoomImage(
-      w: w, r: r, bounds: bounds, active: p.definition?.id, selected: p.selectedUse?.id,
+      w: w, r: r, bounds: bounds,
+      player: RoomSprite(p, w.definitions?.first { $0.kind == "player" }),
+      active: p.definition?.id, selected: p.selectedUse?.id,
       collision: p.collisionVisible, patrol: false, starts: p.nav.starts
     )
     .frame(width: CGFloat(bounds.width * 10) * p.zoom, height: CGFloat(bounds.height * 10) * p.zoom)
