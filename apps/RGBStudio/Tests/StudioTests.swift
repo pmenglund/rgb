@@ -3010,3 +3010,19 @@ extension StudioTests {
     }
   }
 }
+
+extension StudioTests {
+  @MainActor func testSynchronousHelperDoesNotReenterLayout() throws {
+    // The authoring helper may resolve a world during a SwiftUI body update.
+    // Force a gap between EOF and process exit to exercise the final wait.
+    let observer = CFRunLoopObserverCreateWithHandler(
+      nil, CFRunLoopActivity.entry.rawValue, false, 0
+    ) { _, _ in XCTFail("Synchronous helper started a nested main run loop") }
+    let loop = CFRunLoopGetMain()
+    CFRunLoopAddObserver(loop, observer, .defaultMode)
+    defer { CFRunLoopRemoveObserver(loop, observer, .defaultMode) }
+    let output = try Run.execute(
+      URL(fileURLWithPath: "/bin/sh"), ["-c", "printf done; exec 1>&-; sleep 0.1"], timeout: 3)
+    XCTAssertEqual(output, Data("done".utf8))
+  }
+}
