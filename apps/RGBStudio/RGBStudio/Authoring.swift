@@ -165,10 +165,25 @@ struct TilePose: Decodable {
     return poses
   }
 
-  func address(_ pixel: Int) -> (Int, Int) {
+  private func location(_ pixel: Int) -> (Int, Int) {
     let x = pixel % 16
     let y = pixel / 16
-    return (tiles[y / 8 * 2 + x / 8], y % 8 * 8 + x % 8)
+    return (y / 8 * 2 + x / 8, y % 8 * 8 + x % 8)
+  }
+
+  func address(_ pixel: Int) -> (Int, Int) {
+    let (quadrant, offset) = location(pixel)
+    return (tiles[quadrant], offset)
+  }
+
+  func pixels(in art: [String]) throws -> [Int] {
+    try ensureStudio(art.count == 72)
+    let parts = tiles.map { art[$0].compactMap(\.wholeNumberValue) }
+    try ensureStudio(parts.allSatisfy { $0.count == 64 })
+    return (0..<256).map { pixel in
+      let (quadrant, offset) = location(pixel)
+      return parts[quadrant][offset]
+    }
   }
 }
 
@@ -262,14 +277,7 @@ extension Project {
     }
     if let bytes = data[worldFile] {
       let world = try World.read(bytes)
-      if let pose = pose(tile) {
-        let art = world.art.map { $0.compactMap(\.wholeNumberValue) }
-        try ensureStudio(art.count == 72 && art.allSatisfy { $0.count == 64 })
-        return (0..<256).map { pixel in
-          let (frame, offset) = pose.address(pixel)
-          return art[frame][offset]
-        }
-      }
+      if let pose = pose(tile) { return try pose.pixels(in: world.art) }
       try ensureStudio(world.art.indices.contains(tile))
       return world.art[tile].compactMap(\.wholeNumberValue)
     }

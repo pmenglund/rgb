@@ -380,6 +380,19 @@ struct LibraryNavigator: View {
       }
     }
   }
+  func thumbnail(_ e: LibraryEntry) -> SpriteImage? {
+    if let picture = p.index.pictures[e.id] {
+      return SpriteImage(colors: picture.shades, columns: picture.width)
+    }
+    guard let index = e.artIndex, let art = p.world?.art else { return nil }
+    if let pose = p.pose(index) {
+      guard let colors = try? pose.pixels(in: art) else { return nil }
+      return SpriteImage(colors: colors, columns: 16)
+    }
+    guard art.indices.contains(index) else { return nil }
+    return SpriteImage(colors: art[index].compactMap(\.wholeNumberValue))
+  }
+
   @ViewBuilder func row(_ e: LibraryEntry, _ depth: Int) -> some View {
     let opened = p.nav.expanded.contains(e.id)
     let branch = p.nav.search.isEmpty && (e.folder || p.index.children[e.id] != nil)
@@ -395,10 +408,9 @@ struct LibraryNavigator: View {
       } else {
         Color.clear.frame(width: 12, height: 1)
       }
-      if let picture = p.index.pictures[e.id] {
-        SpriteImage(colors: picture.shades, columns: picture.width).frame(width: 18, height: 18)
-      } else if let tile = e.tile, let art = p.world?.art, tile < art.count {
-        SpriteImage(colors: art[tile].compactMap(\.wholeNumberValue)).frame(width: 18, height: 18)
+      if let image = thumbnail(e) {
+        // Keep a 16-pixel pose on whole points inside the existing 18-point slot.
+        image.padding(image.columns == 16 ? 1 : 0).frame(width: 18, height: 18)
       } else {
         Image(systemName: e.icon).foregroundStyle(.secondary).frame(width: 18)
       }

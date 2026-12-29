@@ -1,0 +1,60 @@
+{
+  "task": "THUMB01",
+  "run": "20261229T034151Z",
+  "agent": "Codex",
+  "baseline": "705819af697db07cec8177159c13bbe109312a49",
+  "branch": "task/THUMB01-sidebar-poses",
+  "start": "2026-12-29T03:41:51+00:00",
+  "end": "2026-12-29T03:51:52+00:00",
+  "wallSeconds": 601,
+  "activeSeconds": null,
+  "queueSeconds": null,
+  "tokens": null,
+  "environment": {
+    "macOS": "27.3.1 arm64",
+    "swift": "6.4.4",
+    "xcode": "27.3",
+    "rust": "1.100.1"
+  },
+  "regressionBefore": {
+    "result": "Failed",
+    "passedTests": 0,
+    "skippedTests": 0,
+    "failedTests": 1,
+    "runtimeWarnings": 0
+  },
+  "previewAndRegressionAfter": {
+    "result": "Passed",
+    "passedTests": 2,
+    "skippedTests": 0,
+    "failedTests": 0,
+    "runtimeWarnings": 2
+  },
+  "previewSha256": "131deac9b400c08f2a137270c86ac8172f0dc5ae80394e4079c5769bc6d4b342",
+  "comparedPixelsPerPreview": 256,
+  "studioTests": {
+    "result": "Passed",
+    "passedTests": 32,
+    "skippedTests": 1,
+    "failedTests": 0,
+    "runtimeWarnings": 1
+  },
+  "skipped": "testIsolatedRepair requires private door builds and offline Linux preview image",
+  "strictSwiftLint": "pass",
+  "releaseBuild": "pass",
+  "pairedChecksums": "pass",
+  "verifiedBundleFiles": 39,
+  "installedChanges": {
+    "RGBPocket.app/Contents/Resources/peer.sha256": {
+      "before": "73ce0685f5f3f0a72ac78433130f38f4d29c58208c204fa24624d311606133e2",
+      "after": "d40c2861b7fe6fe697188747320bf578b62c55f455f003d3cb02f98e5978247b"
+    },
+    "RGBStudio.app/Contents/MacOS/RGBStudio": {
+      "before": "3b219e2076e09ae9ba1d38a914c5b68988fefb198850ebd7668b4a0e1fa8d90c",
+      "after": "d69b5d77cacf2efdf72adac5dec40e207bac8a77c093efe7a1741a4a0dbbaa76"
+    }
+  },
+  "hostedCI": null,
+  "merged": false,
+  "published": false
+}

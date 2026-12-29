@@ -82,15 +82,34 @@ final class StudioTests: XCTestCase {
   @MainActor func testLinkedTilePoses() throws {
     let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: root) }
-    _ = try objectFixture(root)
+    func preview(_ p: Project, _ id: String) throws -> SpriteImage {
+      let entry = try XCTUnwrap(p.index.entries[id])
+      return try XCTUnwrap(LibraryNavigator(p: p).thumbnail(entry))
+    }
+    let plain = try objectFixture(root)
+    // Four animation frames alone do not imply a 2 × 2 pose.
+    XCTAssertEqual(plain.index.entries["sprite:walk"]?.hint, "4 fr")
+    XCTAssertEqual(try preview(plain, "sprite:walk").columns, 8)
+    XCTAssertEqual(try preview(plain, "object:player").colors, try plain.pixels(32))
+    let file = root.appendingPathComponent(posesFile)
+    try Data(#"[{"name":"Run","tiles":[32,33,44,45]}]"#.utf8).write(to: file)
+    let partial = try Project(root: root)
+    XCTAssertEqual(try preview(partial, "sprite:walk").colors, try partial.pixels(32))
     let poses = #"[{"name":"Stand","tiles":[32,33,34,35]},{"name":"Run","tiles":[32,33,44,45]}]"#
-    try Data(poses.utf8).write(to: root.appendingPathComponent(posesFile))
+    try Data(poses.utf8).write(to: file)
     let p = try Project(root: root)
     XCTAssertTrue(p.linked)
     p.choose("sprite:walk")
     XCTAssertEqual(p.tile, 72)
     let original = try p.pixels(p.tile)
     XCTAssertEqual(original.count, 256)
+    XCTAssertEqual(p.selection?.hint, "16 × 16")
+    let rows = ["sprite:walk", "object:player"]
+    for id in rows {
+      let image = try preview(p, id)
+      XCTAssertEqual(image.columns, 16)
+      XCTAssertEqual(image.colors, original)
+    }
     let points = [119, 120, 135, 136].map { [$0, (original[$0] + 1) % 4] }
     let edit = try p.artChange(tile: 72, points: points)
     XCTAssertTrue(edit.description.contains("Run"))
@@ -103,11 +122,13 @@ final class StudioTests: XCTestCase {
     }
     XCTAssertEqual(try p.pixels(73)[119], points[0][1])
     let changed = try p.pixels(72)
+    for id in rows { XCTAssertEqual(try preview(p, id).colors, changed) }
     let image = try XCTUnwrap(NSBitmapImageRep(data: p.exportFrame()))
     XCTAssertEqual(image.pixelsWide, 16)
     XCTAssertEqual(image.pixelsHigh, 16)
     p.undo()
     XCTAssertEqual(try p.pixels(72), original)
+    for id in rows { XCTAssertEqual(try preview(p, id).colors, original) }
     XCTAssertFalse(p.dirty)
     p.undo(true)
     try p.save()
@@ -118,6 +139,12 @@ final class StudioTests: XCTestCase {
     reopened.choose("sprite:cell")
     XCTAssertEqual(reopened.tile, 12)
     XCTAssertEqual(reopened.artWidth, 8)
+    XCTAssertEqual(try preview(reopened, "sprite:cell").colors, try reopened.pixels(12))
+    try reopened.newPicture("Banner", 24, 16, "")
+    let picture = try preview(reopened, reopened.nav.selected)
+    XCTAssertEqual(picture.columns, 24)
+    XCTAssertEqual(picture.colors.count, 384)
+    for id in rows { XCTAssertEqual(try preview(reopened, id).colors, changed) }
   }
 
   @MainActor func testOpenIsDataOnly() throws {

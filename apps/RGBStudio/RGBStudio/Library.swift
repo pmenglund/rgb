@@ -170,7 +170,7 @@ struct LibraryNavigation {
 struct LibraryEntry: Identifiable {
   let id, group, name, icon: String
   var parent = "", source = "", hint = "", terms = ""
-  var tile: Int?
+  var artIndex: Int?
   var count = 0
   var kind: String { String(id.prefix(while: { $0 != ":" })) }
   var key: String { String(id.dropFirst(kind.count + 1)) }
@@ -221,6 +221,12 @@ struct LibraryIndex {
           parent: f.parent.isEmpty ? "" : "folder:" + f.parent))
     }
     let defs = Dictionary(uniqueKeysWithValues: (w.definitions ?? []).map { ($0.id, $0) })
+    // A pose must match all four tiles in order. Other sprites preview their first frame.
+    let artBySprite = Dictionary(
+      uniqueKeysWithValues: (w.sprites ?? []).map { sprite in
+        let pose = p.poses.firstIndex { $0.tiles.elementsEqual(sprite.tiles) }
+        return (sprite.id, pose.map { 72 + $0 } ?? sprite.tile)
+      })
     for (i, r) in w.rooms.enumerated() {
       let name = r.name ?? "Room"
       if let id = r.id, let size = org.roomSizes?[String(id)] {
@@ -245,7 +251,7 @@ struct LibraryIndex {
         add(
           .init(
             id: "instance:" + id, group: "Rooms", name: label, icon: "mappin", parent: roomKey,
-            terms: "Instance " + d.kind, tile: a.kind == "enemy" ? 36 : a.tile))
+            terms: "Instance " + d.kind, artIndex: artBySprite[d.sprite]))
       }
     }
     for d in w.definitions ?? [] {
@@ -254,7 +260,7 @@ struct LibraryIndex {
         .init(
           id: "object:" + d.id, group: "Objects", name: d.name, icon: "cube",
           hint: n == 1 ? "1 use" : "\(n) uses",
-          terms: "Object " + d.kind, tile: w.sprites?.first { $0.id == d.sprite }?.tile))
+          terms: "Object " + d.kind, artIndex: artBySprite[d.sprite]))
     }
     if let data = p.files[spriteSource], let book = try? SpriteBook.read(data) {
       for item in book.sprites {
@@ -270,11 +276,13 @@ struct LibraryIndex {
     }
     for s in w.sprites ?? [] {
       let name = w.sheets?.first { $0.id == s.sheet }?.name ?? ""
+      let art = artBySprite[s.id]
+      let hint = art.flatMap(p.pose) == nil ? "\(s.cells.count) fr" : "16 × 16"
       add(
         .init(
           id: "sprite:" + s.id, group: "Sprites", name: s.name, icon: "photo",
-          parent: "sheet:" + s.sheet, source: name, hint: "\(s.cells.count) fr", terms: s.role,
-          tile: s.tile))
+          parent: "sheet:" + s.sheet, source: name, hint: hint, terms: s.role,
+          artIndex: art))
     }
     for path in p.rust {
       let lines = p.text(path).components(separatedBy: "\n")
@@ -594,15 +602,7 @@ extension Project {
       tile = 0
     case "sheet", "sprite":
       section = .art
-      // A sheet cell still opens its individual tile. Selecting the whole sprite
-      // opens a matching pose when all four quadrants are authored together.
-      if e.kind == "sprite", let sprite = world?.sprites?.first(where: { $0.id == e.key }),
-        let i = poses.firstIndex(where: { $0.tiles == Array(sprite.tiles) })
-      {
-        tile = 72 + i
-      } else {
-        tile = e.tile ?? 0
-      }
+      tile = e.artIndex ?? 0
     case "file":
       source = e.key
       selectedLink = nil
