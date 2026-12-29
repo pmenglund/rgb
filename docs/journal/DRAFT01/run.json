@@ -1,0 +1,26 @@
+{
+  "task": "DRAFT01",
+  "run": "studio-recovery-20261229T063703Z",
+  "agent": "Codex",
+  "phase": "local verification",
+  "start": "2026-12-29T06:37:03+00:00",
+  "end": "2026-12-29T06:46:55+00:00",
+  "wall_seconds": 592,
+  "active_seconds": null,
+  "tokens": null,
+  "baseline": "c663c784a770bb22c3c9b4738a9dbdf646fe7f97",
+  "result_commit": null,
+  "host": "macOS arm64, Swift 6.4.4, rustc 1.100.1",
+  "verification": [
+    "xcodebuild -project apps/RGBStudio/RGBStudio.xcodeproj -scheme RGBStudio -destination platform=macOS,arch=arm64 CODE_SIGNING_ALLOWED=NO test",
+    "xcrun swift-format lint --strict",
+    "plutil -lint apps/RGBStudio/RGBStudio.xcodeproj/project.pbxproj",
+    "git diff --check",
+    "Disposable Objects UI smoke, SIGKILL, compare, restore, verify no write, save, verify cleanup"
+  ],
+  "passed": 53,
+  "skipped": 1,
+  "failed": 0,
+  "independent_review": "Owner approved exception",
+  "publication": "No game files or private recovery data included."
+}
