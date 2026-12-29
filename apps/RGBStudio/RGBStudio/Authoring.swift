@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
+import ImageIO
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct Level: Decodable {
   struct Actor: Decodable {
@@ -17,6 +19,7 @@ struct Level: Decodable {
   let spawn: [Int]?
   let rows: [String]
   var columns: Int { rows.first?.utf8.count ?? 20 }
+  var scripted: Bool { columns == 80 && rows.count == 18 }
   var mapSize: RoomSize { RoomSize(width: columns, height: rows.count) }
   let objects: [Actor]?
 }
@@ -53,7 +56,7 @@ struct World: Decodable {
           let width = level.columns
           let height = level.rows.count
           return (world.version == 3 || (width == 20 && height == 18))
-            && (20...32).contains(width) && (18...32).contains(height)
+            && (((20...32).contains(width) && (18...32).contains(height)) || level.scripted)
             && level.rows.allSatisfy { $0.utf8.count == width && $0.count == width }
             && (level.objects ?? []).count <= 8
             && (level.objects ?? []).allSatisfy {
@@ -193,6 +196,15 @@ extension Project {
     return poses[n - 72]
   }
 
+  func sharedQuadrants(_ n: Int) -> [[String]] {
+    guard let current = pose(n) else { return [] }
+    return current.tiles.map { part in
+      poses.enumerated().compactMap { i, other in
+        i + 72 != n && other.tiles.contains(part) ? other.name : nil
+      }
+    }
+  }
+
   func tileImage(_ index: Int, transparent: Bool = false) -> SpriteImage? {
     guard let art = world?.art else { return nil }
     if let pose = pose(index) {
@@ -299,11 +311,44 @@ extension Project {
     return try Author.run(bytes, "png", ["width": player ? 8 : 64, "frame": player ? 0 : tile]).1
   }
 
-  func exportFrame() throws -> Data {
+  enum PNGFormat: String, CaseIterable {
+    case displayed = "As Displayed"
+    case grayscale = "Indexed Grayscale"
+  }
+  func exportFrame(_ format: PNGFormat = .grayscale) throws -> Data {
     let shades = try pixels(tile)
     try ensureStudio(
       shades.count == artWidth * artHeight && shades.allSatisfy { (0...3).contains($0) },
       "The frame requires \(artWidth * artHeight) pixels in shades 0 through 3.")
+    if format == .displayed {
+      let palette = picture == nil ? ink(tile) : .monochrome
+      let rgba = try palette.colors.enumerated().map { i, value -> [UInt8] in
+        guard let c = NSColor(value).usingColorSpace(.sRGB) else {
+          throw StudioError("Invalid palette color.")
+        }
+        return [
+          c.redComponent, c.greenComponent, c.blueComponent, palette.sprite && i == 0 ? 0 : 1,
+        ]
+        .map { UInt8(clamping: Int(($0 * 255).rounded())) }
+      }
+      // The palette bytes already describe sRGB. A device RGB bitmap would
+      // reinterpret them in the current display profile on wide-gamut Macs.
+      let bytes = Data(shades.flatMap { rgba[$0] })
+      let data = NSMutableData()
+      guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+        let provider = CGDataProvider(data: bytes as CFData),
+        let image = CGImage(
+          width: artWidth, height: artHeight, bitsPerComponent: 8,
+          bitsPerPixel: 32, bytesPerRow: artWidth * 4, space: space,
+          bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue), provider: provider,
+          decode: nil, shouldInterpolate: false, intent: .defaultIntent),
+        let encoder = CGImageDestinationCreateWithData(
+          data, UTType.png.identifier as CFString, 1, nil)
+      else { throw StudioError("Could not prepare a color image.") }
+      CGImageDestinationAddImage(encoder, image, nil)
+      try ensureStudio(CGImageDestinationFinalize(encoder), "Could not encode an RGBA PNG.")
+      return data as Data
+    }
     // Export the selected model frame only. Guides and selection are view state.
     return try Author.run(
       Data(shades.map(UInt8.init)), "export_frame", ["width": artWidth, "height": artHeight]
@@ -435,6 +480,17 @@ extension Project {
     if let sprite = world?.sprites?.first(where: { $0.tiles.contains(n) }) {
       details += "\nShared Art · " + usage(sprite)
     }
+    if let s = world?.sprites?.first(where: { $0.isStatic && $0.tiles.contains(n) }),
+      var bytes = files[worldFile]
+    {
+      for t in s.tiles {
+        bytes = try Author.run(bytes, "art", ["room": room, "frame": t, "points": points]).0
+      }
+      var edit = try change("Draw on " + s.name, [worldFile: bytes], details: details)
+      edit.art = n
+      edit.scope = ProposalScope(selection: nav.selected, locked: false, tile: n)
+      return edit
+    }
     var patch = try asset(
       path, relay ? "art" : "png",
       ["width": n == 2 ? 8 : 64, "frame": (!relay && n == 2) ? 0 : n, "points": points],
@@ -487,12 +543,13 @@ extension Project {
     return packet
   }
 
-  func stroke(_ points: [[Int]]) {
+  func stroke(_ points: [[Int]], erasing: Bool = false) {
     handle {
       try ensureStudio(!locked, "Unlock terrain first.")
       try apply(
         asset(
-          mapFile, "terrain", ["points": points], title: "Paint terrain",
+          mapFile, "terrain", ["points": points],
+          title: erasing ? "Erase terrain" : "Paint terrain",
           description: "\(points.count) cells"), reviewed: false)
     }
   }

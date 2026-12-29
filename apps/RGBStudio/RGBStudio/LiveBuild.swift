@@ -109,7 +109,7 @@ extension BuildInputs {
                 roomCode: code, placement: slot))
           }
         }
-        if level.mapSize.scrolls {
+        if level.mapSize.scrolls && !level.scripted {
           for i in firstTarget..<targets.count {
             targets[i].mapColumns = level.columns
             targets[i].mapRows = level.rows.count

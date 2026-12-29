@@ -1,0 +1,50 @@
+{
+  "task": "UX07",
+  "run": "studio-workflows-20261229T051922Z",
+  "phase": "reviewed candidate",
+  "agent": "Codex",
+  "start": "2026-12-29T05:19:22+00:00",
+  "end": "2026-12-29T05:40:16+00:00",
+  "wall_seconds": 1254,
+  "active_seconds": null,
+  "tokens": null,
+  "queue_seconds": null,
+  "baseline": "eab71276593ff7f44ce355649e06c41b49c50d11",
+  "editor": "f645ae18b49fc6efbf83c609db0ef6a05286db17",
+  "wide_reference": "4f3ebf789465e3eee05890f0034fc737c0a5682b",
+  "result_commit": null,
+  "host": "macOS arm64, Swift 6.4.4, rustc 1.100.1",
+  "interventions": [],
+  "commands": [
+    "RGB_STUDIO_TARGET_CLI=/Applications/RGB/Tools/bin/rgb sh tools/studio/verify.sh",
+    "cargo test -p rgb-game --locked --offline",
+    "cargo test --manifest-path tools/native/Cargo.toml --locked --offline",
+    "cargo clippy --manifest-path tools/rom/Cargo.toml --locked --offline --all-targets -- -D warnings",
+    "xcrun swift-format lint --strict",
+    "git diff --check main",
+    "xcodebuild -project apps/RGBStudio/RGBStudio.xcodeproj -scheme RGBStudio -destination platform=macOS,arch=arm64 CODE_SIGNING_ALLOWED=NO test"
+  ],
+  "results": {
+    "local_studio": 48,
+    "skipped": 1,
+    "kit": 11,
+    "focused_after_repairs": 6,
+    "starter_scenarios": 5,
+    "smoke_steps": 5,
+    "door_changed_pixels": 39,
+    "changed_outside_door": 0,
+    "transparent": 100,
+    "visible_colors": 3,
+    "independent_review": [
+      "review-qa",
+      "review-ux-specialist"
+    ],
+    "hosted": null
+  },
+  "local_sha256": {
+    "before-game.png": "44db094e23118e7c2a5a2942c24ac161f6630949100c55f3f64d63085c03ff70",
+    "after-game.png": "2726e9446eefa19dba576f0fd86b40c378b3146850e5774ab4979d49a0122d6f",
+    "export.png": "5006a0c8bbdc4ab11c212170f733c9c217cc4556401ec288fde17e365f896e07"
+  },
+  "publication": "Local independent game art and probes excluded. No device tests or release publication."
+}

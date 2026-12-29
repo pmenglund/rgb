@@ -12,12 +12,10 @@ struct LibraryWorkspace: View {
             p.nav.history.isEmpty)
           Spacer()
           Button("World", systemImage: "map") {
-            p.section = .room
-            p.nav.mode = .world
+            p.showMap(.world)
           }
           Button("Room", systemImage: "square.grid.3x3") {
-            p.section = .room
-            p.nav.mode = .room
+            p.showMap(.room)
           }
           Spacer()
           Slider(value: $p.zoom, in: 0.35...2.5).frame(width: 90).accessibilityLabel("Zoom")
@@ -56,7 +54,19 @@ struct LibraryWorkspace: View {
               Label("Pinned", systemImage: "pin")
             }
           }
-          if p.nav.mode != .editor || p.section != .room {
+          if p.section == .budget {
+            Label("Cartridge", systemImage: "memorychip").font(.headline)
+            Text(p.name).bold()
+            if let report = CartridgeReport.read(p.measurement) {
+              Text(report.context)
+            } else {
+              Text("Measure the game to see ROM size, memory use and sprite limits.")
+            }
+            if p.dirty { Text("Unsaved changes").foregroundStyle(.secondary) }
+          } else if p.nav.mode == .dialogue && p.section == .room {
+            Label("Dialogue Review", systemImage: "text.bubble").font(.headline)
+            Text("Select a conversation to edit its object.")
+          } else if p.nav.mode != .editor || p.section != .room {
             ObjectInspector(p: p)
           } else {
             Text("Object editor").font(.headline)
@@ -132,12 +142,16 @@ extension Project {
   }
   func duplicate(_ e: LibraryEntry) {
     if e.kind == "instance", let use = index.placements[e.key] {
+      if let reason = placementBlock {
+        status = reason
+        return
+      }
       nav.placement = use.actor.definition
       nav.tool = .place
       nav.mode = .room
       section = .room
       nav.copyID = use.id
-      status = "Choose an open tile for a copy with the same overrides."
+
       return
     }
     guard let name = nameDialog("Duplicate " + e.name, e.name + " copy") else { return }
@@ -278,10 +292,9 @@ struct LibraryNavigator: View {
       Spacer(minLength: 0)
       Divider()
       Button("Dialogue Review", systemImage: "text.bubble") {
-        p.section = .room
-        p.nav.mode = .dialogue
+        p.choose("workspace:dialogue")
       }
-      Button("Cartridge", systemImage: "memorychip") { p.section = .budget }
+      Button("Cartridge", systemImage: "memorychip") { p.choose("workspace:budget") }
     }.buttonStyle(.plain).padding(9).background(.quaternary.opacity(0.35))
       .sheet(item: $creationRequest) { NewAsset(p: p, request: $0) }
       .sheet(item: $importer) { SheetEditor(p: p, input: $0) }
@@ -318,7 +331,9 @@ struct LibraryNavigator: View {
     case .leftArrow, .rightArrow: toggle(key, press.key == .rightArrow)
     case .escape: p.nav.search = ""
     case .space, .return:
-      if LibraryIndex.groups.contains(key) || p.index.entries[key]?.folder == true {
+      if LibraryIndex.groups.contains(key) || p.index.entries[key]?.folder == true
+        || p.index.entries[key]?.kind == "bank"
+      {
         toggle(key)
       } else {
         p.choose(key, open: press.key == .return)
@@ -364,7 +379,12 @@ struct LibraryNavigator: View {
   @ViewBuilder func creation(_ group: String, _ parent: String) -> some View {
     if group == "Sprites" || group == "Rooms" {
       let room = group == "Rooms"
-      Button(room ? "New Room…" : "New Sprite…") {
+      if !room {
+        Button("New Game Sprite…") {
+          creationRequest = CreationRequest(room: false, parent: parent, gameSprite: true)
+        }
+      }
+      Button(room ? "New Room…" : "New Drawing…") {
         creationRequest = CreationRequest(room: room, parent: parent)
       }
       if !room {
@@ -433,7 +453,9 @@ struct LibraryNavigator: View {
       .contentShape(Rectangle()).focusable(renaming != e.id).focused($focus, equals: e.id)
       .accessibilityElement(children: .combine).accessibilityLabel(e.name + " " + e.hint)
       .onKeyPress { key in
-        if key.key == .delete && !["flag", "file", "handler"].contains(e.kind) {
+        if key.key == .delete
+          && !["flag", "file", "handler", "pose", "frame", "bank"].contains(e.kind)
+        {
           p.modifyEntry(e, name: nil)
           return .handled
         }
@@ -444,7 +466,7 @@ struct LibraryNavigator: View {
           return .handled
         }
         if key.modifiers.contains(.command), key.key == .return,
-          !["handler", "file", "instance"].contains(e.kind)
+          !["handler", "file", "instance", "pose", "frame", "bank"].contains(e.kind)
         {
           name = e.name
           renaming = e.id
@@ -452,10 +474,18 @@ struct LibraryNavigator: View {
         }
         return navigate(e.id, key)
       }
-      .accessibilityAction { if e.folder { toggle(e.id) } else { p.choose(e.id, open: true) } }
-      .onTapGesture(count: 2) { if e.folder { toggle(e.id) } else { p.choose(e.id, open: true) } }
+      .accessibilityAction {
+        if e.folder || e.kind == "bank" { toggle(e.id) } else { p.choose(e.id, open: true) }
+      }
+      .onTapGesture(count: 2) {
+        if e.folder || e.kind == "bank" { toggle(e.id) } else { p.choose(e.id, open: true) }
+      }
       .onTapGesture {
         focus = e.id
+        if e.kind == "bank" {
+          toggle(e.id)
+          return
+        }
         if NSEvent.modifierFlags.contains(.command), p.selection?.group == e.group {
           if p.nav.peers.contains(e.id) {
             p.nav.peers.remove(e.id)
@@ -483,7 +513,7 @@ struct LibraryNavigator: View {
         Button(e.kind == "sprite" ? "Return to Sheet" : "Return to File") { move(e, nil) }
       }
     }
-    if !["handler", "file", "instance"].contains(e.kind) {
+    if !["handler", "file", "instance", "pose", "frame", "bank"].contains(e.kind) {
       Button("Rename") {
         name = e.name
         renaming = e.id
@@ -497,7 +527,7 @@ struct LibraryNavigator: View {
         p.reveal(e.id)
         p.status = reason
       }
-    } else if !["flag", "file", "handler"].contains(e.kind) {
+    } else if !["flag", "file", "handler", "pose", "frame", "bank"].contains(e.kind) {
       Button(e.folder ? "Remove Folder" : "Delete", role: .destructive) {
         p.modifyEntry(e, name: nil)
       }

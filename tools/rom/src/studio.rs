@@ -76,6 +76,16 @@ pub struct Assets {
 }
 
 pub fn compile(data: &[u8]) -> Result<Assets> {
+    compile_rooms(data, false)
+}
+
+/// Studio can edit the terrain of custom, scripted 80-column games.
+/// Never pass their layout to a stock cartridge renderer.
+pub fn validate_editor(data: &[u8]) -> Result<()> {
+    compile_rooms(data, true).map(|_| ())
+}
+
+fn compile_rooms(data: &[u8], editor: bool) -> Result<Assets> {
     let world: Value = serde_json::from_slice(data)?;
     let linked = world["version"] == 3;
     let world = if linked {
@@ -149,7 +159,10 @@ pub fn compile(data: &[u8]) -> Result<Assets> {
         let rows = list(r, "rows")?;
         let width = rows.first().and_then(Value::as_str).map_or(0, str::len);
         let height = rows.len();
-        if (width, height) != (20, 18)
+        let scripted =
+            editor && linked && (width, height) == (80, 18) && list(r, "objects")?.is_empty();
+        if !scripted
+            && (width, height) != (20, 18)
             && (!linked || !(20..=32).contains(&width) || !(18..=32).contains(&height))
         {
             return Err(format!(

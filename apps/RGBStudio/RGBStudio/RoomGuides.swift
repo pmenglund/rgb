@@ -40,7 +40,7 @@ struct RoomGuides {
       }
     }
     // Placement uses the compiled row stride, even for small, padded rooms.
-    guard (r.objects?.count ?? 0) < 8,
+    guard !r.scripted, (r.objects?.count ?? 0) < 8,
       world.definitions?.contains(where: { $0.kind == "enemy" }) == true
     else { return }
     var occupied = Set<Int>()

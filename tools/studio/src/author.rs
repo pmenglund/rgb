@@ -1,6 +1,6 @@
 //! Data-only operations. No paths, project executables or arbitrary patch protocol.
 // SPDX-License-Identifier: MIT
-use rgb_rom::{pretty, studio::compile, Result};
+use rgb_rom::{pretty, studio::validate_editor as compile, Result};
 use serde_json::{json, Value};
 use std::io::{self, Read};
 

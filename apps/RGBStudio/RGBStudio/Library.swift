@@ -26,6 +26,7 @@ struct NamedSprite: Codable, Identifiable {
   let id, name, sheet, role: String
   let tile: Int
   let cells: [Int]
+  var isStatic: Bool { role == "tiles" && cells.count == 2 && cells.first == cells.last }
   var tiles: Range<Int> { tile..<(tile + cells.count) }
 }
 struct Placement: Identifiable {
@@ -112,7 +113,7 @@ struct LibraryNavigation {
   var peers = Set<String>()
   var tool = Tool.select
   var mode = Mode.room
-  var history = [(String, Int?, Double, Mode)]()
+  var history = [(String, Int?, Double, Mode, Int)]()
   var search = "", closed = Set<String>(), expanded = Set<String>(), scroll = [String: String]()
   var reveal: String?
   var filteredClosed = Set<String>()
@@ -174,7 +175,7 @@ struct LibraryEntry: Identifiable {
   var count = 0
   var kind: String { String(id.prefix(while: { $0 != ":" })) }
   var key: String { String(id.dropFirst(kind.count + 1)) }
-  var movable: Bool { kind != "instance" }
+  var movable: Bool { !["instance", "frame", "bank"].contains(kind) }
   var folder: Bool { kind == "folder" }
 }
 struct LibraryIndex {
@@ -243,7 +244,7 @@ struct LibraryIndex {
       add(
         .init(
           id: roomKey, group: "Rooms", name: name, icon: i == 0 ? "house" : "square.grid.3x3",
-          hint: "\(r.objects?.count ?? 0)/8"))
+          hint: r.scripted ? "Scripted" : "\(r.objects?.count ?? 0)/8"))
       for (slot, a) in (r.objects ?? []).enumerated() {
         guard let id = a.id, let d = defs[a.definition ?? ""] else { continue }
         let label = "\(d.name) · \(a.x), \(a.y)"
@@ -293,7 +294,7 @@ struct LibraryIndex {
         add(
           .init(
             id: item.key, group: "Sprites", name: item.name, icon: "photo",
-            hint: item.dimensions, terms: "Single sprite"))
+            hint: "Drawing · " + item.dimensions, terms: "Single sprite"))
       }
     }
     for s in w.sheets ?? [] {
@@ -302,12 +303,39 @@ struct LibraryIndex {
     for s in w.sprites ?? [] {
       let name = w.sheets?.first { $0.id == s.sheet }?.name ?? ""
       let art = artBySprite[s.id]
-      let hint = art.flatMap(p.pose) == nil ? "\(s.cells.count) fr" : "16 × 16"
+      let hint =
+        s.isStatic ? "8 × 8" : art.flatMap(p.pose) == nil ? "\(s.cells.count) fr" : "16 × 16"
       add(
         .init(
           id: "sprite:" + s.id, group: "Sprites", name: s.name, icon: "photo",
-          parent: "sheet:" + s.sheet, source: name, hint: hint, terms: s.role,
+          parent: "sheet:" + s.sheet, source: name, hint: hint,
+          terms: s.role + " " + (art.flatMap(p.pose)?.name ?? ""),
           artIndex: art))
+    }
+    // Give every unlisted pose a stable navigation target. Keep the sheet row for
+    // a sprite whose four ordered tiles already represent the entire pose.
+    for (i, pose) in p.poses.enumerated() where !artBySprite.values.contains(72 + i) {
+      let related = w.sprites?.first { s in
+        s.role == "player"
+          && (pose.tiles.contains(where: s.tiles.contains)
+            || pose.name.lowercased().hasPrefix("player ")
+            || pose.name.lowercased().hasPrefix("walk "))
+      }
+      add(
+        .init(
+          id: "pose:\(i)", group: "Sprites", name: pose.name, icon: "photo",
+          parent: related.map { "sheet:" + $0.sheet } ?? "", hint: "16 × 16", terms: "Pose",
+          artIndex: 72 + i))
+    }
+    if !w.art.isEmpty {
+      add(
+        .init(id: "bank:raw", group: "Sprites", name: "Individual tiles", icon: "square.grid.2x2"))
+      for n in w.art.indices {
+        add(
+          .init(
+            id: "frame:\(n)", group: "Sprites", name: "Frame \(n)", icon: "square",
+            parent: "bank:raw", hint: "8 × 8", artIndex: n))
+      }
     }
     for path in p.rust {
       let lines = p.text(path).components(separatedBy: "\n")
@@ -529,6 +557,16 @@ extension Project {
     try ensureStudio(
       !locks || !settings.actorsLocked,
       "Unlock actors before editing placements or their shared defaults.")
+    if ["place", "start"].contains(action), let id = args["roomID"] as? Int,
+      world?.rooms.first(where: { $0.id == id })?.scripted == true
+    {
+      throw StudioError(Self.scriptedPlacement)
+    }
+    if action == "room", let id = args["copy"] as? Int,
+      world?.rooms.first(where: { $0.id == id })?.scripted == true
+    {
+      throw StudioError("The custom runtime controls this room. Create a standard room instead.")
+    }
     var input = args
     input["action"] = action
     var edits = [worldFile: try Author.run(data, "library", input).0]
@@ -584,15 +622,17 @@ extension Project {
       if let i = w.rooms.firstIndex(where: { $0.id == nav.roomID }) { room = i }
       if !w.rooms.indices.contains(room) { room = 0 }
       slot = -1
-      if selection == nil {
-        if nav.selected.hasPrefix("picture:") {
+      if selection == nil && !["workspace:budget", "workspace:dialogue"].contains(nav.selected) {
+        if section == .art {
           section = .room
+          nav.mode = .room
           selectedPixels = []
         }
         nav.selected = "room:\(w.rooms[room].id ?? room)"
       }
     }
     nav.roomID = w.rooms[room].id
+    if nav.tool == .place && placementBlock != nil { setRoomTool(.select) }
     if !roomSize(w.rooms[room]).contains(cell) { cell = 0 }
     nav.peers = nav.peers.filter { index.entries[$0] != nil }
     if let id = nav.placement, index.entries["object:" + id] == nil {
@@ -601,11 +641,23 @@ extension Project {
     }
   }
   func choose(_ id: String, open: Bool = false, remember: Bool = true) {
-    guard let e = index.entries[id] else { return }
-    if remember && nav.selected != id {
-      nav.history.append((nav.selected, nav.roomID, zoom, nav.mode))
+    let workspace = id == "workspace:budget" || id == "workspace:dialogue"
+    guard workspace || index.entries[id] != nil else { return }
+    if remember && (nav.selected != id || (id.hasPrefix("room:") && open && nav.mode != .room)) {
+      nav.history.append((nav.selected, nav.roomID, zoom, nav.mode, tile))
     }
     if nav.selected != id { selectedPixels = [] }
+    if workspace {
+      nav.selected = id
+      nav.peers = []
+      nav.mode = id == "workspace:dialogue" ? .dialogue : .room
+      section = id == "workspace:budget" ? .budget : .room
+      slot = -1
+      setRoomTool(.select)
+      return
+    }
+    guard let e = index.entries[id] else { return }
+    if !["room", "instance"].contains(e.kind) && nav.tool == .place { setRoomTool(.select) }
     if e.folder && picture != nil {
       section = .room
       nav.mode = .room
@@ -625,7 +677,7 @@ extension Project {
     case "picture":
       section = .art
       tile = 0
-    case "sheet", "sprite":
+    case "sheet", "sprite", "pose", "frame":
       section = .art
       tile = e.artIndex ?? 0
     case "file":
@@ -643,6 +695,29 @@ extension Project {
     syncSelection()
     nav.remember(root)
   }
+  func showMap(_ mode: LibraryNavigation.Mode) {
+    guard let r = level else { return }
+    choose("room:\(r.id ?? room)", open: true)
+    nav.mode = mode
+  }
+  func selectArt(_ n: Int) {
+    guard linked else {
+      tile = n
+      return
+    }
+    if let e = index.entries.values.first(where: {
+      ($0.kind == "sprite" || $0.kind == "pose") && $0.artIndex == n
+    }) {
+      reveal(e.id)
+    } else if poses.isEmpty, let s = world?.sprites?.first(where: { $0.tiles.contains(n) }) {
+      reveal("sprite:" + s.id)
+      tile = n
+    } else if index.entries["frame:\(n)"] != nil {
+      reveal("frame:\(n)")
+    } else {
+      tile = n
+    }
+  }
   func reveal(_ id: String) {
     guard let e = index.entries[id] else {
       status = "No matching entry. Check its source and rebuild."
@@ -655,16 +730,25 @@ extension Project {
       nav.expanded.insert(parent)
       parent = ancestor.parent
     }
-    choose(id)
+    if nav.selected != id { choose(id) }
     nav.reveal = id
     nav.scroll[e.group] = id
     nav.remember(root)
   }
   func back() {
-    guard let (id, r, z, mode) = nav.history.popLast() else { return }
+    while let last = nav.history.last,
+      index.entries[last.0] == nil && !last.0.hasPrefix("workspace:")
+    {
+      nav.history.removeLast()
+    }
+    guard let (id, r, z, mode, frame) = nav.history.popLast() else { return }
     nav.roomID = r
     zoom = z
     choose(id, remember: false)
+    if section == .art && picture == nil {
+      tile = frame
+      reveal(id)
+    }
     nav.mode = mode
   }
 }

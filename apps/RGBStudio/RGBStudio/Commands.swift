@@ -37,13 +37,24 @@ import SwiftUI
 }
 
 extension Project {
-  func command(_ args: [String], setup: Bool = false) {
+  func runTitle(_ title: String) -> String {
+    guard dirty else { return title }
+    return title == "Play & Inspect" ? "Save, Play & Inspect" : "Save & " + title
+  }
+
+  func prepareRun(saveFirst: Bool) throws {
+    try ensureStudio(!inspection, "Use Try on a reviewed source proposal for inspection builds.")
+    if dirty && saveFirst { try save() }
+    try verifyDisk()
+  }
+
+  func command(_ args: [String], setup: Bool = false, saveFirst: Bool = false) {
     guard !busy else { return }
     handle {
       if !setup {
         try ensureStudio(
           !inspection, "Use Try on a reviewed source proposal for inspection builds.")
-        if dirty {
+        if dirty && !saveFirst {
           let dialog = NSAlert()
           dialog.messageText = "Save before running \(args[0])?"
           dialog.addButton(withTitle: "Save and Continue")
@@ -51,7 +62,7 @@ extension Project {
           guard dialog.runModal() == .alertFirstButtonReturn else { return }
           try save()
         }
-        try verifyDisk()
+        try prepareRun(saveFirst: saveFirst)
         if !trusted {
           let dialog = NSAlert()
           dialog.messageText = "Trust this project's build scripts?"
@@ -136,7 +147,7 @@ extension Project {
             measuredRevision = submitted
             measuredInputs = receipt?.digest
             includeBudget = false
-            section = .budget
+            if linked { choose("workspace:budget") } else { section = .budget }
           }
           status =
             "\(args[0].capitalized) finished · inputs \(receipt?.digest.prefix(12) ?? "tools")"
@@ -154,7 +165,15 @@ extension Project {
   }
 }
 
-extension StudioApp {
+extension StudioApp: NSMenuDelegate {
+  func menuNeedsUpdate(_ menu: NSMenu) {
+    for (action, label) in [
+      (#selector(playGame), "Play in RGB Pocket"),
+      (#selector(inspectGame), "Play & Inspect"), (#selector(testGame), "Test"),
+    ] {
+      menu.items.first { $0.action == action }?.title = active?.runTitle(label) ?? label
+    }
+  }
   @objc func createGame() {
     if let designProgress {
       designProgress.makeKeyAndOrderFront(nil)
@@ -162,18 +181,19 @@ extension StudioApp {
     }
     attempt {
       let cli = try Tools.locate()
+      let selection = TemplateChoice()
+      let dialog = NSAlert()
+      dialog.messageText = "Choose a game template"
+      dialog.accessoryView = NSHostingView(rootView: TemplatePicker(choice: selection))
+      dialog.accessoryView?.frame = NSRect(x: 0, y: 0, width: 410, height: 178)
+      dialog.addButton(withTitle: "Choose Location…")
+      dialog.addButton(withTitle: "Cancel")
+      guard dialog.runModal() == .alertFirstButtonReturn else { return }
+      let template = selection.selected.rawValue
       let panel = NSSavePanel()
-      panel.title = "New RGB Game"
+      panel.title = "New RGB Game · " + selection.selected.title
       panel.nameFieldStringValue = "my-game"
-      let choice = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 260, height: 32))
-      choice.addItems(withTitles: GameStarter.allCases.map(\.title))
-      choice.toolTip =
-        "Choose Objects for reusable players, sentries and items, camera for a scrolling world or relay-rules for Rust interactions."
-      choice.setAccessibilityLabel("Template")
-      panel.accessoryView = choice
-      guard panel.runModal() == .OK, let url = panel.url,
-        let template = choice.titleOfSelectedItem?.lowercased()
-      else { return }
+      guard panel.runModal() == .OK, let url = panel.url else { return }
       try ensureStudio(!FileManager.default.fileExists(atPath: url.path), "Choose a new folder.")
       Task {
         do {
@@ -194,9 +214,9 @@ extension StudioApp {
     }
   }
   @objc func setupTools() { active?.command(["setup"], setup: true) }
-  @objc func testGame() { active?.command(["test"]) }
-  @objc func playGame() { active?.command(["play"]) }
-  @objc func inspectGame() { active?.command(["play", "--inspect"]) }
+  @objc func testGame() { active?.command(["test"], saveFirst: true) }
+  @objc func playGame() { active?.command(["play"], saveFirst: true) }
+  @objc func inspectGame() { active?.command(["play", "--inspect"], saveFirst: true) }
   @objc func example() {
     attempt {
       let builds = try PrivateFiles.folder("Builds")
@@ -226,6 +246,7 @@ extension StudioApp {
   }
   @objc func measure() { active?.command(["stats", "--frames", "300", "--json"]) }
   func installGameMenu(_ menu: NSMenu) {
+    menu.delegate = self
     for (title, action, key) in [
       ("Play in RGB Pocket", #selector(playGame), "r"),
       ("Play with Inspection", #selector(inspectGame), "R"),
@@ -236,5 +257,32 @@ extension StudioApp {
     ] {
       menu.addItem(withTitle: title, action: action, keyEquivalent: key).target = self
     }
+  }
+}
+
+@MainActor final class TemplateChoice: ObservableObject {
+  @Published var selected: GameStarter = .objects
+  let templates: [GameStarter] = [.objects] + GameStarter.allCases.filter { $0 != .objects }
+  var features: String {
+    selected == .objects
+      ? "Rooms · Objects · Sprites · Code · Variables\nIncludes folders and sprite sheets. Starts in monochrome. Editable colors require a game color profile."
+      : "Uses the simpler project sidebar. Choose Objects for reusable objects, folders and sprite sheets. Editable colors require a game color profile."
+  }
+}
+private struct TemplatePicker: View {
+  @ObservedObject var choice: TemplateChoice
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      Picker("Template", selection: $choice.selected) {
+        ForEach(choice.templates, id: \.self) { starter in
+          Text(starter == .objects ? "Objects · Recommended for visual editing" : starter.title)
+            .tag(starter)
+        }
+      }
+      Text(choice.selected.summary).fixedSize(horizontal: false, vertical: true)
+      Divider()
+      Text(choice.features).font(.callout).foregroundStyle(.secondary).fixedSize(
+        horizontal: false, vertical: true)
+    }.frame(width: 410, height: 178, alignment: .topLeading)
   }
 }

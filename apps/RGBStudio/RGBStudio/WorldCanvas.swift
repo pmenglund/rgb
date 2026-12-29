@@ -2,16 +2,40 @@
 import SwiftUI
 
 extension Project {
-  func startPlacement(_ id: String) {
+  static let scriptedPlacement =
+    "This wide room uses code for player starts and actors. Edit its entry logic in Code."
+  var placementBlock: String? {
+    if level?.scripted == true { return Self.scriptedPlacement }
+    return settings.actorsLocked ? "Unlock actors to place here." : nil
+  }
+  func setRoomTool(_ tool: LibraryNavigation.Tool) {
+    if tool == .place, let reason = placementBlock {
+      status = reason
+      return
+    }
+    nav.tool = tool
+    if tool != .place {
+      nav.copyID = nil
+      nav.placement = nil
+    }
+  }
+  func startPlacement(_ id: String, unlock: Bool = false) {
+    if unlock && settings.actorsLocked && level?.scripted == false {
+      updateSettings { $0.actorsLocked = false }
+    }
+    if let reason = placementBlock {
+      setRoomTool(.select)
+      status = reason
+      return
+    }
     nav.placement = id
     nav.copyID = nil
     nav.tool = .place
     nav.mode = .room
     section = .room
-    status = "Choose a tile with the pointer or arrow keys. Space places, Escape stops."
   }
   // A lightweight preview over the compiled draft. Every commit is revalidated
-  // by rgb_rom::studio::compile, including drag, keyboard, inspector and proposals.
+  // by rgb_rom::studio::validate_editor, including drag, keyboard, inspector and proposals.
   func cellDescription(_ pos: Int) -> String {
     guard let level, roomSize(level).contains(pos) else { return "Outside room" }
     let x = pos % level.columns
@@ -26,7 +50,7 @@ extension Project {
     return "17".contains(Array(level.rows[y])[x]) ? "Wall" : "Floor"
   }
   func placementIssue(_ pos: Int, _ d: ObjectDefinition) -> String? {
-    if settings.actorsLocked { return "Unlock actors to place here." }
+    if let reason = placementBlock { return reason }
     if d.kind != "player" && (level?.objects?.count ?? 0) >= 8 {
       return "All eight slots are occupied."
     }
@@ -67,11 +91,10 @@ extension Project {
               "Actor layer · \(occupant?.kind ?? "") at (\(x), \(y)) in \(level.name ?? ""). Terrain stays in place."
           )
         } else {
-          pending = try asset(
-            worldFile, "terrain", ["points": [[pos, 0]]], title: "Erase terrain",
-            description: "Terrain layer · replace (\(x), \(y)) with floor.")
+          stroke([[pos, 0]], erasing: true)
         }
       case .place:
+        if let reason = placementBlock { throw StudioError(reason) }
         guard let target, let d = world?.definitions?.first(where: { $0.id == target }) else {
           throw StudioError("Choose an object to place.")
         }
@@ -232,10 +255,13 @@ struct LinkedRoom: View {
           ) {
             ForEach(w.rooms.indices, id: \.self) { i in Text(w.rooms[i].name ?? "").tag(i) }
           }
-          Text("\(r.objects?.count ?? 0)/8 slots").monospacedDigit()
+          Text(r.scripted ? "Scripted actors" : "\(r.objects?.count ?? 0)/8 slots")
+            .monospacedDigit()
         }
-        Picker("Tool", selection: $p.nav.tool) {
-          ForEach(LibraryNavigation.Tool.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        Picker("Tool", selection: Binding(get: { p.nav.tool }, set: { p.setRoomTool($0) })) {
+          ForEach(LibraryNavigation.Tool.allCases, id: \.self) {
+            Text($0.rawValue).tag($0).disabled($0 == .place && p.placementBlock != nil)
+          }
         }.labelsHidden().pickerStyle(.segmented)
         if p.nav.tool == .place {
           Picker(
@@ -287,7 +313,8 @@ struct LinkedRoom: View {
           }
         }.font(.caption).frame(height: 16)
         if placing != nil {
-          Text(detail).font(.caption).foregroundStyle(issue == nil ? Color.primary : .orange)
+          Text(detail + " · Space places, Esc stops").font(.caption).foregroundStyle(
+            issue == nil ? Color.primary : .orange)
         }
         GeometryReader { g in
           let u = max(
@@ -341,10 +368,22 @@ struct LinkedRoom: View {
               .onChange(of: p.nav.tool) { hovered = nil }
               .gesture(
                 DragGesture(minimumDistance: 0).onChanged { v in
-                  if let i = pos(v.location, u), p.nav.tool == .paint { path.insert(i) }
+                  if let i = pos(v.location, u), p.nav.tool == .paint || p.nav.tool == .erase {
+                    path.insert(i)
+                  }
                 }.onEnded { v in
                   gridFocus = true
-                  if p.nav.tool == .paint {
+                  if p.nav.tool == .erase {
+                    defer { path = [] }
+                    if path.count == 1, let i = path.first {
+                      p.activateCell(i)
+                    } else if !path.isEmpty {
+                      // A drag removes terrain only. Removing an instance requires one explicit click.
+                      let actors = Set((r.objects ?? []).map { $0.y * r.columns + $0.x })
+                      let points = path.subtracting(actors).sorted().map { [$0, 0] }
+                      if !points.isEmpty { p.stroke(points, erasing: true) }
+                    }
+                  } else if p.nav.tool == .paint {
                     if !path.isEmpty { p.stroke(path.sorted().map { [$0, p.nav.brush] }) }
                     path = []
                   } else if p.nav.tool == .select, p.nav.starts, let spawn = r.spawn,
@@ -377,12 +416,14 @@ struct LinkedRoom: View {
                 ) { p.activateCell(p.cell) }
               )
               .focused($gridFocus).onExitCommand {
-                p.nav.tool = .select
-                p.nav.copyID = nil
+                p.setRoomTool(.select)
               }
               .onChange(of: p.nav.tool) { if p.nav.tool == .place { gridFocus = true } }
               .onAppear { if p.nav.tool == .place { gridFocus = true } }
           }
+        }
+        if p.nav.tool == .erase {
+          Text("Drag to erase terrain. Click an actor to review removing it.").font(.caption)
         }
         if p.nav.tool == .paint {
           ScrollView(.horizontal) {

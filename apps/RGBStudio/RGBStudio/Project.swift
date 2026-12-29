@@ -173,9 +173,20 @@ enum Section: String, CaseIterable, Identifiable {
     if let data = original[worldFile]?.bytes,
       (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["version"] as? Int == 3
     {
-      _ = try World.read(data)
+      let opened = try World.read(data)
       for name in [ScrollingSupport.compiler, ScrollingSupport.sdk] {
         if let input = try? SourceFile.read(name, in: root) { original[name] = input }
+      }
+      if opened.rooms.contains(where: \.scripted) {
+        try ensureStudio(
+          original[ScrollingSupport.compiler].map {
+            String(decoding: $0.bytes, as: UTF8.self).contains("pub fn compile_wide(")
+          } == true,
+          "80 × 18 rooms require the project’s wide terrain compiler. Restore its custom tools/rom/src/studio.rs."
+        )
+        try ensureStudio(
+          opened.rooms.allSatisfy { $0.scripted || $0.mapSize == RoomSize() },
+          "The wide terrain compiler supports 20 × 18 screens and 80 × 18 scripted rooms.")
       }
       if FileManager.default.fileExists(atPath: root.appendingPathComponent(spriteSource).path) {
         let source = try SourceFile.read(spriteSource, in: root)

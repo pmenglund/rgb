@@ -208,7 +208,7 @@ struct BudgetView: View {
           && p.revision == p.measuredRevision && peak.height == 8
         {
           Button("Tile \(item.tile)") {
-            p.tile = item.tile
+            p.selectArt(item.tile)
             p.section = .art
           }
         } else {

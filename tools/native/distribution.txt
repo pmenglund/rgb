@@ -30,6 +30,7 @@ apps/RGBStudio/RGBStudio/Conversion.swift
 apps/RGBStudio/RGBStudio/Creation.swift
 apps/RGBStudio/RGBStudio/Design.swift
 apps/RGBStudio/RGBStudio/DesignWindow.swift
+apps/RGBStudio/RGBStudio/GameColors.swift
 apps/RGBStudio/RGBStudio/Guards.swift
 apps/RGBStudio/RGBStudio/Layers.swift
 apps/RGBStudio/RGBStudio/Library.swift
@@ -38,9 +39,11 @@ apps/RGBStudio/RGBStudio/Navigator.swift
 apps/RGBStudio/RGBStudio/Objects.swift
 apps/RGBStudio/RGBStudio/Preview.swift
 apps/RGBStudio/RGBStudio/Project.swift
+apps/RGBStudio/RGBStudio/RoomGuides.swift
 apps/RGBStudio/RGBStudio/Rules.swift
 apps/RGBStudio/RGBStudio/Run.swift
 apps/RGBStudio/RGBStudio/Sheets.swift
+apps/RGBStudio/RGBStudio/SpriteDrawing.swift
 apps/RGBStudio/RGBStudio/Transaction.swift
 apps/RGBStudio/RGBStudio/Workspace.swift
 apps/RGBStudio/RGBStudio/WorldCanvas.swift

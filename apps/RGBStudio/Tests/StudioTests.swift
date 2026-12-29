@@ -2583,3 +2583,277 @@ extension StudioTests {
     }
   }
 }
+
+extension StudioTests {
+  @MainActor func testWideStreet() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let file = root.appendingPathComponent(worldFile)
+    _ = try objectFixture(root, settings: false)
+    var doc = try XCTUnwrap(
+      JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+    var rooms = try XCTUnwrap(doc["rooms"] as? [[String: Any]])
+    let wall = String(repeating: "1", count: 80)
+    let street = "1" + String(repeating: "0", count: 78) + "1"
+    let rows = [wall] + Array(repeating: street, count: 16) + [wall]
+    rooms.append(["name": "Street", "spawn": [9, 10], "id": 2, "objects": [], "rows": rows])
+    doc["rooms"] = rooms
+    doc["next_id"] = 3
+    try JSONSerialization.data(withJSONObject: doc).write(to: file)
+    let overlays = root.appendingPathComponent(GuideFile.path)
+    try FileManager.default.createDirectory(
+      at: overlays.deletingLastPathComponent(), withIntermediateDirectories: true)
+    let json = """
+      {"version":1,"mobs":[{"room":2,"name":"Scout","areas":[[320,64,144,8]]}],
+       "portals":[{"room":2,"destination":0,"rect":[574,52,13,1],"arrival":[9,3],"action":"Go north"}]}
+      """
+    try Data(json.utf8).write(to: overlays)
+    XCTAssertThrowsError(try Project(root: root))
+    let compiler = root.appendingPathComponent(ScrollingSupport.compiler)
+    try FileManager.default.createDirectory(
+      at: compiler.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data("pub fn compile_wide() {}".utf8).write(to: compiler)
+    let p = try Project(root: root)
+    let guides = p.index.guides[2]
+    XCTAssertTrue(
+      guides.detail(at: 8 * 80 + 57, stride: 80, mobs: true, portals: true).contains("Scout"))
+    XCTAssertTrue(guides.detail(at: 8 * 80 + 58, stride: 80, mobs: true, portals: true).isEmpty)
+    let map = WorldCanvas(p: p)
+    let portal = try XCTUnwrap(guides.portals.first)
+    map.follow(portal, in: try XCTUnwrap(p.world))
+    XCTAssertEqual(p.cell, 6 * 80 + 72)
+    XCTAssertEqual(p.room, 2)
+    XCTAssertEqual(portal.name, "Dock")
+    XCTAssertFalse(p.dirty)
+    p.choose("room:2", open: true)
+    XCTAssertEqual(p.level?.columns, 80)
+    p.startPlacement("player")
+    XCTAssertEqual(p.nav.tool, .select)
+    XCTAssertTrue(p.status.contains("code"))
+    XCTAssertThrowsError(try p.libraryChange("Move", "start", ["roomID": 2, "x": 5, "y": 8]))
+    XCTAssertThrowsError(try p.newRoom("New Street", 32, 18, ""))
+    XCTAssertFalse(p.dirty)
+    let view = LinkedRoom(p: p)
+    XCTAssertEqual(view.pos(CGPoint(x: 601, y: 91), 10), 780)
+    XCTAssertNil(view.pos(CGPoint(x: 800, y: 91), 10))
+    let joins = [19, 20, 39, 40, 59, 60, 78]
+    p.stroke(joins.map { [9 * 80 + $0, 6] })
+    let edited = try XCTUnwrap(p.level?.rows)
+    for x in joins { XCTAssertEqual(Array(edited[9])[x], "6") }
+    XCTAssertEqual(edited[10], street)
+    p.undo()
+    XCTAssertEqual(p.level?.rows, rows)
+    p.undo(true)
+    try p.save()
+    let copy = try Project(root: root)
+    copy.choose("room:2", open: true)
+    XCTAssertEqual(copy.level?.rows, edited)
+    copy.stroke([[9 * 80 + 79, 0]])
+    XCTAssertFalse(copy.dirty)
+    copy.cell = 780
+    copy.choose("room:0", open: true)
+    XCTAssertEqual(copy.level?.columns, 20)
+    XCTAssertLessThan(copy.cell, 360)
+  }
+
+  @MainActor func testRoomToolsAndSaveRoutes() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let p = try objectFixture(root)
+    let initial = p.files
+    p.setRoomTool(.paint)
+    p.nav.brush = 1
+    p.activateCell(125)
+    XCTAssertNotEqual(p.files, initial)
+    let wall = p.files
+    p.setRoomTool(.erase)
+    p.activateCell(125)
+    XCTAssertNil(p.pending)
+    XCTAssertEqual(Array(try XCTUnwrap(p.level).rows[6])[5], "0")
+    p.undo()
+    XCTAssertEqual(wall, p.files)
+    p.undo()
+    p.updateSettings { $0.actorsLocked = true }
+    p.startPlacement("player")
+    XCTAssertNotEqual(p.nav.tool, .place)
+    XCTAssertTrue(p.settings.actorsLocked)
+    p.startPlacement("player", unlock: true)
+    XCTAssertEqual(p.nav.tool, .place)
+    XCTAssertFalse(p.settings.actorsLocked)
+    p.setRoomTool(.select)
+    XCTAssertNil(p.nav.placement)
+    XCTAssertFalse(p.status.contains("Space places"))
+    try p.newPicture("Draft", 8, 8, "")
+    XCTAssertEqual(p.runTitle("Play"), "Save & Play")
+    XCTAssertEqual(p.runTitle("Play & Inspect"), "Save, Play & Inspect")
+    XCTAssertEqual(p.runTitle("Test"), "Save & Test")
+    XCTAssertFalse(try p.finishClosing(.alertThirdButtonReturn))
+    XCTAssertTrue(try p.finishClosing(.alertSecondButtonReturn))
+    XCTAssertTrue(p.dirty)
+    try p.prepareRun(saveFirst: true)
+    XCTAssertFalse(p.dirty)
+    XCTAssertFalse(p.trusted)
+    XCTAssertEqual(p.runTitle("Play"), "Play")
+    try p.drawPixels([0], shade: 1)
+    XCTAssertTrue(try p.finishClosing(.alertFirstButtonReturn))
+    XCTAssertFalse(p.dirty)
+    try p.drawPixels([1], shade: 2)
+    let url = root.appendingPathComponent(spriteSource)
+    try Data("outside".utf8).write(to: url)
+    XCTAssertThrowsError(try p.finishClosing(.alertFirstButtonReturn))
+    XCTAssertThrowsError(try p.prepareRun(saveFirst: true))
+    XCTAssertTrue(p.dirty)
+    XCTAssertEqual(try Data(contentsOf: url), Data("outside".utf8))
+  }
+
+  @MainActor func testAssignableSpriteInPlayInputs() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let p = try objectFixture(root)
+    let first = try XCTUnwrap(p.freeGamePairs.first)
+    let initial = p.files
+    XCTAssertThrowsError(
+      try p.createGameSprite("Wrong", parent: "", assign: "player", states: false))
+    XCTAssertEqual(p.files, initial)
+    try p.createGameSprite("Gate light", parent: "", assign: "door", states: false)
+    let id = try XCTUnwrap(p.selection?.key)
+    XCTAssertEqual(p.tile, first)
+    XCTAssertEqual(p.world?.definitions?.first(where: { $0.id == "door" })?.sprite, id)
+    XCTAssertEqual(p.index.uses["door"]?.first?.actor.tile, first)
+    try p.drawPixels([8], shade: 3)
+    XCTAssertEqual(try p.pixels(first)[8], 3)
+    XCTAssertEqual(try p.pixels(first + 1)[8], 3)
+    p.undo()
+    XCTAssertEqual(try p.pixels(first)[8], 0)
+    p.undo(true)
+    try p.prepareRun(saveFirst: true)
+    let inputs = try BuildInputs(root)
+    let compiled = try World.read(XCTUnwrap(inputs.files[worldFile]))
+    XCTAssertEqual(Array(compiled.art[first])[8], "3")
+    let q = try Project(root: root)
+    XCTAssertEqual(q.index.uses["door"]?.first?.actor.tile, first)
+    try q.createGameSprite("Two states", parent: "", assign: nil, states: true)
+    try q.drawPixels([1], shade: 1)
+    XCTAssertEqual(try q.pixels(q.tile + 1)[1], 0)
+    XCTAssertNil(q.pending)
+  }
+
+  @MainActor func testPoseNavigationCopiesAndColorExport() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    _ = try objectFixture(root)
+    let poses =
+      #"[{"name":"Idle","tiles":[32,33,34,35]},{"name":"Walk left","tiles":[32,33,44,45]}]"#
+    try Data(poses.utf8).write(to: root.appendingPathComponent(posesFile))
+    let profile = #"{"version":1,"rooms":{"0":{"base":1}},"objects":{"32":0,"33":0,"44":0,"45":0}}"#
+    try Data(profile.utf8).write(to: root.appendingPathComponent(GameColors.path))
+    var bytes = Data(repeating: 0, count: 128)
+    bytes.replaceSubrange(64..<72, with: [0, 0, 31, 0, 0xe0, 3, 0, 0x7c])
+    try bytes.write(to: root.appendingPathComponent(GameColors.file))
+    let p = try Project(root: root)
+    p.reveal("sprite:walk")
+    p.selectArt(73)
+    let key = try XCTUnwrap(p.selection?.id)
+    XCTAssertEqual(p.selection?.name, "Walk left")
+    XCTAssertTrue(p.index.paths[key]?.hasSuffix("Walk left") == true)
+    XCTAssertEqual(p.sharedQuadrants(73), [["Idle"], ["Idle"], [], []])
+    p.nav.search = "Walk left"
+    XCTAssertTrue(p.index.rows("Sprites", p.nav).contains(where: { $0.0.id == key }))
+    p.reveal(key)
+    XCTAssertEqual(p.tile, 73)
+    p.nav.pinned = key
+    p.showMap(.room)
+    XCTAssertEqual(p.selection?.kind, "room")
+    p.back()
+    XCTAssertEqual(p.nav.selected, key)
+    XCTAssertEqual(p.tile, 73)
+    p.choose("flag:0")
+    p.choose("workspace:budget")
+    XCTAssertNil(p.selection)
+    XCTAssertEqual(p.section, .budget)
+    XCTAssertEqual(p.nav.pinned, key)
+    p.back()
+    XCTAssertEqual(p.nav.selected, "flag:0")
+    p.back()
+    XCTAssertEqual(p.tile, 73)
+    XCTAssertEqual(try Project(root: root).tile, 73)
+    try p.newPicture("Whole", 16, 16, "")
+    let source = p.nav.selected
+    try p.drawPixels([1], shade: 1)
+    try p.drawPixels([2], shade: 2)
+    try p.drawPixels([255], shade: 3)
+    try p.apply(p.copyToPose(XCTUnwrap(p.picture), index: 1))
+    p.reveal(key)
+    let png = try XCTUnwrap(NSBitmapImageRep(data: p.exportFrame(.displayed)))
+    // Check the file's sRGB samples directly, independent of the monitor profile.
+    var samples = [Int](repeating: 0, count: 4)
+    for (i, ch) in [1, 2, 255].enumerated() {
+      png.getPixel(&samples, atX: ch % 16, y: ch / 16)
+      var expected = [0, 0, 0, 255]
+      expected[i] = 255
+      XCTAssertEqual(samples, expected)
+    }
+    XCTAssertEqual(png.pixelsWide, 16)
+    XCTAssertEqual(png.pixelsHigh, 16)
+    XCTAssertEqual(png.colorAt(x: 0, y: 0)?.alphaComponent, 0)
+    XCTAssertEqual(
+      try XCTUnwrap(NSBitmapImageRep(data: p.exportFrame(.grayscale))).colorAt(x: 0, y: 0)?
+        .alphaComponent, 1)
+    p.reveal(source)
+    try p.save()
+    let q = try Project(root: root)
+    try q.drawPixels([244], shade: 2)
+    q.reveal(key)
+    XCTAssertEqual(try q.pixels(73)[244], 0)
+    q.reveal(source)
+    try q.apply(q.updateCopies(XCTUnwrap(q.picture)))
+    q.reveal(key)
+    XCTAssertEqual(try q.pixels(73)[244], 2)
+    q.undo()
+    XCTAssertEqual(try q.pixels(73)[244], 0)
+  }
+
+  @MainActor func testDrawingCellCopyRetainsFolderAndScope() throws {
+    let root = try PrivateFiles.folder("StudioTests/" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let p = try objectFixture(root)
+    let parent = try XCTUnwrap(p.index.org.folders.first { $0.section == "Sprites" }).id
+    try p.newPicture("Firefly", 8, 8, parent)
+    let image = try XCTUnwrap(p.picture)
+    let tile = try XCTUnwrap(p.freeGamePairs.first)
+    let sprite = NamedSprite(
+      id: "fly", name: "Glow", sheet: "light", role: "tiles", tile: tile, cells: [0, 0])
+    let args: [String: Any] = [
+      "sheet": ["id": "light", "name": "Light", "columns": 1, "rows": 1] as [String: Any],
+      "sprites": [p.spriteFrame(sprite, [image.pixels, image.pixels])],
+    ]
+    let raw = try p.libraryChange("Copy", "import", args, file: ("sheet:light", parent))
+    let patch = try p.recordingCells(raw, sprite: sprite, drawing: image)
+    XCTAssertEqual(patch.scope?.selection, image.key)
+    p.choose("room:0")
+    XCTAssertThrowsError(try p.apply(patch))
+    p.reveal(image.key)
+    try p.apply(patch)
+    try p.save()
+    let q = try Project(root: root)
+    XCTAssertEqual(q.index.org.membership["sheet:light"], parent)
+    XCTAssertEqual(q.index.entries["sheet:light"]?.parent, "folder:" + parent)
+    try q.drawPixels([4], shade: 2)
+    XCTAssertEqual(Array(try XCTUnwrap(q.world?.art[tile]))[4], "0")
+    try q.apply(q.updateCopies(XCTUnwrap(q.picture)))
+    for n in sprite.tiles { XCTAssertEqual(Array(try XCTUnwrap(q.world?.art[n]))[4], "2") }
+    q.undo()
+    XCTAssertEqual(Array(try XCTUnwrap(q.world?.art[tile]))[4], "0")
+  }
+
+  @MainActor func testVisualTemplateDefault() {
+    let choice = TemplateChoice()
+    XCTAssertEqual(choice.selected, .objects)
+    XCTAssertEqual(choice.templates.first, .objects)
+    XCTAssertEqual(Set(choice.templates), Set(GameStarter.allCases))
+    XCTAssertTrue(choice.features.contains("folders"))
+    XCTAssertTrue(choice.features.contains("monochrome"))
+    choice.selected = .blank
+    XCTAssertTrue(choice.features.contains("simpler"))
+  }
+}

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct GridCursor: ViewModifier {
   @Binding var index: Int
@@ -185,6 +186,8 @@ struct ArtCanvas: View {
   @FocusState private var gridFocused: Bool
   @State private var previous = 0
   @State private var anchor = 0
+  @State private var markShared = true
+  @State private var hoveredPart: Int?
   @State private var dragContext: String?
   @State private var edit: PaletteEdit?
   @State private var previewColor = PaletteColor(0)
@@ -203,9 +206,13 @@ struct ArtCanvas: View {
           if let picture = project.picture {
             Text(picture.name).lineLimit(1)
           } else if project.poses.isEmpty {
-            Stepper(label, value: $project.tile, in: 0...project.lastFrame)
+            Stepper(
+              label, value: Binding(get: { project.tile }, set: { project.selectArt($0) }),
+              in: 0...project.lastFrame)
           } else {
-            Picker("Sprite", selection: $project.tile) {
+            Picker(
+              "Sprite", selection: Binding(get: { project.tile }, set: { project.selectArt($0) })
+            ) {
               SwiftUI.Section("16 × 16") {
                 ForEach(72...project.lastFrame, id: \.self) { n in
                   Text(project.artLabel(n)).tag(n)
@@ -231,17 +238,18 @@ struct ArtCanvas: View {
           Button("Deselect") { project.selectedPixels = [] }.keyboardShortcut(.cancelAction)
         }
       }
-      if let pose = project.pose(project.tile) {
-        let tiles = Set(pose.tiles)
-        let shared = project.poses.filter {
-          $0.name != pose.name && !tiles.isDisjoint(with: $0.tiles)
-        }.map(\.name)
-        if !shared.isEmpty {
-          let note = "Shares tiles with " + shared.joined(separator: ", ")
-          Label(note, systemImage: "link").lineLimit(1).help(note)
-            .font(.caption).foregroundStyle(.secondary).frame(
-              maxWidth: .infinity, alignment: .leading)
-        }
+      let shared = project.sharedQuadrants(project.tile)
+      if shared.contains(where: { !$0.isEmpty }) {
+        HStack {
+          Toggle("Mark shared tiles", isOn: $markShared)
+          if let part = hoveredPart, shared.indices.contains(part) {
+            Text(
+              shared[part].isEmpty
+                ? "Only this pose" : "Also edits " + shared[part].joined(separator: ", "))
+          } else {
+            Text("Hover over a tile to see affected poses.")
+          }
+        }.font(.caption).frame(maxWidth: .infinity, alignment: .leading)
       }
       GeometryReader { area in
         ScrollView([.horizontal, .vertical]) {
@@ -373,6 +381,17 @@ struct ArtCanvas: View {
           )
           .frame(width: u, height: u).offset(x: CGFloat(i % width) * u, y: CGFloat(i / width) * u)
       }
+      if markShared, let pose = project.pose(project.tile) {
+        let shared = project.sharedQuadrants(project.tile)
+        ForEach(pose.tiles.indices, id: \.self) { part in
+          if !shared[part].isEmpty {
+            Rectangle().strokeBorder(Color.orange, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
+              .frame(width: 8 * u, height: 8 * u)
+              .offset(x: CGFloat(part % 2) * 8 * u, y: CGFloat(part / 2) * 8 * u)
+              .allowsHitTesting(false)
+          }
+        }
+      }
       if project.guides, let hitbox = project.metasprite?.hitbox {
         Rectangle().strokeBorder(Color.pink, style: StrokeStyle(lineWidth: 2, dash: [5, 2]))
           .frame(width: CGFloat(hitbox[2]) * u, height: CGFloat(hitbox[3]) * u)
@@ -384,6 +403,13 @@ struct ArtCanvas: View {
     .contentShape(Rectangle())
     .overlay {
       SpritePointer { point, phase in track(point, phase: phase, cellSize: u) }
+    }
+    .onContinuousHover { phase in
+      if case .active(let pt) = phase, project.pose(project.tile) != nil {
+        hoveredPart = (pt.y >= 8 * u ? 2 : 0) + (pt.x >= 8 * u ? 1 : 0)
+      } else {
+        hoveredPart = nil
+      }
     }
     .modifier(
       GridCursor(
@@ -505,30 +531,25 @@ struct ItemInspector: View {
     }
     if project.section == .art {
       if let actor = project.metasprite { MetaspriteInspector(project: project, actor: actor) }
-      if project.poses.isEmpty, let w = project.world, w.art.count == 72 {
+      if !project.linked, project.poses.isEmpty, let w = project.world, w.art.count == 72 {
         AnimationPanel(p: project, world: w)
       }
       if let pose = project.pose(project.tile) {
         Text("16 × 16 · " + pose.name).bold()
-        Text("Shared tiles " + pose.tiles.map(String.init).joined(separator: ", "))
-      }
-      Button(
-        project.metasprite == nil && project.pose(project.tile) == nil
-          ? "Export Frame as PNG…" : "Export Pose as PNG…"
-      ) {
-        project.handle {
-          let data = try project.exportFrame()
-          let save = NSSavePanel()
-          save.nameFieldStringValue = project.artLabel(project.tile) + ".png"
-          save.message =
-            "Save a \(project.artWidth) × \(project.artHeight) grayscale image without guides. Choose a new filename."
-          guard save.runModal() == .OK, let url = save.url else { return }
-          try PrivateFiles.write(data, at: url)
-          project.status = "Exported \(url.lastPathComponent)"
+        DisclosureGroup("Tile details") {
+          let labels = ["Top left", "Top right", "Bottom left", "Bottom right"]
+          let shared = project.sharedQuadrants(project.tile)
+          ForEach(pose.tiles.indices, id: \.self) { i in
+            let use = shared[i].isEmpty ? "Only this pose" : shared[i].joined(separator: ", ")
+            Text("\(labels[i]) · \(pose.tiles[i]) · \(use)").font(.caption)
+          }
         }
       }
+      ExportArtwork(project: project)
       Button("Ask Codex About Selection…") { project.askArt() }
-      if project.poses.isEmpty, project.tile == 36 || project.tile == 37, let w = project.world {
+      if !project.linked, project.poses.isEmpty, project.tile == 36 || project.tile == 37,
+        let w = project.world
+      {
         Text("\(w.sentries.count) shared uses").bold()
         ForEach(w.sentries, id: \.self) { Text($0).font(.caption) }
       }
@@ -621,5 +642,34 @@ private struct MetaspriteInspector: View {
     box("Width", 2, 1...(actor.width - actor.hitbox[0]))
     box("Height", 3, 1...(actor.height - actor.hitbox[1]))
     Divider()
+  }
+}
+
+struct ExportArtwork: View {
+  @ObservedObject var project: Project
+  @State private var format = Project.PNGFormat.displayed
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Picker("PNG", selection: $format) {
+        ForEach(Project.PNGFormat.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+      }
+      Text(
+        format == .displayed
+          ? "Current colors and transparency, without guides."
+          : "Four opaque shades for importing back into Studio."
+      ).font(.caption).foregroundStyle(.secondary)
+      Button("Export PNG…") {
+        project.handle {
+          let data = try project.exportFrame(format)
+          let panel = NSSavePanel()
+          panel.allowedContentTypes = [.png]
+          panel.nameFieldStringValue = project.artLabel(project.tile) + ".png"
+          panel.message = "\(format.rawValue) · \(project.artWidth) × \(project.artHeight) pixels"
+          guard panel.runModal() == .OK, let url = panel.url else { return }
+          try PrivateFiles.write(data, at: url)
+          project.status = "Exported " + url.lastPathComponent
+        }
+      }
+    }
   }
 }

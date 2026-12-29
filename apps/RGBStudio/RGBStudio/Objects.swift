@@ -132,10 +132,7 @@ struct ObjectInspector: View {
           } else {
             Text("Object Defaults · " + (d.kind == "enemy" ? "Sentry" : RuleFields.name(d.kind)))
               .font(.headline)
-            Button(
-              d.kind == "player" ? "Move Start in Room" : "Place in Room",
-              systemImage: "plus.viewfinder"
-            ) { p.startPlacement(d.id) }.buttonStyle(.borderedProminent)
+            PlacementAction(p: p, object: d)
           }
           UseList(p: p)
           if let s = p.world?.sprites?.first(where: { $0.id == d.sprite }) {
@@ -147,22 +144,27 @@ struct ObjectInspector: View {
           FlagInspector(p: p, bit: bit)
         } else if let image = p.index.pictures[e.id] {
           PictureInspector(p: p, image: image)
-        } else if e.kind == "sprite" || e.kind == "sheet" {
-          if p.section == .art && e.kind == "sprite" && !p.poses.isEmpty {
+        } else if ["sprite", "sheet", "pose", "frame"].contains(e.kind) {
+          if p.section == .art && e.kind != "sheet" {
             ItemInspector(project: p)
           }
-          if e.kind == "sheet" || p.pose(p.tile) == nil {
+          if e.kind == "sheet" || (e.kind == "sprite" && p.pose(p.tile) == nil) {
             SpriteInspector(p: p)
           }
         } else if e.kind == "room", let r = p.level, let w = p.world {
           Text(p.room == 0 ? "Starting room" : "Room").font(.headline)
           Text(p.roomSize(r).label).monospacedDigit()
-          Text("Save ID \(r.id ?? 0) · \(r.objects?.count ?? 0)/8 slots")
+          Text(
+            r.scripted
+              ? "Scripted actors" : "Save ID \(r.id ?? 0) · \(r.objects?.count ?? 0)/8 slots")
           Text(verbatim: "Entry point \(r.spawn ?? [])")
-          Button("Move Player Start") {
-            if let d = w.definitions?.first(where: { $0.kind == "player" }) {
-              p.startPlacement(d.id)
-            }
+          ForEach(p.index.guides[p.room].portals) { portal in
+            Button(portal.detail) {
+              p.reveal("room:\(w.rooms[portal.destination].id ?? portal.destination)")
+            }.buttonStyle(.link)
+          }
+          if let d = w.definitions?.first(where: { $0.kind == "player" }) {
+            PlacementAction(p: p, object: d)
           }
           Menu("Build order · \(p.room+1)") {
             ForEach(w.rooms.indices, id: \.self) { i in
@@ -570,5 +572,30 @@ struct DialogueReview: View {
         }
       }
     }.padding()
+  }
+}
+
+private struct PlacementAction: View {
+  @ObservedObject var p: Project
+  let object: ObjectDefinition
+  var body: some View {
+    let player = object.kind == "player"
+    if p.level?.scripted == true {
+      Label(Project.scriptedPlacement, systemImage: "chevron.left.forwardslash.chevron.right")
+        .font(.callout)
+      Button("Open Entry Code") {
+        let enter = "handler:src/game.rs:Room::enter"
+        p.reveal(p.index.handlers[enter] != nil ? enter : "file:src/game.rs")
+      }.buttonStyle(.link)
+    } else if p.settings.actorsLocked {
+      Label("Actors are locked", systemImage: "lock").font(.caption)
+      Button(player ? "Unlock and Move Player Start" : "Unlock and Place in Room") {
+        p.startPlacement(object.id, unlock: true)
+      }
+    } else {
+      Button(player ? "Move Player Start" : "Place in Room", systemImage: "plus.viewfinder") {
+        p.startPlacement(object.id)
+      }.buttonStyle(.borderedProminent)
+    }
   }
 }
