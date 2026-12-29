@@ -72,6 +72,10 @@ pub fn world(body: Option<Value>) -> Result<Option<Value>> {
         .map(|_| DirectoryLock::acquire(&assets))
         .transpose()?;
     let before = load(&assets, "studio.json")?;
+    ensure!(
+        parse(&before)?["version"] != 3 && body.as_ref().is_none_or(|b| b["world"]["version"] != 3),
+        "Objects projects require an updated RGB Studio for Mac"
+    );
     let revision = rgb_rom::digest(&before);
     let Some(edit) = body else {
         return Ok(Some(json!({"world":parse(&before)?,"revision":revision})));

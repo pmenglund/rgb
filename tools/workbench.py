@@ -40,6 +40,10 @@ class World(Handler):
     def data(self, body):
         with directory("assets") as assets:
             before = read(assets, "studio.json")
+            if (json.loads(before).get("version") == 3 or
+                    isinstance(body, dict) and isinstance(body.get("world"), dict)
+                    and body["world"].get("version") == 3):
+                raise ValueError("Objects projects require an updated RGB Studio for Mac")
             revision = sha256(before).hexdigest()
             if self.command == "GET":
                 return dict(world=json.loads(before), revision=revision)

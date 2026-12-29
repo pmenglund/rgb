@@ -13,7 +13,7 @@ let settingsFile = ".rgb-studio/settings.json"
 enum Section: String, CaseIterable, Identifiable {
   case room = "Rooms"
   case art = "Sprites"
-  case code = "Rust"
+  case code = "Code"
   case budget = "Cartridge"
   var id: String { rawValue }
   var icon: String {
@@ -30,9 +30,12 @@ enum Section: String, CaseIterable, Identifiable {
   let root: URL
   let epoch = UUID()
   let identity: UInt64
+  let identityDevice: Int32
   let inspection: Bool
   var original: [String: SourceFile] = [:]
   @Published var files: [String: Data] = [:]
+  @Published var nav = LibraryNavigation()
+  var cachedIndex: (UInt64, LibraryIndex)?
   @Published var tile = 2
   @Published var room = 0
   @Published var cell = 0
@@ -85,7 +88,10 @@ enum Section: String, CaseIterable, Identifiable {
   @Published var buildLog = ""
   var saved: [String: Data] {
     var result = original.mapValues(\.bytes)
-    if result[collisionFile] != nil && result[settingsFile] == nil {
+    if (result[collisionFile] != nil
+      || result[worldFile].flatMap({ try? World.read($0) })?.version == 3)
+      && result[settingsFile] == nil
+    {
       result[settingsFile] = Presets.defaultBytes
     }
     return result
@@ -103,6 +109,7 @@ enum Section: String, CaseIterable, Identifiable {
       lstat(root.path, &st) == 0 && st.st_mode & S_IFMT == S_IFDIR,
       "Choose an unlinked game folder.")
     identity = st.st_ino
+    identityDevice = st.st_dev
     try SaveTransaction(root: root, identity: st.st_ino).recover()
     let marker = try SourceFile.read(".rgb-project", in: root, limit: 64).bytes
     inspection = marker == Data("rgb-inspection-copy-v1\n".utf8)
@@ -129,12 +136,28 @@ enum Section: String, CaseIterable, Identifiable {
       }
       original[file] = try SourceFile.read(file, in: root)
     }
+    if let data = original[worldFile]?.bytes,
+      (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["version"] as? Int == 3
+    {
+      _ = try World.read(data)
+    }
     files = saved
     guard let main = rust.first(where: { $0.hasSuffix("game.rs") }) ?? rust.first else {
       throw StudioError("Missing game source.")
     }
     source = hasRules ? rulesFile : main
     if files[mapFile] == nil { section = .code }
+    if linked {
+      nav.restore(root)
+      if index.entries[nav.selected] != nil {
+        choose(nav.selected, remember: false)
+      } else {
+        syncSelection()
+      }
+      zoom =
+        UserDefaults.standard.object(forKey: LibraryNavigation.key(root) + ".zoom") as? Double ?? 1
+      if !index.warnings.isEmpty { status = index.warnings.joined(separator: " · ") }
+    }
   }
   func handle(_ action: () throws -> Void) {
     do { try action() } catch { status = error.localizedDescription }
@@ -167,6 +190,26 @@ enum Section: String, CaseIterable, Identifiable {
         guard let i = w.rooms.indices.first(where: { (w.rooms[$0].id ?? $0) == code }) else {
           throw StudioError("The room is no longer present.")
         }
+        if w.version == 3 {
+          if let n = target.placement {
+            guard let actors = w.rooms[i].objects, actors.indices.contains(n),
+              let instance = target.instanceID, let object = target.objectID,
+              actors[n].id == instance, actors[n].definition == object,
+              target.lifetime == "game.room_lifetime",
+              packet.capture.state.field("game.room_lifetime") != nil
+            else {
+              throw StudioError("No matching linked instance in this build.")
+            }
+            reveal("instance:" + instance)
+          } else {
+            guard let player = target.objectID,
+              w.definitions?.first(where: { $0.kind == "player" })?.id == player
+            else { throw StudioError("No matching player.") }
+            nav.roomID = code
+            reveal("object:" + player)
+          }
+          nav.mode = .room
+        }
         room = i
         slot = target.placement ?? -1
       }
@@ -174,7 +217,7 @@ enum Section: String, CaseIterable, Identifiable {
     source = link.file
     selectedLink = link
     captured = packet
-    section = .code
+    section = linked && packet.symbol == nil ? .room : .code
     status = target.summary(packet.capture.state)
   }
   func edit(_ bytes: Data, file: String) {

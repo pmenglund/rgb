@@ -4,11 +4,23 @@ RGB Studio edits local Rust games. RGB Pocket runs them. Keep both applications 
 
 ## First session
 
-1. Open RGBStudio.app. Use **New Game From Template** to start from a template or **[New Game From Design](#start-with-a-game-design)** for an existing spec. Choose **layers** for tile painting and walk cycles, **guards** for linked events or **relay** for the Beacon Shift game. Choose **camera** for a scrolling world. It opens in the Rust tab. Run `rgb edit` in the game directory to paint its four sections.
-2. Pick an item with the pointer or move the focus around a grid with the arrow keys and press Space. In Rooms, choose Paint and drag for a single undoable stroke. In Sprites, select a rectangle to constrain drawing. Use the Rust tab to edit source and choose a function in the inspector.
+1. Open RGBStudio.app. Use **New Game From Template** to start from a template or **[New Game From Design](#start-with-a-game-design)** for an existing spec. Choose **Objects** for a reusable object library, **layers** for tile painting and walk cycles, **guards** for linked events or **relay** for the Beacon Shift game. Choose **camera** for a scrolling world. It opens in **Code**. Run `rgb edit` in the game directory to paint its four sections.
+2. Pick an item with the pointer or move the focus around a grid with the arrow keys and press Space. In Rooms, choose Paint and drag for a single undoable stroke. In Sprites, select a rectangle to constrain drawing. Use **Code** to edit Rust source and choose a function in the inspector.
 3. Save with ⌘S. Use **Play** for the regular preview or **Play & Inspect** for a build with game observations. Only run trusted games. These actions run local project code in a private working copy. The optional Try action has separate isolation requirements.
 4. In RGB Pocket, press ⌘P to pause. Click an object or press ⌘J to inspect the frame. When objects overlap, use the Inspect picker to choose between them. **Ask Codex** reviews a question about that exact picture. **Open in RGB Studio** returns to the matching source. Keep the originating Studio window open for authored games. Rebuild after changing source.
 5. In Studio, review a proposed change before applying it to the draft. Save explicitly. The author can discard a proposal or undo an applied change. A lock, conflict or missing build can disable an operation.
+
+### Use an object in several rooms
+
+Choose **New Game From Template → Objects**. Select the **Items** folder under **Objects** and use **+ → Pickup**. Name it Power Cell. The starter supplies Cell artwork and grants Lamp 1 by default. Type `POWER CELL` in the success message and press Return. Drag Power Cell to an open tile in Dock, or choose **Place in Room**. Pick Intake from the room menu, move with the arrow keys and press Space. Both rooms have space at (6, 9). Press Escape to return to Select.
+
+Click the Intake cell and set the message to `BACKUP CELL`. Choose **Edit Object**, change the default to `CELL FOUND` and review the affected placements. **Reset Field** restores inheritance. **Apply to Object** promotes the selected exception. **Make Unique** creates independent defaults while sharing artwork and Rust. Save with ⌘S. In play, stand on a cell and press A. Move east to the door and press A to enter the other room. Cells granting the same lamp share progress. Choose a different Grant mask for independent rewards.
+
+* **Navigate** with the five disclosure headers. Search also finds hidden entries. Drag items into a folder in the same section or use **Move to…**. Removing a folder keeps its contents. Labels and room layout are saved to `.rgb-studio/settings.json`. Disclosure state stays on this Mac.
+* **World** shows doors, starts and occupancy. Drag the background to pan. Drag a card to arrange the world. Use **Connections** to select a door and **Change Destination** to change where it leads. **Variables** traces each lamp to its readers and writers. Pick a lamp in Pocket after tracing a frame to see observed changes.
+* **Sprites → + → Import PNG Sheet…** reads a static opaque PNG up to 128 KiB, 256 × 256 pixels, aligned to 8 × 8 cells. Use the arrow keys and Space to choose cells in order. A single static cell fills both background states. A pair supplies distinct unlit and lit tiles. The player uses one to four walk frames and every sentry shares one animation. Only selected cells travel with the project. Reopen a PNG to add cells or reimport it. Remap saved cells explicitly when the grid changes.
+* **Dialogue Review** counts shared text and expanded pages. Separate pages with `|`. Each page holds up to 32 characters in the game font, with 128 pages after expansion. **Code** links to verified Rust handlers. Review custom logic in its source.
+* **Adopt an existing game** with **Enable Objects in a Copy** on compatible banked Relay games. Save the original first. Studio checks the starter’s Cargo manifests and lockfiles, then replaces the copy’s bundled compiler. Projects with custom build controls require manual migration. The copy keeps each placement independent and uses the original fixed patrol. Use **Link to Object** to group compatible instances. Keep Studio and its matching RGB command together. If Studio reports an older command, choose **Game → Configure Tools** and select the accompanying `Tools/bin/rgb`. Older browser editors cannot edit Objects games.
 
 **Guard events.** Select three guards and the chest. Link shows the full proposal before a draft changes. If the starter's defeat handler, notification or chime is missing, review the request for additional Rust scope. The optional repair restores recognized omissions from the installed template. Review customized handlers in the Rust editor.
 
@@ -39,13 +51,13 @@ rgb:
 Glide to the postbox in three pushes. A delivery only counts if you stop on it.
 ```
 
-Use a [valid game name](../../tools/rom/src/identity.rs) and one of `blank`, `relay`, `relay-rules`, `guards`, `layers`, `platformer`, `top-down`, `dungeon` or `camera`. Choose `dmg` for Game Boy, `hybrid` for both hardware modes or `cgb` for Game Boy Color only. The target sets the cartridge flag. Color rendering still needs game code.
+Use a [valid game name](../../tools/rom/src/identity.rs) and one of `blank`, `relay`, `relay-rules`, `guards`, `layers`, `platformer`, `top-down`, `dungeon`, `objects` or `camera`. Choose `dmg` for Game Boy, `hybrid` for both hardware modes or `cgb` for Game Boy Color only. The target sets the cartridge flag. Color rendering still needs game code.
 
 The importer reads local, unlinked documents up to 1 MiB each. It never runs instructions from Markdown. Settings you override apply to the new project and leave the original recommendation in `SPEC.md` intact.
 
 ### Edit a Rust interaction
 
-Choose **New Game → relay-rules**, or open an existing game made from that starter. The regular **relay** starter keeps its original Rust implementation. Studio opens the authored game files without building them.
+Choose **New Game From Template → relay-rules**, or open an existing game made from that starter. The regular **relay** starter keeps its original Rust implementation. Studio opens the authored game files without building them.
 
 1. In **Rooms**, choose **Lens** and select the keeper at (13, 9). **Edit This Object** controls the lamps that must be lit, which lamps the keeper grants, and the success and locked dialogue. Use `|` between pages. Select the lift at (17, 9) to see the lamps that must be off and the destination picker. Review the change, apply it to the draft and save. This edits one entry in `assets/studio.json`.
 2. Select a door and choose **Open Door Requirement** to jump to `rules::requirement` in `src/rules.rs`. **Rust Rules** and Pocket’s default handoff also open the requirement for a door and the interaction for other rule objects. Explicit source links still open the chosen function. The inspector shows both room IDs for a door. In new games use these IDs to scope a condition to one route. Keep the supplied `gate` in `interaction` so the drawing and the A button use that condition. [Dock example and door tests](../../examples/pressure-plate-rom/templates/relay-rules/rules.md#give-one-route-an-extra-condition)

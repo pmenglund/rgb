@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 const KINDS: [&str; 6] = ["door", "switch", "pickup", "npc", "enemy", "beacon"];
 const FONT: &str = " ABCDEFGHIJKLMNOPQRSTUVWXYZ.!?-:";
 
-fn fields(v: &Value, names: &[&str]) -> Result<()> {
+pub(crate) fn fields(v: &Value, names: &[&str]) -> Result<()> {
     if !v
         .as_object()
         .is_some_and(|o| o.len() == names.len() && names.iter().all(|k| o.contains_key(*k)))
@@ -16,13 +16,13 @@ fn fields(v: &Value, names: &[&str]) -> Result<()> {
     }
     Ok(())
 }
-fn byte(v: &Value, key: &str) -> Result<u8> {
+pub(crate) fn byte(v: &Value, key: &str) -> Result<u8> {
     v[key]
         .as_u64()
         .and_then(|n| u8::try_from(n).ok())
         .ok_or_else(|| format!("invalid {key}, expected a byte").into())
 }
-fn list<'a>(v: &'a Value, k: &str) -> Result<&'a [Value]> {
+pub(crate) fn list<'a>(v: &'a Value, k: &str) -> Result<&'a [Value]> {
     v[k].as_array()
         .map(Vec::as_slice)
         .ok_or_else(|| format!("expected {k} list").into())
@@ -33,7 +33,7 @@ fn spawn(v: &Value) -> Result<[u8; 2]> {
 fn clear(map: &[u8], [x, y]: [u8; 2]) -> bool {
     x < 20 && y < 18 && !matches!(map[usize::from(y) * 20 + usize::from(x)], 1 | 7)
 }
-fn script(v: &Value, key: &str, lines: &mut Vec<u8>, limit: usize) -> Result<u8> {
+pub(crate) fn script(v: &Value, key: &str, lines: &mut Vec<u8>, limit: usize) -> Result<u8> {
     let message = v[key].as_str().ok_or("expected dialogue text")?;
     if message.is_empty() {
         return Ok(0);
@@ -64,6 +64,14 @@ pub struct Assets {
 
 pub fn compile(data: &[u8]) -> Result<Assets> {
     let world: Value = serde_json::from_slice(data)?;
+    let world = if world["version"] == 3 {
+        if data.len() > 131072 {
+            return Err("Studio file exceeds 128 KiB".into());
+        }
+        crate::objects::resolve(&world)?
+    } else {
+        world
+    };
     let banked = world["version"] == 2;
     let (limit, pages) = if banked { (24, 128) } else { (12, 64) };
     let mut keys = vec!["version", "art", "rooms", "frames", "ticks"];

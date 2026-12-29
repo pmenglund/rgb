@@ -459,6 +459,63 @@ mod route {
         }
     }
 
+    // Tests an installed, edited Objects starter. Keep the production ROM in
+    // the loop so inspection-only code cannot mask a tile or save regression.
+    #[test]
+    #[ignore = "tools/studio/scenarios.py supplies the edited two-room cartridge"]
+    fn linked_cells() -> Result<()> {
+        let base = std::path::PathBuf::from(std::env::var("RGB_OBJECTS_TEST")?);
+        let mut game = Game::load(&base)?;
+        let steps: Vec<Value> = serde_json::from_slice(&fs::read(base.join("tests/cells.json"))?)?;
+        let mut seen = vec![];
+        for step in steps {
+            for _ in 0..field(&step, "frames", 3600)? {
+                game.play(buttons(&step))?;
+            }
+            if let Some(label) = step["screenshot"].as_str() {
+                let external = pixels(&base.join(format!("target/tests/cells/{label}.png")))?;
+                assert!(game.production.pixels() == Some(&external));
+                assert!(game.inspected.pixels() == Some(&external));
+                let message = match label {
+                    "cell" => "CELL FOUND",
+                    "backup" => "BACKUP CELL",
+                    _ => return Err("unexpected capture".into()),
+                };
+                for m in [&game.production, &game.inspected] {
+                    let map = if m.peek(0xff40) & 8 == 0 {
+                        0x9800
+                    } else {
+                        0x9c00
+                    };
+                    for (i, c) in message.chars().enumerate() {
+                        let index = 40 + " ABCDEFGHIJKLMNOPQRSTUVWXYZ.!?-:".find(c).unwrap() as u8;
+                        assert_eq!(
+                            m.peek(map + 14 * 32 + 2 + i as u16),
+                            index,
+                            "{label} letter {i}"
+                        );
+                    }
+                    // A second pickup linked to the same lamp must remain visible.
+                    assert_eq!(m.peek(map + 9 * 32 + 6), 13);
+                }
+                seen.push(label.to_owned());
+            }
+        }
+        assert_eq!(seen, ["cell", "backup"]);
+        let ram = game.inspected.save_ram().ok_or("missing battery")?.to_vec();
+        assert_eq!(game.production.save_ram(), Some(ram.as_slice()));
+        for m in [&mut game.inspected, &mut game.production] {
+            m.reset();
+            m.import_save_ram(&ram)?;
+        }
+        game.boot()?;
+        let restored = state(&game.inspected, &game.layout)?;
+        assert_eq!(restored["room_id"], 1);
+        assert_eq!(restored["column"], 6);
+        assert_eq!(restored["power"], 1);
+        Ok(())
+    }
+
     // A matching pair of emulators alone cannot detect the same rule bug in both.
     #[test]
     #[ignore = "requires two built relay projects with release and inspection cartridges"]

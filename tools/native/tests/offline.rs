@@ -200,6 +200,27 @@ fn editor_case(template: &str, endpoint: &str) -> Result<()> {
         let file = game.join("assets/studio.json");
         let saved: Value = serde_json::from_slice(&fs::read(&file)?)?;
         assert_eq!(saved, doc["world"]);
+        // The server may already be running when an external edit upgrades the project.
+        let linked = tmp.path().join("linked");
+        project(&linked, "objects")?;
+        let bytes = fs::read(linked.join("assets/studio.json"))?;
+        let rejected = Command::new(RGB)
+            .current_dir(&linked)
+            .args(["edit", "--no-open"])
+            .output()?;
+        assert!(
+            !rejected.status.success()
+                && String::from_utf8_lossy(&rejected.stderr).contains("RGB Studio")
+        );
+        let mut attempt = request(&host, key, &host, None, "")?.1;
+        attempt["world"] = serde_json::from_slice(&bytes)?;
+        assert_eq!(post(&attempt)?.0, 400);
+        assert_eq!(serde_json::from_slice::<Value>(&fs::read(&file)?)?, saved);
+        fs::write(&file, &bytes)?;
+        assert_eq!(request(&host, key, &host, None, "")?.0, 400);
+        doc["revision"] = rgb_rom::digest(&bytes).into();
+        assert_eq!(post(&doc)?.0, 400);
+        assert_eq!(fs::read(&file)?, bytes);
         fs::rename(&file, game.join("backup"))?;
         std::os::unix::fs::symlink("../backup", file)?;
         assert_eq!(request(&host, key, &host, None, "")?.0, 400);
@@ -238,6 +259,18 @@ fn editor_case(template: &str, endpoint: &str) -> Result<()> {
     Ok(())
 }
 #[test]
+fn studio_version_is_available_outside_a_game() -> Result<()> {
+    let d = tempfile::tempdir()?;
+    let out = Command::new(RGB)
+        .current_dir(d.path())
+        .arg("studio-world-version")
+        .output()?;
+    assert!(out.status.success());
+    assert_eq!(out.stdout, b"3\n");
+    assert!(fs::read_dir(d.path())?.next().is_none());
+    Ok(())
+}
+#[test]
 fn bundle_checks() -> Result<()> {
     let d = tempfile::tempdir()?;
     let root = d.path();
@@ -271,7 +304,14 @@ fn bundle_checks() -> Result<()> {
     }
     let path = root.join("rgb/bin");
     fs::create_dir(&path)?;
-    fs::copy(RGB, path.join("rgb"))?;
+    // Keep the writable descriptor out of this multithreaded test process.
+    // A sibling test forking during fs::copy can inherit it until exec and
+    // make the very next launch of the copied CLI fail with ETXTBSY on Linux.
+    assert!(Command::new("cp")
+        .arg(RGB)
+        .arg(path.join("rgb"))
+        .status()?
+        .success());
     let install = |name: &str| {
         Command::new(path.join("rgb"))
             .args(["install", "--prefix"])

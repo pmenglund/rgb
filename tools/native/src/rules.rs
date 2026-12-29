@@ -171,7 +171,7 @@ fn failure(rooms: &[Value], record: &str, rules: bool) -> Result<Value> {
     };
     let message = format!("{name} → {dest} · door at ({x}, {y})\nThe door {look}. {action}.\nLamps on: {lit} (power {power}) · {mask} masks\nCheck {source} and the interaction.");
     Ok(json!({"version":1, "passed":false, "message":message,
-        "door":{"room":from,"target":target,"slot":slot,"x":x,"y":y,"power":power,
+        "door":{"instance":door["id"],"definition":door["definition"],"room":from,"target":target,"slot":slot,"x":x,"y":y,"power":power,
         "cleared":cleared,"tile":tile,"after":after,"clock":clock,"hits":hits}}))
 }
 
@@ -185,6 +185,11 @@ pub fn check(json: bool) -> Result<bool> {
     let src = common::read("assets/studio.json", 1048576)?;
     let world = common::parse(&src)?;
     let assets = rgb_rom::studio::compile(&src).map_err(|e| anyhow::anyhow!("{e}"))?;
+    let world = if world["version"] == 3 {
+        rgb_rom::objects::view(&world).map_err(|e| anyhow::anyhow!("{e}"))?
+    } else {
+        world
+    };
     let rooms = world["rooms"].as_array().context("missing rooms")?;
     let doors = rooms
         .iter()
@@ -205,6 +210,17 @@ pub fn check(json: bool) -> Result<bool> {
         let mut report = json!({"version":1,"passed":true,"doors":doors,"checks":checks,
             "message":format!("PASS · {doors} doors · 256 lamp states · authored and cleared masks · {checks} checks")});
         expectations::evaluate(&mut cases, &out, rules, &mut report)?;
+        if world["version"] == 3 && report["expectation"].is_object() {
+            let e = &mut report["expectation"];
+            let room = rooms
+                .iter()
+                .find(|r| r["id"] == e["room"])
+                .context("missing expectation room")?;
+            let a =
+                &room["objects"][e["slot"].as_u64().context("missing expectation slot")? as usize];
+            e["instance"] = a["id"].clone();
+            e["definition"] = a["definition"].clone();
+        }
         report
     } else if let Some(line) = err.lines().find_map(|l| l.strip_prefix("RGB_DOOR ")) {
         failure(rooms, line, rules)?

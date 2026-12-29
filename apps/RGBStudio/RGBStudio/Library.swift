@@ -1,0 +1,554 @@
+// SPDX-License-Identifier: MIT
+import SwiftUI
+
+struct ObjectFields: Codable {
+  var need, give, interval: Int?
+  var text, locked: String?
+  var values: [String: Any] {
+    var fields = [String: Any]()
+    fields["need"] = need
+    fields["give"] = give
+    fields["interval"] = interval
+    fields["text"] = text
+    fields["locked"] = locked
+    return fields
+  }
+}
+struct ObjectDefinition: Decodable, Identifiable {
+  let id, name, kind, sprite: String
+  let defaults: ObjectFields
+}
+struct SpriteSheet: Codable, Identifiable {
+  let id, name: String
+  let columns, rows: Int
+}
+struct NamedSprite: Codable, Identifiable {
+  let id, name, sheet, role: String
+  let tile: Int
+  let cells: [Int]
+  var tiles: Range<Int> { tile..<(tile + cells.count) }
+}
+struct Placement: Identifiable {
+  let id: String
+  let room, slot: Int
+  let label: String
+  let actor: Level.Actor
+}
+struct LibraryFolder: Codable, Identifiable {
+  let id, section: String
+  var name, parent: String
+}
+struct LibrarySettings: Codable {
+  var version = 1
+  var folders = [LibraryFolder]()
+  var membership = [String: String]()
+  var labels = [String: String]()
+  var positions = [String: [Int]]()
+  func label(_ bit: Int) -> String { labels[String(bit)] ?? "Lamp \(bit+1)" }
+  func validate() throws {
+    try ensureStudio(
+      version == 1 && folders.count <= 1024,
+      "Unsupported library settings. Existing settings are protected.")
+    var map = [String: LibraryFolder]()
+    var names = Set<[String]>()
+    for f in folders {
+      try ensureStudio(
+        !f.id.isEmpty && !f.id.contains(":") && map[f.id] == nil
+          && LibraryIndex.groups.contains(f.section)
+          && !f.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+          && !f.name.contains("/")
+          && names.insert([f.section, f.parent, f.name.lowercased()]).inserted,
+        "Use a unique sibling folder name and a valid section.")
+      map[f.id] = f
+    }
+    for f in folders {
+      var parent = f.parent
+      var seen = Set<String>()
+      while !parent.isEmpty {
+        guard let ancestor = map[parent], ancestor.section == f.section,
+          seen.insert(parent).inserted
+        else {
+          throw StudioError("Folders must stay in one section and cannot contain themselves.")
+        }
+        parent = ancestor.parent
+      }
+    }
+    try ensureStudio(
+      positions.values.allSatisfy { $0.count == 2 && $0.allSatisfy { (0...20000).contains($0) } },
+      "Invalid room layout.")
+  }
+  mutating func remove(_ id: String) throws {
+    guard let folder = folders.first(where: { $0.id == id }) else {
+      throw StudioError("Missing folder.")
+    }
+    folders.removeAll { $0.id == id }
+    for i in folders.indices where folders[i].parent == id { folders[i].parent = folder.parent }
+    for (key, value) in membership where value == id { membership[key] = folder.parent }
+    try validate()
+  }
+}
+
+struct LibraryNavigation {
+  enum Mode { case room, world, dialogue, editor }
+  enum Tool: String, CaseIterable {
+    case select = "Select"
+    case place = "Place"
+    case paint = "Paint"
+    case erase = "Erase"
+  }
+  var selected = "", roomID: Int?, placement: String?, pinned: String?, copyID: String?
+  var peers = Set<String>()
+  var tool = Tool.select
+  var mode = Mode.room
+  var history = [(String, Int?, Double, Mode)]()
+  var search = "", closed = Set<String>(), expanded = Set<String>(), scroll = [String: String]()
+  var reveal: String?
+  var filteredClosed = Set<String>()
+  var top: String?
+  func isClosed(_ group: String) -> Bool {
+    (search.isEmpty ? closed : filteredClosed).contains(group)
+  }
+  mutating func disclose(_ key: String, _ open: Bool? = nil) {
+    if LibraryIndex.groups.contains(key) {
+      let show = open ?? isClosed(key)
+      if !search.isEmpty {
+        if show { filteredClosed.remove(key) } else { filteredClosed.insert(key) }
+        return
+      }
+      if show { closed.remove(key) } else { closed.insert(key) }
+      reveal = show ? scroll[key] ?? key : key
+    } else if search.isEmpty {
+      if open ?? !expanded.contains(key) { expanded.insert(key) } else { expanded.remove(key) }
+    }
+  }
+  var brush = 0
+  var starts = true, patrols = true, links = true
+  var focusField: String?
+  struct Preferences: Codable {
+    var closed, expanded: Set<String>
+    var scroll: [String: String]
+    var selected: String?
+    var roomID: Int?
+    var top: String?
+  }
+  static func key(_ root: URL) -> String {
+    "RGB.Library." + Data(root.standardizedFileURL.path.utf8).fingerprint
+  }
+  mutating func restore(_ root: URL) {
+    if let data = UserDefaults.standard.data(forKey: Self.key(root)),
+      let v = try? JSONDecoder().decode(Preferences.self, from: data)
+    {
+      closed = v.closed
+      expanded = v.expanded
+      scroll = v.scroll
+      selected = v.selected ?? ""
+      roomID = v.roomID
+      top = v.top
+    }
+  }
+  func remember(_ root: URL) {
+    UserDefaults.standard.set(
+      try? JSONEncoder().encode(
+        Preferences(
+          closed: closed, expanded: expanded, scroll: scroll, selected: selected, roomID: roomID,
+          top: top)),
+      forKey: Self.key(root))
+  }
+}
+struct LibraryEntry: Identifiable {
+  let id, group, name, icon: String
+  var parent = "", source = "", hint = "", terms = ""
+  var tile: Int?
+  var count = 0
+  var kind: String { String(id.prefix(while: { $0 != ":" })) }
+  var key: String { String(id.dropFirst(kind.count + 1)) }
+  var movable: Bool { kind != "instance" }
+  var folder: Bool { kind == "folder" }
+}
+struct LibraryIndex {
+  static let groups = ["Rooms", "Objects", "Sprites", "Code", "Variables"]
+  var entries = [String: LibraryEntry]()
+  var children = [String: [String]]()
+  var paths = [String: String]()
+  var uses = [String: [Placement]]()
+  var placements = [String: Placement]()
+  var handlers = [String: SourceLink]()
+  var counts = [String: Int]()
+  var warnings = [String]()
+  var org = LibrarySettings()
+  var protected = false
+  var deletionBlocks = [String: String]()
+  var terrainUses = [String: [Int: Int]]()
+  @MainActor init(_ p: Project) {
+    guard let w = p.world else { return }
+    do { org = try p.librarySettings() } catch {
+      protected = true
+      warnings.append(error.localizedDescription)
+    }
+    let folders = Dictionary(uniqueKeysWithValues: org.folders.map { ($0.id, $0.section) })
+    func add(_ e: LibraryEntry) {
+      var row = e
+      if !e.folder && e.movable, let dest = org.membership[e.id] {
+        if dest.isEmpty || folders[dest] == e.group {
+          row.parent = dest.isEmpty ? "" : "folder:" + dest
+        } else {
+          warnings.append("Unknown folder for " + e.name)
+          row.parent = ""
+        }
+      }
+      if row.parent.isEmpty { row.parent = e.group }
+      children[row.parent, default: []].append(e.id)
+      entries[e.id] = row
+    }
+    for f in org.folders {
+      add(
+        .init(
+          id: "folder:" + f.id, group: f.section, name: f.name, icon: "folder",
+          parent: f.parent.isEmpty ? "" : "folder:" + f.parent))
+    }
+    let defs = Dictionary(uniqueKeysWithValues: (w.definitions ?? []).map { ($0.id, $0) })
+    for (i, r) in w.rooms.enumerated() {
+      let name = r.name ?? "Room"
+      let roomKey = "room:\(r.id ?? i)"
+      add(
+        .init(
+          id: roomKey, group: "Rooms", name: name, icon: i == 0 ? "house" : "square.grid.3x3",
+          hint: "\(r.objects?.count ?? 0)/8"))
+      for (slot, a) in (r.objects ?? []).enumerated() {
+        guard let id = a.id, let d = defs[a.definition ?? ""] else { continue }
+        let label = "\(d.name) · \(a.x), \(a.y)"
+        let use = Placement(id: id, room: i, slot: slot, label: "\(name) › \(label)", actor: a)
+        placements[id] = use
+        uses[d.id, default: []].append(use)
+        add(
+          .init(
+            id: "instance:" + id, group: "Rooms", name: label, icon: "mappin", parent: roomKey,
+            terms: "Instance " + d.kind, tile: a.kind == "enemy" ? 36 : a.tile))
+      }
+    }
+    for d in w.definitions ?? [] {
+      let n = d.kind == "player" ? w.rooms.count : uses[d.id]?.count ?? 0
+      add(
+        .init(
+          id: "object:" + d.id, group: "Objects", name: d.name, icon: "cube",
+          hint: n == 1 ? "1 use" : "\(n) uses",
+          terms: "Object " + d.kind, tile: w.sprites?.first { $0.id == d.sprite }?.tile))
+    }
+    for s in w.sheets ?? [] {
+      add(.init(id: "sheet:" + s.id, group: "Sprites", name: s.name, icon: "square.grid.2x2"))
+    }
+    for s in w.sprites ?? [] {
+      let name = w.sheets?.first { $0.id == s.sheet }?.name ?? ""
+      add(
+        .init(
+          id: "sprite:" + s.id, group: "Sprites", name: s.name, icon: "photo",
+          parent: "sheet:" + s.sheet, source: name, hint: "\(s.cells.count) fr", terms: s.role,
+          tile: s.tile))
+    }
+    for path in p.rust {
+      let lines = p.text(path).components(separatedBy: "\n")
+      let functions = lines.filter { $0.contains("fn ") }.joined(separator: " ")
+      add(
+        .init(
+          id: "file:" + path, group: "Code", name: (path as NSString).lastPathComponent,
+          icon: "doc.plaintext", source: path, terms: functions))
+      let links: [SourceLink]
+      switch path {
+      case rulesFile: links = RuleFunction.allCases.map(\.link)
+      case "src/game.rs":
+        links = ["step", "draw", "drone", "enter"].map {
+          SourceLink(file: path, symbol: "Room::" + $0, anchor: "fn " + $0 + "(")
+        }
+      case interactionFile:
+        links = ["powered", "interact"].map {
+          SourceLink(file: path, symbol: "Room::" + $0, anchor: "fn " + $0 + "(")
+        }
+      default: links = []
+      }
+      for link in links {
+        let id = "handler:" + path + ":" + link.symbol
+        guard (try? ruleRange(lines, anchor: link.anchor)) != nil else {
+          warnings.append("Missing or ambiguous " + link.symbol)
+          continue
+        }
+        handlers[id] = link
+        add(
+          .init(
+            id: id, group: "Code", name: link.symbol, icon: "function", parent: "file:" + path,
+            source: path))
+      }
+    }
+    for bit in 0..<8 {
+      add(
+        .init(
+          id: "flag:\(bit)", group: "Variables", name: org.label(bit), icon: "lightbulb",
+          hint: "L\(bit+1)", terms: "Lamp \(bit+1) game.power"))
+    }
+    for d in w.definitions ?? [] {
+      deletionBlocks["sprite:" + d.sprite] =
+        "Shared artwork. Reassign every object using this sprite first."
+      if d.kind == "player" {
+        deletionBlocks["object:" + d.id] = "Every game needs a Player. Move its start in each room."
+      } else if uses[d.id] != nil {
+        deletionBlocks["object:" + d.id] = "Still in use. Remove or relink these placements first."
+      }
+    }
+    let tileSprites = Dictionary(
+      uniqueKeysWithValues: (w.sprites ?? []).flatMap { s in
+        s.tiles.map { ($0, s.id) }
+      })
+    for (n, room) in w.rooms.enumerated() {
+      for char in room.rows.joined() {
+        if let tile = Int(String(char), radix: 32), let id = tileSprites[tile] {
+          terrainUses[id, default: [:]][room.id ?? n, default: 0] += 1
+          deletionBlocks["sprite:" + id] =
+            "Replace the painted terrain cells before deleting this sprite."
+        }
+      }
+    }
+    for s in w.sprites ?? [] {
+      deletionBlocks["sheet:" + s.sheet] = "Remove or reassign the sprites on this sheet first."
+    }
+    for use in placements.values {
+      if let dest = use.actor.destination, dest != w.rooms[use.room].id {
+        deletionBlocks["room:\(dest)"] = "Change incoming door destinations first."
+      }
+    }
+    if w.rooms.count == 1 {
+      deletionBlocks["room:\(w.rooms[0].id ?? 0)"] = "Keep at least one room."
+    }
+    for k in org.membership.keys where entries[k] == nil { warnings.append("Missing entry " + k) }
+    for e in Array(entries.values) {
+      var parts = [e.name]
+      var parent = e.parent
+      while let ancestor = entries[parent] {
+        if e.movable && !e.folder { entries[parent]?.count += 1 }
+        parts.insert(ancestor.name, at: 0)
+        parent = ancestor.parent
+      }
+      paths[e.id] = ([e.group] + parts).joined(separator: " › ")
+      if e.movable && !e.folder { counts[e.group, default: 0] += 1 }
+    }
+  }
+  func matches(_ e: LibraryEntry, _ search: String) -> Bool {
+    [paths[e.id] ?? "", e.terms, e.source].joined(separator: " ").localizedCaseInsensitiveContains(
+      search)
+  }
+  func rows(_ group: String, _ nav: LibraryNavigation) -> [(LibraryEntry, Int)] {
+    if nav.isClosed(group) { return [] }
+    if !nav.search.isEmpty {
+      return entries.values.filter { $0.group == group && matches($0, nav.search) }.sorted {
+        $0.name < $1.name
+      }.map { ($0, 0) }
+    }
+    var result = [(LibraryEntry, Int)]()
+    func append(_ key: String, _ depth: Int) {
+      for id in children[key] ?? [] {
+        guard let e = entries[id] else { continue }
+        result.append((e, depth))
+        if nav.expanded.contains(id) { append(id, depth + 1) }
+      }
+    }
+    append(group, 0)
+    return result
+  }
+}
+
+struct ProposalScope {
+  var selection: String
+  var locked: Bool
+  var tile: Int?
+  var source: String?
+  @MainActor func validate(_ p: Project) throws {
+    try ensureStudio(
+      selection == p.nav.selected && (!locked || !p.settings.actorsLocked)
+        && (tile == nil || tile == p.tile) && (source == nil || source == p.source),
+      "Selection or permissions changed. Preview again.")
+  }
+}
+extension Project {
+  var linked: Bool { world?.version == 3 }
+  var index: LibraryIndex {
+    if let (r, i) = cachedIndex, r == revision { return i }
+    let i = LibraryIndex(self)
+    cachedIndex = (revision, i)
+    return i
+  }
+  var selection: LibraryEntry? { index.entries[nav.selected] }
+  var selectedUse: Placement? {
+    selection.flatMap { $0.kind == "instance" ? index.placements[$0.key] : nil }
+  }
+  var definition: ObjectDefinition? {
+    let id = selectedUse?.actor.definition ?? (selection?.kind == "object" ? selection?.key : nil)
+    return world?.definitions?.first { $0.id == id }
+  }
+  func librarySettings() throws -> LibrarySettings {
+    guard let data = files[settingsFile] else { return LibrarySettings() }
+    struct Envelope: Decodable {
+      let version: Int
+      let library: LibrarySettings?
+    }
+    let envelope = try JSONDecoder().decode(Envelope.self, from: data)
+    _ = try JSONDecoder().decode(Presets.self, from: data)
+    try ensureStudio(envelope.version == 1, "Newer settings are read-only.")
+    let org = envelope.library ?? LibrarySettings()
+    try org.validate()
+    return org
+  }
+  func settingsData(_ preset: Presets? = nil, _ org: LibrarySettings? = nil) throws -> Data {
+    _ = try librarySettings()
+    let current = files[settingsFile] ?? Presets.defaultBytes
+    guard var raw = try JSONSerialization.jsonObject(with: current) as? [String: Any] else {
+      throw StudioError("Unreadable project settings.")
+    }
+    let encoder = JSONEncoder()
+    if let preset,
+      let values = try JSONSerialization.jsonObject(with: encoder.encode(preset)) as? [String: Any]
+    {
+      raw.merge(values) { _, v in v }
+    }
+    if let org {
+      try org.validate()
+      var existing = raw["library"] as? [String: Any] ?? [:]
+      if let values = try JSONSerialization.jsonObject(with: encoder.encode(org)) as? [String: Any]
+      {
+        existing.merge(values) { _, v in v }
+      }
+      raw["library"] = existing
+    }
+    return try JSONSerialization.data(withJSONObject: raw, options: [.sortedKeys])
+  }
+  func organize(_ title: String, _ update: (inout LibrarySettings) throws -> Void) throws {
+    var org = try librarySettings()
+    try update(&org)
+    try apply(change(title, [settingsFile: try settingsData(nil, org)]))
+  }
+  func fileEntries(_ ids: Set<String>, group: String, parent: String?) throws {
+    try organize("Move in " + group) { org in
+      try ensureStudio(
+        parent == nil || parent == ""
+          || org.folders.contains { $0.id == parent && $0.section == group })
+      for id in ids {
+        guard let e = index.entries[id], e.group == group, e.movable else {
+          throw StudioError("Move items within one section.")
+        }
+        if e.folder, let i = org.folders.firstIndex(where: { $0.id == e.key }) {
+          org.folders[i].parent = parent ?? ""
+        } else {
+          org.membership[id] = parent
+        }
+      }
+    }
+    if let id = ids.sorted().first { reveal(id) }
+  }
+  func libraryChange(
+    _ title: String, _ action: String, _ args: [String: Any], details: String = "",
+    file: (String, String)? = nil
+  ) throws -> ChangeSet {
+    guard let data = files[worldFile], linked else {
+      throw StudioError("Create an Objects game first.")
+    }
+    let locks = !["import", "rename"].contains(action) || args["assign"] != nil
+    try ensureStudio(
+      !locks || !settings.actorsLocked,
+      "Unlock actors before editing placements or their shared defaults.")
+    var input = args
+    input["action"] = action
+    var edits = [worldFile: try Author.run(data, "library", input).0]
+    if let (id, parent) = file, !parent.isEmpty {
+      var org = try librarySettings()
+      org.membership[id] = parent
+      edits[settingsFile] = try settingsData(nil, org)
+    }
+    var result = try change(title, edits, details: details)
+    result.scope = ProposalScope(selection: nav.selected, locked: locks)
+    return result
+  }
+  func performLibrary(
+    _ title: String, _ action: String, _ args: [String: Any], file: (String, String)? = nil,
+    select: String? = nil
+  ) {
+    handle {
+      try apply(libraryChange(title, action, args, file: file))
+      if let select { reveal(select) }
+    }
+  }
+  func syncSelection() {
+    guard let w = world else { return }
+    if let use = selectedUse {
+      room = use.room
+      slot = use.slot
+      cell = use.actor.y * 20 + use.actor.x
+    } else {
+      if let i = w.rooms.firstIndex(where: { $0.id == nav.roomID }) { room = i }
+      if !w.rooms.indices.contains(room) { room = 0 }
+      slot = -1
+      if selection == nil { nav.selected = "room:\(w.rooms[room].id ?? room)" }
+    }
+    nav.roomID = w.rooms[room].id
+    nav.peers = nav.peers.filter { index.entries[$0] != nil }
+    if let id = nav.placement, index.entries["object:" + id] == nil {
+      nav.placement = nil
+      nav.tool = .select
+    }
+  }
+  func choose(_ id: String, open: Bool = false, remember: Bool = true) {
+    guard let e = index.entries[id] else { return }
+    if remember && nav.selected != id {
+      nav.history.append((nav.selected, nav.roomID, zoom, nav.mode))
+    }
+    nav.selected = id
+    nav.peers = [id]
+    nav.focusField = nil
+    if e.folder {
+      nav.remember(root)
+      return
+    }
+    nav.mode = nav.mode == .world && !open ? .world : .room
+    section = .room
+    switch e.kind {
+    case "room": nav.roomID = Int(e.key)
+    case "object": if open { nav.mode = .editor }
+    case "sheet", "sprite":
+      section = .art
+      tile = e.tile ?? 0
+    case "file":
+      source = e.key
+      selectedLink = nil
+      section = .code
+    case "handler":
+      if let link = index.handlers[id] {
+        source = link.file
+        selectedLink = link
+        section = .code
+      }
+    default: break
+    }
+    syncSelection()
+    nav.remember(root)
+  }
+  func reveal(_ id: String) {
+    guard let e = index.entries[id] else {
+      status = "No matching entry. Check its source and rebuild."
+      return
+    }
+    nav.search = ""
+    nav.closed.remove(e.group)
+    var parent = e.parent
+    while let ancestor = index.entries[parent] {
+      nav.expanded.insert(parent)
+      parent = ancestor.parent
+    }
+    choose(id)
+    nav.reveal = id
+    nav.scroll[e.group] = id
+    nav.remember(root)
+  }
+  func back() {
+    guard let (id, r, z, mode) = nav.history.popLast() else { return }
+    nav.roomID = r
+    zoom = z
+    choose(id, remember: false)
+    nav.mode = mode
+  }
+}

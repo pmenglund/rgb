@@ -1,0 +1,3 @@
+# OBJ04 · World, Code, Variables and Dialogue Review
+
+The shared draft drives room cards, door destinations, starts, overlays, lamp links, code links, event inputs and dialogue. Moved cards and renamed flags do not change build inputs. The installed two-room scenario rejects entry before collection, displays the two-page success message, opens the door with Lamp 1 and displays the local Intake message. A clean native replay and emulator comparison passed. Removing settings produced the same ROM. The project tests verify the eight flag identities, nested moves in each section, ambiguity handling and exclusion of layout from build staging.

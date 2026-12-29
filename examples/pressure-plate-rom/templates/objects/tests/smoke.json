@@ -1,0 +1,7 @@
+[
+  {"frames": 6, "expect": {"room_id": 0, "power": 0}, "screenshot": "dock"},
+  {"frames": 102, "buttons": ["right"]},
+  {"frames": 5, "expect": {"column": 17, "row": 9, "hits": 0}},
+  {"frames": 4, "buttons": ["a"]},
+  {"frames": 26, "expect": {"room_id": 1, "column": 2, "row": 9}, "screenshot": "intake"}
+]
