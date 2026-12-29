@@ -195,37 +195,108 @@ function setupArt(player) {
   const dialog = el("art"), select = el("sheet"), grid = el("pixels");
   const sheets = {"tiles.png": tiles, "sprites.png": sprites, "player.png": player};
   const preview = el("preview").getContext("2d");
-  let ink = 3, source, index, original, edits, history, selected;
+  let width, height, ink = 3, source, index, original, edits, history, selected;
   const changed = () => edits.some(v => v !== ".");
   const discard = () => !edits || !changed() || confirm("Discard unsaved pixels?");
   const color = shade => "rgb(" + Array(3).fill(255-85*shade).join(",") + ")";
-  function render() {
-    preview.putImageData(original,0,0);
-    edits.forEach((v,i) => {
-      const x = i%8, y = Math.floor(i/8);
-      if (v !== ".") {
-        preview.fillStyle = color(v);
-        preview.fillRect(x,y,1,1);
-      }
-      const rgb = preview.getImageData(x,y,1,1).data.slice(0,3);
-      const b = grid.children[i];
-      b.style.background = "rgb(" + rgb.join(",") + ")";
-      b.setAttribute("aria-label", "Column "+(x+1)+", row "+(y+1)+", RGB "+rgb.join(" "));
-    });
+  function paintPixel(i) {
+    const x = i%width, y = Math.floor(i/width);
+    const rgb = edits[i] === "." ? original.data.slice(i*4,i*4+3) : Array(3).fill(255-85*edits[i]);
+    const b = grid.children[i];
+    b.style.background = "rgb(" + rgb.join(",") + ")";
+    b.setAttribute("aria-label", "Column "+(x+1)+", row "+(y+1)+", RGB "+rgb.join(" "));
+    if (edits[i] !== ".") {
+      preview.fillStyle = color(edits[i]);
+      preview.fillRect(x,y,1,1);
+    }
+  }
+  function controls() {
     el("back").disabled = !history.length;
     el("saveArt").disabled = !changed();
-    for (const b of el("shades").querySelectorAll("button")) pressed(b, Number(b.value) === ink);
+    for (const b of el("shades").querySelectorAll("button[value]")) pressed(b, Number(b.value) === ink);
   }
+  function render() {
+    preview.putImageData(original,0,0);
+    for (let i=0; i<edits.length; i++) paintPixel(i);
+    controls();
+  }
+  let drag;
+  function paint(i, gesture) {
+    if (saving || edits[i] === ink) return;
+    if (!gesture.changed) {
+      history.push(edits.slice());
+      if (history.length>100) history.shift();
+      gesture.changed = true;
+    }
+    edits[i] = ink;
+    paintPixel(i);
+  }
+  function move(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    const r = grid.getBoundingClientRect();
+    const x = Math.floor((event.clientX-r.left)*width/r.width);
+    const y = Math.floor((event.clientY-r.top)*height/r.height);
+    if (x<0 || x>=width || y<0 || y>=height) {
+      drag.last = null;
+      return;
+    }
+    const [a,b] = drag.last || [x,y];
+    const n = Math.max(1,Math.abs(x-a),Math.abs(y-b));
+    for (let k=1; k<=n; k++) {
+      paint(Math.round(b+(y-b)*k/n)*width + Math.round(a+(x-a)*k/n), drag);
+    }
+    drag.last = [x,y];
+    controls();
+  }
+  grid.onpointerdown = event => {
+    if (saving || drag || event.button !== 0) return;
+    grid.setPointerCapture(event.pointerId);
+    drag = {id:event.pointerId};
+    move(event);
+  };
+  grid.onpointermove = move;
+  grid.onlostpointercapture = grid.onpointerup = grid.onpointercancel = event => {
+    if (drag && drag.id === event.pointerId) drag = null;
+  };
   function load() {
+    drag = null;
     selected = select.value;
     const [file, tile] = selected.split("/");
     source = file;
     index = Number(tile);
-    stamp(preview,sheets[source],index,0,0,8);
-    original = preview.getImageData(0,0,8,8);
+    const actor = source === "metasprite.json" && project.metasprite;
+    width = preview.canvas.width = actor ? actor.width : 8;
+    height = preview.canvas.height = actor ? actor.height : 8;
+    preview.canvas.style.width = 56*width/Math.max(width,height)+"px";
+    preview.canvas.style.transform = "";
+    el("mirror").hidden = !actor;
+    pressed(el("mirror"), false);
+    if (actor) {
+      [...actor.frames[index]].forEach((v,i) => {
+        preview.fillStyle = color(v);
+        preview.fillRect(i%width,Math.floor(i/width),1,1);
+      });
+      el("artStatus").textContent = (width*height/64)+" of 40 sprites · "+(width/8)+
+        " of 10 per scanline. White is transparent. Both directions update together.";
+    } else {
+      stamp(preview,sheets[source],index,0,0,8);
+      el("artStatus").textContent = "Changes apply to every use of this artwork.";
+    }
+    original = preview.getImageData(0,0,width,height);
     history = [];
-    edits = Array(64).fill(".");
-    el("artStatus").textContent = "Changes apply to every use of this artwork.";
+    edits = Array(width*height).fill(".");
+    grid.replaceChildren();
+    grid.style.gridTemplateColumns = "repeat("+width+",1fr)";
+    grid.style.width = "max("+(100*width/Math.max(width,height))+"%,"+(width*19-1)+"px)";
+    grid.parentElement.scrollTo(0,0);
+    for (let i=0; i<width*height; i++) {
+      const b = document.createElement("button");
+      b.onclick = event => {
+        // Pointer strokes already painted on press. Keyboard activation fires a click.
+        if (event.detail === 0) { paint(i,{}); controls(); }
+      };
+      grid.append(b);
+    }
     render();
   }
   for (const [name,img] of Object.entries(sheets)) {
@@ -233,27 +304,33 @@ function setupArt(player) {
     for (let i=0; i<img.width/8; i++) {
       if (player && name==="tiles.png" && i===2) continue;
       const label = name==="tiles.png" ? "Tile "+i.toString(32) : name==="player.png" ? "Player" :
-        ["Hero 1","Hero 2","Bat 1","Bat 2"][i] || "Sprite "+i;
+        (!project.metasprite && ["Hero 1","Hero 2","Bat 1","Bat 2"][i]) || "Sprite "+i;
       select.add(new Option(label,name+"/"+i));
     }
   }
-  for (let i=0; i<64; i++) {
-    const b = document.createElement("button");
-    b.onclick = () => {
-      if (saving || edits[i]===ink) return;
-      history.push(edits.slice());
-      if (history.length>100) history.shift();
-      edits[i]=ink;
-      render();
+  if (project.metasprite) {
+    const {frames,width,height} = project.metasprite;
+    frames.forEach((_,i) => select.add(new Option(
+      "Pose "+(i+1)+" · "+width+"×"+height,"metasprite.json/"+i)));
+    el("editCharacter").hidden = false;
+    el("editCharacter").onclick = () => {
+      if (saving) return;
+      select.value = "metasprite.json/0";
+      load();
+      dialog.showModal();
     };
-    grid.append(b);
+    el("mirror").onclick = () => {
+      const flip = el("mirror").getAttribute("aria-pressed") !== "true";
+      pressed(el("mirror"), flip);
+      preview.canvas.style.transform = flip ? "scaleX(-1)" : "";
+    };
   }
   for (let i=0; i<4; i++) {
     const b = document.createElement("button");
     b.value = i;
     b.style.background = color(i);
     b.setAttribute("aria-label",["White","Light gray","Dark gray","Black"][i]);
-    b.onclick = () => {if (!saving) {ink=i; render();}};
+    b.onclick = () => {if (!saving) {ink=i; controls();}};
     el("shades").insertBefore(b,el("preview"));
   }
   el("artTools").hidden=false;
@@ -274,11 +351,15 @@ function setupArt(player) {
     select.disabled=el("saveArt").disabled=true;
     try {
       const result = await request({sheet:source,tile:index,pixels:edits.join(""),revision:project.art[source]});
-      const img = await image(result.image);
+      if (result.metasprite) {
+        project.metasprite = result.metasprite;
+      } else {
+        const img = await image(result.image);
+        sheets[source]=img;
+        if (source==="tiles.png") tiles=img;
+        if (source==="sprites.png") sprites=img;
+      }
       project.art[source]=result.revision;
-      sheets[source]=img;
-      if (source==="tiles.png") tiles=img;
-      if (source==="sprites.png") sprites=img;
       for (const b of el("palette").children) stamp(b.firstChild.getContext("2d"),tiles,parseInt(b.value,32),0,0,8);
       for (const b of el("objects").children) stamp(b.firstChild.getContext("2d"),...icon(b.value),0,0,8);
       dialog.close();

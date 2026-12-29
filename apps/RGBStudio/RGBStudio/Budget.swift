@@ -70,6 +70,7 @@ struct CartridgeReport: Decodable {
 
 extension Project {
   var template: String {
+    if metasprite != nil { return "World with metasprite" }
     if files[collisionFile] != nil { return "Layers" }
     if files[guardFile] != nil { return "Guards" }
     if hasRules { return "Relay Rules" }

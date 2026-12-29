@@ -112,7 +112,8 @@ struct Workspace: View {
                   in: RoundedRectangle(cornerRadius: 6))
               }.buttonStyle(.plain)
                 .disabled(
-                  (choice == .room || choice == .art) && project.files[project.mapFile] == nil)
+                  (choice == .room || (choice == .art && project.metasprite == nil))
+                    && project.files[project.mapFile] == nil)
             }
             Divider()
             Text("SOURCE").font(.caption.bold()).foregroundStyle(.secondary)

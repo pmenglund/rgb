@@ -25,7 +25,7 @@ def inputs(mac):
                  "check-target-toolchain.sh", "build-sm83-toolchain.sh", "rgb-emulator", "rgb-pocket",
                  "frame_png.py", "rgb_screen.py", "game_inspection.py", "generate-inspection.py",
                  "emulator-requirements.txt", "rom/Cargo.toml", "rom/Cargo.lock", "rom/src/lib.rs",
-                 "rom/src/assets.rs", "rom/src/studio.rs", "rom/src/objects.rs", "rom/src/project.rs", "rom/src/identity.rs", "rom/src/bin/inspect.rs"):
+                 "rom/src/metasprite.rs", "rom/src/assets.rs", "rom/src/studio.rs", "rom/src/objects.rs", "rom/src/project.rs", "rom/src/identity.rs", "rom/src/bin/inspect.rs"):
         yield "tools/" + name
     for name in ("workbench.py", "studio/Cargo.toml", "studio/Cargo.lock", "studio/src/main.rs", "studio/src/lib.rs", "studio/src/author.rs", "studio/src/library.rs",
                  "studio/world.html", "studio/world.js", "studio/theme.css", "studio/play.html",
@@ -39,6 +39,7 @@ def inputs(mac):
         yield f"crates/{name}/Cargo.toml"
         yield f"crates/{name}/src/lib.rs"
     yield "crates/rgb-game/src/camera.rs"
+    yield "crates/rgb-game/src/metasprite.rs"
     yield "crates/rgb-game/src/rules.rs"
     game = "examples/pressure-plate-rom"
     for name in ("Cargo.toml", "Cargo.lock", "header.toml", "assets/tiles.bin", "assets/cells.bin",
@@ -51,7 +52,7 @@ def inputs(mac):
         for suffix in (".json", ".test.json"):
             yield f"{game}/templates/{template}{suffix}"
     for name in ("README.md", "AGENTS.md", "src/game.rs", "src/lib.rs", "src/inspect_fields.rs",
-                 "assets/tiles.png", "assets/sprites.png", "assets/world.json", "tests/smoke.json"):
+                 "assets/tiles.png", "assets/metasprite.json", "assets/sprites.png", "assets/world.json", "tests/smoke.json"):
         yield f"{game}/templates/camera/{name}"
     for room in ("grove", "pond", "meadow", "orchard"):
         yield f"{game}/templates/camera/assets/rooms/{room}.json"

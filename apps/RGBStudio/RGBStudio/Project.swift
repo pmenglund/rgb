@@ -7,6 +7,7 @@ let rulesFile = "src/rules.rs"
 let interactionFile = "src/interaction.rs"
 let roomFile = "assets/rooms/start.json"
 let artFile = "assets/tiles.png"
+let metaFile = "assets/metasprite.json"
 let playerFile = "assets/player.png"
 let settingsFile = ".rgb-studio/settings.json"
 
@@ -33,7 +34,14 @@ enum Section: String, CaseIterable, Identifiable {
   let identityDevice: Int32
   let inspection: Bool
   var original: [String: SourceFile] = [:]
-  @Published var files: [String: Data] = [:]
+  private(set) var metasprite: Metasprite?
+  @Published var files: [String: Data] = [:] {
+    didSet {
+      if files[metaFile] != oldValue[metaFile] {
+        metasprite = files[metaFile].flatMap { try? Metasprite.read($0) }
+      }
+    }
+  }
   @Published var nav = LibraryNavigation()
   var cachedIndex: (UInt64, LibraryIndex)?
   @Published var tile = 2
@@ -119,13 +127,19 @@ enum Section: String, CaseIterable, Identifiable {
           String(decoding: marker, as: UTF8.self)),
       "Choose a game created with RGB.")
     let prefix = inspection ? "examples/pressure-plate-rom/" : ""
-    let candidates =
+    var candidates =
       inspection
       ? []
       : [
         roomFile, worldFile, playerFile, artFile, settingsFile, guardFile, collisionFile, rulesFile,
         interactionFile,
       ]
+    if !inspection,
+      FileManager.default.fileExists(atPath: root.appendingPathComponent("assets/world.json").path),
+      !FileManager.default.fileExists(atPath: root.appendingPathComponent(worldFile).path)
+    {
+      candidates.append(metaFile)
+    }
     for file in candidates
       + ["game.rs", "lib.rs", "inspect_fields.rs", "art.rs", "inspection.rs"].map({
         prefix + "src/" + $0
@@ -142,6 +156,10 @@ enum Section: String, CaseIterable, Identifiable {
       _ = try World.read(data)
     }
     files = saved
+    if let data = files[metaFile] {
+      metasprite = try Metasprite.read(data)
+      tile = 0
+    }
     guard let main = rust.first(where: { $0.hasSuffix("game.rs") }) ?? rust.first else {
       throw StudioError("Missing game source.")
     }

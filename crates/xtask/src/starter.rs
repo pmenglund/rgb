@@ -54,6 +54,7 @@ fn populate(root: &Path, dest: &Path, identity: Option<&str>, template: &str) ->
         "tools/rom/Cargo.toml",
         "tools/rom/Cargo.lock",
         "tools/rom/src/lib.rs",
+        "tools/rom/src/metasprite.rs",
         "tools/rom/src/project.rs",
         "tools/rom/src/assets.rs",
         "tools/rom/src/studio.rs",
@@ -235,6 +236,7 @@ fn adventure(root: &Path, dest: &Path, template: &str, objects: bool) -> io::Res
         "crates/rgb-game/Cargo.toml",
         "crates/rgb-game/src/lib.rs",
         "crates/rgb-game/src/camera.rs",
+        "crates/rgb-game/src/metasprite.rs",
         "crates/rgb-game/src/rules.rs",
     ] {
         fs::copy(root.join(file), dest.join(file))?;
@@ -298,6 +300,7 @@ fn adventure(root: &Path, dest: &Path, template: &str, objects: bool) -> io::Res
     } else if template == "camera" {
         &[
             "assets/tiles.png",
+            "assets/metasprite.json",
             "assets/sprites.png",
             "assets/world.json",
             "assets/rooms/grove.json",

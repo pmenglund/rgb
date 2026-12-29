@@ -122,7 +122,8 @@ private struct RelayCopy: Sendable {
   let ticket: CommandHandle
   let expected: [String: SourceFile]
   let compiler = [
-    "Cargo.toml", "Cargo.lock", "src/lib.rs", "src/objects.rs", "src/studio.rs",
+    "Cargo.toml", "Cargo.lock", "src/lib.rs", "src/metasprite.rs", "src/objects.rs",
+    "src/studio.rs",
     "src/assets.rs", "src/identity.rs", "src/project.rs", "src/bin/inspect.rs",
   ]
   let flags = O_NOFOLLOW_ANY | O_RDONLY | O_NONBLOCK | O_CLOEXEC

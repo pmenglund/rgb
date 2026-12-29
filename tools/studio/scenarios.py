@@ -26,7 +26,9 @@ def check_distribution():
     manifests = {"native": set((tools / "native/distribution.txt").read_text().splitlines()),
                  "python": set(inputs(True))}
     required = {"examples/pressure-plate-rom/templates/objects/src/game.rs",
-                "tools/rom/src/objects.rs", "tools/studio/src/library.rs"}
+                "tools/rom/src/objects.rs", "tools/studio/src/library.rs",
+                "examples/pressure-plate-rom/templates/camera/assets/metasprite.json",
+                "crates/rgb-game/src/metasprite.rs", "tools/rom/src/metasprite.rs"}
     for path in re.findall(r'sourcecode\.swift; path = "?([^";]+\.swift)"?;', project):
         matches = [(studio / group / path).resolve(strict=True)
                    for group in ("RGBStudio", "Tests") if (studio / group / path).is_file()]

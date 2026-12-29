@@ -183,12 +183,18 @@ struct ArtCanvas: View {
   @State private var shade = 3
   @State private var select = true
   @State private var stroke = Set<Int>()
+  private var width: Int { project.artWidth }
+  private var height: Int { project.artHeight }
+  private var label: String {
+    project.metasprite == nil
+      ? "Frame \(project.tile)" : "Pose \(project.tile+1) of \(project.lastFrame+1)"
+  }
   var body: some View {
     VStack(spacing: 14) {
       HStack {
         Stepper(
-          "Frame \(project.tile)", value: $project.tile,
-          in: 0...(project.files[worldFile] == nil ? 7 : 71)
+          label, value: $project.tile,
+          in: 0...project.lastFrame
         )
         .onChange(of: project.tile) { project.selectedPixels = [] }
         Picker("Tool", selection: $select) {
@@ -212,20 +218,27 @@ struct ArtCanvas: View {
           }.buttonStyle(.plain).accessibilityLabel("Shade \(n)")
         }
         Spacer()
-        Text("\(project.selectedPixels.isEmpty ? 64:project.selectedPixels.count) pixels in scope")
+        Text(
+          "\(project.selectedPixels.isEmpty ? width * height : project.selectedPixels.count) pixels in scope"
+        )
       }
     }.padding().task(id: "\(project.tile)-\(project.revision)") {
+      cursor = min(cursor, width * height - 1)
+      stroke = []
       project.handle { pixels = try project.pixels(project.tile) }
     }
   }
 
-  private var cellSize: CGFloat { 44 * project.zoom }
+  private var cellSize: CGFloat {
+    let side = Double(max(width, height))
+    return CGFloat(max(18, 352 / side) * project.zoom)
+  }
 
   private var pixelGrid: some View {
     let u = cellSize
     let tone = pixels.indices.contains(cursor) ? String(pixels[cursor]) : "unknown"
     return ZStack(alignment: .topLeading) {
-      SpriteImage(colors: pixels)
+      SpriteImage(colors: pixels, columns: width)
       if project.guides, let w = project.world, w.art.count == 72,
         (32...35).contains(project.tile)
       {
@@ -235,27 +248,34 @@ struct ArtCanvas: View {
         )
         .opacity(0.28).allowsHitTesting(false)
       }
-      ForEach(0..<64, id: \.self) { i in
+      ForEach(0..<(width * height), id: \.self) { i in
         let marked = project.selectedPixels.contains(i)
         let outline: Color = i == cursor ? .blue : marked ? .orange : .black.opacity(0.2)
         Rectangle().fill(stroke.contains(i) ? SpriteImage.palette[shade] : Color.clear)
           .overlay(
             Rectangle().strokeBorder(outline, lineWidth: marked ? 2 : 0.5)
           )
-          .frame(width: u, height: u).offset(x: CGFloat(i % 8) * u, y: CGFloat(i / 8) * u)
+          .frame(width: u, height: u).offset(x: CGFloat(i % width) * u, y: CGFloat(i / width) * u)
+      }
+      if project.guides, let hitbox = project.metasprite?.hitbox {
+        Rectangle().strokeBorder(Color.pink, style: StrokeStyle(lineWidth: 2, dash: [5, 2]))
+          .frame(width: CGFloat(hitbox[2]) * u, height: CGFloat(hitbox[3]) * u)
+          .offset(x: CGFloat(hitbox[0]) * u, y: CGFloat(hitbox[1]) * u)
+          .allowsHitTesting(false)
       }
     }
-    .frame(width: 8 * u, height: 8 * u)
+    .frame(width: CGFloat(width) * u, height: CGFloat(height) * u)
     .contentShape(Rectangle())
     .gesture(paintGesture)
     .modifier(
       GridCursor(
-        index: $cursor, columns: 8, rows: 8, label: "Sprite grid, shade \(tone)",
+        index: $cursor, columns: width, rows: height, label: "Sprite grid, shade \(tone)",
         action: activatePixel))
   }
 
   private func cell(_ p: CGPoint) -> Int {
-    min(7, max(0, Int(p.y / cellSize))) * 8 + min(7, max(0, Int(p.x / cellSize)))
+    min(height - 1, max(0, Int(p.y / cellSize))) * width
+      + min(width - 1, max(0, Int(p.x / cellSize)))
   }
 
   private var paintGesture: some Gesture {
@@ -264,11 +284,11 @@ struct ArtCanvas: View {
       let b = cell(g.location)
       cursor = b
       if select {
-        let columns = min(a % 8, b % 8)...max(a % 8, b % 8)
-        let rows = min(a / 8, b / 8)...max(a / 8, b / 8)
+        let columns = min(a % width, b % width)...max(a % width, b % width)
+        let rows = min(a / width, b / width)...max(a / width, b / width)
         project.selectedPixels = Set(
-          (0..<64).filter {
-            columns.contains($0 % 8) && rows.contains($0 / 8)
+          (0..<(width * height)).filter {
+            columns.contains($0 % width) && rows.contains($0 / width)
           })
       } else if project.selectedPixels.isEmpty || project.selectedPixels.contains(b) {
         stroke.insert(b)
@@ -349,13 +369,15 @@ struct ItemInspector: View {
       }
     }
     if project.section == .art {
+      if let actor = project.metasprite { MetaspriteInspector(project: project, actor: actor) }
       if let w = project.world, w.art.count == 72 { AnimationPanel(p: project, world: w) }
-      Button("Export Frame as PNG…") {
+      Button(project.metasprite == nil ? "Export Frame as PNG…" : "Export Pose as PNG…") {
         project.handle {
           let data = try project.exportFrame()
           let save = NSSavePanel()
-          save.nameFieldStringValue = "Frame \(project.tile).png"
-          save.message = "Save an 8 × 8 grayscale image without guides. Choose a new filename."
+          save.nameFieldStringValue = project.artLabel(project.tile) + ".png"
+          save.message =
+            "Save a \(project.artWidth) × \(project.artHeight) grayscale image without guides. Choose a new filename."
           guard save.runModal() == .OK, let url = save.url else { return }
           try PrivateFiles.write(data, at: url)
           project.status = "Exported \(url.lastPathComponent)"
@@ -367,5 +389,93 @@ struct ItemInspector: View {
         ForEach(w.sentries, id: \.self) { Text($0).font(.caption) }
       }
     }
+  }
+}
+
+private struct MetaspriteInspector: View {
+  @ObservedObject var project: Project
+  let actor: Metasprite
+  @State private var left = false
+  @State private var playing = true
+
+  private func edit(_ title: String, _ update: (inout Metasprite) throws -> Void) {
+    project.handle {
+      var next = actor
+      try update(&next)
+      try project.apply(project.characterChange(next, title), reviewed: false)
+    }
+  }
+
+  private func box(_ name: String, _ index: Int, _ range: ClosedRange<Int>) -> some View {
+    Stepper(
+      "\(name)  \(actor.hitbox[index])",
+      value: Binding(
+        get: { actor.hitbox[index] },
+        set: { value in edit("Adjust hitbox") { $0.hitbox[index] = value } }), in: range)
+  }
+
+  var body: some View {
+    Text("Walk cycle").font(.headline)
+    HStack {
+      TimelineView(.animation(minimumInterval: 1 / 60, paused: !playing)) { t in
+        let phase = Int(t.date.timeIntervalSinceReferenceDate * 60) / actor.ticks
+        let pose = playing ? phase % actor.frames.count : min(project.tile, actor.frames.count - 1)
+        SpriteImage(colors: actor.shades(pose), columns: actor.width)
+          .scaleEffect(x: left ? -1 : 1, y: 1)
+          .frame(width: 88, height: 88)
+          .accessibilityLabel("Character preview")
+      }
+      VStack(alignment: .leading) {
+        Toggle("Animate", isOn: $playing)
+        Toggle("Face left", isOn: $left)
+      }
+    }
+    HStack {
+      Button("Duplicate") {
+        edit("Duplicate pose") { $0.frames.insert($0.frames[project.tile], at: project.tile + 1) }
+        if project.lastFrame == actor.frames.count { project.tile += 1 }
+      }.disabled(actor.frames.count == actor.maxFrames)
+      Button("Remove") {
+        edit("Remove pose") { $0.frames.remove(at: project.tile) }
+      }.disabled(actor.frames.count == 1)
+    }
+    Stepper(
+      "\(actor.ticks) ticks per pose",
+      value: Binding(
+        get: { actor.ticks }, set: { n in edit("Set walk speed") { $0.ticks = n } }), in: 1...255)
+    Divider()
+    Text("Frame size").font(.headline)
+    Stepper(
+      "Width  \(actor.width) px",
+      value: Binding(
+        get: { actor.width },
+        set: { w in edit("Resize all poses") { try $0.resize(w, actor.height) } }),
+      in: 8...80, step: 8)
+    Stepper(
+      "Height  \(actor.height) px",
+      value: Binding(
+        get: { actor.height },
+        set: { h in edit("Resize all poses") { try $0.resize(actor.width, h) } }),
+      in: 8...144, step: 8)
+    Text("Resizing centers all poses. Shrinking crops their edges. Shade 0 is transparent.").font(
+      .caption)
+    Text("\(actor.slots) of 40 sprites · \(actor.width / 8) of 10 per line")
+    Text("\(actor.frames.count) of \(actor.maxFrames) poses with mirrors").font(.caption)
+    if actor.slots == 40 || actor.width == 80 {
+      Label(
+        "At the hardware limit. Overlapping sprites may disappear.",
+        systemImage: "exclamationmark.triangle")
+    } else if actor.slots > 4 {
+      Label(
+        "Large poses can slow scrolling. Test movement in the emulator.",
+        systemImage: "exclamationmark.triangle")
+    }
+    Divider()
+    Toggle("Show collision box", isOn: $project.guides)
+    box("Left", 0, 0...(actor.width - actor.hitbox[2]))
+    box("Top", 1, 0...(actor.height - actor.hitbox[3]))
+    box("Width", 2, 1...(actor.width - actor.hitbox[0]))
+    box("Height", 3, 1...(actor.height - actor.hitbox[1]))
+    Divider()
   }
 }

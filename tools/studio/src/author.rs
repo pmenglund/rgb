@@ -42,13 +42,13 @@ fn png_op(req: &Value, bytes: &[u8]) -> Result<Value> {
             / 1000;
         palette.push(3 - (y + 42) / 85);
     }
-    let bytes = encode_rgb(width as u32, &rgb)?;
+    let bytes = encode_rgb(width as u32, 8, &rgb)?;
     Ok(json!({"version":1,"bytes":bytes,"pixels":palette}))
 }
 
-fn encode_rgb(width: u32, rgb: &[u8]) -> Result<Vec<u8>> {
+fn encode_rgb(width: u32, height: u32, rgb: &[u8]) -> Result<Vec<u8>> {
     let mut bytes = Vec::new();
-    let mut enc = png::Encoder::new(&mut bytes, width, 8);
+    let mut enc = png::Encoder::new(&mut bytes, width, height);
     enc.set_color(png::ColorType::Rgb);
     enc.set_depth(png::BitDepth::Eight);
     let mut writer = enc.write_header()?;
@@ -70,14 +70,29 @@ fn operation(req: &Value) -> Result<Value> {
         return response(&super::library::sheet(&bytes)?, false);
     }
     if op == "export_frame" {
-        if bytes.len() != 64 || bytes.iter().any(|&shade| shade > 3) {
-            return Err("expected 64 shades from 0 through 3".into());
+        let dimension = |key: &str| -> Result<u32> {
+            Ok(req
+                .get(key)
+                .map(|n| serde_json::from_value(n.clone()))
+                .transpose()?
+                .unwrap_or(8))
+        };
+        let (w, h) = (dimension("width")?, dimension("height")?);
+        if !(8..=80).contains(&w)
+            || !(8..=144).contains(&h)
+            || w % 8 != 0
+            || h % 8 != 0
+            || w * h > 40 * 64
+            || bytes.len() != (w * h) as usize
+            || bytes.iter().any(|&shade| shade > 3)
+        {
+            return Err("expected one valid frame in shades 0 through 3".into());
         }
         let rgb: Vec<_> = bytes
             .iter()
             .flat_map(|shade| [255 - shade * 85; 3])
             .collect();
-        return Ok(json!({"version":1,"bytes":encode_rgb(8, &rgb)?}));
+        return Ok(json!({"version":1,"bytes":encode_rgb(w, h, &rgb)?}));
     }
     if op == "png" {
         return png_op(req, &bytes);
@@ -310,6 +325,18 @@ mod tests {
             .unwrap_err()
             .to_string()
             .contains("patrol"));
+    }
+    #[test]
+    fn export_rectangular_pose() {
+        let mut req =
+            json!({"version":1,"op":"export_frame","width":16,"height":24,"bytes":vec![2;384]});
+        let out = operation(&req).unwrap();
+        let png: Vec<u8> = serde_json::from_value(out["bytes"].clone()).unwrap();
+        assert_eq!(rgb_rom::pixels(&png, 16, 24).unwrap(), vec![85; 384 * 3]);
+        for w in [0, 8, 17, 88, u32::MAX] {
+            req["width"] = w.into();
+            assert!(operation(&req).is_err());
+        }
     }
     #[test]
     fn bounded_pixels() {

@@ -4,7 +4,7 @@ RGB Studio edits local Rust games. RGB Pocket runs them. Keep both applications 
 
 ## First session
 
-1. Open RGBStudio.app. Use **New Game From Template** to start from a template or **[New Game From Design](#start-with-a-game-design)** for an existing spec. Choose **Objects** for a reusable object library, **layers** for tile painting and walk cycles, **guards** for linked events or **relay** for the Beacon Shift game. Choose **camera** for a scrolling world. It opens in **Code**. Run `rgb edit` in the game directory to paint its four sections.
+1. Open RGBStudio.app. Use **New Game From Template** to start from a template or **[New Game From Design](#start-with-a-game-design)** for an existing spec. Choose **Objects** for a reusable object library, **layers** for tile painting and walk cycles, **guards** for linked events or **relay** for the Beacon Shift game. Choose **camera** for a scrolling world. It opens in **Code**. Choose **Sprites** to edit the 16×16 character, preview the walk cycle in either direction, change the frame size and adjust the collision box. Run `rgb edit` in the game directory to paint its four sections or edit individual poses.
 2. Pick an item with the pointer or move the focus around a grid with the arrow keys and press Space. In Rooms, choose Paint and drag for a single undoable stroke. In Sprites, select a rectangle to constrain drawing. Use **Code** to edit Rust source and choose a function in the inspector.
 3. Save with ⌘S. Use **Play** for the regular preview or **Play & Inspect** for a build with game observations. Only run trusted games. These actions run local project code in a private working copy. The optional Try action has separate isolation requirements.
 4. In RGB Pocket, press ⌘P to pause. Click an object or press ⌘J to inspect the frame. When objects overlap, use the Inspect picker to choose between them. **Ask Codex** reviews a question about that exact picture. **Open in RGB Studio** returns to the matching source. Keep the originating Studio window open for authored games. Rebuild after changing source.
@@ -24,7 +24,7 @@ Click the Intake cell and set the message to `BACKUP CELL`. Choose **Edit Object
 
 **Guard events.** Select three guards and the chest. Link shows the full proposal before a draft changes. If the starter's defeat handler, notification or chime is missing, review the request for additional Rust scope. The optional repair restores recognized omissions from the installed template. Review customized handlers in the Rust editor.
 
-**Sprite export.** Select a walk frame and choose **Export Frame as PNG**. The output contains only the selected 8 × 8 grayscale pixels. Onion skinning, selection outlines and brushes stay in the editor.
+**Sprite export.** Choose **Export Pose as PNG** for a metasprite or **Export Frame as PNG** for an 8×8 tile. The grayscale image uses the dimensions of the selected artwork. Onion skinning, selection outlines and brushes stay in the editor.
 
 ### Start with a game design
 

@@ -14,7 +14,7 @@ resources="$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Resources"
 mkdir -p "$resources"
 cp examples/pressure-plate-rom/templates/guards/src/game.rs "$resources/guard-template.rs"
 mkdir -p "$resources/objects-compiler/src/bin"
-for file in Cargo.toml Cargo.lock src/lib.rs src/objects.rs src/studio.rs src/assets.rs src/identity.rs src/project.rs src/bin/inspect.rs; do
+for file in Cargo.toml Cargo.lock src/lib.rs src/metasprite.rs src/objects.rs src/studio.rs src/assets.rs src/identity.rs src/project.rs src/bin/inspect.rs; do
     cp "tools/rom/$file" "$resources/objects-compiler/$file"
 done
 cp tools/rom-tool "$resources/objects-compiler/rom-tool"

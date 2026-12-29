@@ -321,6 +321,67 @@ final class StudioTests: XCTestCase {
     XCTAssertEqual(project.source, "src/game.rs")
     XCTAssertEqual(project.section, .code)
     XCTAssertFalse(project.dirty)
+    XCTAssertEqual(project.tile, 0)
+    XCTAssertEqual(project.tilePath, metaFile)
+    XCTAssertEqual(project.lastFrame, 3)
+    let actor = try XCTUnwrap(project.metasprite)
+    XCTAssertEqual(project.artLabel(0), "Pose 1")
+    // This fixture also runs through the clean-install compiler and both emulators.
+    let fixture = template.deletingLastPathComponent().deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("docs/journal/META01/tall.json")
+    var tall = actor
+    try tall.resize(8, 16)
+    tall.hitbox[1] += 1
+    tall.ticks = 9
+    tall.frames.removeLast()
+    try project.apply(project.characterChange(tall, "Resize and retime"))
+    try project.save()
+    let configured = try Project(root: root)
+    let saved = try XCTUnwrap(configured.files[metaFile])
+    XCTAssertEqual(
+      try JSONSerialization.jsonObject(with: saved) as? NSDictionary,
+      try JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? NSDictionary)
+    project.undo()
+    try project.save()
+    XCTAssertEqual(project.files[metaFile], try Project(root: root).files[metaFile])
+    XCTAssertEqual(actor.slots, 4)
+    XCTAssertEqual(actor.hitbox, [4, 4, 8, 8])
+    XCTAssertEqual(try project.pixels(3).count, 256)
+    XCTAssertThrowsError(try project.artChange(tile: 0, points: [[256, 0]]))
+    XCTAssertThrowsError(try project.artPacket(0, selection: [256]))
+    let proposal = try project.artPacket(0, selection: [255])
+    try proposal.receive?("[[255,3]]")
+    try project.apply(XCTUnwrap(project.pending))
+    XCTAssertEqual(try project.pixels(0)[255], 3)
+    XCTAssertEqual(try project.pixels(3), actor.shades(3))
+    let png = try project.exportFrame()
+    XCTAssertEqual(Array(png[16..<24]), [0, 0, 0, 16, 0, 0, 0, 16])
+    project.undo()
+    XCTAssertFalse(project.dirty)
+    project.undo(true)
+    var resized = try XCTUnwrap(project.metasprite)
+    XCTAssertThrowsError(try resized.resize(80, 144))
+    XCTAssertThrowsError(try resized.resize(0, 8))
+    try resized.resize(16, 24)
+    resized.ticks = 10
+    project.selectedPixels = [255]
+    try project.apply(project.characterChange(resized, "Resize"))
+    XCTAssertTrue(project.selectedPixels.isEmpty)
+    XCTAssertEqual(project.metasprite?.hitbox, [4, 8, 8, 8])
+    XCTAssertEqual(try project.pixels(0)[319], 3)
+    XCTAssertEqual(Array(try project.exportFrame()[16..<24]), [0, 0, 0, 16, 0, 0, 0, 24])
+    project.tile = 3
+    resized.frames.removeLast()
+    try project.apply(project.characterChange(resized, "Remove"))
+    XCTAssertEqual(project.tile, 2)
+    project.undo()
+    try project.save()
+    let reopened = try Project(root: root)
+    XCTAssertEqual(try reopened.pixels(0), try project.pixels(0))
+    XCTAssertEqual(reopened.metasprite?.ticks, 10)
+    resized.hitbox[0] = Int.max
+    XCTAssertThrowsError(try project.characterChange(resized, "Invalid"))
   }
 
   @MainActor func testRuleScopes() throws {

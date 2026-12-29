@@ -1,4 +1,5 @@
 //! Host-side cartridge and inspection formats shared with standalone starters.
+pub mod metasprite;
 pub mod objects;
 pub mod studio;
 use serde_json::{json, Value};
