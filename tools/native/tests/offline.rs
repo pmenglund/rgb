@@ -304,7 +304,14 @@ fn bundle_checks() -> Result<()> {
     }
     let path = root.join("rgb/bin");
     fs::create_dir(&path)?;
-    fs::copy(RGB, path.join("rgb"))?;
+    // Keep the writable descriptor out of this multithreaded test process.
+    // A sibling test forking during fs::copy can inherit it until exec and
+    // make the very next launch of the copied CLI fail with ETXTBSY on Linux.
+    assert!(Command::new("cp")
+        .arg(RGB)
+        .arg(path.join("rgb"))
+        .status()?
+        .success());
     let install = |name: &str| {
         Command::new(path.join("rgb"))
             .args(["install", "--prefix"])
